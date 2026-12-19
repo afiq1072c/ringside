@@ -130,6 +130,17 @@ namespace Ringside.Presentation
                     if (!e.Hit) return Pick($"{a} misses the {MoveLabel(e)}.", $"{t} slips the {MoveLabel(e)}.");
                     if (e.MoveName == MoveCatalog.Taunt.Name) return Pick($"{a} plays to the crowd!", $"{a} soaks it in.");
                     if (e.MoveName == MoveCatalog.Grapple.Name) return Pick($"{a} grinds {t} down with a hold.", $"{a} slows the pace with a grapple.");
+                    switch (e.MoveName)
+                    {
+                        case "Lock-Up": return Pick($"Collar and elbow: {a} and {t} lock up.", $"They tie up in the middle, {a} pushing forward.", $"{a} and {t} lock up.");
+                        case "Clean Break": return Pick($"{a} gives a clean break off the ropes.", $"Clean break from {a}. Respect.", $"{a} backs off and lets {t} go.");
+                        case "Standoff": return Pick($"Standoff! {a} and {t} reset.", $"They break apart and size each other up.", $"Neither one gives an inch. Standoff.");
+                        case "Side Headlock": return Pick($"{a} cinches in a side headlock.", $"Side headlock from {a}, wrenching on {t}.", $"{a} grabs a headlock.");
+                        case "Wristlock": return Pick($"{a} twists {t} into a wristlock.", $"Wristlock, {a} working the arm.", $"{a} takes the wrist.");
+                        case "Arm Drag": return Pick($"Arm drag! {a} takes {t} over.", $"{a} with a crisp arm drag.", $"{t} goes flying off an arm drag.");
+                        case "Hip Toss": return Pick($"Hip toss from {a}!", $"{a} tosses {t} over the hip.", $"{t} goes over with a hip toss.");
+                        case "Shoulder Block": return Pick($"{a} runs {t} over with a shoulder block.", $"Shoulder block! {a} doesn't budge.", $"{a} drops {t} with a shoulder tackle.");
+                    }
                     return Pick($"{a} with a {MoveLabel(e)}.", $"{MoveLabel(e)} from {a}!", $"{a} lands a {MoveLabel(e)} on {t}.");
                 case MatchEventType.PhaseChange: return e.Detail == "FinishWindow" ? "We're down to the closing stretch!" : "";
                 default: return "";
