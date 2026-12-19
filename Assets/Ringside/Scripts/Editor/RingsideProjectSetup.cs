@@ -110,7 +110,7 @@ namespace Ringside.EditorTools
 
         static void SyncDotweenDefine()
         {
-            bool hasDotween = AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name == "DOTween");
+            bool hasDotween = Type.GetType("DG.Tweening.DOTween, DOTween") != null;
             var target = NamedBuildTarget.Standalone;
             var defines = PlayerSettings.GetScriptingDefineSymbols(target)
                 .Split(';').Where(d => d.Length > 0).ToList();
