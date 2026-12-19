@@ -39,13 +39,17 @@ namespace Ringside.Presentation
                 case MatchEventType.Kickout: return 80;
                 case MatchEventType.HotTag: return 75;
                 case MatchEventType.Reversal: return 70;
+                case MatchEventType.Dive: case MatchEventType.BarricadeWhip: case MatchEventType.ApronSpot: return 70;
                 case MatchEventType.DoubleTeam: return 68;
                 case MatchEventType.Signature: return 65;
                 case MatchEventType.Tag: return 60;
                 case MatchEventType.Comeback: return 55;
                 case MatchEventType.TraitFired: return 50;
+                case MatchEventType.RollOut: case MatchEventType.ReturnToRing: return 50;
+                case MatchEventType.FloorBrawl: return 42;
                 case MatchEventType.Intervention: return 48;
                 case MatchEventType.Counter: return 45;
+                case MatchEventType.RefCount: return 45;
                 case MatchEventType.Interaction: return 40;
                 case MatchEventType.PhaseChange: return 30;
                 case MatchEventType.StreakBreaker: return 10;

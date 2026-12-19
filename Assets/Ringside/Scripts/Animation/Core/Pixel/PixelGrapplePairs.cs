@@ -28,6 +28,8 @@ namespace Ringside.Animation.Pixel
         static readonly Dictionary<string, GrapplePair> Pairs = new Dictionary<string, GrapplePair>(StringComparer.OrdinalIgnoreCase)
         {
             [PoseNames.GrappleStart] = new GrapplePair { Defender = PixelPoseMap.Tied, Dx = 17, FacesAttacker = true },
+            [PoseNames.Lockup] = new GrapplePair { Defender = PoseNames.Lockup, Dx = Balance.PixelLockupDx, FacesAttacker = true },
+            [PoseNames.LockupB] = new GrapplePair { Defender = PoseNames.Lockup, Dx = Balance.PixelLockupDx, FacesAttacker = true },
             [PoseNames.Lift] = new GrapplePair { Defender = PixelPoseMap.LiftedMid, Dx = 6, Lift = 12, DefenderInFront = true },
             [PoseNames.GrappleHold] = new GrapplePair { Defender = PixelPoseMap.Lifted, Dx = 1, Lift = Balance.PixelLiftHeightPx, DefenderInFront = true },
             [PoseNames.Slam] = new GrapplePair { Defender = PoseNames.Down, Dx = 16, DefenderInFront = true },

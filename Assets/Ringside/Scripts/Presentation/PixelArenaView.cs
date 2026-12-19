@@ -25,13 +25,16 @@ namespace Ringside.Presentation
     public sealed class PixelArenaView : MonoBehaviour, IArenaView
     {
         public const int BackgroundOrder = -1000, TitantronOrder = -950, CrowdOrder = -900, RingBackOrder = -500, RingFrontOrder = 500, LightsOrder = 800;
+        /// <summary>Front guard rail: above wrestlers on the floor (700+), below the lights.</summary>
+        public const int BarricadeOrder = 780;
 
         public int Tier { get; private set; }
         public Color SkyColor { get; private set; }
         /// <summary>Arena bounds in world units (for the follow camera clamp).</summary>
         public Rect WorldBounds { get; private set; }
 
-        SpriteRenderer _crowd, _titantron;
+        SpriteRenderer _crowd, _titantron, _barricade;
+        int _barricadeShake;
         Sprite[] _crowdFrames;
         float _intensity, _pop, _crowdClock;
         int _crowdIndex;
@@ -69,6 +72,7 @@ namespace Ringside.Presentation
             Layer("RingBack", L.RingBack, pivot, RingBackOrder);
             Layer("RingFront", L.RingFront, pivot, RingFrontOrder);
             Layer("Lights", L.Lights, pivot, LightsOrder);
+            if (L.Barricade != null) _barricade = Layer("Barricade", L.Barricade, pivot, BarricadeOrder);
             float ppu = Balance.PixelPPU;
             WorldBounds = new Rect(-(Balance.PixelRefWidth / 2f + Balance.PixelArenaMarginX) / ppu, -(Balance.PixelRefHeight / 2f + Balance.PixelArenaMarginY) / ppu,
                                    L.Width / ppu, L.Height / ppu);
@@ -91,6 +95,23 @@ namespace Ringside.Presentation
         public void SetIntensity(float crowd) => _intensity = Mathf.Clamp(crowd, 0f, 100f) / 100f;
 
         public void Pop(float strength = 1f) => _pop = Mathf.Max(_pop, strength);
+
+        /// <summary>Someone was whipped into the guard rail: it wobbles a couple of whole pixels.</summary>
+        public void ShakeBarricade() => _barricadeShake = Balance.PixelBarricadeShakeFrames;
+
+        /// <summary>One animation frame (only frames the stage advanced).</summary>
+        public void FrameTick()
+        {
+            if (_barricade == null) return;
+            int px = 0;
+            if (_barricadeShake > 0)
+            {
+                _barricadeShake--;
+                int amp = _barricadeShake > Balance.PixelBarricadeShakeFrames / 2 ? Balance.PixelBarricadeShakePx : 1;
+                px = _barricadeShake == 0 ? 0 : ((_barricadeShake / 2) % 2 == 0 ? amp : -amp);
+            }
+            _barricade.transform.localPosition = new Vector3(0f, px / (float)Balance.PixelPPU, 0f);
+        }
 
         void Update()
         {

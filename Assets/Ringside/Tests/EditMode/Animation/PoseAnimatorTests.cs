@@ -226,9 +226,14 @@ namespace Ringside.Tests.Animation
                 Assert.That(lib.HasMove(def.Name), Is.True, label + " is missing " + def.Name);
                 Assert.That(lib.Move(def.Name).HitFrame, Is.EqualTo(def.HitFrame), label + ": " + def.Name + " hitFrame");
             }
+            foreach (var def in OutsideCatalog.All)
+            {
+                Assert.That(lib.HasMove(def.Name), Is.True, label + " is missing outside move " + def.Name);
+                Assert.That(lib.Move(def.Name).HitFrame, Is.EqualTo(def.HitFrame), label + ": " + def.Name + " hitFrame");
+            }
             foreach (var m in lib.Moves)
             {
-                var def = MoveCatalog.ByName(m.Name);
+                var def = MoveCatalog.ByName(m.Name) ?? OutsideCatalog.ByName(m.Name);
                 if (def != null) Assert.That(m.HitFrame, Is.EqualTo(def.HitFrame), label + ": " + m.Name);
             }
         }

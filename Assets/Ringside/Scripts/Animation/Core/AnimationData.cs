@@ -61,6 +61,8 @@ namespace Ringside.Animation
         /// libraries: the box rig falls back to idle, the pixel sprites draw each one.</summary>
         public const string Ready = "ready", Follow = "follow", Recover = "recover", KickChamber = "kick-chamber", Jump = "jump",
             Lift = "lift", Slam = "slam", Cover = "cover", CelebrateB = "celebrate-b", HitReactB = "hit-react-b", StaggerB = "stagger-b";
+        /// <summary>Collar-and-elbow tie-up (lock-up) and its jockeying frame; the defender is locked to the same pose, mirrored.</summary>
+        public const string Lockup = "lockup", LockupB = "lockup-b";
 
         /// <summary>The poses every archetype library must define.</summary>
         public static readonly string[] Required =

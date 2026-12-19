@@ -91,6 +91,7 @@ namespace Ringside.Animation.Pixel
             PoseNames.GetUp, PoseNames.Celebrate, PoseNames.Taunt, WalkA, WalkB, WalkC, WalkD, Hop, Lifted,
             IdleB, PoseNames.Ready, PoseNames.Follow, PoseNames.Recover, PoseNames.KickChamber, PoseNames.Jump, PoseNames.Lift,
             PoseNames.Slam, PoseNames.Cover, PoseNames.CelebrateB, PoseNames.HitReactB, PoseNames.StaggerB, Tied, LiftedMid,
+            PoseNames.Lockup, PoseNames.LockupB,
         };
 
         static readonly HashSet<string> Known = new HashSet<string>(SpriteNames, StringComparer.OrdinalIgnoreCase);
@@ -108,7 +109,8 @@ namespace Ringside.Animation.Pixel
                 case "lying": case "prone": case "cover-down": return PoseNames.Down;
                 case "flex": case "pose": return PoseNames.Taunt;
                 case "walk": return WalkA;
-                case "headlock": case "tie-up": return PoseNames.GrappleStart;
+                case "tie-up": case "collar-and-elbow": return PoseNames.Lockup;
+                case "headlock": return PoseNames.GrappleStart;
                 default: return PoseNames.Idle;
             }
         }
@@ -179,6 +181,10 @@ namespace Ringside.Animation.Pixel
             Add(PoseNames.Stagger, true, 5, 33, 3, 30, -1, 18, 0, 28, 2, 21, 3, 16, 3, 28, 5, 22, 6, 17, -3, 18, -2, 10, -5, 2, 1, 18, 4, 9, 3, 2);
             Add(PoseNames.StaggerB, true, 4, 32, 2, 29, -1, 17, -1, 27, 0, 20, 2, 15, 2, 27, 4, 21, 5, 16, -2, 17, 1, 9, 2, 2, 0, 17, -3, 9, -5, 2);
             Add(PoseNames.GrappleStart, false, 5, 36, 3, 32, -1, 18, 0, 30, 6, 31, 11, 32, 4, 30, 9, 33, 13, 34, -3, 18, -6, 10, -8, 2, 1, 18, 4, 10, 5, 2);
+            // Collar-and-elbow: front hand on the opponent's neck, back hand on their elbow, heads together,
+            // staggered wide stance. B = jockeying for position (lower, driving forward).
+            Add(PoseNames.Lockup, false, 6, 35, 4, 31, -1, 18, 1, 29, 5, 26, 10, 26, 5, 29, 9, 32, 13, 34, -3, 18, -7, 10, -10, 2, 1, 18, 5, 10, 7, 2);
+            Add(PoseNames.LockupB, false, 7, 34, 5, 30, 0, 17, 2, 28, 6, 25, 11, 25, 6, 28, 10, 31, 14, 33, -2, 17, -7, 9, -12, 2, 2, 17, 6, 9, 8, 2);
             Add(PixelPoseMap.Tied, false, 4, 36, 2, 32, -1, 18, 0, 30, 5, 29, 10, 31, 3, 30, 8, 32, 12, 33, -3, 18, -5, 10, -7, 2, 1, 18, 4, 10, 4, 2);
             Add(PoseNames.Lift, false, 3, 33, 2, 29, -1, 16, -1, 27, 3, 22, 7, 22, 3, 27, 7, 24, 9, 26, -3, 16, -7, 9, -8, 2, 1, 16, 6, 9, 6, 2);
             Add(PoseNames.GrappleHold, false, 0, 38, 0, 33, 0, 18, -2, 31, -4, 37, -4, 43, 2, 31, 4, 37, 5, 43, -3, 18, -6, 10, -7, 2, 2, 18, 5, 10, 6, 2);
