@@ -87,7 +87,11 @@ namespace Ringside
         /// <summary>Integer scaling: use the next whole multiple of the still's size when it over-crops by at most this fraction; else scale-to-fill.</summary>
         public const float UiCineIntegerSlack = 0.12f;
         /// <summary>Every shot zooms in at least this much so the corners (watermarks) sit just outside the frame.</summary>
-        public const float UiCineMinZoom = 1.06f;
+        public const float UiCineMinZoom = 1.0f;
+        /// <summary>Kling's terms (4.5, 3.1b): keep its marks on its outputs, so never crop them out; credit every still.</summary>
+        public const bool UiCineCropWatermarks = false;
+        public const string UiCineCreditText = "Made with Kling AI";
+        public const int UiCineCreditSize = 12;
         /// <summary>Corner vignette strength (alpha of the darkest disc) and radius as a fraction of the frame height.</summary>
         public const float UiCineVignetteAlpha = 0.22f, UiCineVignetteRadius = 0.55f;
 

@@ -42,8 +42,8 @@ The free Kling tier stamps a small "AI" tag top-left and/or a "KlingAI" logo bot
 
 Clean: tier1_indie_hall, tier2_tv_studio, title_win_kneel, title_win_raise, train_ropes, train_sparring.
 
-The mark rects live in `Cinematics.Marks`. `StillView` solves every frame so they stay outside the visible window:
-each mark is cleared along its thinner axis (intro_entrance is forced to crop top/bottom so both pyro columns stay
-in), the shot zooms in as far as needed (never below 1.06) and its centre is clamped. So no pan, aspect ratio or
-window size can show a mark. Soft corner vignettes sit on top. If the stills are ever regenerated without marks,
-remove their entries from `Cinematics.Marks`.
+Kling's terms (sections 4.5 and 3.1(b)) require its outputs to keep the Kling mark or carry a "made with Kling AI"
+credit, and bar altering them to remove it. So the framing no longer crops the marks out
+(`Balance.UiCineCropWatermarks = false`), and every `StillView` shows a visible "Made with Kling AI" credit in its
+bottom-left corner. The mark rects stay in `Cinematics.Marks` for reference. If the stills are replaced with clean
+paid-plan copies or other art, revisit both.

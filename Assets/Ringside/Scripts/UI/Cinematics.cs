@@ -301,11 +301,26 @@ namespace Ringside.UI
                 _img.style.backgroundSize = new BackgroundSize(Length.Percent(100), Length.Percent(100));
             }
             Add(_img);
-            Cinematics.Margins(still, out _mL, out _mR, out _mT, out _mB);
+            // Kling's terms require its outputs to keep their marks or carry a credit, so marks are not cropped out
+            // (UiCineCropWatermarks = false) and every still carries a visible "Made with Kling AI" credit.
+            if (Balance.UiCineCropWatermarks) Cinematics.Margins(still, out _mL, out _mR, out _mT, out _mB);
+            else { _mL = _mR = _mT = _mB = 0f; }
             if (vignette)
             {
                 _vignette = UiKit.Fill(new VisualElement { name = "Vignette", pickingMode = PickingMode.Ignore });
                 Add(_vignette);
+            }
+            if (_tex != null)
+            {
+                var credit = UiKit.Text(Balance.UiCineCreditText, Balance.UiCineCreditSize, new Color(1f, 1f, 1f, 0.85f));
+                credit.name = "KlingCredit";
+                credit.pickingMode = PickingMode.Ignore;
+                credit.style.position = Position.Absolute;
+                credit.style.left = 10; credit.style.bottom = 6;
+                credit.style.backgroundColor = new Color(0f, 0f, 0f, 0.45f);
+                credit.style.paddingLeft = 6; credit.style.paddingRight = 6; credit.style.paddingTop = 1; credit.style.paddingBottom = 1;
+                credit.style.borderTopLeftRadius = credit.style.borderTopRightRadius = credit.style.borderBottomLeftRadius = credit.style.borderBottomRightRadius = 4;
+                Add(credit);
             }
             RegisterCallback<GeometryChangedEvent>(_ => Apply());
         }
