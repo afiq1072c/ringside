@@ -276,11 +276,35 @@ namespace Ringside
         public const int OddsSimulations = 200;
 
         // =====================================================================
+        // HIGHLIGHTS REEL
+        // =====================================================================
+        public const int HighlightMax = 8;
+        /// <summary>Single-tick momentum change (one wrestler) that qualifies as a "big swing" highlight.</summary>
+        public const double HighlightMinSwing = 6.0;
+
+        // =====================================================================
         // COMMENTARY
         // =====================================================================
         /// <summary>A template is not reused until this many other templates of its type have been used.</summary>
         public const int CommentaryNoRepeatWindow = 4;
         public const double CrowdHotThreshold = 70.0;
         public const double CrowdWarmThreshold = 40.0;
+        /// <summary>Chance a clean big-move hit gets its own line (the rest is left to TickColor / other events).</summary>
+        public const double CommentaryBigMoveChance = 0.55;
+        /// <summary>Chance a routine small move gets a line.</summary>
+        public const double CommentarySmallMoveChance = 0.08;
+        public const double CommentaryCounterChance = 0.5;
+        public const double CommentaryTagChance = 1.0;
+        /// <summary>Minimum ticks between two "the crowd is on its feet" lines.</summary>
+        public const int CommentaryCrowdCooldownTicks = 18;
+        /// <summary>Chance a TickColor line is a rivalry line when the pair has a rivalry.</summary>
+        public const double CommentaryRivalryColorChance = 0.25;
+        /// <summary>Chance a TickColor line is a narrative (hometown/dream/taunt) line when one exists.</summary>
+        public const double CommentaryNarrativeColorChance = 0.2;
+        /// <summary>Tutorial: tick of the "watch the momentum bars" explanation and of the pep-talk prompt.</summary>
+        public const int TutorialMomentumHintTick = 6;
+        public const int TutorialPepTalkHintTick = 48;
+        /// <summary>Big hits a loser must absorb for the "worn down" loss explanation.</summary>
+        public const int CommentaryWornDownHits = 14;
     }
 }

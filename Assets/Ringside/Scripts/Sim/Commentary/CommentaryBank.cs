@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Ringside.Sim.Commentary
@@ -8,7 +9,11 @@ namespace Ringside.Sim.Commentary
         public MatchConfig Config;
         public double Crowd;
         public bool Tutorial;
-        /// <summary>Optional career slots, e.g. formerChampionLine, returningLine, beenThereLine, history, arena.</summary>
+        /// <summary>
+        /// Optional career slots, e.g. formerChampionLine, returningLine, beenThereLine, history, arena.
+        /// A value may hold variants separated by '|'. Flags "beenThere", "formerChampion" (title name) and
+        /// "returning" = "true" make the bank supply its own lines for the matching *Line slot.
+        /// </summary>
         public Dictionary<string, string> ExtraSlots = new Dictionary<string, string>();
         public string NameOf(int slot)
         {
@@ -17,22 +22,676 @@ namespace Ringside.Sim.Commentary
             int i = slot % 2;
             return i < team.Count ? team[i].Name : "";
         }
+        public WrestlerSnapshot WrestlerOf(int slot)
+        {
+            if (Config == null || slot < 0 || slot > 3) return null;
+            var team = slot < 2 ? Config.TeamA : Config.TeamB;
+            int i = slot % 2;
+            return i < team.Count ? team[i] : null;
+        }
     }
 
     /// <summary>
-    /// Procedural commentary: templates with slots, 5+ variants per event type, no-repeat-recently.
-    /// STUB API: implementation pending.
+    /// Procedural commentary: templates with slots (composed by TemplateComposer), 5+ variants per
+    /// commentated event type, no-repeat-recently, slot variation (crowd nouns by tier, move descriptions,
+    /// crowd reactions by intensity). ForEvent is selective (routine small moves are mostly silent);
+    /// TickColor always returns a line for quiet ticks, so the feed never goes dead.
+    /// One bank per match (it remembers what it has already said). Deterministic for a given seed.
+    /// Pure C#.
     /// </summary>
     public sealed class CommentaryBank
     {
         readonly TemplateComposer _composer;
-        public CommentaryBank(int seed = 1) { _composer = new TemplateComposer(seed); }
+        readonly Random _rng;
+
+        // Per-match memory (explicable losses, tutorial beats, crowd cooldown).
+        readonly int[] _bigHitsTaken = new int[4];
+        readonly int[] _kickouts = new int[4];
+        readonly HashSet<long> _finisherKickouts = new HashSet<long>();
+        readonly string[] _lastBigMove = { "", "", "", "" };
+        int _lastCrowdLineTick = -999;
+        double _lastCrowd;
+        bool _saidNearFallHelp, _saidFinisherHelp, _saidComebackHelp;
+        int _lastComebackSlot = -1, _lastComebackTick = -999;
+
+        public CommentaryBank(int seed = 1)
+        {
+            _composer = new TemplateComposer(seed);
+            _rng = new Random(seed * 7919 + 17);
+            RegisterMatchTemplates(_composer);
+            RegisterCareerTemplates(_composer);
+        }
+
         public TemplateComposer Composer => _composer;
 
+        /// <summary>Every match-commentary key (event types + color + tutorial). Each has 5+ variants except tutorial beats.</summary>
+        public static readonly string[] EventKeys =
+        {
+            "move.big", "move.small", "counter", "reversal", "reversal.finisher", "nearfall", "kickout", "kickout.finisher",
+            "finisher", "pin", "pin.callback", "submission", "tag", "hottag", "comeback", "signature", "trait",
+            "phase.finish", "crowd.hot", "doubleteam", "intervention.PepTalk", "intervention.CallFinish", "intervention.Tactics",
+            "color.control", "color.even", "color.crowd", "color.rivalry", "color.narrative", "color.late",
+        };
+
+        public static readonly string[] TutorialKeys =
+        {
+            "tutorial.momentum", "tutorial.nearfall", "tutorial.finisher", "tutorial.peptalk", "tutorial.comeback", "tutorial.finish",
+        };
+
+        public static readonly string[] CareerKeys =
+        {
+            "career.title_win", "career.title_loss", "career.fall", "career.comeback", "career.rivalry",
+            "career.grudge", "career.release", "career.debut",
+        };
+
+        // ================================================================== match events
+
         /// <summary>A line for this sim event, or "" if this event shouldn't be called (keeps the feed readable).</summary>
-        public string ForEvent(MatchEvent e, MatchCommentaryContext ctx) => "";
+        public string ForEvent(MatchEvent e, MatchCommentaryContext ctx)
+        {
+            if (e == null || ctx == null) return "";
+            bool tutorial = ctx.Tutorial || (ctx.Config != null && ctx.Config.Tutorial);
+            string line = "";
+            switch (e.Type)
+            {
+                case MatchEventType.Tick:
+                    if (tutorial && e.Tick == Balance.TutorialMomentumHintTick) line = Say("tutorial.momentum", e, ctx);
+                    else if (tutorial && e.Tick == Balance.TutorialPepTalkHintTick) line = Say("tutorial.peptalk", e, ctx);
+                    break;
+
+                case MatchEventType.Move:
+                    if (!e.Hit || e.MoveName == MoveCatalog.FinisherMoveId) break; // misses are called by Counter/Reversal, finishers by Finisher
+                    var mv = MoveCatalog.ByName(e.MoveName);
+                    if (mv == null) break;
+                    if (mv.IsBig)
+                    {
+                        if (e.Target >= 0) { _bigHitsTaken[e.Target]++; _lastBigMove[e.Target] = mv.Name; }
+                        if (Chance(Balance.CommentaryBigMoveChance)) line = Say("move.big", e, ctx);
+                    }
+                    else if (Chance(Balance.CommentarySmallMoveChance)) line = Say("move.small", e, ctx);
+                    break;
+
+                case MatchEventType.Counter:
+                    if (Chance(Balance.CommentaryCounterChance)) line = Say("counter", e, ctx);
+                    break;
+
+                case MatchEventType.Reversal:
+                    line = Say(e.Detail == "finisher countered" ? "reversal.finisher" : "reversal", e, ctx);
+                    break;
+
+                case MatchEventType.NearFall:
+                    if (e.Value >= 1) _finisherKickouts.Add(e.Actor * 10L + e.Target);
+                    line = Say("nearfall", e, ctx);
+                    if (tutorial && !_saidNearFallHelp) { _saidNearFallHelp = true; line += " " + Say("tutorial.nearfall", e, ctx); }
+                    break;
+
+                case MatchEventType.Kickout:
+                    if (e.Actor >= 0) _kickouts[e.Actor]++;
+                    line = Say(e.Value >= 1 ? "kickout.finisher" : "kickout", e, ctx);
+                    break;
+
+                case MatchEventType.Finisher:
+                    line = Say("finisher", e, ctx);
+                    if (tutorial && !_saidFinisherHelp) { _saidFinisherHelp = true; line += " " + Say("tutorial.finisher", e, ctx); }
+                    break;
+
+                case MatchEventType.Pin:
+                case MatchEventType.Submission:
+                {
+                    bool callback = e.Detail == "callback" || _finisherKickouts.Contains(e.Actor * 10L + e.Target);
+                    string key = e.Type == MatchEventType.Submission ? "submission" : callback ? "pin.callback" : "pin";
+                    line = Say(key, e, ctx);
+                    if (tutorial) line += " " + Say("tutorial.finish", e, ctx);
+                    break;
+                }
+
+                case MatchEventType.Tag:
+                    if (Chance(Balance.CommentaryTagChance)) line = Say("tag", e, ctx);
+                    break;
+
+                case MatchEventType.HotTag:
+                    line = Say("hottag", e, ctx);
+                    break;
+
+                case MatchEventType.Comeback:
+                    _lastComebackSlot = e.Actor; _lastComebackTick = e.Tick;
+                    line = Say("comeback", e, ctx);
+                    if (tutorial && !_saidComebackHelp && e.Actor >= 0 && e.Actor < 2) { _saidComebackHelp = true; line += " " + Say("tutorial.comeback", e, ctx); }
+                    break;
+
+                case MatchEventType.Signature:
+                    line = Say("signature", e, ctx);
+                    break;
+
+                case MatchEventType.TraitFired:
+                    line = Say(_composer.Has("trait." + e.Detail) && Chance(0.6) ? "trait." + e.Detail : "trait", e, ctx);
+                    break;
+
+                case MatchEventType.DoubleTeam:
+                    line = Say("doubleteam", e, ctx);
+                    break;
+
+                case MatchEventType.PhaseChange:
+                    if (e.Detail == nameof(Phase.FinishWindow)) line = Say("phase.finish", e, ctx);
+                    break;
+
+                case MatchEventType.Intervention:
+                    if (_composer.Has("intervention." + e.Detail)) line = Say("intervention." + e.Detail, e, ctx);
+                    break;
+
+                case MatchEventType.CrowdIntensity:
+                {
+                    double crowd = ctx.Crowd > 0 ? Math.Max(ctx.Crowd, e.Value) : e.Value;
+                    bool crossed = crowd >= Balance.CrowdHotThreshold && _lastCrowd < Balance.CrowdHotThreshold;
+                    _lastCrowd = crowd;
+                    if (crossed && e.Tick - _lastCrowdLineTick >= Balance.CommentaryCrowdCooldownTicks)
+                    {
+                        _lastCrowdLineTick = e.Tick;
+                        line = Say("crowd.hot", e, ctx, crowd);
+                    }
+                    break;
+                }
+            }
+            return line ?? "";
+        }
+
+        /// <summary>
+        /// A color line for a quiet tick (nothing else was called). Never empty: reads the momentum state,
+        /// phase, crowd channel, rivalry and narrative traits.
+        /// </summary>
+        public string TickColor(MatchSimulator sim, MatchCommentaryContext ctx)
+        {
+            if (sim == null) return "The action continues.";
+            if (ctx == null) ctx = new MatchCommentaryContext { Config = sim.Config, Crowd = sim.CurrentCrowd };
+            if (ctx.Config == null) ctx.Config = sim.Config;
+            int a = sim.LegalSlot(0), b = sim.LegalSlot(1);
+            double ma = sim.Momentum(a), mb = sim.Momentum(b);
+            int leader = ma >= mb ? a : b, trailer = leader == a ? b : a;
+            var slots = BaseSlots(ctx, ctx.Crowd > 0 ? ctx.Crowd : sim.CurrentCrowd);
+            slots["leader"] = ctx.NameOf(leader);
+            slots["trailer"] = ctx.NameOf(trailer);
+            slots["a"] = ctx.NameOf(a); slots["d"] = ctx.NameOf(b);
+
+            string key;
+            var lw = ctx.WrestlerOf(leader);
+            if (ctx.Config != null && ctx.Config.RivalryMeter > 0 && Chance(Balance.CommentaryRivalryColorChance)) key = "color.rivalry";
+            else if (lw != null && NarrativeSlot(lw, slots) && Chance(Balance.CommentaryNarrativeColorChance)) key = "color.narrative";
+            else if (sim.CurrentPhase == Phase.FinishWindow || sim.CurrentTick >= sim.TargetTicks * Balance.FinishWindowStartFraction) key = "color.late";
+            else if ((ctx.Crowd > 0 ? ctx.Crowd : sim.CurrentCrowd) >= Balance.CrowdWarmThreshold && Chance(0.35)) key = "color.crowd";
+            else if (Math.Abs(ma - mb) >= Balance.ControlLeadThreshold) key = "color.control";
+            else key = "color.even";
+            string line = _composer.Compose(key, slots);
+            return string.IsNullOrEmpty(line) ? "The action continues." : line;
+        }
 
         /// <summary>Career/news beat lines: keys like "career.title_win", "career.fall", "career.comeback", "career.rivalry".</summary>
         public string ForCareer(string key, IDictionary<string, string> slots) => _composer.Compose(key, slots);
+
+        // ================================================================== slot filling
+
+        string Say(string key, MatchEvent e, MatchCommentaryContext ctx, double crowdOverride = -1) => CapitalizeSentences(SayRaw(key, e, ctx, crowdOverride));
+
+        /// <summary>Slot values like "a scoop slam" can open a sentence: capitalize after . ! ? and at the start.</summary>
+        public static string CapitalizeSentences(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return s;
+            var chars = s.ToCharArray();
+            bool start = true;
+            for (int i = 0; i < chars.Length; i++)
+            {
+                char ch = chars[i];
+                if (start && char.IsLetter(ch)) { chars[i] = char.ToUpperInvariant(ch); start = false; }
+                else if (ch == '.' || ch == '!' || ch == '?') start = i + 1 < chars.Length && chars[i + 1] == ' ';
+                else if (ch != ' ' && ch != '"') start = false;
+            }
+            return new string(chars);
+        }
+
+        string SayRaw(string key, MatchEvent e, MatchCommentaryContext ctx, double crowdOverride)
+        {
+            var slots = BaseSlots(ctx, crowdOverride >= 0 ? crowdOverride : ctx.Crowd);
+            int actor = e.Actor, target = e.Target;
+            slots["a"] = ctx.NameOf(actor >= 0 ? actor : 0);
+            slots["d"] = ctx.NameOf(target >= 0 ? target : 2);
+            slots["move"] = MoveDescription(e.MoveName);
+            slots["moveName"] = string.IsNullOrEmpty(e.MoveName) ? "move" : e.MoveName.ToLowerInvariant();
+            var aw = ctx.WrestlerOf(actor);
+            slots["finisher"] = !string.IsNullOrEmpty(e.MoveName) && e.MoveName != MoveCatalog.FinisherMoveId && MoveCatalog.ByName(e.MoveName) == null
+                ? e.MoveName : aw?.FinisherName ?? "the finisher";
+            if (e.Type == MatchEventType.Reversal && e.Detail == "finisher countered") slots["finisher"] = e.MoveName;
+            if (e.Type == MatchEventType.Pin || e.Type == MatchEventType.Submission)
+            {
+                slots["winner"] = ctx.NameOf(actor);
+                slots["loser"] = ctx.NameOf(target);
+                slots["why"] = Capitalize(LossReason(e, ctx, slots, skipCallback: key == "pin.callback"));
+            }
+            if (e.Type == MatchEventType.TraitFired) slots["traitLine"] = TraitLine(e.Detail, slots["a"]);
+            if (e.Type == MatchEventType.Tag || e.Type == MatchEventType.HotTag) { slots["in"] = ctx.NameOf(e.Type == MatchEventType.Tag ? target : actor); slots["out"] = ctx.NameOf(e.Type == MatchEventType.Tag ? actor : target); }
+            if (e.Type == MatchEventType.Comeback) slots["deficit"] = ((int)Math.Round(e.Value)).ToString();
+            if (e.Type == MatchEventType.Intervention && e.Detail == "Tactics") slots["tactic"] = ((Tactics)(int)e.Value).ToString().ToLowerInvariant();
+            slots["kickouts"] = target >= 0 ? _kickouts[target].ToString() : "0";
+            return _composer.Compose(key, slots);
+        }
+
+        /// <summary>Why the loser lost, in one clause (design constraint 4: losses explicable from commentary).</summary>
+        string LossReason(MatchEvent e, MatchCommentaryContext ctx, Dictionary<string, string> slots, bool skipCallback)
+        {
+            int w = e.Actor, l = e.Target;
+            if (w < 0 || l < 0) return "";
+            if (!skipCallback && (e.Detail == "callback" || _finisherKickouts.Contains(w * 10L + l)))
+                return $"{slots["winner"]} went back to the {slots["finisher"]} and this time there was nothing left";
+            if (_lastComebackSlot == w && e.Tick - _lastComebackTick <= 25)
+                return $"{slots["winner"]} was in real trouble a few minutes ago and fought all the way back";
+            if (_bigHitsTaken[l] >= Balance.CommentaryWornDownHits)
+                return $"{slots["loser"]} absorbed {_bigHitsTaken[l]} big shots tonight and the body finally gave out";
+            if (_kickouts[l] >= 2)
+                return $"{slots["loser"]} kicked out {_kickouts[l]} times, but you can only dig so deep";
+            if (!string.IsNullOrEmpty(_lastBigMove[l]))
+                return $"that {MoveCatalog.ByName(_lastBigMove[l])?.Name.ToLowerInvariant() ?? "big move"} earlier took everything out of {slots["loser"]}";
+            return $"{slots["winner"]} simply had more left in the tank at the end";
+        }
+
+        Dictionary<string, string> BaseSlots(MatchCommentaryContext ctx, double crowd)
+        {
+            var slots = new Dictionary<string, string>();
+            int tier = ctx.Config != null ? Math.Max(0, Math.Min(3, ctx.Config.Tier)) : 1;
+            slots["crowdNoun"] = CrowdNouns[tier];
+            slots["crowdReaction"] = crowd >= Balance.CrowdHotThreshold ? CrowdReactionHot : crowd >= Balance.CrowdWarmThreshold ? CrowdReactionWarm : CrowdReactionCold;
+            slots["tierName"] = TierNames[tier];
+            slots["arena"] = ctx.Config != null && !string.IsNullOrEmpty(ctx.Config.ArenaName) ? ctx.Config.ArenaName : TierArenas[tier];
+            slots["rivalryLine"] = ctx.Config != null && ctx.Config.RivalryMeter > 0 ? RivalryLines(ctx.Config.RivalryMeter) : "";
+            slots["stakesLine"] = ctx.Config != null ? StakesLine(ctx.Config.Stakes) : "";
+            if (ctx.ExtraSlots != null)
+            {
+                foreach (var kv in ctx.ExtraSlots) slots[kv.Key] = kv.Value;
+                if (!ctx.ExtraSlots.ContainsKey("beenThereLine") && IsTrue(ctx.ExtraSlots, "beenThere"))
+                    slots["beenThereLine"] = "He's been here before, he knows how to climb back.|He's been at the bottom before. He knows the way up.|Veteran's resolve: he's seen worse nights than this.|You don't climb back once without learning how to do it twice.";
+                if (!ctx.ExtraSlots.ContainsKey("formerChampionLine") && ctx.ExtraSlots.TryGetValue("formerChampion", out var title) && !string.IsNullOrEmpty(title))
+                    slots["formerChampionLine"] = $"Remember, this man is a former {title}.|He's held the {title} before, and he wants it back.|Former {title}, and he's wrestling like it.";
+                if (!ctx.ExtraSlots.ContainsKey("returningLine") && IsTrue(ctx.ExtraSlots, "returning"))
+                    slots["returningLine"] = "Look who's back!|The return everyone was talking about.|He's back, and he looks hungry.";
+            }
+            return slots;
+        }
+
+        static string Capitalize(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
+
+        static bool IsTrue(Dictionary<string, string> d, string k) => d.TryGetValue(k, out var v) && (v == "true" || v == "1" || v == "True");
+
+        static bool NarrativeSlot(WrestlerSnapshot w, Dictionary<string, string> slots)
+        {
+            slots["hometown"] = w.Hometown ?? ""; slots["dream"] = w.Dream ?? ""; slots["taunt"] = w.Taunt ?? "";
+            slots["leaderName"] = w.Name;
+            return !string.IsNullOrEmpty(w.Hometown) && !string.IsNullOrEmpty(w.Dream) && !string.IsNullOrEmpty(w.Taunt);
+        }
+
+        bool Chance(double p) => _rng.NextDouble() < p;
+
+        static string MoveDescription(string move)
+        {
+            switch (move)
+            {
+                case "Punch": return "a right hand|a stiff jab|a forearm|a haymaker|a closed fist";
+                case "Kick": return "a kick to the gut|a stiff kick|a boot to the midsection|a leg kick";
+                case "Clothesline": return "a clothesline|a running lariat|a clothesline that turns him inside out|a lariat";
+                case "Grapple": return "a headlock|a rest hold|a chinlock|a front facelock";
+                case "Slam": return "a big slam|a body slam|a scoop slam|a spinebuster";
+                case "Dropkick": return "a dropkick|a flying dropkick|a missile dropkick|a running dropkick";
+                case "Taunt": return "a taunt|some showboating|a pose for the crowd";
+                default: return string.IsNullOrEmpty(move) ? "a move" : move;
+            }
+        }
+
+        static string TraitLine(string trait, string name)
+        {
+            switch (trait)
+            {
+                case "ComebackKid": return "Never count out the Comeback Kid!|Down is where he does his best work!|He lives on the edge of defeat!";
+                case "GlassCannon": return "Glass Cannon: he hits like a truck, but can he take one?|All offense, no armor!|Live by the big shot, die by the big shot!";
+                case "CrowdFavorite": return "The fans are carrying him!|He feeds off this crowd!|Every cheer is fuel for him!";
+                case "IronWill": return "Iron Will! He refuses to stay down!|You cannot keep this man's shoulders on the mat!|Pure stubbornness!";
+                case "Showman": return "What a showman!|He knows exactly where the cameras are!|Pure charisma!";
+                case "Veteran": return "Veteran savvy!|Ring generalship on display!|He's seen it all before!";
+                case "Mentor": return "The mentor lifts his partner!|Teacher and student, in sync!|That's years of guidance paying off!";
+                case "OldLion": return "The Old Lion still has teeth!|Never poke an old lion!|Age is just a number tonight!";
+                case "RingGeneral": return "Ring General! He saw that coming a mile away!|He's dictating every second of this!|Total ring control!";
+                default: return "";
+            }
+        }
+
+        static string RivalryLines(int meter) => meter >= 70
+            ? "There is real hate between these two.|This rivalry has boiled over.|Weeks of bad blood, settled in this ring.|These two cannot stand each other."
+            : "These two have history.|There's no love lost here.|This rivalry has been simmering.|They know each other too well.";
+
+        static string StakesLine(Stakes s)
+        {
+            switch (s)
+            {
+                case Stakes.Title: return "The title is on the line!|Gold on the line!|The championship hangs in the balance!";
+                case Stakes.Grudge: return "This is personal.|A grudge match: no handshakes here.|Only one walks away satisfied.";
+                case Stakes.TournamentLate: return "A spot deeper in the tournament on the line!|The bracket is getting serious.";
+                case Stakes.TournamentEarly: return "Tournament points on the line.|Every win counts in this tournament.";
+                default: return "";
+            }
+        }
+
+        static readonly string[] CrowdNouns =
+        {
+            "neighbors|three guys on a trampoline|kids on the fence|backyard faithful|lawn-chair crowd|guy holding the garden hose",
+            "VFW hall|regulars|couple hundred fans|bingo-hall crowd|indie faithful",
+            "TV crowd|fans|sold-out arena|crowd|people at home",
+            "Dome|forty thousand fans|packed house|crowd|fans in the Dome",
+        };
+        static readonly string[] TierNames = { "the backyard", "the indies", "television", "the big leagues" };
+        static readonly string[] TierArenas = { "this backyard", "this hall", "this arena", "this dome" };
+        const string CrowdReactionHot = "erupted|can't believe it|won't sit down|lost their minds|went absolutely berserk";
+        const string CrowdReactionWarm = "felt that one|got loud|reacted|started buzzing|leaned in";
+        const string CrowdReactionCold = "barely noticed|murmured|clapped politely|kept chatting|shrugged";
+
+        // ================================================================== templates
+
+        static void RegisterMatchTemplates(TemplateComposer c)
+        {
+            c.Register("move.big",
+                "{a} connects with {move}!",
+                "{move} from {a}, and {d} is reeling!",
+                "Big shot! {a} lands {move}!",
+                "{a} plants {d} with {move}! The {crowdNoun} {crowdReaction}!",
+                "Here's {a}, {move}, and that one hurt!",
+                "{d} eats {move}! {a} is taking over!",
+                "Down goes {d}! {move} from {a}!");
+            c.Register("move.small",
+                "{a} with {move}.",
+                "{move} from {a}, keeping {d} grounded.",
+                "{a} grinds away with {move}.",
+                "Smart work from {a}: {move}.",
+                "{a} chips away at {d} with {move}.",
+                "{move}. {a} is controlling the pace.");
+            c.Register("counter",
+                "{a} saw it coming and counters!",
+                "Blocked! {a} turns it around!",
+                "{d} goes for {move}, but {a} has it scouted!",
+                "Nope! {a} slips out and fires back!",
+                "{a} blocks {move} and the momentum shifts!",
+                "Counter by {a}! {d} is frustrated!");
+            c.Register("reversal",
+                "REVERSAL! {a} flips it on {d}!",
+                "Out of nowhere, {a} reverses {move}!",
+                "{d} went for {move}, and {a} turned it right around! The {crowdNoun} {crowdReaction}!",
+                "What a reversal by {a}!",
+                "{a} reverses! {d} never saw it coming!",
+                "Turned around! {a} reverses {move} at the last second!");
+            c.Register("reversal.finisher",
+                "{d} went for the {finisher}... and {a} countered it!",
+                "NO! {a} escapes the {finisher}!",
+                "{a} slips out of the {finisher}! The {crowdNoun} {crowdReaction}!",
+                "The {finisher} is countered! {a} survives!",
+                "{d} set up the {finisher}, but {a} was ready for it!",
+                "Spoiled! {a} counters the {finisher}! {beenThereLine}");
+            c.Register("nearfall",
+                "{a} hooks the leg! One... two...",
+                "Cover by {a}! One... two...",
+                "{a} goes for the pin after {move}! One... two...",
+                "{a} lateral press! One... two...",
+                "Here's the cover! The {crowdNoun} {crowdReaction}! One... two...",
+                "{a} drapes an arm over {d}! One... two...");
+            c.Register("kickout",
+                "KICKOUT! {a} is still alive!",
+                "{a} kicks out at two! {beenThereLine}",
+                "No! {a} gets the shoulder up!",
+                "Two and a half! {a} survives! The {crowdNoun} {crowdReaction}!",
+                "{a} kicks out! {d} can't believe it!",
+                "Shoulder up! Not yet for {a}! {formerChampionLine}");
+            c.Register("kickout.finisher",
+                "{a} KICKED OUT OF THE FINISHER! The {crowdNoun} {crowdReaction}!",
+                "How is {a} still in this?! Kickout at two!",
+                "{a} survives the finisher! {beenThereLine}",
+                "{d} hit everything, and {a} still kicked out!",
+                "Unbelievable! {a} kicks out! {d} is beside himself!",
+                "NO! {a} will NOT stay down! {formerChampionLine}");
+            c.Register("finisher",
+                "{a} HITS THE {finisher}!",
+                "{finisher}! {a} hits it! Is this it?",
+                "Here it comes... the {finisher}! It connects! The {crowdNoun} {crowdReaction}!",
+                "{a} plants {d} with the {finisher}! {stakesLine}",
+                "{finisher}! {a} has been building to this all night!",
+                "The {finisher}! {d} is laid out! {rivalryLine}");
+            c.Register("pin",
+                "One, two, THREE! {winner} wins! {why}.",
+                "It's over! {winner} pins {loser}! {why}.",
+                "Three count! {winner} gets the win! {why}.",
+                "{winner} covers... ONE, TWO, THREE! {why}.",
+                "That's it! {winner} defeats {loser}! The {crowdNoun} {crowdReaction}! {why}.",
+                "{loser} can't kick out! {winner} wins it! {why}.");
+            c.Register("pin.callback",
+                "The {finisher} AGAIN! And this time it's ONE, TWO, THREE! {winner} wins! {why}.",
+                "{loser} survived it once, not twice! {winner} wins! {why}.",
+                "Back to the {finisher}, and that's the match! {why}.",
+                "{winner} went back to the well, and the well delivered! Three count! {why}.",
+                "Second {finisher}, three count! {winner} wins! {why}. {rivalryLine}",
+                "Lightning DOES strike twice! {winner} wins! {why}.");
+            c.Register("submission",
+                "{loser} TAPS! {winner} wins by submission! {why}.",
+                "He tapped! {winner} makes {loser} quit! {why}.",
+                "The {finisher} is locked in... and {loser} gives up! {why}.",
+                "Submission! {winner} wins! The {crowdNoun} {crowdReaction}! {why}.",
+                "{loser} had no choice! Tap out! {winner} wins! {why}.",
+                "It's over! {loser} submits to the {finisher}! {why}.");
+            c.Register("tag",
+                "{out} makes the tag to {in}.",
+                "Tag! {in} is in.",
+                "{out} reaches the corner and tags in {in}.",
+                "Fresh legs: {in} comes in for {out}.",
+                "{out} tags out. {in} takes over.",
+                "Quick tag to {in}.");
+            c.Register("hottag",
+                "HOT TAG! {in} comes in like a house on fire!",
+                "{out} finally makes it! HOT TAG to {in}! The {crowdNoun} {crowdReaction}!",
+                "There's the tag! {in} is cleaning house!",
+                "HOT TAG! {in} has been waiting all match for this!",
+                "{out} dives for the corner... HOT TAG! {in} explodes into the ring!",
+                "The tag is made! {in} is on fire!");
+            c.Register("comeback",
+                "{a} is fighting back! {d} is losing control!",
+                "Here comes {a}! The comeback is on!",
+                "{a} was down {deficit} and now leads the way! {beenThereLine}",
+                "The tide has turned! {a} has {d} reeling! The {crowdNoun} {crowdReaction}!",
+                "Momentum shift! {a} takes over!",
+                "{a} refuses to lose! What a turnaround!");
+            c.Register("signature",
+                "That's {a}'s signature {moveName}!",
+                "{a} goes to the signature move! {move}!",
+                "Here's the signature {moveName} from {a}! Everyone in {arena} knows what's coming!",
+                "Signature offense from {a}! He's feeling it!",
+                "{a} hits his trademark {moveName}!",
+                "The signature! {a} is building toward the finish!");
+            c.Register("trait",
+                "{traitLine}",
+                "{a}'s instincts take over! {traitLine}",
+                "That's who {a} is. {traitLine}",
+                "{traitLine} {a} is showing what makes him special.",
+                "You knew this would come up tonight. {traitLine}",
+                "Classic {a}! {traitLine}");
+            c.Register("trait.ComebackKid", "{a} is at his best when he's at his worst!", "The Comeback Kid is stirring!", "Never count {a} out from down there!");
+            c.Register("trait.GlassCannon", "{a} hits like a cannon! But can he take one?", "Glass Cannon! {a} goes all in!", "That's {a}: all offense, no armor!");
+            c.Register("trait.CrowdFavorite", "The {crowdNoun} are behind {a}, and it shows!", "{a} feeds off the crowd!", "Listen to them! {a} is getting stronger!");
+            c.Register("trait.IronWill", "Iron Will! {a} refuses to stay down!", "You cannot keep {a} down!", "{a} is running on pure stubbornness!");
+            c.Register("trait.Showman", "{a} hams it up, and it works!", "The showman is in his element!", "{a} plays to the cameras, and it fires him up!");
+            c.Register("trait.RingGeneral", "Ring General! {a} saw the finish coming!", "{a} is controlling the pace like a general!", "{a} shuts it down. Pure veteran savvy!");
+            c.Register("trait.OldLion", "The Old Lion still bites!", "{a} digs deep into years of experience!", "Don't poke an old lion!");
+            c.Register("trait.Mentor", "The mentor and his student, in perfect sync!", "{a} is lifting his partner!", "Years of teaching, paying off right now!");
+            c.Register("phase.finish",
+                "We're in the closing stretch now! {stakesLine}",
+                "Both of these competitors are running on fumes. Somebody has to finish this!",
+                "This is the home stretch! The {crowdNoun} {crowdReaction}!",
+                "It's all on the line now. One big move could end it. {rivalryLine}",
+                "Down to the wire! {stakesLine}",
+                "Every move from here could be the last! {beenThereLine}");
+            c.Register("crowd.hot",
+                "The crowd is on its feet!",
+                "Listen to this place! The {crowdNoun} {crowdReaction}!",
+                "The {crowdNoun} {crowdReaction}! This is electric!",
+                "You can feel {arena} shaking!",
+                "Everybody in {arena} is on their feet! What a match!",
+                "This place is coming unglued!");
+            c.Register("doubleteam",
+                "DOUBLE-TEAM! {a} and his partner combine!",
+                "Both of them! A double-team finisher!",
+                "The double-team! Chemistry pays off!",
+                "{a} and partner with the combination! That's the play!",
+                "Double-team on {d}! Textbook teamwork!",
+                "They hit it together! The {crowdNoun} {crowdReaction}!");
+            c.Register("intervention.PepTalk",
+                "The manager is yelling instructions! {a} perks up!",
+                "A word from the corner, and {a} is fired up!",
+                "{a} hears the pep talk and nods! Here we go!",
+                "Encouragement from ringside! {a} digs in!",
+                "The manager slaps the mat! {a} rallies!",
+                "Pep talk from the corner! {a} looks reborn!");
+            c.Register("intervention.CallFinish",
+                "The corner signals: finish it!",
+                "The manager is calling for the finish!",
+                "\"Hit it now!\" comes the shout from ringside.",
+                "The call is made: go for the finisher!",
+                "{a} looks to the corner and gets the nod. Time to end it!",
+                "Ringside is calling for the kill!");
+            c.Register("intervention.Tactics",
+                "The corner changes the plan: {tactic}.",
+                "New instructions: go {tactic}!",
+                "{a} switches gears: {tactic} it is.",
+                "Ringside wants {tactic}, and {a} adapts.",
+                "Change of plan for {a}: {tactic}.",
+                "The game plan shifts to {tactic}.");
+
+            // Quiet-tick color.
+            c.Register("color.control",
+                "{leader} is firmly in control right now.",
+                "{trailer} needs to find something, and fast.",
+                "{leader} dictates the pace. {trailer} is just surviving.",
+                "This has been all {leader} for the last stretch.",
+                "{trailer} is in trouble here.",
+                "{leader} is wearing {trailer} down methodically.");
+            c.Register("color.even",
+                "Back and forth they go.",
+                "Neither one can get an edge.",
+                "Evenly matched so far.",
+                "{a} and {d} trading holds, feeling each other out.",
+                "Nobody wants to make the first mistake.",
+                "A chess match in the middle of the ring.");
+            c.Register("color.crowd",
+                "Every move draws a reaction from the {crowdNoun}.",
+                "You can hear a pin drop... then the {crowdNoun} {crowdReaction}.",
+                "Great atmosphere in {arena} tonight.",
+                "The {crowdNoun} {crowdReaction}.",
+                "Every eye in {arena} is on this ring.",
+                "Nobody in {arena} wants to look away.");
+            c.Register("color.rivalry",
+                "{rivalryLine}",
+                "{rivalryLine} You can feel it in every exchange.",
+                "Remember how their last meeting ended. {rivalryLine}",
+                "{rivalryLine} Neither one will give an inch.",
+                "Personal, every second of it. {rivalryLine}",
+                "{rivalryLine} {formerChampionLine}");
+            c.Register("color.narrative",
+                "{leaderName} is wrestling for everyone back in {hometown}.",
+                "{leaderName} told us his dream: {dream}. He's wrestling like it.",
+                "Watch for the taunt: {taunt}.",
+                "They know {leaderName} in {hometown}, and they're watching tonight.",
+                "{leaderName} has a dream, {dream}, and tonight is a step toward it.",
+                "{hometown}'s own {leaderName}, looking sharp.");
+            c.Register("color.late",
+                "We're deep into this one. Fatigue is setting in.",
+                "Both men are exhausted.",
+                "{trailer} is running out of time to turn this around.",
+                "Somebody has to break soon.",
+                "Every second counts now. {stakesLine}",
+                "{leader} smells blood.");
+
+            // Tutorial explanation beats (first match only).
+            c.Register("tutorial.momentum",
+                "See those bars at the top? That's momentum. Win exchanges, fill the bar.",
+                "Watch the momentum bars: whoever's is higher is in control, and big moves need a full bar.",
+                "Momentum is everything. Every hit fills your bar; every counter drains it.");
+            c.Register("tutorial.nearfall",
+                "That's a near-fall: a pin attempt that almost ended it. The crowd lives for these.",
+                "Near-falls build drama. Kick out at two and you get some momentum back.",
+                "A near-fall! Nothing ends a match early. You have to wear an opponent down first.");
+            c.Register("tutorial.finisher",
+                "That's a finisher: only possible with high momentum. If the opponent's momentum is low, it ends the match.",
+                "Finishers need a full momentum bar. Land one on a worn-down opponent and it's over.",
+                "A finisher! If the other guy still has momentum left, he can kick out.");
+            c.Register("tutorial.peptalk",
+                "Your wrestler is struggling. Try the pep talk now!",
+                "Momentum is slipping. Try the pep talk now: it gives a quick boost (two uses per match).",
+                "This is the moment for a pep talk. Try it now!");
+            c.Register("tutorial.comeback",
+                "See that? A comeback. Matches swing; nobody stays down forever.",
+                "That's a comeback! Momentum shifts back and forth all match long.",
+                "From trouble to control. That's how comebacks work: keep fighting.");
+            c.Register("tutorial.finish",
+                "That's how you win: build momentum, survive the near-falls, land the finisher.",
+                "Your first win! Every match is built the same way: momentum, near-falls, finish.",
+                "And that's the game. Better matches earn more stars, and stars build careers.");
+        }
+
+        static void RegisterCareerTemplates(TemplateComposer c)
+        {
+            c.Register("career.title_win",
+                "{wrestler} defeats {opponent} to become the new {title}! {formerChampionLine}",
+                "NEW CHAMPION! {wrestler} captures the {title} in a {stars}-star classic!",
+                "{wrestler} climbs the mountain: {title}. {beenThereLine}",
+                "Gold around the waist of {wrestler}! {opponent} couldn't hold on to the {title}.",
+                "The {title} has a new home: {wrestler}. {returningLine}",
+                "{wrestler} wins the {title}! Everyone who doubted him is quiet tonight.");
+            c.Register("career.title_loss",
+                "{wrestler}'s reign ends at the hands of {opponent}. The {title} changes hands.",
+                "{opponent} dethrones {wrestler}! The {title} has a new owner.",
+                "It's over: {wrestler} loses the {title} to {opponent}.",
+                "A champion falls. {opponent} takes the {title} from {wrestler}.",
+                "{wrestler} gave everything, but {opponent} leaves with the {title}.",
+                "End of an era: {wrestler} is no longer {title}.");
+            c.Register("career.fall",
+                "{wrestler} is hurting. This is where legends are made.",
+                "Hard times for {wrestler}. The question isn't whether he falls, it's how he gets back up.",
+                "{wrestler} is facing the toughest chapter of his career.",
+                "The body is talking, and {wrestler} has to listen.",
+                "Every great career has a valley. {wrestler} has reached his.",
+                "{wrestler} is down. Not out. Down.");
+            c.Register("career.comeback",
+                "{wrestler} is back, and he's not the same man. {beenThereLine}",
+                "The comeback is real: {wrestler} returns to {tier}. {returningLine}",
+                "{wrestler} has climbed this mountain before. He knows the path. {beenThereLine}",
+                "They wrote him off. {wrestler} is writing the next chapter. {formerChampionLine}",
+                "Veteran's Resolve: {wrestler} is climbing again, faster this time.",
+                "{wrestler} returns. The world remembers. {formerChampionLine}");
+            c.Register("career.rivalry",
+                "{wrestler} and {rival} cannot stay away from each other.",
+                "The rivalry between {wrestler} and {rival} heats up.",
+                "{rival} calls out {wrestler}. This isn't over.",
+                "Another chapter in {wrestler} vs. {rival}.",
+                "{wrestler} and {rival}: the feud that's defining {tier}.",
+                "{rival} won't stop talking about {wrestler}. The fans want to see it again.");
+            c.Register("career.grudge",
+                "It's finally here: {wrestler} vs. {rival}, GRUDGE MATCH. One last time.",
+                "Months of bad blood end tonight. {wrestler} and {rival}, no handshakes.",
+                "The grudge match is signed. {wrestler} and {rival} settle it once and for all.",
+                "{wrestler} vs. {rival}. Personal. Permanent. Tonight.",
+                "No more talking. {wrestler} and {rival} meet in a grudge match.",
+                "Everything has led to this: {wrestler} vs. {rival}, grudge match.");
+            c.Register("career.release",
+                "{promotion} has released {wrestler}. A step back, not the end.",
+                "{wrestler} is a free agent after {promotion} lets him go.",
+                "Contract not renewed: {wrestler} leaves {promotion}.",
+                "{wrestler} is cut loose by {promotion}. He's been knocked down before.",
+                "Released. {wrestler} heads back down the ladder with something to prove.",
+                "{promotion} and {wrestler} part ways. The road goes on.");
+            c.Register("career.debut",
+                "{wrestler} debuts in {tier}! {returningLine}",
+                "A new face in {tier}: {wrestler} has arrived.",
+                "{wrestler} steps into {tier} for the first time. The real test starts now.",
+                "Welcome to {tier}, {wrestler}. {beenThereLine}",
+                "{wrestler} makes his {tier} debut tonight. Everyone's watching.",
+                "Bigger crowds, brighter lights: {wrestler} debuts in {tier}. {formerChampionLine}");
+        }
     }
 }

@@ -1,14 +1,113 @@
+using System;
 using System.Collections.Generic;
 
 namespace Ringside.Sim
 {
     /// <summary>
-    /// Highlights Reel cut: rank finishers > near-falls > hot tags > big momentum swings > opening,
-    /// take the top N by priority, then sort chronologically. Returns event indices into MatchResult.Events.
-    /// STUB: implementation pending.
+    /// Highlights Reel cut: rank finishers (incl. the Pin/Submission) > near-falls/kickouts > hot tags >
+    /// big momentum swings (largest single-tick momentum changes) > opening, take the top N by priority,
+    /// then sort chronologically. At most one highlight per tick (the moment, not every event in it).
+    /// Returns event indices into MatchResult.Events. Pure C#, deterministic.
     /// </summary>
     public static class HighlightSelector
     {
-        public static List<int> Select(MatchResult result, int max = 8) => new List<int>();
+        public enum Category { Finisher = 0, NearFall = 1, HotTag = 2, Swing = 3, Opening = 4 }
+
+        public struct Candidate
+        {
+            public int EventIndex;
+            public int Tick;
+            public Category Category;
+            /// <summary>Within-category weight (higher first).</summary>
+            public double Weight;
+        }
+
+        public static List<int> Select(MatchResult result, int max = Balance.HighlightMax)
+        {
+            var picked = new List<int>();
+            foreach (var c in Rank(result))
+            {
+                if (picked.Count >= max) break;
+                picked.Add(c.EventIndex);
+            }
+            picked.Sort();
+            return picked;
+        }
+
+        /// <summary>All candidates in priority order (one per tick). Exposed for the reel UI and tests.</summary>
+        public static List<Candidate> Rank(MatchResult result)
+        {
+            var byTick = new Dictionary<int, Candidate>();
+            var events = result.Events;
+            var last = new double[4];
+            for (int s = 0; s < 4; s++) last[s] = Balance.MomentumStart;
+            var swingThisTick = new Dictionary<int, (int idx, double mag)>();
+            int firstMove = -1;
+            var moveOfTick = new Dictionary<int, int>();
+
+            foreach (var e in events)
+            {
+                switch (e.Type)
+                {
+                    case MatchEventType.Finisher:
+                        Offer(byTick, e, Category.Finisher, 1.0);
+                        break;
+                    case MatchEventType.Pin:
+                    case MatchEventType.Submission:
+                        Offer(byTick, e, Category.Finisher, 2.0);
+                        break;
+                    case MatchEventType.NearFall:
+                        Offer(byTick, e, Category.NearFall, e.Value >= 1 ? 2.0 : 1.0); // finisher kickouts first
+                        break;
+                    case MatchEventType.Kickout:
+                        Offer(byTick, e, Category.NearFall, 0.5);
+                        break;
+                    case MatchEventType.HotTag:
+                        Offer(byTick, e, Category.HotTag, e.Value);
+                        break;
+                    case MatchEventType.MomentumChange:
+                        if (e.Actor >= 0 && e.Actor < 4)
+                        {
+                            double mag = Math.Abs(e.Value - last[e.Actor]);
+                            last[e.Actor] = e.Value;
+                            if (!swingThisTick.TryGetValue(e.Tick, out var cur) || mag > cur.mag) swingThisTick[e.Tick] = (e.Index, mag);
+                        }
+                        break;
+                    case MatchEventType.Move:
+                        if (firstMove < 0) firstMove = e.Index;
+                        if (!moveOfTick.ContainsKey(e.Tick)) moveOfTick[e.Tick] = e.Index;
+                        break;
+                    case MatchEventType.Tag:
+                        if (!moveOfTick.ContainsKey(e.Tick)) moveOfTick[e.Tick] = e.Index;
+                        break;
+                }
+            }
+            foreach (var kv in swingThisTick)
+                if (kv.Value.mag >= Balance.HighlightMinSwing)
+                    // The reel shows the move that caused the swing, not the bar update.
+                    Offer(byTick, events[moveOfTick.TryGetValue(kv.Key, out int mi) ? mi : kv.Value.idx], Category.Swing, kv.Value.mag);
+            if (firstMove >= 0) Offer(byTick, events[firstMove], Category.Opening, 0);
+
+            var list = new List<Candidate>(byTick.Values);
+            list.Sort((a, b) =>
+            {
+                int c = a.Category.CompareTo(b.Category);
+                if (c != 0) return c;
+                c = b.Weight.CompareTo(a.Weight);
+                if (c != 0) return c;
+                c = b.Tick.CompareTo(a.Tick); // later moments matter more (closer to the finish)
+                return c != 0 ? c : a.EventIndex.CompareTo(b.EventIndex);
+            });
+            return list;
+        }
+
+        static void Offer(Dictionary<int, Candidate> byTick, MatchEvent e, Category cat, double weight)
+        {
+            var cand = new Candidate { EventIndex = e.Index, Tick = e.Tick, Category = cat, Weight = weight };
+            if (!byTick.TryGetValue(e.Tick, out var cur)) { byTick[e.Tick] = cand; return; }
+            // Keep the better category; inside the same category keep the FIRST event of the moment (replay starts there).
+            if (cat < cur.Category) byTick[e.Tick] = cand;
+            else if (cat == cur.Category && weight > cur.Weight) { cur.Weight = weight; byTick[e.Tick] = cur; }
+        }
     }
 }

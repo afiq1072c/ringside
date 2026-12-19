@@ -1,85 +1,44 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text;
+using Ringside.Quality;
 using Ringside.Sim;
+using Ringside.Sim.Commentary;
 
 namespace Ringside.Tools
 {
+    /// <summary>
+    /// Match tuning harness. "Tuning happens via logs, not vibes."
+    ///   dotnet run --project Tools/MatchLogHarness -c Release              stats + logs 10
+    ///   ... -- stats        underdog win rate per tier vs formula, duration, forced finishes, near-falls
+    ///   ... -- diag         per-match event rates (finishers, near-falls, tags, hot tags...)
+    ///   ... -- quality [hot] 5-Star distribution over 1000 matches (hot = max-hype configs)
+    ///   ... -- logs [n]     n readable match logs to Tools/MatchLogHarness/output/match_XX.txt
+    /// </summary>
     public static class Program
     {
         public static int Main(string[] args)
         {
-            string mode = args.Length > 0 ? args[0] : "stats";
-            if (mode == "stats") Stats();
-            if (mode == "diag") Diag();
-            if (mode == "probe") Probe();
-            if (mode == "quality") QualityDist(args.Length > 1);
+            string mode = args.Length > 0 ? args[0] : "default";
+            switch (mode)
+            {
+                case "stats": Stats(); break;
+                case "diag": Diag(); break;
+                case "probe": Probe(); break;
+                case "quality": QualityDist(args.Length > 1 && args[1] == "hot"); break;
+                case "logs": Logs(args.Length > 1 && int.TryParse(args[1], out var n) ? n : 10); break;
+                default: Stats(); Logs(10); break;
+            }
             return 0;
         }
 
-        static void Diag()
-        {
-            int n = 1000; double fin = 0, fko = 0, nf = 0, rev = 0, hot = 0, tags = 0, sig = 0, cb = 0; int forced = 0; var hist = new int[8];
-            for (int i = 0; i < n; i++)
-            {
-                var r = new MatchSimulator(MatchConfig.Singles(WrestlerSnapshot.Uniform("A", 60 + i % 30), WrestlerSnapshot.Uniform("B", 55), i % 4, 9000 + i)).RunToEnd();
-                fin += r.Events.Count(e => e.Type == MatchEventType.Finisher);
-                fko += r.Events.Count(e => e.Type == MatchEventType.Kickout && e.Value == 1);
-                nf += r.Events.Count(e => e.Type == MatchEventType.NearFall);
-                rev += r.Events.Count(e => e.Type == MatchEventType.Reversal);
-                sig += r.Events.Count(e => e.Type == MatchEventType.Signature);
-                cb += r.Events.Count(e => e.Type == MatchEventType.Comeback);
-                if (r.ForcedFinish) forced++;
-                hist[Math.Min(7, (r.Ticks - 150) / 10)]++;
-            }
-            Console.WriteLine($"per match: finishers {fin / n:0.00} finisherKickouts {fko / n:0.00} nearFalls {nf / n:0.00} reversals {rev / n:0.00} signatures {sig / n:0.00} comebacks {cb / n:0.00} forced {forced}");
-            Console.WriteLine("end tick hist (150-159,160-..): " + string.Join(" ", hist));
-            double tg = 0, ht = 0, dt = 0; int tf = 0;
-            for (int i = 0; i < 300; i++)
-            {
-                var c = MatchConfig.Tag(WrestlerSnapshot.Uniform("A1", 60), WrestlerSnapshot.Uniform("A2", 60), WrestlerSnapshot.Uniform("B1", 60), WrestlerSnapshot.Uniform("B2", 60), 2, 77 + i);
-                c.Strategy[0] = i % 2 == 0 ? TagStrategy.SaveHotTag : TagStrategy.StartStrong; c.FinishChoice[1] = TagFinishChoice.DoubleTeam;
-                var r = new MatchSimulator(c).RunToEnd();
-                tg += r.Events.Count(e => e.Type == MatchEventType.Tag); ht += r.Events.Count(e => e.Type == MatchEventType.HotTag); dt += r.Events.Count(e => e.Type == MatchEventType.DoubleTeam); if (r.ForcedFinish) tf++;
-            }
-            Console.WriteLine($"tag per match: tags {tg / 300:0.00} hot {ht / 300:0.00} doubleTeam {dt / 300:0.00} forced {tf}/300");
-        }
-
-        static void QualityDist(bool hot)
-        {
-            var rng = new Random(42); int n = 1000; var stars = new System.Collections.Generic.List<double>(); var debts = new System.Collections.Generic.List<double>();
-            double il = 0, sh = 0, cr = 0, fp = 0, nv = 0, hy = 0;
-            for (int i = 0; i < n; i++)
-            {
-                int tier = rng.Next(4);
-                var cfg = MatchConfig.Singles(WrestlerSnapshot.Uniform("A", 40 + rng.Next(50)), WrestlerSnapshot.Uniform("B", 40 + rng.Next(50)), tier, 20000 + i, (Stakes)rng.Next(5));
-                double pop = hot ? 90 : 20 + rng.Next(70);
-                cfg.RivalryMeter = rng.NextDouble() < 0.3 ? rng.Next(101) : 0; cfg.CareerMomentFlag = rng.NextDouble() < 0.1; cfg.HasHistory = cfg.RivalryMeter > 0;
-                if (hot) { cfg.TeamA[0].Traits.Add(Trait.ComebackKid); cfg.TeamB[0].Traits.Add(Trait.IronWill); cfg.Tier = 3; cfg.Stakes = Stakes.Title; cfg.RivalryMeter = 100; cfg.CareerMomentFlag = true; cfg.HasHistory = true; }
-                var r = new MatchSimulator(cfg).RunToEnd();
-                var q = Ringside.Quality.MatchQualityScorer.Score(cfg, r, pop);
-                stars.Add(q.DisplayStars); debts.Add(r.FinalSellingDebt);
-                il += q.InternalLogic; sh += q.Shape; cr += q.CrowdInvestment; fp += q.FinishPayoff; nv += q.Novelty; hy += q.Hype.Total;
-                if (i < 5) Console.WriteLine($"{q.DisplayStars} {q.Notes}");
-            }
-            stars.Sort(); debts.Sort();
-            Console.WriteLine($"avg hype {hy / n:0.00} logic {il / n:0.00} shape {sh / n:0.00} crowd {cr / n:0.00} payoff {fp / n:0.00} novelty {nv / n:0.00}");
-            Console.WriteLine($"median {stars[n / 2]} p10 {stars[n / 10]} p90 {stars[n * 9 / 10]} fiveStar {stars.Count(x => x >= 5.0) * 100.0 / n:0.0}% debt p10/50/90 {debts[n / 10]:0} {debts[n / 2]:0} {debts[n * 9 / 10]:0}");
-            Console.WriteLine(string.Join(" ", Enumerable.Range(2, 9).Select(k => $"{k / 2.0}:{stars.Count(x => x == k / 2.0)}")));
-        }
-
-        static void Probe()
-        {
-            int n = 500; double late = 0, above = 0; var maxHist = new int[11];
-            for (int i = 0; i < n; i++)
-            {
-                var sim = new MatchSimulator(MatchConfig.Singles(WrestlerSnapshot.Uniform("A", 60), WrestlerSnapshot.Uniform("B", 60), 2, 300 + i));
-                while (!sim.IsOver) { sim.Step(); if (sim.CurrentTick > sim.TargetTicks * 0.8) { late++; double mx = Math.Max(sim.Momentum(0), sim.Momentum(2)); if (mx > 70) above++; maxHist[(int)(mx / 10)]++; } }
-            }
-            Console.WriteLine($"finish-window ticks with someone >70: {above / late * 100:0.0}%  hist by 10s: {string.Join(" ", maxHist)}");
-        }
+        // ================================================================== stats
 
         static void Stats()
         {
+            Console.WriteLine($"== stats (Balance v{Balance.Version}) ==");
             for (int tier = 0; tier < 4; tier++)
             {
                 int under = 0, n = 4000, forced = 0, maxStreak = 0; double ticks = 0, nf = 0;
@@ -96,13 +55,201 @@ namespace Ringside.Tools
                     ticks += r.Ticks; nf += r.Events.Count(e => e.Type == MatchEventType.NearFall);
                 }
                 double formula = 1 - MatchSimulator.FormulaWinProb(90, 40, tier);
-                Console.WriteLine($"Tier {tier}: underdog {under * 100.0 / n:0.0}% (formula {formula * 100:0.0}%) avgTicks {ticks / n:0} forced {forced} maxStreak {maxStreak} nearFalls/match {nf / n:0.00}");
+                Console.WriteLine($"Tier {tier}: underdog {under * 100.0 / n:0.0}% (formula {formula * 100:0.0}%) avgTicks {ticks / n:0} forced {forced * 100.0 / n:0.00}% maxStreak {maxStreak} nearFalls/match {nf / n:0.00}");
             }
             for (int tier = 0; tier < 4; tier++)
             {
                 int a = 0; int n = 1000;
                 for (int i = 0; i < n; i++) { var r = new MatchSimulator(MatchConfig.Singles(WrestlerSnapshot.Uniform("A", 60), WrestlerSnapshot.Uniform("B", 60), tier, 5000 + i)).RunToEnd(); if (r.WinningTeam == 0) a++; }
                 Console.WriteLine($"Tier {tier} even match: A wins {a / 10.0:0.0}%");
+            }
+        }
+
+        static void Diag()
+        {
+            int n = 1000; double fin = 0, fko = 0, nf = 0, rev = 0, sig = 0, cb = 0; int forced = 0; var hist = new int[8];
+            for (int i = 0; i < n; i++)
+            {
+                var r = new MatchSimulator(MatchConfig.Singles(WrestlerSnapshot.Uniform("A", 60 + i % 30), WrestlerSnapshot.Uniform("B", 55), i % 4, 9000 + i)).RunToEnd();
+                fin += r.Events.Count(e => e.Type == MatchEventType.Finisher);
+                fko += r.Events.Count(e => e.Type == MatchEventType.Kickout && e.Value == 1);
+                nf += r.Events.Count(e => e.Type == MatchEventType.NearFall);
+                rev += r.Events.Count(e => e.Type == MatchEventType.Reversal);
+                sig += r.Events.Count(e => e.Type == MatchEventType.Signature);
+                cb += r.Events.Count(e => e.Type == MatchEventType.Comeback);
+                if (r.ForcedFinish) forced++;
+                hist[Math.Min(7, (r.Ticks - 150) / 10)]++;
+            }
+            Console.WriteLine($"per match: finishers {fin / n:0.00} finisherKickouts {fko / n:0.00} nearFalls {nf / n:0.00} reversals {rev / n:0.00} signatures {sig / n:0.00} comebacks {cb / n:0.00} forced {forced}/{n}");
+            Console.WriteLine("end tick hist (150-159,160-..): " + string.Join(" ", hist));
+            double tg = 0, ht = 0, dt = 0; int tf = 0, tn = 300;
+            for (int i = 0; i < tn; i++)
+            {
+                var c = MatchConfig.Tag(WrestlerSnapshot.Uniform("A1", 60), WrestlerSnapshot.Uniform("A2", 60), WrestlerSnapshot.Uniform("B1", 60), WrestlerSnapshot.Uniform("B2", 60), 2, 77 + i);
+                c.Strategy[0] = i % 2 == 0 ? TagStrategy.SaveHotTag : TagStrategy.StartStrong; c.FinishChoice[1] = TagFinishChoice.DoubleTeam;
+                var r = new MatchSimulator(c).RunToEnd();
+                tg += r.Events.Count(e => e.Type == MatchEventType.Tag); ht += r.Events.Count(e => e.Type == MatchEventType.HotTag); dt += r.Events.Count(e => e.Type == MatchEventType.DoubleTeam); if (r.ForcedFinish) tf++;
+            }
+            Console.WriteLine($"tag per match: tags {tg / tn:0.00} hot {ht / tn:0.00} doubleTeam {dt / tn:0.00} forced {tf}/{tn}");
+        }
+
+        static void Probe()
+        {
+            int n = 500; double late = 0, above = 0; var maxHist = new int[11];
+            for (int i = 0; i < n; i++)
+            {
+                var sim = new MatchSimulator(MatchConfig.Singles(WrestlerSnapshot.Uniform("A", 60), WrestlerSnapshot.Uniform("B", 60), 2, 300 + i));
+                while (!sim.IsOver) { sim.Step(); if (sim.CurrentTick > sim.TargetTicks * 0.8) { late++; double mx = Math.Max(sim.Momentum(0), sim.Momentum(2)); if (mx > 70) above++; maxHist[(int)(mx / 10)]++; } }
+            }
+            Console.WriteLine($"finish-window ticks with someone >70: {above / late * 100:0.0}%  hist by 10s: {string.Join(" ", maxHist)}");
+        }
+
+        // ================================================================== quality distribution
+
+        static void QualityDist(bool hot)
+        {
+            var rng = new Random(42); int n = 1000; var stars = new List<double>(); var debts = new List<double>();
+            double il = 0, sh = 0, cr = 0, fp = 0, nv = 0, hy = 0;
+            for (int i = 0; i < n; i++)
+            {
+                int tier = rng.Next(4);
+                var cfg = MatchConfig.Singles(WrestlerSnapshot.Uniform("A", 40 + rng.Next(50)), WrestlerSnapshot.Uniform("B", 40 + rng.Next(50)), tier, 20000 + i, (Stakes)rng.Next(5));
+                double pop = hot ? 90 : 20 + rng.Next(70);
+                cfg.RivalryMeter = rng.NextDouble() < 0.3 ? rng.Next(101) : 0; cfg.CareerMomentFlag = rng.NextDouble() < 0.1; cfg.HasHistory = cfg.RivalryMeter > 0;
+                if (hot) { cfg.TeamA[0].Traits.Add(Trait.ComebackKid); cfg.TeamB[0].Traits.Add(Trait.IronWill); cfg.Tier = 3; cfg.Stakes = Stakes.Title; cfg.RivalryMeter = 100; cfg.CareerMomentFlag = true; cfg.HasHistory = true; }
+                var r = new MatchSimulator(cfg).RunToEnd();
+                var q = MatchQualityScorer.Score(cfg, r, pop);
+                stars.Add(q.DisplayStars); debts.Add(r.FinalSellingDebt);
+                il += q.InternalLogic; sh += q.Shape; cr += q.CrowdInvestment; fp += q.FinishPayoff; nv += q.Novelty; hy += q.Hype.Total;
+            }
+            stars.Sort(); debts.Sort();
+            Console.WriteLine($"== quality ({(hot ? "max-hype configs" : "mixed configs")}, {n} matches) ==");
+            Console.WriteLine($"avg hype {hy / n:0.00} | logic {il / n:0.00} shape {sh / n:0.00} crowd {cr / n:0.00} payoff {fp / n:0.00} novelty {nv / n:0.00}");
+            Console.WriteLine($"median {stars[n / 2]} p10 {stars[n / 10]} p90 {stars[n * 9 / 10]} 5-star {stars.Count(x => x >= 5.0) * 100.0 / n:0.0}% | debt p10/50/90 {debts[n / 10]:0} {debts[n / 2]:0} {debts[n * 9 / 10]:0}");
+            Console.WriteLine("histogram: " + string.Join(" ", Enumerable.Range(2, 9).Select(k => $"{k / 2.0:0.0}:{stars.Count(x => x == k / 2.0)}")));
+        }
+
+        // ================================================================== readable match logs
+
+        static readonly string[] Names = { "\"Mad Dog\" Mulligan", "Kenji Arata", "Rosa Vega", "The Bishop", "Tommy Tidal", "Big Sal", "Jet Moreno", "Iron Mike Orr" };
+
+        static MatchConfig LogConfig(int i)
+        {
+            var rng = new Random(777 + i);
+            WrestlerSnapshot W(int k)
+            {
+                var w = WrestlerSnapshot.Uniform(Names[(i * 3 + k) % Names.Length], 40 + rng.Next(50), (Archetype)rng.Next(4));
+                w.Speed = Math.Max(1, Math.Min(100, w.Speed + rng.Next(-15, 16)));
+                w.Power = Math.Max(1, Math.Min(100, w.Power + rng.Next(-15, 16)));
+                w.FinisherName = new[] { "Mulligan Stew", "Rising Sun Driver", "Vega Lock", "Last Rites", "Tidal Wave", "Sal-Slam", "Jet Stream", "Orr Breaker" }[(i * 3 + k) % 8];
+                w.FinisherType = w.FinisherName.EndsWith("Lock") ? FinishType.Submission : FinishType.Pinfall;
+                var traits = new[] { Trait.ComebackKid, Trait.GlassCannon, Trait.CrowdFavorite, Trait.IronWill, Trait.Showman, Trait.Veteran };
+                w.Traits.Add(traits[rng.Next(traits.Length)]);
+                w.Popularity = 20 + rng.Next(70);
+                w.Hometown = new[] { "Scranton", "Osaka", "El Paso", "Leeds" }[rng.Next(4)];
+                w.Dream = "headlining the Dome"; w.Taunt = "the throat-slash";
+                return w;
+            }
+            MatchConfig cfg;
+            int kind = i % 5;
+            if (kind == 3) { cfg = MatchConfig.Tag(W(0), W(1), W(2), W(3), 2, 4000 + i); cfg.Strategy[0] = TagStrategy.SaveHotTag; }
+            else cfg = MatchConfig.Singles(W(0), W(1), i % 4, 4000 + i, kind == 2 ? Stakes.Title : Stakes.Standard);
+            if (kind == 2) { cfg.Tier = 3; cfg.RivalryMeter = 85; cfg.HasHistory = true; cfg.CareerMomentFlag = true; cfg.CareerMomentLabel = "first title shot"; }
+            if (kind == 4 && i < 5) cfg.Tutorial = true;
+            return cfg;
+        }
+
+        static void Logs(int count)
+        {
+            string dir = Path.Combine(HarnessDir(), "output");
+            Directory.CreateDirectory(dir);
+            Console.WriteLine($"== logs: {count} matches -> {dir} ==");
+            for (int i = 0; i < count; i++)
+            {
+                var cfg = LogConfig(i);
+                var text = RenderMatch(cfg, out string summary);
+                File.WriteAllText(Path.Combine(dir, $"match_{i + 1:00}.txt"), text);
+                Console.WriteLine($"match_{i + 1:00}: {summary}");
+            }
+        }
+
+        static string HarnessDir()
+        {
+            var d = new DirectoryInfo(AppContext.BaseDirectory);
+            while (d != null && !File.Exists(Path.Combine(d.FullName, "MatchLogHarness.csproj"))) d = d.Parent;
+            return d?.FullName ?? Directory.GetCurrentDirectory();
+        }
+
+        public static string RenderMatch(MatchConfig cfg, out string summary)
+        {
+            var sb = new StringBuilder();
+            var sim = new MatchSimulator(cfg);
+            var bank = new CommentaryBank(cfg.Seed);
+            var ctx = new MatchCommentaryContext { Config = cfg, Tutorial = cfg.Tutorial };
+            if (cfg.RivalryMeter > 0) ctx.ExtraSlots["beenThere"] = "true";
+            double avgPop = cfg.TeamA.Concat(cfg.TeamB).Average(w => w.Popularity);
+            var hype = MatchQualityScorer.ComputeHype(cfg, avgPop);
+            double odds = MonteCarloOdds.WinRateA(cfg);
+
+            string Team(List<WrestlerSnapshot> t) => string.Join(" & ", t.Select(w => $"{w.Name} ({w.Archetype}, avg {w.StatAverage:0}, {string.Join("/", w.Traits)})"));
+            sb.AppendLine($"RINGSIDE MATCH LOG  seed {cfg.Seed}  Balance v{Balance.Version}");
+            sb.AppendLine($"Tier {cfg.Tier}  {(cfg.IsTag ? "TAG" : "SINGLES")}  stakes {cfg.Stakes}  rivalry {cfg.RivalryMeter}  history {cfg.HasHistory}  moment {(cfg.CareerMomentFlag ? cfg.CareerMomentLabel : "-")}{(cfg.Tutorial ? "  TUTORIAL" : "")}");
+            sb.AppendLine($"A: {Team(cfg.TeamA)}");
+            sb.AppendLine($"B: {Team(cfg.TeamB)}");
+            sb.AppendLine($"Tale of the Tape: hype {hype.Total:0.00} (rivalry {hype.Rivalry:0.00} stakes {hype.Stakes:0.00} crowd {hype.Crowd:0.00} moment {hype.CareerMoment:0.00})  Monte Carlo odds A {odds * 100:0}%");
+            sb.AppendLine(new string('-', 110));
+
+            var tickLines = new List<string>(); var tickEvents = new List<string>();
+            sim.OnCrowdIntensity += c => ctx.Crowd = c;
+            sim.OnEvent += e =>
+            {
+                string line = bank.ForEvent(e, ctx);
+                if (!string.IsNullOrEmpty(line)) tickLines.Add(line);
+                if (e.Type != MatchEventType.Tick && e.Type != MatchEventType.MomentumChange && e.Type != MatchEventType.CrowdIntensity && e.Type != MatchEventType.Interaction)
+                    tickEvents.Add(ShortEvent(e, cfg));
+            };
+            while (!sim.IsOver)
+            {
+                tickLines.Clear(); tickEvents.Clear();
+                sim.Step();
+                if (tickLines.Count == 0) tickLines.Add("(" + bank.TickColor(sim, ctx) + ")");
+                int a = sim.LegalSlot(0), b = sim.LegalSlot(1);
+                sb.AppendLine($"t{sim.CurrentTick:000} {sim.CurrentPhase,-14} A {Bar(sim.Momentum(a))} {sim.Momentum(a),3:0}  B {Bar(sim.Momentum(b))} {sim.Momentum(b),3:0}  crowd {sim.CurrentCrowd,3:0} | {string.Join(" ", tickLines)}");
+                if (tickEvents.Count > 0) sb.AppendLine($"       events: {string.Join(", ", tickEvents)}");
+            }
+            var r = sim.Result;
+            var q = MatchQualityScorer.Score(cfg, r, avgPop);
+            sb.AppendLine(new string('-', 110));
+            string winner = cfg.IsTag ? (r.WinningTeam == 0 ? "Team A" : "Team B") : (r.WinningTeam == 0 ? cfg.TeamA[0].Name : cfg.TeamB[0].Name);
+            sb.AppendLine($"RESULT: {winner} wins by {r.FinishType} at {r.Ticks} ticks ({TimeSpan.FromSeconds(r.DurationSeconds):m\\:ss}){(r.ForcedFinish ? " [FORCED]" : "")}{(r.TutorialScripted ? " [TUTORIAL FINISH]" : "")}  maxStreak {r.MaxConsecutiveTicksBySide}");
+            sb.AppendLine($"QUALITY: {q.DisplayStars:0.0} stars (raw {q.Stars:0.00}) = hype {q.Hype.Total:0.00} + performance {q.Performance:0.00}");
+            sb.AppendLine($"  hype: rivalry {q.Hype.Rivalry:0.00} stakes {q.Hype.Stakes:0.00} crowd {q.Hype.Crowd:0.00} moment {q.Hype.CareerMoment:0.00}");
+            sb.AppendLine($"  performance: logic {q.InternalLogic:0.00}/0.6 shape {q.Shape:0.00}/0.8 crowd {q.CrowdInvestment:0.00}/0.5 payoff {q.FinishPayoff:0.00}/0.7 novelty {q.Novelty:0.00}/0.4");
+            sb.AppendLine($"  notes: {q.Notes}");
+            var hl = HighlightSelector.Select(r);
+            sb.AppendLine("HIGHLIGHTS: " + string.Join(" | ", hl.Select(ix => $"t{r.Events[ix].Tick} {ShortEvent(r.Events[ix], cfg)}")));
+            int nf = r.Events.Count(e => e.Type == MatchEventType.NearFall), hot = r.Events.Count(e => e.Type == MatchEventType.HotTag);
+            summary = $"T{cfg.Tier} {(cfg.IsTag ? "tag" : "singles")} {cfg.Stakes,-8} {winner} by {r.FinishType} @t{r.Ticks} | {q.DisplayStars:0.0}* (hype {q.Hype.Total:0.00} perf {q.Performance:0.00}) nearFalls {nf}{(cfg.IsTag ? $" hotTags {hot}" : "")}{(cfg.Tutorial ? " TUTORIAL" : "")}{(r.ForcedFinish ? " FORCED" : "")}";
+            return sb.ToString();
+        }
+
+        static string Bar(double m)
+        {
+            int n = (int)Math.Round(m / 10.0);
+            return "[" + new string('#', n) + new string('.', 10 - n) + "]";
+        }
+
+        static string ShortEvent(MatchEvent e, MatchConfig cfg)
+        {
+            string Name(int s) { if (s < 0) return ""; var t = s < 2 ? cfg.TeamA : cfg.TeamB; return s % 2 < t.Count ? t[s % 2].Name : ""; }
+            switch (e.Type)
+            {
+                case MatchEventType.Move: return $"{Name(e.Actor)} {(e.MoveName == MoveCatalog.FinisherMoveId ? e.Detail : e.MoveName)}{(e.Hit ? "" : " (miss)")}@{e.HitFrame}";
+                case MatchEventType.PhaseChange: return $"phase->{e.Detail}";
+                case MatchEventType.StreakBreaker: return $"streak breaker {e.Detail}";
+                case MatchEventType.TraitFired: return $"{Name(e.Actor)} trait {e.Detail}{(e.Value >= 1 ? " (mattered)" : "")}";
+                case MatchEventType.Intervention: return $"intervention {e.Detail}";
+                default: return $"{e.Type} {Name(e.Actor)}{(e.Target >= 0 ? " -> " + Name(e.Target) : "")}{(string.IsNullOrEmpty(e.Detail) ? "" : " (" + e.Detail + ")")}".TrimEnd();
             }
         }
     }
