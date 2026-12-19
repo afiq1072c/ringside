@@ -20,6 +20,14 @@ namespace PixelPreview
                 string G(string n) => media == null ? null : Path.Combine(media, n + ".gif");
                 if (only == null || only == "directions") MovesPreview.SaveGif(MovesPreview.Directions(Looks), Path.Combine(outDir, "directions"), G("anim_directions"));
                 if (only == null || only == "exit") MovesPreview.SaveGif(MovesPreview.RingExit(Looks), Path.Combine(outDir, "exit"), G("anim_ring_exit"));
+                if (only == null || only == "whip") MovesPreview.SaveGif(MovesPreview.IrishWhip(Looks), Path.Combine(outDir, "whip"), G("anim_irish_whip"));
+                if (only == null || only == "toprope") MovesPreview.SaveGif(MovesPreview.TopRope(Looks), Path.Combine(outDir, "toprope"), G("anim_top_rope"));
+                if (only == null || only == "moves")
+                {
+                    var names = new System.Collections.Generic.List<string>(Ringside.Animation.ExtraMoves.Names);
+                    if (args.Length > 4) names = new System.Collections.Generic.List<string>(args[4].Split(','));
+                    MovesPreview.MovesSheet(Looks, Path.Combine(outDir, "moves"), names);
+                }
                 return 0;
             }
             if (args.Length > 1 && args[1] == "extras")

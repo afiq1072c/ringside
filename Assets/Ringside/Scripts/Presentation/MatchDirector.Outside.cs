@@ -59,6 +59,7 @@ namespace Ringside.Presentation
             a.ShowShadow = true;
             a.SpriteOverride = s.Done ? null : s.Sprite;
             a.Depth = s.Depth;
+            if (s.Face != 0) a.Facing = s.Face;
             if (s.Rope != null && !s.Done) _ropeFlex.Add(new RopeFlex(s.Rope, s.Rope.Side == RopeSide.Front || s.Rope.Side == RopeSide.Back ? s.X : s.Y, s.RopeAmount));
             a.SetSortingBase(SortFor(a, v.Team == 0 ? 120 : 140));
             if (s.Done) { v.Path = null; a.LiftPx = 0; SetBounds(v); }

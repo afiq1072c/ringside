@@ -3,6 +3,8 @@ using System.Collections.Generic;
 
 namespace Ringside.Animation.Pixel
 {
+    using X = PixelPosesExtra;
+
     /// <summary>Where the locked defender goes while the attacker shows a grapple sprite.</summary>
     public struct GrapplePair
     {
@@ -35,6 +37,36 @@ namespace Ringside.Animation.Pixel
             [PoseNames.Lift] = new GrapplePair { Defender = PixelPoseMap.LiftedMid, Dx = 6, Lift = 12, DefenderInFront = true },
             [PoseNames.GrappleHold] = new GrapplePair { Defender = PixelPoseMap.Lifted, Dx = 1, Lift = Balance.PixelLiftHeightPx, DefenderInFront = true },
             [PoseNames.Slam] = new GrapplePair { Defender = PoseNames.Down, Dx = 16, DefenderInFront = true },
+
+            // Extra move set (ExtraMoves). Attacker sprite -> the defender's paired frame.
+            [X.WhipGrab] = new GrapplePair { Defender = X.WhipHeld, Dx = Balance.PixelWhipGrabDx, FacesAttacker = true },
+            [X.SuplexHook] = new GrapplePair { Defender = X.SuplexHooked, Dx = 12, FacesAttacker = true, DefenderInFront = true },
+            [X.SuplexLift] = new GrapplePair { Defender = X.SuplexedUp, Dx = 2, Lift = 26, FacesAttacker = true, Carried = true },
+            [X.SuplexFall] = new GrapplePair { Defender = PoseNames.Down, Dx = -15, FacesAttacker = true },
+            [X.GermanHold] = new GrapplePair { Defender = X.HeldFront, Dx = 6, DefenderInFront = true },
+            [X.GermanLift] = new GrapplePair { Defender = X.SuplexedUp, Dx = 0, Lift = 22, Carried = true },
+            [X.Bridge] = new GrapplePair { Defender = PoseNames.Down, Dx = -16 },
+            [X.PbHook] = new GrapplePair { Defender = X.PbBent, Dx = 11, FacesAttacker = true, DefenderInFront = true },
+            [X.PbLift] = new GrapplePair { Defender = X.OnShoulders, Dx = 1, Lift = 28, FacesAttacker = true, DefenderInFront = true, Carried = true },
+            [X.PbSlam] = new GrapplePair { Defender = PoseNames.Down, Dx = 15, FacesAttacker = true, DefenderInFront = true },
+            [X.PdHold] = new GrapplePair { Defender = X.Inverted, Dx = 6, Lift = 6, FacesAttacker = true, DefenderInFront = true, Carried = true },
+            [X.PdSit] = new GrapplePair { Defender = X.Spiked, Dx = 5, FacesAttacker = true, DefenderInFront = true },
+            [X.DdtFall] = new GrapplePair { Defender = X.Spiked, Dx = 8, FacesAttacker = true, DefenderInFront = true },
+            [X.Spinebuster] = new GrapplePair { Defender = PoseNames.Down, Dx = 14, FacesAttacker = true, DefenderInFront = true },
+            [X.Headlock] = new GrapplePair { Defender = X.SuplexHooked, Dx = 9, FacesAttacker = true, DefenderInFront = true },
+            [X.HeadlockB] = new GrapplePair { Defender = X.SuplexHooked, Dx = 8, FacesAttacker = true, DefenderInFront = true },
+            [X.Wristlock] = new GrapplePair { Defender = X.Wristlocked, Dx = 18, FacesAttacker = true },
+            [X.ArmDrag] = new GrapplePair { Defender = PoseNames.Thrown, Dx = 10, Lift = 8, FacesAttacker = true, DefenderInFront = true },
+            [X.HipToss] = new GrapplePair { Defender = PoseNames.Thrown, Dx = 4, Lift = 14, FacesAttacker = true, DefenderInFront = true, Carried = true },
+            [X.BbdRise] = new GrapplePair { Defender = PoseNames.Thrown, Dx = 0, Lift = 22, FacesAttacker = true, DefenderInFront = true, Carried = true },
+            [X.Armbar] = new GrapplePair { Defender = X.Armbarred, Dx = 10, FacesAttacker = true },
+            [X.ArmbarB] = new GrapplePair { Defender = X.ArmbarredB, Dx = 10, FacesAttacker = true },
+            [X.Crab] = new GrapplePair { Defender = X.Crabbed, Dx = -5 },
+            [X.CrabB] = new GrapplePair { Defender = X.CrabbedB, Dx = -5 },
+            [X.Sleeper] = new GrapplePair { Defender = X.Choked, Dx = 4, DefenderInFront = true },
+            [X.Crossface] = new GrapplePair { Defender = X.ProneHeld, Dx = 2 },
+            [X.CrossfaceB] = new GrapplePair { Defender = X.ProneHeld, Dx = 2 },
+            [X.Superplex] = new GrapplePair { Defender = X.SuplexedUp, Dx = 0, Lift = 26, FacesAttacker = true, Carried = true },
         };
 
         public static bool TryGet(string attackerSprite, out GrapplePair pair)

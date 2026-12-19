@@ -415,8 +415,8 @@ namespace Ringside.Presentation
         {
             var a = Legal(0); var b = Legal(1);
             if (a == null || b == null) return;
-            if (!a.Core.IsPlaying) a.Anim.Facing = b.Anim.HomeX >= a.Anim.HomeX ? 1 : -1;
-            if (!b.Core.IsPlaying) b.Anim.Facing = a.Anim.HomeX > b.Anim.HomeX ? 1 : -1;
+            if (!a.Core.IsPlaying && a.Path == null) a.Anim.Facing = b.Anim.HomeX >= a.Anim.HomeX ? 1 : -1;
+            if (!b.Core.IsPlaying && b.Path == null) b.Anim.Facing = a.Anim.HomeX > b.Anim.HomeX ? 1 : -1;
             if (_scripted || a.Path != null || b.Path != null || a.Loc != b.Loc) return;
             float center = (a.Anim.HomeX + b.Anim.HomeX) * 0.5f * 0.97f;
             float half = Spacing * 0.5f;
@@ -601,7 +601,7 @@ namespace Ringside.Presentation
                     _arena.Pop(1f);
                     _cam.PunchZoom(Balance.PunchZoomHeavy * Juice());
                 }
-                StartExchange(main, counter);
+                yield return PresentMove(main, counter); // MatchDirector.Moves: variant + set-up (whip, turnbuckle...), then the exchange
                 if (finisher) yield return WaitScaled(Balance.FinisherHoldSeconds);
             }
 
@@ -616,11 +616,11 @@ namespace Ringside.Presentation
 
         float Juice() => Mathf.Lerp(Balance.CrowdJuiceMin, Balance.CrowdJuiceMax, (float)(_sim?.CurrentCrowd ?? 50) / 100f);
 
-        void StartExchange(MatchEvent main, MatchEvent counter)
+        void StartExchange(MatchEvent main, MatchEvent counter, string sequence = null)
         {
             var atk = View(main.Actor); var def = View(main.Target);
             if (atk == null || def == null || (!atk.InRing && !_pixel)) return;
-            var seq = Db.Moves.Move(SequenceFor(main));
+            var seq = Db.Moves.Move(sequence ?? SequenceFor(main));
             var move = MoveCatalog.ByName(main.MoveName);
             bool finisher = main.MoveName == MoveCatalog.FinisherMoveId;
             string sellName = seq.Sell;
@@ -655,7 +655,7 @@ namespace Ringside.Presentation
                 if (info.Counter != null) StartCoroutine(CounterAfterWhiff(info));
                 return;
             }
-            bool taunt = info.Move != null && info.Move.Kind == MoveKind.Taunt;
+            bool taunt = info.Move != null && (info.Move.Kind == MoveKind.Taunt || (info.Move.Kind == MoveKind.Chain && info.SellName == SellNames.None));
             if (taunt)
             {
                 _arena.Pop(0.6f);
@@ -685,7 +685,7 @@ namespace Ringside.Presentation
                 case SellNames.Heavy: return Balance.KnockbackHeavy;
                 case SellNames.Medium: return Balance.KnockbackMedium;
                 case SellNames.Light: return Balance.KnockbackLight;
-                default: return 0f;
+                default: return ExtraMoves.IsStandingSell(sell) ? Balance.KnockbackLight : 0f;
             }
         }
 
@@ -757,7 +757,7 @@ namespace Ringside.Presentation
                 _scripted = true;
                 yield return WaitScaled(0.35f);
                 loser.Core.BlendTo(PoseNames.Down, 8);
-                winner.Core.Play(new MoveSequence { Name = "hold" }.Add(PoseNames.GrappleStart, 8, EaseType.EaseOut).Add(PoseNames.GrappleHold, 40));
+                PlaySubmissionFinish(winner, loser); // MatchDirector.Moves: the finisher's hold, locked
                 _hud.Banner("HE TAPS!", loser.W.Name + " submits", new Color(1f, 0.45f, 0.3f), Real(1.2f));
                 yield return WaitScaled(1.0f);
             }

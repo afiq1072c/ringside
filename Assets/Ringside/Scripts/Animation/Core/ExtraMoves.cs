@@ -1,0 +1,268 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Ringside.Animation.Pixel;
+using Ringside.Sim;
+
+namespace Ringside.Animation
+{
+    /// <summary>What the presentation sets up before a sequence plays (the sim event is the same either way).</summary>
+    public enum MoveSetup
+    {
+        None,
+        /// <summary>Grab the wrist, whip to the ropes, the rebound runs into the move.</summary>
+        IrishWhip,
+        /// <summary>Whip into the corner (the defender hits the turnbuckle), then the attacker charges in.</summary>
+        CornerWhip,
+        /// <summary>Climb the nearest back turnbuckle, balance on top, then dive.</summary>
+        TopRope,
+        /// <summary>Run to the side ropes, spring off them, then fly.</summary>
+        Springboard,
+        /// <summary>Bounce off the ropes behind for a running start.</summary>
+        RopeRun,
+        /// <summary>The defender sells to the mat first (the move hits a body that is down).</summary>
+        Grounded,
+    }
+
+    /// <summary>
+    /// The extra move set: own sequences for every sim move (chain links, the forearm), the named signature
+    /// animations (Powerbomb, Moonsault...), and the presentation variants a sim move can be shown as (a Slam can
+    /// be a German suplex, a Punch a chop). Added in code after moves.json loads, only where the JSON has no entry
+    /// of that name, so the JSON can still override any of them. Each key reads "pose frames [!] [&gt;lunge]":
+    /// "!" lands the hit at the end of that key, "&gt;0.3" travels 0.3 rig units forward over it.
+    /// </summary>
+    public static class ExtraMoves
+    {
+        // Sells (defender) beyond moves.json's light / medium / heavy / knockdown / slammed.
+        public const string SellGut = "sell-gut", SellHead = "sell-head", SellBack = "sell-back", SellCorner = "sell-corner",
+            SellHold = "sell-hold", SellSlammedBack = "slammed-back";
+
+        static readonly Dictionary<string, MoveSetup> Setups = new Dictionary<string, MoveSetup>(StringComparer.OrdinalIgnoreCase);
+        static readonly List<MoveSequence> Built = new List<MoveSequence>();
+        static readonly List<MoveSequence> BuiltSells = new List<MoveSequence>();
+
+        /// <summary>Every sequence name defined here (sim moves, signatures, variants).</summary>
+        public static IEnumerable<string> Names { get { foreach (var m in Built) yield return m.Name; } }
+
+        /// <summary>The set-up a sequence needs (None for unknown names).</summary>
+        public static MoveSetup SetupFor(string sequence) =>
+            sequence != null && Setups.TryGetValue(sequence, out var s) ? s : MoveSetup.None;
+
+        /// <summary>The sequence dives from height (top rope, springboard): the director flies it on a path.</summary>
+        public static bool IsDive(string sequence)
+        {
+            var s = SetupFor(sequence);
+            return s == MoveSetup.TopRope || s == MoveSetup.Springboard;
+        }
+
+        static readonly HashSet<string> DownTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { "Diving Elbow Drop", "Diving Splash", "Moonsault", "Elbow Drop", "Leg Drop" };
+
+        /// <summary>The move lands on a defender lying on the mat (the presentation puts him down first).</summary>
+        public static bool TargetDown(string sequence) => sequence != null && DownTargets.Contains(sequence);
+
+        /// <summary>A hold kept on: the keys through the hit, then its last two hold frames alternating for <paramref name="frames"/>.</summary>
+        public static MoveSequence Held(MoveSequence hold, int frames)
+        {
+            var seq = new MoveSequence { Name = hold.Name + " (held)", Sell = SellNames.None };
+            string a = null, b = null;
+            foreach (var k in hold.Keys)
+            {
+                seq.Keys.Add(k);
+                if (k.IsHit) { a = k.PoseName; break; }
+            }
+            foreach (var k in hold.Keys) if (k.PoseName != a && PixelGrapplePairs.TryGet(k.PoseName, out _)) b = k.PoseName;
+            if (a == null) return hold;
+            b = b ?? a;
+            for (int f = 0, i = 0; f < frames; f += 12, i++) seq.Add(i % 2 == 0 ? a : b, 12, EaseType.Snap);
+            return seq;
+        }
+
+        /// <summary>A sell that stays on the feet (rocked back a step: light knockback).</summary>
+        public static bool IsStandingSell(string sell) => sell == SellGut || sell == SellHead || sell == SellBack;
+
+        /// <summary>Add every sequence and sell the library does not have yet.</summary>
+        public static void AddMissing(MoveLibrary lib)
+        {
+            if (lib == null) return;
+            foreach (var m in Built) if (!lib.HasMove(m.Name)) lib.AddMove(m);
+            foreach (var s in BuiltSells) if (lib.Sell(s.Name) == null) lib.AddSell(s);
+        }
+
+        static ExtraMoves()
+        {
+            // ------------------------------------------------ sim chain links and the forearm (hit frames = MoveCatalog)
+            Move("Lock-Up", SellNames.None, "ready 2", "windup 4 >0.35", "lockup 1 !", "lockup 8", "lockup-b 6 >0.12", "lockup 6 >-0.1", "lockup-b 6 >0.08", "lockup 4", "recover 6", "idle 1");
+            Move("Side Headlock", SellNames.None, "ready 2", "windup 4 >0.35", "headlock 1 !", "headlock 10", "headlock-b 8 >0.05", "headlock 8", "headlock-b 8 >-0.05", "headlock 6", "recover 6", "idle 1");
+            Move("Wristlock", SellNames.None, "ready 2", "whip-grab 4 >0.3", "wristlock 1 !", "wristlock 12", "wristlock 10 >-0.08", "wristlock 10 >0.08", "recover 6", "idle 1");
+            Move("Shoulder Block", SellNames.Heavy, "ready 3", "shoulder 7 >0.9", "shoulder 1 !", "shoulder 10", "recover 6", "idle 1");
+            Move("Arm Drag", SellNames.Slammed, "ready 2", "whip-grab 8 >0.3", "armdrag 16", "armdrag 1 !", "armdrag 10", "kneel 6", "get-up 6", "recover 4", "idle 1");
+            Move("Hip Toss", SellNames.Slammed, "ready 2", "whip-grab 8 >0.3", "hiptoss 16", "hiptoss 1 !", "hiptoss 12", "recover 8", "idle 1");
+            Move("Clean Break", SellNames.None, "lockup 6", "ready 5", "hands-up 1 !", "hands-up 14", "ready 6", "idle 1");
+            Move("Standoff", SellNames.None, "ready 6", "point 5", "point 1 !", "point 16", "ready 8", "idle 1");
+            Move("Forearm", SellNames.Light, "ready 2", "forearm-windup 4 >0.25", "forearm 1 !", "forearm 8", "follow 4", "recover 5", "idle 1");
+
+            // ------------------------------------------------ strikes
+            Move("Chop", SellBack, "ready 2", "chop-raise 5 >0.2", "chop 1 !", "chop 10", "follow 4", "recover 5", "idle 1");
+            Move("Forearm Smash", SellHead, "ready 2", "forearm-windup 6 >0.3", "forearm 1 !", "forearm 10", "follow 4", "recover 5", "idle 1");
+            Move("Headbutt", SellHead, "ready 2", "headbutt-a 6", "headbutt 1 ! >0.2", "headbutt 8", "hurt-head 8", "recover 4", "idle 1");
+            Move("Gut Kick", SellGut, "ready 3", "kick-chamber 5 >0.2", "kick 1 !", "kick 10", "kick-chamber 4", "recover 6", "idle 1");
+            Move("Enzuigiri", SellNames.Heavy, "ready 3", "jump 3", "enzuigiri 3 >0.5", "enzuigiri 1 !", "enzuigiri 6", "down 10", "get-up 10", "recover 4", "idle 1");
+            Move("Superkick", SellNames.Knockdown, "ready 3", "kick-chamber 6 >0.2", "superkick 1 !", "superkick 14", "kick-chamber 4", "recover 6", "idle 1");
+            Move("Lariat", SellNames.Knockdown, "windup 8 >0.6", "lariat 2 >0.3", "lariat 1 !", "lariat 14", "follow 6", "recover 6", "idle 1");
+            Move("Running Knee", SellNames.Heavy, "ready 2", "run-a 3 >0.5", "run-b 3 >0.5", "knee-strike 2 >0.3", "knee-strike 1 !", "knee-strike 10", "recover 6", "idle 1");
+            Move("Spear", SellNames.Knockdown, "ready 4", "run-a 3 >0.5", "run-b 3 >0.5", "spear 3 >0.6", "spear 1 !", "spear 8", "kneel 8", "get-up 8", "idle 1");
+            Move("Running Lariat", SellNames.Knockdown, "run-c 3 >0.5", "run-d 3 >0.5", "lariat 4 >0.4", "lariat 1 !", "lariat 14", "follow 6", "recover 6", "idle 1");
+            Setups["Running Knee"] = MoveSetup.RopeRun; Setups["Spear"] = MoveSetup.RopeRun; Setups["Running Lariat"] = MoveSetup.RopeRun;
+
+            // ------------------------------------------------ Irish whip follow-ups (the defender runs back in off the ropes)
+            Move("Whip Clothesline", SellNames.Heavy, "ready 4", "windup 5", "strike 1 !", "strike 12", "follow 6", "recover 6", "idle 1");
+            Move("Whip Dropkick", SellNames.Heavy, "ready 2", "jump 3", "aerial 3", "aerial 1 !", "aerial 7", "down 14", "get-up 10", "recover 6", "idle 1");
+            Move("Back Body Drop", SellNames.Slammed, "ready 2", "bbd-duck 6", "bbd-rise 1 !", "bbd-rise 14", "recover 8", "idle 1");
+            Move("Whip Hip Toss", SellNames.Slammed, "whip-grab 6", "hiptoss 10", "hiptoss 1 !", "hiptoss 12", "recover 8", "idle 1");
+            Move("Spinebuster", SellNames.SlammedLong, "ready 2", "grapple-start 6", "lift 8", "spinebuster 1 !", "spinebuster 16", "recover 10", "idle 1");
+            Move("Whip Shoulder Block", SellNames.Heavy, "ready 3", "shoulder 4", "shoulder 1 !", "shoulder 12", "recover 6", "idle 1");
+            foreach (var n in new[] { "Whip Clothesline", "Whip Dropkick", "Back Body Drop", "Whip Hip Toss", "Spinebuster", "Whip Shoulder Block" })
+                Setups[n] = MoveSetup.IrishWhip;
+            Move("Corner Splash", SellCorner, "run-a 4", "run-b 4", "run-c 4", "avalanche 1 !", "avalanche 14", "recover 8", "idle 1");
+            Move("Corner Clothesline", SellCorner, "run-a 4", "run-b 4", "lariat 4", "lariat 1 !", "lariat 14", "recover 8", "idle 1");
+            Setups["Corner Splash"] = MoveSetup.CornerWhip; Setups["Corner Clothesline"] = MoveSetup.CornerWhip;
+
+            // ------------------------------------------------ suplexes and slams (locked: PixelGrapplePairs)
+            Move("Snap Suplex", SellNames.Slammed, "suplex-hook 8 >0.3", "suplex-lift 5", "suplex-fall 1 !", "suplex-fall 14", "kneel 6", "get-up 6", "recover 4", "idle 1");
+            Move("Vertical Suplex", SellNames.Slammed, "suplex-hook 8 >0.3", "suplex-lift 6", "suplex-lift 22", "suplex-fall 1 !", "suplex-fall 14", "kneel 6", "get-up 6", "recover 4", "idle 1");
+            Move("Suplex", SellNames.SlammedLong, "ready 2", "suplex-hook 8 >0.3", "suplex-lift 6", "suplex-lift 26", "suplex-fall 1 !", "suplex-fall 16", "kneel 6", "get-up 8", "recover 4", "idle 1");
+            Move("German Suplex", SellNames.SlammedLong, "german-hold 10 >0.3", "german-lift 8", "bridge 1 !", "bridge 22", "kneel 6", "get-up 8", "idle 1");
+            Move("Belly to Belly", SellNames.Slammed, "grapple-start 8 >0.3", "lift 8", "suplex-fall 1 !", "suplex-fall 14", "kneel 6", "get-up 6", "idle 1");
+            Move("Powerbomb", SellNames.SlammedLong, "ready 2", "pb-hook 10 >0.3", "pb-lift 10", "pb-lift 14", "pb-slam 1 !", "pb-slam 18", "recover 10", "idle 1");
+            Move("Piledriver", SellNames.SlammedLong, "pb-hook 8 >0.3", "pd-hold 10", "pd-hold 12", "pd-sit 1 !", "pd-sit 18", "kneel 6", "get-up 8", "idle 1");
+            Move("DDT", SellNames.Slammed, "headlock 8 >0.3", "headlock-b 8", "ddt-fall 1 !", "ddt-fall 16", "roll 6", "kneel 6", "get-up 6", "idle 1");
+            Move("Neckbreaker", SellNames.Slammed, "headlock 8 >0.3", "headlock-b 6", "suplex-fall 1 !", "suplex-fall 14", "kneel 6", "get-up 6", "idle 1");
+            Move("Spinebuster Slam", SellNames.Slammed, "grapple-start 8 >0.3", "lift 8", "spinebuster 1 !", "spinebuster 14", "recover 10", "idle 1");
+
+            // ------------------------------------------------ aerial (top rope dives are flown on a path from the turnbuckle)
+            Move("Diving Crossbody", SellNames.Slammed, "perch 8", "perch-b 6", "jump 4", "crossbody 12", "crossbody 1 !", "down 14", "get-up 10", "recover 4", "idle 1");
+            Move("Crossbody", SellNames.Slammed, "perch 8", "perch-b 6", "jump 4", "crossbody 12", "crossbody 1 !", "down 14", "get-up 10", "recover 4", "idle 1");
+            Move("Diving Elbow Drop", SellNames.SlammedLong, "perch 8", "perch-b 8", "jump 4", "elbow-drop 14", "elbow-drop 1 !", "elbow-drop 10", "kneel 8", "get-up 8", "idle 1");
+            Move("Diving Splash", SellNames.SlammedLong, "perch 8", "perch-b 8", "jump 4", "splash 14", "splash 1 !", "splash 12", "kneel 8", "get-up 8", "idle 1");
+            Move("Moonsault", SellNames.SlammedLong, "perch 8", "perch-b 8", "moonsault-a 6", "moonsault-b 10", "moonsault-land 1 !", "moonsault-land 12", "kneel 8", "get-up 8", "idle 1");
+            Move("Missile Dropkick", SellNames.Heavy, "perch 8", "perch-b 6", "jump 4", "aerial 12", "aerial 1 !", "down 14", "get-up 10", "recover 4", "idle 1");
+            Move("Springboard", SellNames.Heavy, "jump 4", "aerial 12", "aerial 1 !", "aerial 6", "down 14", "get-up 10", "recover 4", "idle 1");
+            Move("Springboard Crossbody", SellNames.Slammed, "jump 4", "crossbody 12", "crossbody 1 !", "down 14", "get-up 10", "recover 4", "idle 1");
+            foreach (var n in new[] { "Diving Crossbody", "Crossbody", "Diving Elbow Drop", "Diving Splash", "Moonsault", "Missile Dropkick" })
+                Setups[n] = MoveSetup.TopRope;
+            Setups["Springboard"] = MoveSetup.Springboard; Setups["Springboard Crossbody"] = MoveSetup.Springboard;
+            Move("Elbow Drop", SellNames.Slammed, "ready 3", "jump 4 >0.2", "elbow-drop 6 >0.2", "elbow-drop 1 !", "elbow-drop 10", "kneel 8", "get-up 8", "idle 1");
+            Move("Leg Drop", SellNames.Slammed, "ready 3", "jump 6", "leg-drop 8 >0.2", "leg-drop 1 !", "seated 12", "get-up 10", "idle 1");
+            Setups["Elbow Drop"] = MoveSetup.Grounded; Setups["Leg Drop"] = MoveSetup.Grounded;
+
+            // ------------------------------------------------ holds and submissions (RestHold variants; the defender is locked)
+            Move("Armbar", SellHold, "whip-grab 4 >0.3", "armdrag 3", "armbar 1 !", "armbar 14", "armbar-b 10", "armbar 10", "armbar-b 10", "kneel 6", "get-up 6", "idle 1");
+            Move("Boston Crab", SellHold, "ready 2", "crab 5", "crab 1 !", "crab 14", "crab-b 10", "crab 10", "crab-b 10", "recover 8", "idle 1");
+            Move("Sharpshooter", SellHold, "ready 2", "crab-b 5", "crab-b 1 !", "crab-b 14", "crab 10", "crab-b 12", "crab 10", "recover 8", "idle 1");
+            Move("Sleeper", SellHold, "ready 2", "headlock 5 >0.2", "sleeper 1 !", "sleeper 18", "sleeper 18 >0.03", "sleeper 12", "get-up 8", "idle 1");
+            Move("Crossface", SellHold, "ready 2", "kneel 5", "crossface 1 !", "crossface 12", "crossface-b 10", "crossface 10", "crossface-b 10", "kneel 6", "get-up 6", "idle 1");
+            Move("Submission Takedown", SellHold, "ready 2", "headlock 8 >0.3", "kneel 6", "crossface 1 !", "crossface 14", "crossface-b 12", "crossface 12", "crossface-b 12", "kneel 6", "get-up 8", "idle 1");
+
+            // ------------------------------------------------ taunts
+            Move("Point", SellNames.None, "ready 4", "point 7", "point 1 !", "point 22", "ready 6", "idle 1");
+            Move("Flex", SellNames.None, "hands-up 5", "flex 6", "flex 1 !", "flex 24", "hands-up 6", "idle 1");
+            Move("Crowd Taunt", SellNames.None, "taunt 5", "hands-up 6", "hands-up 1 !", "hands-up 16", "point 10", "idle 4");
+
+            // ------------------------------------------------ sells
+            Sell(SellGut, "hurt-gut 8", "hurt-gut 6", "stagger 4", "stagger-b 4", "idle 6");
+            Sell(SellHead, "hurt-head 6", "hit-react-b 4", "hurt-head 6", "stagger 4", "idle 6");
+            Sell(SellBack, "hurt-back 6", "hit-react-b 5", "hurt-back 5", "stagger-b 4", "idle 6");
+            Sell(SellCorner, "corner-hit 6", "corner-slump 36", "kneel 8", "get-up 10", "idle 6");
+            Sell(SellHold, "down 16", "all-fours 8", "kneel 8", "get-up 8", "idle 6");
+            Sell(SellSlammedBack, "hit-react 2", "down 30", "hurt-back 8", "seated 10", "kneel 8", "get-up 8", "idle 6");
+        }
+
+        static void Move(string name, string sell, params string[] keys) => Built.Add(Parse(name, sell, keys));
+        static void Sell(string name, params string[] keys) => BuiltSells.Add(Parse(name, SellNames.None, keys));
+
+        static MoveSequence Parse(string name, string sell, string[] keys)
+        {
+            var seq = new MoveSequence { Name = name, Sell = sell };
+            foreach (var k in keys)
+            {
+                var parts = k.Split(' ');
+                bool hit = false; float lunge = 0f;
+                for (int i = 2; i < parts.Length; i++)
+                {
+                    if (parts[i] == "!") hit = true;
+                    else if (parts[i].StartsWith(">", StringComparison.Ordinal)) lunge = float.Parse(parts[i].Substring(1), CultureInfo.InvariantCulture);
+                }
+                seq.Add(parts[0], int.Parse(parts[1], CultureInfo.InvariantCulture), EaseType.Snap, hit, lunge);
+            }
+            return seq;
+        }
+    }
+
+    /// <summary>
+    /// Which sequence a sim move is shown as. Deterministic (a stable hash of the tick, the actor and the move: never
+    /// the sim's RNG) and archetype-weighted (Balance.PixelMoveVariants), so replays look the same every time.
+    /// </summary>
+    public static class MoveVariants
+    {
+        /// <summary>The sequences a sim move can be shown as (the move itself included).</summary>
+        public static List<string> Options(string simMove)
+        {
+            var list = new List<string>();
+            foreach (var v in Balance.PixelMoveVariants) if (v.Sim == simMove && !list.Contains(v.Seq)) list.Add(v.Seq);
+            return list;
+        }
+
+        public static string Pick(string simMove, Archetype archetype, int tick, int actor)
+        {
+            if (simMove == null) return null;
+            int total = 0;
+            foreach (var v in Balance.PixelMoveVariants) if (v.Sim == simMove) total += Weight(v, archetype);
+            if (total <= 0) return simMove;
+            uint h = Hash(simMove, tick, actor);
+            int roll = (int)(h % (uint)total);
+            foreach (var v in Balance.PixelMoveVariants)
+            {
+                if (v.Sim != simMove) continue;
+                roll -= Weight(v, archetype);
+                if (roll < 0) return v.Seq;
+            }
+            return simMove;
+        }
+
+        static int Weight((string Sim, string Seq, int Pw, int Te, int Hf, int Sh) v, Archetype a)
+        {
+            switch (a)
+            {
+                case Archetype.Powerhouse: return v.Pw;
+                case Archetype.Technician: return v.Te;
+                case Archetype.HighFlyer: return v.Hf;
+                default: return v.Sh;
+            }
+        }
+
+        /// <summary>FNV-1a over the move name, the tick and the actor.</summary>
+        static uint Hash(string s, int tick, int actor)
+        {
+            uint h = 2166136261;
+            foreach (char c in s) { h ^= c; h *= 16777619; }
+            h ^= (uint)tick; h *= 16777619;
+            h ^= (uint)(actor + 7); h *= 16777619;
+            h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
+            return h;
+        }
+
+        /// <summary>
+        /// The animation a finisher NAME asks for ("Titan Powerbomb", "Arata Crossface"), or null when the name says
+        /// nothing (the generic Finisher sequence plays). Uses the same keywords as named signatures.
+        /// </summary>
+        public static string FinisherAnim(string finisherName)
+        {
+            if (string.IsNullOrWhiteSpace(finisherName)) return null;
+            // The keyword table answers the archetype default when nothing matches: two archetypes with different
+            // defaults agree only when a keyword matched.
+            string a = SignatureMoves.AnimFor(finisherName, Archetype.Powerhouse), b = SignatureMoves.AnimFor(finisherName, Archetype.HighFlyer);
+            return a == b ? a : null;
+        }
+    }
+}

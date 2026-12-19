@@ -115,3 +115,75 @@ namespace PixelPreview
         }
     }
 }
+
+namespace PixelPreview
+{
+    using Ringside.Animation;
+
+    static partial class MovesPreview
+    {
+        static List<PixelCanvas> Showcase(PixelLook[] looks, (string seq, bool landed, int atkLook, int defLook)[] moves, int seed)
+        {
+            var m = new MatchPreview { Arena = PixelArenaPainter.Paint(seed % 4, seed) };
+            var a = m.Add(looks[0], 216, 1); var b = m.Add(looks[1], 262, -1);
+            m.Step(12);
+            foreach (var (seq, landed, al, dl) in moves)
+            {
+                a.Sprites = PixelWrestlerPainter.PaintAll(looks[al]); b.Sprites = PixelWrestlerPainter.PaintAll(looks[dl]);
+                a.Flash.Clear(); b.Flash.Clear();
+                m.PlayMove(a, b, seq, landed);
+                m.Settle(400);
+                m.Step(16);
+                // Reset to a neutral stance in the middle before the next one.
+                a.Core.SetPose(PoseNames.Idle); b.Core.SetPose(PoseNames.Idle);
+                var pa = new PixelPath(a.FeetPx, a.FeetY).To(216, Ring, 20, PixelPath.Walk).Face(1);
+                var pb = new PixelPath(b.FeetPx, b.FeetY).To(262, Ring, 20, PixelPath.Walk).Face(-1);
+                m.Go(a, pa); m.Go(b, pb); m.Settle(60); m.Step(8);
+            }
+            return m.Frames;
+        }
+
+        /// <summary>Irish whips: clothesline off the rebound, back body drop, spinebuster, corner splash.</summary>
+        public static List<PixelCanvas> IrishWhip(PixelLook[] looks) => Showcase(looks, new[]
+        {
+            ("Whip Clothesline", true, 0, 1), ("Back Body Drop", true, 2, 3), ("Spinebuster", true, 0, 2), ("Corner Splash", true, 0, 1), ("Whip Dropkick", true, 2, 0),
+        }, 4);
+
+        /// <summary>Turnbuckle: climb, balance, elbow drop / splash / moonsault (missed) / crossbody; a springboard.</summary>
+        public static List<PixelCanvas> TopRope(PixelLook[] looks) => Showcase(looks, new[]
+        {
+            ("Diving Elbow Drop", true, 0, 1), ("Moonsault", false, 2, 3), ("Diving Crossbody", true, 2, 0), ("Diving Splash", true, 0, 2), ("Springboard", true, 2, 1),
+        }, 6);
+
+        /// <summary>One row per sequence: frames sampled across its set-up and the move (cells written as PNGs for labelling).</summary>
+        public static void MovesSheet(PixelLook[] looks, string dir, IList<string> names, int cells = 7)
+        {
+            Directory.CreateDirectory(dir);
+            foreach (var f in Directory.GetFiles(dir)) File.Delete(f);
+            int idx = 0;
+            foreach (var name in names)
+            {
+                var m = new MatchPreview { Arena = PixelArenaPainter.Paint(idx % 4, idx) };
+                var a = m.Add(looks[idx % 2 == 0 ? 0 : 2], 220, 1); var b = m.Add(looks[idx % 2 == 0 ? 1 : 3], 258, -1);
+                m.Step(4);
+                int start = m.Frames.Count;
+                bool landed = true;
+                m.PlayMove(a, b, name, landed);
+                m.Settle(400);
+                int end = m.Frames.Count;
+                var seq = m.Db.Moves.Move(name);
+                for (int c = 0; c < cells; c++)
+                {
+                    int fi = start + (int)Math.Round((end - start - 1) * (c + 0.5) / cells);
+                    var fr = m.Frames[Math.Max(start, Math.Min(end - 1, fi))];
+                    var cell = new PixelCanvas(150, 96);
+                    cell.Draw(fr, -165, -84);
+                    Png.Save(cell.Upscale(2), Path.Combine(dir, $"{idx:000}_{c}.png"));
+                }
+                idx++;
+            }
+            File.WriteAllLines(Path.Combine(dir, "names.txt"), names);
+            Console.WriteLine("wrote " + names.Count + " move rows to " + dir);
+        }
+    }
+}

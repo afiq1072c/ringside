@@ -231,6 +231,7 @@ namespace Ringside.Animation
                 catch (Exception e) { errors?.Add("Moves: " + e.Message); }
             }
             db.Moves = moves ?? MoveLibrary.FromJson(DefaultAnimationData.Moves);
+            ExtraMoves.AddMissing(db.Moves); // own sequences for chain links, signatures and variants (JSON entries win)
             return db;
         }
 

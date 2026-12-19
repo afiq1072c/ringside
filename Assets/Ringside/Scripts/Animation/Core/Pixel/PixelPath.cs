@@ -21,6 +21,8 @@ namespace Ringside.Animation.Pixel
         public int Lift0, Lift1;
         /// <summary>What the body does to the ropes during this leg (null = nothing).</summary>
         public RopeTouch Rope;
+        /// <summary>Facing (+1 right / -1 left) to turn to for this leg; 0 = keep.</summary>
+        public int Face;
     }
 
     /// <summary>A sample of a path at one frame (whole pixels).</summary>
@@ -34,6 +36,8 @@ namespace Ringside.Animation.Pixel
         /// <summary>Rope contact this frame (null = none); <see cref="RopeAmount"/> is its strength 0..1.</summary>
         public RopeTouch Rope;
         public float RopeAmount;
+        /// <summary>Facing to turn to (+1 / -1), 0 = keep.</summary>
+        public int Face;
     }
 
     /// <summary>
@@ -79,6 +83,13 @@ namespace Ringside.Animation.Pixel
             return this;
         }
 
+        /// <summary>Turn the body to <paramref name="facing"/> (+1 right / -1 left) for the last leg.</summary>
+        public PixelPath Face(int facing)
+        {
+            if (Legs.Count > 0) { var l = Legs[Legs.Count - 1]; l.Face = Math.Sign(facing); Legs[Legs.Count - 1] = l; }
+            return this;
+        }
+
         /// <summary>Stay put for <paramref name="frames"/> showing <paramref name="sprite"/>.</summary>
         public PixelPath Hold(int frames, string sprite = null)
         {
@@ -99,7 +110,7 @@ namespace Ringside.Animation.Pixel
             if (frame < Delay) return new PathSample { Active = false, X = R(StartX), Y = R(StartY) };
             int f = frame - Delay;
             float px = StartX, py = StartY;
-            int lastLift = 0; PixelDepth? lastDepth = null;
+            int lastLift = 0, lastFace = 0; PixelDepth? lastDepth = null;
             foreach (var l in Legs)
             {
                 if (f < l.Frames)
@@ -113,12 +124,13 @@ namespace Ringside.Animation.Pixel
                         Active = true, X = R(px + (l.X - px) * e), Y = R(py + (l.Y - py) * e), Lift = lift,
                         Sprite = l.Sprite == Walk ? PixelPoseMap.WalkFrame(frame) : l.Sprite == PixelPosesExtra.RunToken ? PixelPosesExtra.RunFrame(frame) : l.Sprite,
                         Depth = l.Depth ?? (travel ? PixelDirections.FromDirection(l.X - px, l.Y - py, PixelDepth.Side) : PixelDepth.Side),
-                        Rope = l.Rope, RopeAmount = l.Rope == null ? 0f : l.Rope.Profile(t),
+                        Rope = l.Rope, RopeAmount = l.Rope == null ? 0f : l.Rope.Profile(t), Face = l.Face,
                     };
                 }
                 f -= l.Frames; px = l.X; py = l.Y; lastLift = Legs.Count > 0 ? l.Lift1 : 0; lastDepth = l.Depth;
+                if (l.Face != 0) lastFace = l.Face;
             }
-            return new PathSample { Active = true, Done = true, X = R(px), Y = R(py), Depth = lastDepth ?? PixelDepth.Side };
+            return new PathSample { Active = true, Done = true, X = R(px), Y = R(py), Depth = lastDepth ?? PixelDepth.Side, Face = lastFace };
         }
 
         static int R(float v) => (int)Math.Round(v);

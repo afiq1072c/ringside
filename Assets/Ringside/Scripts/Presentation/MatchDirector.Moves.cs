@@ -1,6 +1,8 @@
+using System.Collections;
 using System.Collections.Generic;
 using Ringside.Animation;
 using Ringside.Animation.Pixel;
+using Ringside.Sim;
 using UnityEngine;
 
 namespace Ringside.Presentation
@@ -35,6 +37,107 @@ namespace Ringside.Presentation
                 if (locked || o == null || a.IsWalking) { a.Depth = PixelDepth.Side; continue; }
                 a.Depth = PixelDirections.Toward(Sx(o.Anim) - Sx(a), Sy(o.Anim) - Sy(a));
             }
+        }
+
+        // ------------------------------------------------------------------ move variants and set-ups
+
+        /// <summary>The sequence the main move is shown as: the named signature / finisher animation, else an archetype-weighted variant.</summary>
+        string PickSequence(MatchEvent main)
+        {
+            string s = SequenceFor(main);
+            if (!_pixel || s != main.MoveName) return s;
+            var w = View(main.Actor)?.W;
+            if (main.MoveName == MoveCatalog.FinisherMoveId)
+            {
+                string f = MoveVariants.FinisherAnim(w?.FinisherName);
+                return f != null && Db.Moves.HasMove(f) ? f : s;
+            }
+            string v = MoveVariants.Pick(main.MoveName, w != null ? w.Archetype : Archetype.Showman, _sim != null ? _sim.CurrentTick : 0, main.Actor);
+            return v != null && Db.Moves.HasMove(v) ? v : s;
+        }
+
+        /// <summary>
+        /// Stage the main move: pick its sequence, run its set-up (Irish whip, corner whip, climbing the turnbuckle,
+        /// springboard, running start, taking the victim down), then start the exchange with any flight paths.
+        /// Set-ups only run with both wrestlers inside the ring; otherwise the plain move plays.
+        /// </summary>
+        IEnumerator PresentMove(MatchEvent main, MatchEvent counter)
+        {
+            string seqName = PickSequence(main);
+            var atk = View(main.Actor); var def = View(main.Target);
+            var setup = _pixel ? ExtraMoves.SetupFor(seqName) : MoveSetup.None;
+            bool canStage = atk != null && def != null && atk.Loc == RingLocation.InRing && def.Loc == RingLocation.InRing && atk.Path == null && def.Path == null;
+            if (setup == MoveSetup.None || !canStage)
+            {
+                if (setup != MoveSetup.None) seqName = SequenceFor(main); // no room to stage it: the plain move
+                StartExchange(main, counter, seqName);
+                yield break;
+            }
+
+            var seq = Db.Moves.Move(seqName);
+            var plan = MoveChoreo.Plan(setup, seq, Sx(atk.Anim), Sy(atk.Anim), Sx(def.Anim), Sy(def.Anim), main.Hit, ExtraMoves.TargetDown(seqName));
+            _scripted = true;
+            if (plan.AtkSetup != null) StartPath(atk, plan.AtkSetup, idlePose: true);
+            if (plan.DefSetup != null) StartPath(def, plan.DefSetup, idlePose: plan.DefPose == null);
+            if (plan.DefPose != null) def.Core.SetPose(plan.DefPose);
+            var clock = plan.AtkSetup != null ? atk : def;
+            var clockPath = clock.Path;
+            float guard = 0f;
+            while (clockPath != null && clock.Path == clockPath && clock.PathFrame < plan.ExchangeAt && guard < 6f && !_skipRequested)
+            {
+                guard += MatchTime.DeltaTime;
+                yield return null;
+            }
+            _scripted = false;
+            StartExchange(main, counter, seqName);
+            atk.Anim.Facing = plan.Facing;
+            if (plan.AtkDuring != null) StartPathLater(atk, plan.AtkDuring);
+            if (plan.DefDuring != null) StartPathLater(def, plan.DefDuring);
+            StartCoroutine(Regather(atk, def));
+        }
+
+        /// <summary>After a staged move (the corner, the turnbuckle) the pair drift back to the fighting line once both are idle.</summary>
+        IEnumerator Regather(WrestlerView a, WrestlerView b)
+        {
+            float t = 0f;
+            while ((a.Core.IsPlaying || b.Core.IsPlaying || a.Path != null || b.Path != null || _lock != null) && t < 6f && !_skipRequested)
+            {
+                t += MatchTime.DeltaTime;
+                yield return null;
+            }
+            if (_skipRequested || _scripted || a.Loc != RingLocation.InRing || b.Loc != RingLocation.InRing || a.Path != null || b.Path != null) yield break;
+            foreach (var v in new[] { a, b })
+            {
+                float y = Sy(v.Anim), x = Sx(v.Anim);
+                if (Mathf.Abs(y - Balance.PixelFeetY) <= 2f) continue;
+                int frames = Mathf.Max(6, Mathf.RoundToInt(Mathf.Abs(y - Balance.PixelFeetY) / Balance.PixelWalkPxPerFrame));
+                StartPath(v, new PixelPath(x, y).To(x, Balance.PixelFeetY, frames, PixelPath.Walk), idlePose: false);
+            }
+        }
+
+        /// <summary>The submission that ends the match: the winner's finisher hold (by its name) or his style's, locked until the bell.</summary>
+        void PlaySubmissionFinish(WrestlerView winner, WrestlerView loser)
+        {
+            string name = MoveVariants.FinisherAnim(winner.W?.FinisherName);
+            var hold = name != null ? Db.Moves.Move(name) : null;
+            if (hold == null || hold.Sell != ExtraMoves.SellHold)
+            {
+                switch (winner.W != null ? winner.W.Archetype : Archetype.Showman)
+                {
+                    case Archetype.Technician: name = "Crossface"; break;
+                    case Archetype.Powerhouse: name = "Boston Crab"; break;
+                    case Archetype.HighFlyer: name = "Armbar"; break;
+                    default: name = "Sharpshooter"; break;
+                }
+                hold = Db.Moves.Move(name);
+            }
+            if (!_pixel)
+            {
+                winner.Core.Play(new MoveSequence { Name = "hold" }.Add(PoseNames.GrappleStart, 8, EaseType.EaseOut).Add(PoseNames.GrappleHold, 40));
+                return;
+            }
+            winner.Core.Play(ExtraMoves.Held(hold, Balance.PixelSubmissionHoldFrames));
+            LockGrapple(new ImpactInfo { Atk = winner, Def = loser, Landed = true, SellName = SellNames.None });
         }
     }
 }

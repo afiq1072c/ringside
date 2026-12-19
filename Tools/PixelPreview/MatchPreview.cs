@@ -67,6 +67,24 @@ namespace PixelPreview
             if (lockGrapple) { _lockAtk = atk; _lockDef = def; _lockEngaged = false; _lockMove = move; _lockLanded = landed; }
         }
 
+        /// <summary>Stage a move like the director: its set-up (whip, climb, run...), then the exchange with its flight paths.</summary>
+        public void PlayMove(W atk, W def, string sequence, bool landed = true)
+        {
+            atk.HomePx = atk.FeetPx; atk.Core.RootX = 0; def.HomePx = def.FeetPx; def.Core.RootX = 0;
+            var seq = Db.Moves.Move(sequence);
+            var plan = MoveChoreo.Plan(ExtraMoves.SetupFor(sequence), seq, atk.FeetPx, atk.FeetY, def.FeetPx, def.FeetY, landed, ExtraMoves.TargetDown(sequence));
+            if (plan.DefPose != null) def.Core.SetPose(plan.DefPose);
+            if (plan.AtkSetup != null) Go(atk, plan.AtkSetup);
+            if (plan.DefSetup != null) Go(def, plan.DefSetup);
+            Step(plan.ExchangeAt);
+            if (plan.Setup == MoveSetup.None || plan.AtkDuring != null || plan.Setup == MoveSetup.Grounded) atk.Facing = plan.Facing;
+            if (plan.Setup == MoveSetup.None) def.Facing = -plan.Facing;
+            bool rest = sequence == "Grapple" || MoveVariants.Options("Grapple").Contains(sequence);
+            Exchange(atk, def, sequence, (landed || rest) && PixelGrapplePairs.IsGrappleMove(seq), landed);
+            if (plan.AtkDuring != null) Go(atk, plan.AtkDuring);
+            if (plan.DefDuring != null) Go(def, plan.DefDuring);
+        }
+
         public void Go(W w, PixelPath p) { w.Path = p; w.PathFrame = 0; w.KnockFrames = 0; w.KnockLeft = 0; }
 
         /// <summary>Step until nobody is playing or travelling (or <paramref name="max"/> frames).</summary>
@@ -92,6 +110,7 @@ namespace PixelPreview
                 w.HomePx = s.X; w.FeetY = s.Y; w.Lift = s.Lift; w.Shadow = true;
                 w.Override = s.Done ? null : s.Sprite;
                 w.Depth = s.Depth;
+                if (s.Face != 0) w.Facing = s.Face;
                 if (s.Rope != null && !s.Done) Ropes.Add(new RopeFlex(s.Rope, s.Rope.Side == RopeSide.Front || s.Rope.Side == RopeSide.Back ? s.X : s.Y, s.RopeAmount));
                 if (s.Done) { w.Path = null; w.Lift = 0; }
             }
