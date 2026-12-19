@@ -260,5 +260,127 @@ namespace Ringside.Tests.Animation
                         Assert.That(s.Sx, Is.EqualTo(System.Math.Round(s.Sx)), "whole pixels");
                     }
         }
+
+        // ------------------------------------------------------------ outside the ring + lock-up
+
+        static void AssertWholeAndValid(PixelPath p, string label)
+        {
+            for (int f = 0; f <= p.TotalFrames + 2; f++)
+            {
+                var s = p.Sample(f);
+                if (s.Sprite != null) Assert.That(PixelPoses.Has(s.Sprite), Is.True, $"{label} frame {f}: {s.Sprite}");
+                Assert.That(s.Lift, Is.GreaterThanOrEqualTo(0), label);
+            }
+            Assert.That(p.Sample(p.TotalFrames).Done, Is.True, label + " ends");
+        }
+
+        [Test]
+        public void OutsidePaths_GoFromTheRingToTheFloorAndBack_InWholePixels()
+        {
+            float x = 250, ring = Balance.PixelFeetY;
+            var roll = OutsideChoreo.RollOut(x, ring);
+            AssertWholeAndValid(roll, "roll-out");
+            var end = roll.Sample(roll.TotalFrames);
+            Assert.That(end.Y, Is.EqualTo(Balance.PixelFloorY), "lands on the floor");
+            Assert.That(roll.Sample(1).Sprite, Is.EqualTo(PoseNames.Down), "rolls under the rope lying down");
+
+            var climb = OutsideChoreo.ClimbOut(x - 20, ring, x - 22);
+            AssertWholeAndValid(climb, "climb-out");
+            Assert.That(climb.Sample(climb.TotalFrames).Y, Is.EqualTo(Balance.PixelFloorY));
+
+            var back = OutsideChoreo.Return(x, Balance.PixelFloorY, false, 230, 0);
+            AssertWholeAndValid(back, "slide in");
+            var b = back.Sample(back.TotalFrames);
+            Assert.That(b.Y, Is.EqualTo(Balance.PixelFeetY)); Assert.That(b.X, Is.EqualTo(230));
+            var fromApron = OutsideChoreo.Return(x, Balance.PixelApronFeetY, true, 230, 10);
+            AssertWholeAndValid(fromApron, "climb in");
+            Assert.That(fromApron.Sample(5).Active, Is.False, "the second one back waits its lag");
+
+            var apron = OutsideChoreo.ToApron(x, Balance.PixelFloorY);
+            AssertWholeAndValid(apron, "to apron");
+            Assert.That(apron.Sample(apron.TotalFrames).Y, Is.EqualTo(Balance.PixelApronFeetY));
+        }
+
+        [Test]
+        public void Plancha_FliesOverTheTopRope_AndLandsOnTheHitFrame()
+        {
+            var db = AnimationDatabase.Default();
+            int hit = db.Moves.Move("Plancha").HitFrame;
+            Assert.That(hit, Is.EqualTo(OutsideCatalog.Plancha.HitFrame));
+            var dive = OutsideChoreo.Dive(240, Balance.PixelFeetY, 230, hit);
+            AssertWholeAndValid(dive, "dive");
+            int peak = 0, peakFrame = 0;
+            for (int f = 0; f < hit; f++) { var s = dive.Sample(f); if (s.Sprite == PoseNames.Aerial && s.Y - s.Lift - 20 < Balance.PixelRingFrontY - Balance.PixelRopeHeights[2] - 4 && s.Lift > peak) { peak = s.Lift; peakFrame = f; } }
+            Assert.That(peak, Is.GreaterThan(0), "the flat body (about 20 px above the feet in the aerial sprite) clears the top rope");
+            var landing = dive.Sample(hit - 1);
+            Assert.That(landing.Y, Is.InRange(Balance.PixelFloorY - 3, Balance.PixelFloorY), "on the floor at the hit frame");
+            Assert.That(landing.Lift, Is.LessThanOrEqualTo(3));
+            Assert.That(dive.Sample(hit - 3).Sprite, Is.EqualTo(PoseNames.Aerial));
+        }
+
+        [Test]
+        public void BarricadeWhip_HoldsTheVictimThroughTheLock_ThenHitsTheRailOnTheHitFrame()
+        {
+            int hit = OutsideCatalog.BarricadeWhip.HitFrame;
+            var p = OutsideChoreo.WhipIntoBarricade(200, Balance.PixelFloorY, 1, hit, 8);
+            Assert.That(p.Sample(7).Active, Is.False, "the grapple lock owns the body first");
+            Assert.That(p.TotalFrames, Is.EqualTo(hit));
+            var s = p.Sample(hit - 1);
+            Assert.That(s.Y, Is.EqualTo(Balance.PixelBarricadeHitY));
+            Assert.That(s.X, Is.GreaterThan(200), "thrown the way the attacker faces");
+        }
+
+        [Test]
+        public void OutsideMoves_AreAnimated_NotThePunchFallback()
+        {
+            var db = AnimationDatabase.Default();
+            foreach (var def in OutsideCatalog.All)
+            {
+                Assert.That(db.Moves.HasMove(def.Name), Is.True, def.Name);
+                var m = db.Moves.Move(def.Name);
+                Assert.That(m.Name, Is.EqualTo(def.Name));
+                Assert.That(m.Keys.Select(k => k.PoseName).Distinct().Count(), Is.GreaterThanOrEqualTo(4), def.Name);
+                foreach (var k in m.Keys) Assert.That(PixelPoses.Has(PixelPoseMap.SpriteFor(k.PoseName)), Is.True, def.Name + "/" + k.PoseName);
+            }
+            Assert.That(PixelGrapplePairs.IsGrappleMove(db.Moves.Move("Apron Suplex")), Is.True, "the apron suplex is locked");
+        }
+
+        [Test]
+        public void LockUp_IsACollarAndElbowTieUp_WithJockeying()
+        {
+            var db = AnimationDatabase.Default();
+            var g = db.Moves.Move("Grapple");
+            Assert.That(g.HitFrame, Is.EqualTo(MoveCatalog.Grapple.HitFrame));
+            var poses = g.Keys.Select(k => k.PoseName).ToList();
+            Assert.That(poses, Does.Contain(PoseNames.Lockup));
+            Assert.That(poses, Does.Contain(PoseNames.LockupB), "they jockey for position");
+            Assert.That(g.Keys.Count(k => k.Lunge < 0), Is.GreaterThan(0), "pushed back as well as forward");
+            Assert.That(PixelGrapplePairs.IsGrappleMove(g), Is.True, "the defender is locked in the tie-up");
+            Assert.That(PixelGrapplePairs.TryGet(PoseNames.LockupB, out var pair) && pair.FacesAttacker && pair.Defender == PoseNames.Lockup, Is.True);
+            var circle = OutsideChoreo.Circle(200, Balance.PixelFeetY, -1, 1, 240);
+            AssertWholeAndValid(circle, "circle");
+            bool depth = false;
+            for (int f = 0; f < circle.TotalFrames; f++) if (circle.Sample(f).Y != Balance.PixelFeetY) depth = true;
+            Assert.That(depth, Is.True, "they circle in depth");
+            Assert.That(circle.Sample(circle.TotalFrames).Y, Is.EqualTo(Balance.PixelFeetY), "and meet on the feet line");
+        }
+
+        [Test]
+        public void RefCountGlyphs_PaintEveryCount()
+        {
+            for (int n = 1; n <= 9; n++)
+            {
+                var c = PixelGlyphs.Paint(n + "!", 2, Rgba.Hex(0xFFFFFF), Rgba.Hex(0x000000));
+                Assert.That(c.CountOpaque(), Is.GreaterThan(30), n.ToString());
+                Assert.That(c.Height, Is.EqualTo(PixelGlyphs.GlyphH * 2 + 4));
+            }
+        }
+
+        [Test]
+        public void ArenaBarricade_IsItsOwnLayer_AboveTheBackyard()
+        {
+            Assert.That(PixelArenaPainter.Paint(0, 1).Barricade, Is.Null, "no guard rail in the backyard");
+            for (int t = 1; t <= 3; t++) Assert.That(PixelArenaPainter.Paint(t, 1).Barricade.CountOpaque(), Is.GreaterThan(100), "tier " + t);
+        }
     }
 }

@@ -13,7 +13,7 @@ namespace Ringside.Presentation
         static readonly Dictionary<PixelFxKind, Sprite[]> _frames = new Dictionary<PixelFxKind, Sprite[]>();
         readonly List<Live> _live = new List<Live>();
         readonly Stack<SpriteRenderer> _pool = new Stack<SpriteRenderer>();
-        const int Order = 700;
+        const int Order = 790; // above wrestlers on the floor (700+) and the barricade
 
         static Sprite[] FramesFor(PixelFxKind k)
         {

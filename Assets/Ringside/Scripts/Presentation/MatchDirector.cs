@@ -112,7 +112,7 @@ namespace Ringside.Presentation
             _highlightMode = false;
             _audio?.StopAll();
             _hud?.Destroy(); _hud = null;
-            _lock = null; _inEntrance = false;
+            _lock = null; _inEntrance = false; _refCount = null;
             if (_world != null) Destroy(_world.gameObject);
             _world = null; _stage = null; _sim = null;
             for (int i = 0; i < 4; i++) _views[i] = null;
@@ -128,6 +128,11 @@ namespace Ringside.Presentation
             public PoseAnimatorCore Core => Anim.Core;
             public bool InRing;
             public WrestlerLook Look;
+            /// <summary>Where the body is on screen (follows the sim's RingLocation once the travel has played).</summary>
+            public RingLocation Loc;
+            /// <summary>Scripted travel (outside action, lock-up approach); null when the pose animator drives.</summary>
+            public Animation.Pixel.PixelPath Path;
+            public int PathFrame;
         }
 
         sealed class ImpactInfo
@@ -137,6 +142,10 @@ namespace Ringside.Presentation
             public bool Finisher;
             public MatchEvent Counter;
             public string SellName;
+            /// <summary>Outside spot type (Dive, FloorBrawl, BarricadeWhip, ApronSpot) or null for in-ring moves.</summary>
+            public MatchEventType? Spot;
+            /// <summary>The sim said the move landed (the lock-up shove goes to the loser).</summary>
+            public bool Landed;
         }
 
         readonly WrestlerView[] _views = new WrestlerView[4];
@@ -221,6 +230,7 @@ namespace Ringside.Presentation
             _fx.transform.SetParent(_world, false);
             _pfx = new GameObject("PixelFx").AddComponent<PixelFx>();
             _pfx.transform.SetParent(_world, false);
+            _refCount = _pixel ? PixelRefCount.Build(_world, _cam.transform) : null;
 
             _stage = new AnimationStage();
             _stage.OnImpact += HandleImpact;
@@ -302,7 +312,10 @@ namespace Ringside.Presentation
                     int slot = team * 2 + i;
                     var v = _views[slot];
                     if (v == null) continue;
-                    if (slot == _legal[team]) PutInRing(v, side * (spread ? Spacing : Spacing / 2f));
+                    var simLoc = _pixel && _sim != null ? _sim.Location(slot) : RingLocation.InRing;
+                    if (slot == _legal[team] && simLoc == RingLocation.Floor) PutOnFloor(v, side * Spacing / 2f);
+                    else if (slot == _legal[team] && simLoc == RingLocation.Apron) PutOnFrontApron(v, side * Spacing / 2f);
+                    else if (slot == _legal[team]) PutInRing(v, side * (spread ? Spacing : Spacing / 2f));
                     else PutOnApron(v);
                     v.Core.SetPose(PoseNames.Idle);
                     v.Core.RootX = 0;
@@ -315,6 +328,8 @@ namespace Ringside.Presentation
         void PutInRing(WrestlerView v, float x)
         {
             v.InRing = true;
+            v.Loc = RingLocation.InRing; v.Path = null;
+            v.Anim.SpriteOverride = null; v.Anim.LiftPx = 0;
             v.Anim.MinX = -RingHalf; v.Anim.MaxX = RingHalf;
             v.Anim.Scale = _pixel ? Balance.PixelMotionScale : Balance.WrestlerScale;
             v.Anim.Snap(Mathf.Clamp(x, -RingHalf, RingHalf), FloorY);
@@ -324,6 +339,8 @@ namespace Ringside.Presentation
         void PutOnApron(WrestlerView v)
         {
             v.InRing = false;
+            v.Loc = RingLocation.Apron; v.Path = null;
+            v.Anim.SpriteOverride = null; v.Anim.LiftPx = 0;
             float x = (v.Team == 0 ? -1 : 1) * (_pixel ? Balance.PixelApronX : Balance.ApronOffsetX);
             v.Anim.MinX = x; v.Anim.MaxX = x;
             v.Anim.Scale = _pixel ? Balance.PixelMotionScale : Balance.ApronScale;
@@ -347,8 +364,10 @@ namespace Ringside.Presentation
                 _frameAccum -= 1f; steps++;
                 if (_stage.Step())
                 {
-                    for (int i = 0; i < 4; i++) _views[i]?.Anim.FrameTick();
+                    for (int i = 0; i < 4; i++) { _views[i]?.Anim.FrameTick(); if (_views[i]?.Path != null) _views[i].PathFrame++; }
                     _pfx?.FrameTick();
+                    _pixArena?.FrameTick();
+                    _refCount?.FrameTick();
                 }
             }
             if (_frameAccum > 1f) _frameAccum = 1f;
@@ -356,6 +375,7 @@ namespace Ringside.Presentation
             if (_inEntrance) UpdateEntranceInput();
             else UpdateBlocking();
             UpdateGrappleLock();
+            for (int i = 0; i < 4; i++) ApplyPath(_views[i]);
             for (int i = 0; i < 4; i++) _views[i]?.Anim.Apply();
 
             var a = Legal(0); var b = Legal(1);
@@ -386,10 +406,12 @@ namespace Ringside.Presentation
             if (a == null || b == null) return;
             if (!a.Core.IsPlaying) a.Anim.Facing = b.Anim.HomeX >= a.Anim.HomeX ? 1 : -1;
             if (!b.Core.IsPlaying) b.Anim.Facing = a.Anim.HomeX > b.Anim.HomeX ? 1 : -1;
-            if (_scripted) return;
+            if (_scripted || a.Path != null || b.Path != null || a.Loc != b.Loc) return;
             float center = (a.Anim.HomeX + b.Anim.HomeX) * 0.5f * 0.97f;
             float half = Spacing * 0.5f;
-            center = Mathf.Clamp(center, -RingHalf + half, RingHalf - half);
+            float lo = Mathf.Max(a.Anim.MinX, b.Anim.MinX), hi = Mathf.Min(a.Anim.MaxX, b.Anim.MaxX);
+            if (hi - lo < Spacing) return;
+            center = Mathf.Clamp(center, lo + half, hi - half);
             bool aLeft = a.Anim.HomeX <= b.Anim.HomeX;
             a.Anim.WalkTarget = center + (aLeft ? -half : half);
             b.Anim.WalkTarget = center + (aLeft ? half : -half);
@@ -452,6 +474,7 @@ namespace Ringside.Presentation
             var r = _sim.Result;
             _hud.HideBanner();
             _stage.ClearHitStop();
+            _refCount?.Hide();
             // Snap to the final picture.
             _legal[0] = _sim.LegalSlot(0); _legal[1] = _sim.LegalSlot(1);
             PlaceAll(spread: false);
@@ -543,12 +566,17 @@ namespace Ringside.Presentation
                 }
             }
 
+            int mainIdx = main != null ? events.IndexOf(main) : events.Count;
+            if (HasOutside(events, 0, mainIdx)) yield return PresentOutside(events, 0, mainIdx);
+
             foreach (var e in events)
                 if (e.Type == MatchEventType.Tag)
                     yield return TagSequence(e, hotTag != null);
 
             if (main != null)
             {
+                if (_pixel) yield return EnsureInRing(main);
+                if (_pixel && main.MoveName == MoveCatalog.Grapple.Name) yield return LockupApproach(View(main.Actor), View(main.Target));
                 bool finisher = main.MoveName == MoveCatalog.FinisherMoveId;
                 if (finisher)
                 {
@@ -562,6 +590,8 @@ namespace Ringside.Presentation
                 if (finisher) yield return WaitScaled(Balance.FinisherHoldSeconds);
             }
 
+            if (main != null && HasOutside(events, mainIdx + 1, events.Count)) yield return PresentOutside(events, mainIdx + 1, events.Count);
+
             if (end != null) { yield return PinSequence(end, nearFall != null); yield break; }
             if (nearFall != null) yield return NearFallSequence(nearFall, kickout);
         }
@@ -571,7 +601,7 @@ namespace Ringside.Presentation
         void StartExchange(MatchEvent main, MatchEvent counter)
         {
             var atk = View(main.Actor); var def = View(main.Target);
-            if (atk == null || def == null || !atk.InRing) return;
+            if (atk == null || def == null || (!atk.InRing && !_pixel)) return;
             var seq = Db.Moves.Move(main.MoveName);
             var move = MoveCatalog.ByName(main.MoveName);
             bool finisher = main.MoveName == MoveCatalog.FinisherMoveId;
@@ -580,9 +610,10 @@ namespace Ringside.Presentation
                         : move != null && move.Value <= 2 ? Balance.HitStopFramesLight : Balance.HitStopFrames;
             Begin(atk, def);
             var ex = _stage.PlayExchange(atk.Core, def.Core, seq, main.Hit ? Db.Moves.Sell(sellName) : null, main.Hit, hitStop);
-            var info = new ImpactInfo { Atk = atk, Def = def, Move = move, Finisher = finisher, Counter = main.Hit ? null : counter, SellName = sellName };
+            var info = new ImpactInfo { Atk = atk, Def = def, Move = move, Finisher = finisher, Counter = main.Hit ? null : counter, SellName = sellName, Landed = main.Hit };
             ex.Tag = info;
-            if (_pixel && main.Hit && Animation.Pixel.PixelGrapplePairs.IsGrappleMove(seq)) LockGrapple(info);
+            bool lockup = move != null && move.Kind == MoveKind.RestHold;
+            if (_pixel && (main.Hit || lockup) && Animation.Pixel.PixelGrapplePairs.IsGrappleMove(seq)) LockGrapple(info);
         }
 
         void Begin(WrestlerView atk, WrestlerView def)
@@ -590,14 +621,16 @@ namespace Ringside.Presentation
             atk.Anim.Rebase(); def.Anim.Rebase();
             atk.Anim.Facing = def.Anim.HomeX >= atk.Anim.HomeX ? 1 : -1;
             if (!def.Core.IsPlaying) def.Anim.Facing = -atk.Anim.Facing;
-            atk.Anim.SetSortingBase(160);
-            def.Anim.SetSortingBase(100);
+            atk.Anim.SetSortingBase(SortFor(atk.Anim, 160));
+            def.Anim.SetSortingBase(SortFor(def.Anim, 100));
         }
 
         void HandleImpact(Exchange ex)
         {
             if (!(ex.Tag is ImpactInfo info) || _sim == null) return;
             int dir = info.Atk.Anim.Facing;
+            if (_pixel && info.Spot.HasValue) { OutsideImpact(info, ex.Landed, dir); return; }
+            if (_pixel && info.Move != null && info.Move.Kind == MoveKind.RestHold) { _audio.Impact(false); return; } // lock-up: hands on, no strike FX
             if (!ex.Landed)
             {
                 info.Atk.Anim.Knockback(dir * Balance.WhiffStumble * KnockScale);
@@ -641,6 +674,8 @@ namespace Ringside.Presentation
         IEnumerator CounterAfterWhiff(ImpactInfo info)
         {
             yield return WaitScaled(0.12f);
+            float guard = 0f;
+            while (_lock != null && guard < 2f && !_skipRequested) { guard += Time.deltaTime * _speed; yield return null; }
             if (_stage == null || _skipRequested) yield break;
             bool reversal = info.Counter.Type == MatchEventType.Reversal;
             var counterMove = reversal ? MoveCatalog.Clothesline : MoveCatalog.Punch;

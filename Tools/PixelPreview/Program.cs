@@ -13,7 +13,8 @@ namespace PixelPreview
             Directory.CreateDirectory(outDir);
             Sheet(Path.Combine(outDir, "sprites.png"));
             Tiers(outDir);
-            Clip(outDir);
+            if (args.Length < 2 || args[1] != "outside-only") Clip(outDir);
+            OutsideClip(outDir);
             return 0;
         }
 
@@ -82,7 +83,13 @@ namespace PixelPreview
             {
                 var m = new MatchPreview { Arena = PixelArenaPainter.Paint(2, 9) };
                 var a = m.Add(looks[1], 226, 1); var b = m.Add(looks[0], 254, -1);
-                m.Step(30);
+                m.Step(20);
+                // The match opens with a lock-up (circle, step in, collar-and-elbow, jockey, shove), then strikes.
+                m.Go(a, OutsideChoreo.Circle(226, Ringside.Balance.PixelFeetY, -1, 1, 240));
+                m.Go(b, OutsideChoreo.Circle(254, Ringside.Balance.PixelFeetY, 1, -1, 240));
+                m.Settle(); a.Facing = 1; b.Facing = -1;
+                m.Exchange(a, b, "Grapple", true); m.Settle(); m.Step(6);
+                a.HomePx = a.FeetPx; a.Core.RootX = 0; b.HomePx = b.FeetPx; b.Core.RootX = 0;
                 m.Exchange(a, b, "Punch", false); m.Step(40);
                 m.Exchange(b, a, "Clothesline", false); m.Step(60);
                 a.HomePx = a.FeetPx; a.Core.RootX = 0; a.Facing = 1; b.HomePx = 254; b.Facing = -1; m.Step(10);
@@ -93,6 +100,7 @@ namespace PixelPreview
                 // Cover and pin.
                 b.HomePx = b.FeetPx; b.Core.RootX = 0;
                 b.HomePx = a.FeetPx + 17; b.Facing = -1;
+                a.Core.BlendTo(Ringside.Animation.PoseNames.Down, 1); // the pinned man stays down for the count
                 b.Core.Play(m.Db.Moves.Move("Cover")); m.Step(70);
                 foreach (var f in m.Frames) { frames.Add(f); labels.Add("match"); }
             }
@@ -101,6 +109,97 @@ namespace PixelPreview
             foreach (var f in Directory.GetFiles(dir)) File.Delete(f);
             for (int i = 0; i < frames.Count; i++) Png.Save(frames[i], Path.Combine(dir, $"f{i:0000}.png"));
             Console.WriteLine("wrote " + frames.Count + " clip frames to " + dir);
+        }
+
+        static void SaveFrames(System.Collections.Generic.List<PixelCanvas> frames, string dir)
+        {
+            Directory.CreateDirectory(dir);
+            foreach (var f in Directory.GetFiles(dir)) File.Delete(f);
+            for (int i = 0; i < frames.Count; i++) Png.Save(frames[i], Path.Combine(dir, $"f{i:0000}.png"));
+            Console.WriteLine("wrote " + frames.Count + " frames to " + dir);
+        }
+
+        /// <summary>
+        /// Outside-the-ring preview (big arena): lock-up, clothesline, roll-out under the bottom rope, plancha over
+        /// the top rope, floor strikes, barricade whip (rail rattles), both up on the apron, apron suplex, climb back in.
+        /// The ref count overlay ticks up at the top; the follow camera frames both wrestlers.
+        /// </summary>
+        static void OutsideClip(string outDir)
+        {
+            var looks = Looks;
+            var m = new MatchPreview { Arena = PixelArenaPainter.Paint(3, 7) };
+            m.Titan = looks[2].Trunks;
+            float ring = Ringside.Balance.PixelFeetY, floor = Ringside.Balance.PixelFloorY, apronY = Ringside.Balance.PixelApronFeetY;
+            var a = m.Add(looks[2], 212, 1); var b = m.Add(looks[0], 268, -1);
+            m.Step(16);
+
+            // Lock-up: back off a step while circling in depth, step in, collar-and-elbow tie-up, jockey, shove.
+            m.Go(a, OutsideChoreo.Circle(212, ring, -1, 1, 240));
+            m.Go(b, OutsideChoreo.Circle(268, ring, 1, -1, 240));
+            m.Settle();
+            a.Facing = 1; b.Facing = -1;
+            m.Exchange(a, b, "Grapple", true, landed: true);
+            m.Settle(); m.Step(8);
+
+            // Clothesline, and the big man rolls out under the bottom rope.
+            a.HomePx = a.FeetPx; a.Facing = b.HomePx >= a.HomePx ? 1 : -1; b.Facing = -a.Facing;
+            b.HomePx = a.HomePx + a.Facing * 26;
+            m.Exchange(a, b, "Clothesline", false);
+            m.Step(40);
+            b.Core.SetPose(Ringside.Animation.PoseNames.Idle);
+            m.Go(b, OutsideChoreo.RollOut(b.FeetPx, ring));
+            m.RefCount = 1;
+            m.Settle(); m.Step(10);
+            m.RefCount = 2;
+
+            // Plancha over the top rope onto the floor.
+            int dir = b.FeetPx >= a.FeetPx ? 1 : -1; a.Facing = dir; b.Facing = -dir;
+            var plancha = m.Db.Moves.Move("Plancha");
+            m.Exchange(a, b, "Plancha", false);
+            m.Go(a, OutsideChoreo.Dive(a.FeetPx, ring, b.FeetPx - dir * 8, plancha.HitFrame));
+            m.Settle(); m.Step(6);
+            m.RefCount = 3;
+
+            // Back to their feet on the floor, trading strikes.
+            m.Go(a, OutsideChoreo.Regroup(a.FeetPx, a.FeetY, b.FeetPx - dir * 24)); m.Settle();
+            a.Facing = dir; b.Facing = -dir;
+            m.Exchange(a, b, "Floor Strike", false); m.Settle();
+            m.RefCount = 4;
+            b.HomePx = b.FeetPx; b.Core.RootX = 0;
+            m.Exchange(b, a, "Floor Strike", false); m.Settle();
+            m.RefCount = 5;
+
+            // Barricade whip: the big man sends the flyer into the guard rail.
+            a.HomePx = a.FeetPx; a.Core.RootX = 0; b.HomePx = b.FeetPx; b.Core.RootX = 0;
+            int wdir = a.FeetPx >= b.FeetPx ? 1 : -1; b.Facing = wdir; a.Facing = -wdir;
+            var whip = m.Db.Moves.Move("Barricade Whip");
+            int lunge = (int)Math.Round(whip.Keys[0].Lunge * Ringside.Balance.PixelMotionScale * Ringside.Balance.PixelPPU);
+            m.Exchange(b, a, "Barricade Whip", true);
+            m.Go(a, OutsideChoreo.WhipIntoBarricade(b.FeetPx + wdir * (Ringside.Balance.PixelLockupDx + lunge), floor, wdir, whip.HitFrame, whip.Keys[0].Frames));
+            m.Settle();
+            m.RefCount = 6;
+            m.Go(a, OutsideChoreo.Regroup(a.FeetPx, a.FeetY, b.FeetPx + wdir * 24)); m.Settle();
+            m.RefCount = 7;
+
+            // Both up on the apron, the apron suplex, then back in through the ropes.
+            float lo = Math.Min(a.FeetPx, b.FeetPx), hi = Math.Max(a.FeetPx, b.FeetPx);
+            float mid = OutsideChoreo.ClampApronX((lo + hi) / 2f), gap = Ringside.Balance.PixelExchangeSpacing * Ringside.Balance.PixelPPU;
+            var left = a.FeetPx <= b.FeetPx ? a : b; var right = left == a ? b : a;
+            m.Go(left, new PixelPath(left.FeetPx, floor).To(OutsideChoreo.ClampApronX(mid - gap / 2), apronY, Ringside.Balance.PixelApronClimbFrames, PixelPoseMap.Hop, Ringside.Balance.PixelHopArcPx + 4));
+            m.Go(right, new PixelPath(right.FeetPx, floor, 6).To(OutsideChoreo.ClampApronX(mid + gap / 2), apronY, Ringside.Balance.PixelApronClimbFrames, PixelPoseMap.Hop, Ringside.Balance.PixelHopArcPx + 4));
+            m.Settle(); left.Facing = 1; right.Facing = -1;
+            m.Exchange(b, a, "Apron Suplex", true);
+            m.Settle(70);
+            m.RefCount = 8;
+            m.Settle(60);
+            float rx1 = 228, rx2 = rx1 + gap;
+            m.Go(b, OutsideChoreo.Return(b.FeetPx, apronY, true, b == left ? rx1 : rx2, 0));
+            m.Go(a, OutsideChoreo.Return(a.FeetPx, apronY, true, a == left ? rx1 : rx2, Ringside.Balance.PixelReturnLagFrames));
+            m.Settle();
+            m.RefCount = 0;
+            a.Facing = a.FeetPx < b.FeetPx ? 1 : -1; b.Facing = -a.Facing;
+            m.Step(40);
+            SaveFrames(m.Frames, Path.Combine(outDir, "outside"));
         }
 
         static void Sheet(string path)

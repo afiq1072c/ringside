@@ -101,9 +101,19 @@ namespace Ringside.Presentation
         void ReleaseGrapple()
         {
             if (_lock == null) return;
-            var d = _lock.Info.Def.Anim;
+            var info = _lock.Info;
+            var d = info.Def.Anim;
             d.SpriteOverride = null; d.LiftPx = 0; d.ShowShadow = true;
             _lock = null;
+            // A lock-up breaks with a shove: whoever lost the jockeying is pushed off a step and staggers.
+            if (info.Move != null && info.Move.Kind == MoveKind.RestHold && info.Atk.Anim != null)
+            {
+                var loser = info.Landed ? info.Def : info.Atk;
+                var winner = loser == info.Def ? info.Atk : info.Def;
+                int away = loser.Anim.HomeX >= winner.Anim.HomeX ? 1 : -1;
+                loser.Anim.Knockback(away * Balance.PixelLockupShove);
+                loser.Core.Play(Db.Moves.Sell(SellNames.Light));
+            }
         }
 
         /// <summary>
@@ -133,8 +143,8 @@ namespace Ringside.Presentation
             def.SpriteOverride = pair.Defender;
             def.LiftPx = pair.Lift;
             def.ShowShadow = pair.Lift <= 0; // a carried body shares the carrier's shadow
-            def.SetSortingBase(pair.DefenderInFront ? 200 : 100);
-            atk.SetSortingBase(pair.DefenderInFront ? 150 : 160);
+            def.SetSortingBase(SortFor(def, pair.DefenderInFront ? 200 : 100));
+            atk.SetSortingBase(SortFor(atk, pair.DefenderInFront ? 150 : 160));
         }
 
         // ------------------------------------------------------------------ entrances

@@ -527,11 +527,15 @@ namespace Ringside.Animation
         {""pose"": ""recover"", ""frames"": 6, ""ease"": ""snap""},
         {""pose"": ""idle"", ""frames"": 1, ""ease"": ""snap""}
       ] },
-    { ""name"": ""Grapple"", ""sell"": ""light"", ""keys"": [
+    { ""name"": ""Grapple"", ""sell"": ""none"", ""keys"": [
         {""pose"": ""ready"", ""frames"": 2, ""ease"": ""snap""},
         {""pose"": ""windup"", ""frames"": 4, ""ease"": ""snap"", ""lunge"": 0.35},
-        {""pose"": ""grapple-start"", ""frames"": 1, ""ease"": ""snap"", ""hit"": true},
-        {""pose"": ""grapple-start"", ""frames"": 23, ""ease"": ""snap""},
+        {""pose"": ""lockup"", ""frames"": 1, ""ease"": ""snap"", ""hit"": true},
+        {""pose"": ""lockup"", ""frames"": 7, ""ease"": ""snap""},
+        {""pose"": ""lockup-b"", ""frames"": 6, ""ease"": ""snap"", ""lunge"": 0.12},
+        {""pose"": ""lockup"", ""frames"": 6, ""ease"": ""snap"", ""lunge"": -0.1},
+        {""pose"": ""lockup-b"", ""frames"": 6, ""ease"": ""snap"", ""lunge"": 0.1},
+        {""pose"": ""lockup"", ""frames"": 5, ""ease"": ""snap"", ""lunge"": -0.06},
         {""pose"": ""recover"", ""frames"": 8, ""ease"": ""snap""},
         {""pose"": ""idle"", ""frames"": 1, ""ease"": ""snap""}
       ] },
@@ -553,6 +557,44 @@ namespace Ringside.Animation
         {""pose"": ""down"", ""frames"": 16, ""ease"": ""snap""},
         {""pose"": ""get-up"", ""frames"": 12, ""ease"": ""snap""},
         {""pose"": ""recover"", ""frames"": 8, ""ease"": ""snap""},
+        {""pose"": ""idle"", ""frames"": 1, ""ease"": ""snap""}
+      ] },
+    // Outside the ring (OutsideCatalog). The director scripts the travel (PixelPath); these keys drive the sprites.
+    { ""name"": ""Plancha"", ""sell"": ""slammed"", ""keys"": [
+        {""pose"": ""ready"", ""frames"": 8, ""ease"": ""snap""},
+        {""pose"": ""jump"", ""frames"": 4, ""ease"": ""snap""},
+        {""pose"": ""aerial"", ""frames"": 11, ""ease"": ""snap""},
+        {""pose"": ""aerial"", ""frames"": 1, ""ease"": ""snap"", ""hit"": true},
+        {""pose"": ""down"", ""frames"": 34, ""ease"": ""snap""},
+        {""pose"": ""get-up"", ""frames"": 12, ""ease"": ""snap""},
+        {""pose"": ""idle"", ""frames"": 1, ""ease"": ""snap""}
+      ] },
+    { ""name"": ""Floor Strike"", ""sell"": ""medium"", ""keys"": [
+        {""pose"": ""ready"", ""frames"": 2, ""ease"": ""snap""},
+        {""pose"": ""windup"", ""frames"": 5, ""ease"": ""snap"", ""lunge"": 0.3},
+        {""pose"": ""strike"", ""frames"": 1, ""ease"": ""snap"", ""hit"": true},
+        {""pose"": ""strike"", ""frames"": 7, ""ease"": ""snap""},
+        {""pose"": ""follow"", ""frames"": 4, ""ease"": ""snap""},
+        {""pose"": ""recover"", ""frames"": 5, ""ease"": ""snap""},
+        {""pose"": ""idle"", ""frames"": 1, ""ease"": ""snap""}
+      ] },
+    { ""name"": ""Barricade Whip"", ""sell"": ""heavy"", ""keys"": [
+        {""pose"": ""lockup"", ""frames"": 8, ""ease"": ""snap"", ""lunge"": 0.3},
+        {""pose"": ""windup"", ""frames"": 6, ""ease"": ""snap""},
+        {""pose"": ""follow"", ""frames"": 5, ""ease"": ""snap""},
+        {""pose"": ""follow"", ""frames"": 1, ""ease"": ""snap"", ""hit"": true},
+        {""pose"": ""follow"", ""frames"": 10, ""ease"": ""snap""},
+        {""pose"": ""taunt"", ""frames"": 14, ""ease"": ""snap""},
+        {""pose"": ""recover"", ""frames"": 6, ""ease"": ""snap""},
+        {""pose"": ""idle"", ""frames"": 1, ""ease"": ""snap""}
+      ] },
+    { ""name"": ""Apron Suplex"", ""sell"": ""slammed"", ""keys"": [
+        {""pose"": ""grapple-start"", ""frames"": 8, ""ease"": ""snap"", ""lunge"": 0.3},
+        {""pose"": ""lift"", ""frames"": 8, ""ease"": ""snap""},
+        {""pose"": ""grapple-hold"", ""frames"": 13, ""ease"": ""snap""},
+        {""pose"": ""slam"", ""frames"": 1, ""ease"": ""snap"", ""hit"": true},
+        {""pose"": ""slam"", ""frames"": 14, ""ease"": ""snap""},
+        {""pose"": ""recover"", ""frames"": 10, ""ease"": ""snap""},
         {""pose"": ""idle"", ""frames"": 1, ""ease"": ""snap""}
       ] },
     { ""name"": ""Taunt"", ""sell"": ""none"", ""keys"": [

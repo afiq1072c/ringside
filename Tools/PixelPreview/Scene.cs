@@ -7,9 +7,9 @@ namespace PixelPreview
     /// <summary>Composes one 480x270 frame the way the Unity scene layers it (background, crowd, ring back, wrestlers, ring front, fx).</summary>
     sealed class Scene
     {
-        public struct Actor { public PixelCanvas Sprite; public float Sx, Sy; public bool Flip; public bool Shadow; public float ShadowY; public int Order; }
+        public struct Actor { public PixelCanvas Sprite; public float Sx, Sy; public bool Flip; public bool Shadow; public float ShadowY; public int Order; public bool Front; }
         public PixelArenaLayers Arena;
-        public int CrowdFrame, CamX, CamY;
+        public int CrowdFrame, CamX, CamY, BarricadeDy, RefCount;
         public Rgba? TitantronTint;
         public readonly List<Actor> Actors = new List<Actor>();
         public readonly List<Actor> Fx = new List<Actor>();
@@ -37,15 +37,28 @@ namespace PixelPreview
             c.Draw(Arena.RingBack, 0, 0);
             foreach (var a in Actors) if (a.Shadow) c.Draw(ShadowSprite, (int)a.Sx - 11 + mx, (int)(a.ShadowY == 0 ? a.Sy : a.ShadowY) - 3 + my);
             var sorted = new List<Actor>(Actors); sorted.Sort((p, q) => p.Order.CompareTo(q.Order));
-            foreach (var a in sorted)
+            void DrawActors(bool front)
             {
-                int left = (int)a.Sx - 32, top = (int)a.Sy - (Balance.PixelCellFootRow + 1);
-                c.Draw(a.Sprite, left + mx, top + my, a.Flip);
+                foreach (var a in sorted)
+                {
+                    if (a.Front != front) continue;
+                    int left = (int)a.Sx - 32, top = (int)a.Sy - (Balance.PixelCellFootRow + 1);
+                    c.Draw(a.Sprite, left + mx, top + my, a.Flip);
+                }
             }
+            DrawActors(false);
             c.Draw(Arena.RingFront, 0, 0);
+            DrawActors(true); // outside the front ropes (floor, apron, mid-dive)
+            if (Arena.Barricade != null) c.Draw(Arena.Barricade, 0, -BarricadeDy);
             c.Draw(Arena.Lights, 0, 0);
             foreach (var f in Fx) c.Draw(f.Sprite, (int)f.Sx - f.Sprite.Width / 2 + mx, (int)f.Sy - f.Sprite.Height / 2 + my, f.Flip);
-            return c.Crop(mx + CamX, my + CamY, Balance.PixelRefWidth, Balance.PixelRefHeight);
+            var frame = c.Crop(mx + CamX, my + CamY, Balance.PixelRefWidth, Balance.PixelRefHeight);
+            if (RefCount > 0)
+            {
+                var g = PixelGlyphs.Paint(RefCount + "!", Balance.PixelRefCountScale, RefCount >= Balance.PixelRefCountHotFrom ? Rgba.Hex(0xF04438) : Rgba.Hex(0xF4F4F8), Rgba.Hex(0x140E1C));
+                frame.Draw(g, Balance.PixelRefWidth / 2 - g.Width / 2, Balance.PixelRefCountY);
+            }
+            return frame;
         }
     }
 }

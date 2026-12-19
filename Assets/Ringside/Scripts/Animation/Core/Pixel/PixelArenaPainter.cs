@@ -19,6 +19,8 @@ namespace Ringside.Animation.Pixel
         public PixelCanvas Lights;
         /// <summary>Big arena only: the titantron screen in greys, tinted with the entering wrestler's colours at runtime. Null below tier 3.</summary>
         public PixelCanvas Titantron;
+        /// <summary>The front guard rail on its own layer (it shakes when someone is whipped into it). Null in the backyard.</summary>
+        public PixelCanvas Barricade;
         /// <summary>Clear color around the art (camera background).</summary>
         public Rgba Sky;
         public int Width => Background.Width;
@@ -104,6 +106,7 @@ namespace Ringside.Animation.Pixel
             else CrowdLayer(L.Crowd, st, tier, seed);
             Ring(L.RingBack, L.RingFront, st, tier);
             Dress(L, st, tier, seed);
+            if (tier > 0) { L.Barricade = new PixelCanvas(w, h); FrontBarricade(L.Barricade, st); }
             return L;
         }
 
@@ -113,7 +116,7 @@ namespace Ringside.Animation.Pixel
         {
             var rng = new Random(seed * 7 + 11);
             var bg = L.Background; var lights = L.Lights;
-            int right = Balance.PixelRefWidth + Mx, fb = Balance.PixelFrontBarricadeY;
+            int right = Balance.PixelRefWidth + Mx;
             switch (tier)
             {
                 case 0:
@@ -351,8 +354,18 @@ namespace Ringside.Animation.Pixel
             if (tier > 0)
             {
                 Rect(c, -Mx, 96, right + Mx, 4, st.Rail); Rect(c, -Mx, 99, right + Mx, 1, st.Rail.Shade(0.6f));
-                int fb = Balance.PixelFrontBarricadeY; Rect(c, -Mx, fb, Balance.PixelRefWidth + Mx * 2, 4, st.Rail); Rect(c, -Mx, fb + 3, Balance.PixelRefWidth + Mx * 2, 1, st.Rail.Shade(0.6f));
             }
+        }
+
+        /// <summary>The front guard rail: a top rail, posts and a kick panel, between the floor and the front rows.</summary>
+        static void FrontBarricade(PixelCanvas c, Style st)
+        {
+            int fb = Balance.PixelFrontBarricadeY, x0 = -Mx, w = Balance.PixelRefWidth + Mx * 2;
+            Rect(c, x0, fb - 5, w, 9, new Rgba(0, 0, 0, 60));
+            Rect(c, x0, fb - 6, w, 2, st.Rail.Lighten(0.2f));
+            Rect(c, x0, fb - 4, w, 1, st.Rail.Shade(0.6f));
+            for (int x = x0; x < x0 + w; x += 24) Rect(c, x, fb - 4, 2, 8, st.Rail.Shade(0.75f));
+            Rect(c, x0, fb, w, 4, st.Rail); Rect(c, x0, fb + 3, w, 1, st.Rail.Shade(0.6f));
         }
 
         // ------------------------------------------------------------------ entrance stage + ramp

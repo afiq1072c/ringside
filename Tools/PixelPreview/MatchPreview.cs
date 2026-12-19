@@ -23,6 +23,7 @@ namespace PixelPreview
             public string Override; public bool Shadow = true, Visible = true;
             public string LastBase; public long Held; public int Order;
             public float KnockLeft; public int KnockFrames;
+            public PixelPath Path; public int PathFrame;
             public float FeetPx => HomePx + Core.RootX * Facing * Balance.PixelMotionScale * Balance.PixelPPU;
         }
 
@@ -36,8 +37,9 @@ namespace PixelPreview
         public readonly PixelFollowCamera Cam = new PixelFollowCamera();
         public readonly List<PixelCanvas> Frames = new List<PixelCanvas>();
         public Rgba Titan = Rgba.Hex(0x9C1420);
-        int _nudge, _shakePx, _crowdFrame; long _frame;
-        W _lockAtk, _lockDef; bool _lockEngaged;
+        int _nudge, _shakePx, _crowdFrame, _barShake; long _frame;
+        W _lockAtk, _lockDef; bool _lockEngaged; string _lockMove; bool _lockLanded;
+        public int RefCount;
         readonly Random _rng = new Random(5);
 
         public W Add(PixelLook look, float x, int facing)
@@ -47,14 +49,42 @@ namespace PixelPreview
             return w;
         }
 
-        public void Exchange(W atk, W def, string move, bool lockGrapple)
+        public void Exchange(W atk, W def, string move, bool lockGrapple, bool landed = true)
         {
             atk.HomePx = atk.FeetPx; atk.Core.RootX = 0;
             var seq = Db.Moves.Move(move);
-            int hs = move == "Finisher" ? Balance.HitStopFramesFinisher : move == "Slam" || move == "Dropkick" ? Balance.HitStopFramesHeavy : move == "Punch" ? Balance.HitStopFramesLight : Balance.HitStopFrames;
-            var ex = Stage.PlayExchange(atk.Core, def.Core, seq, Db.Moves.Sell(seq.Sell), true, hs);
+            int hs = move == "Finisher" ? Balance.HitStopFramesFinisher : move == "Slam" || move == "Dropkick" || move == "Plancha" || move == "Apron Suplex" ? Balance.HitStopFramesHeavy : move == "Punch" ? Balance.HitStopFramesLight : Balance.HitStopFrames;
+            var ex = Stage.PlayExchange(atk.Core, def.Core, seq, landed ? Db.Moves.Sell(seq.Sell) : null, landed, hs);
             ex.Tag = (atk, def, seq);
-            if (lockGrapple) { _lockAtk = atk; _lockDef = def; _lockEngaged = false; }
+            if (lockGrapple) { _lockAtk = atk; _lockDef = def; _lockEngaged = false; _lockMove = move; _lockLanded = landed; }
+        }
+
+        public void Go(W w, PixelPath p) { w.Path = p; w.PathFrame = 0; w.KnockFrames = 0; w.KnockLeft = 0; }
+
+        /// <summary>Step until nobody is playing or travelling (or <paramref name="max"/> frames).</summary>
+        public void Settle(int max = 240)
+        {
+            for (int i = 0; i < max; i++)
+            {
+                bool busy = false;
+                foreach (var w in Ws) if (w.Core.IsPlaying || w.Path != null) busy = true;
+                if (!busy) return;
+                Step(1);
+            }
+        }
+
+        void ApplyPaths()
+        {
+            foreach (var w in Ws)
+            {
+                if (w.Path == null) continue;
+                var s = w.Path.Sample(w.PathFrame);
+                if (!s.Active) continue;
+                w.KnockFrames = 0; w.Core.RootX = 0;
+                w.HomePx = s.X; w.FeetY = s.Y; w.Lift = s.Lift; w.Shadow = true;
+                w.Override = s.Done ? null : s.Sprite;
+                if (s.Done) { w.Path = null; w.Lift = 0; }
+            }
         }
 
         public MatchPreview()
@@ -62,6 +92,20 @@ namespace PixelPreview
             Stage.OnImpact += ex =>
             {
                 var (atk, def, seq) = ((W, W, MoveSequence))ex.Tag;
+                if (!ex.Landed)
+                {
+                    if (seq.Name == "Plancha") { Spawn(PixelFxKind.Dust, atk.FeetPx, atk.FeetY - 2); atk.Core.Play(Db.Moves.Sell(SellNames.Knockdown)); atk.FlashLeft = 2; _shakePx = 3; _nudge = 2; }
+                    return;
+                }
+                if (seq.Name == "Grapple") return; // lock-up: hands on, no strike fx
+                if (seq.Name == "Barricade Whip")
+                {
+                    _barShake = Balance.PixelBarricadeShakeFrames;
+                    Spawn(PixelFxKind.BigSpark, def.FeetPx, def.FeetY - 20);
+                    Spawn(PixelFxKind.Sweat, def.FeetPx, def.FeetY - 26);
+                    def.FlashLeft = Balance.PixelWhiteFlashFrames; _shakePx = 3; _nudge = 1;
+                    return;
+                }
                 bool slam = seq.Sell == SellNames.Slammed || seq.Sell == SellNames.SlammedLong;
                 bool heavy = seq.Sell != SellNames.Light;
                 if (slam)
@@ -102,10 +146,13 @@ namespace PixelPreview
                         }
                         w.Held++;
                         if (w.FlashLeft > 0) w.FlashLeft--;
+                        if (w.Path != null) w.PathFrame++;
                     }
+                    if (_barShake > 0) _barShake--;
                     for (int k = _fx.Count - 1; k >= 0; k--) { _fx[k].Age++; if (_fx[k].Age / _fx[k].Hold >= _fx[k].Frames.Length) _fx.RemoveAt(k); }
                 }
                 UpdateLock();
+                ApplyPaths();
                 if (_frame % 20 == 0) _crowdFrame++;
                 if (_frame % every == 0) Frames.Add(Render());
                 if (_shakePx > 0 && _frame % 3 == 0) _shakePx--;
@@ -119,7 +166,19 @@ namespace PixelPreview
             string shown = PixelPoseMap.SpriteFor(_lockAtk.Core.DisplayPoseName);
             if (!_lockAtk.Core.IsPlaying || !PixelGrapplePairs.TryGet(shown, out var pair))
             {
-                if (_lockEngaged || !_lockAtk.Core.IsPlaying) { _lockDef.Override = null; _lockDef.Lift = 0; _lockDef.Shadow = true; _lockAtk = null; }
+                if (_lockEngaged || !_lockAtk.Core.IsPlaying)
+                {
+                    _lockDef.Override = null; _lockDef.Lift = 0; _lockDef.Shadow = true;
+                    if (_lockMove == "Grapple")
+                    {
+                        // The lock-up breaks with a shove: the loser is pushed off and staggers.
+                        var loser = _lockLanded ? _lockDef : _lockAtk; var winner = loser == _lockDef ? _lockAtk : _lockDef;
+                        int away = loser.HomePx >= winner.HomePx ? 1 : -1;
+                        loser.KnockLeft = away * Balance.PixelLockupShove * Balance.PixelPPU; loser.KnockFrames = Balance.KnockbackFrames;
+                        loser.Core.Play(Db.Moves.Sell(SellNames.Light));
+                    }
+                    _lockAtk = null;
+                }
                 return;
             }
             _lockEngaged = true;
@@ -144,7 +203,8 @@ namespace PixelPreview
             if (focus.HasValue) { fx = focus.Value.X; fy = focus.Value.Y; }
             else if (vis.Count >= 2) { fx = (vis[0].FeetPx + vis[1].FeetPx) / 2f; fy = (vis[0].FeetY + vis[1].FeetY) / 2f - Balance.PixelCameraFeetBias; }
             Cam.Update(fx, fy, 1f / 60f);
-            var sc = new Scene { Arena = Arena, CrowdFrame = _crowdFrame, TitantronTint = Titan };
+            int bdy = _barShake > 0 ? ((_barShake / 2) % 2 == 0 ? (_barShake > Balance.PixelBarricadeShakeFrames / 2 ? Balance.PixelBarricadeShakePx : 1) : -1) : 0;
+            var sc = new Scene { Arena = Arena, CrowdFrame = _crowdFrame, TitantronTint = Titan, BarricadeDy = bdy, RefCount = RefCount };
             sc.CamX = Cam.X + (_shakePx > 0 ? _rng.Next(-_shakePx, _shakePx + 1) : 0);
             sc.CamY = Cam.Y + _nudge;
             sc.CamX = Math.Max(-Balance.PixelArenaMarginX, Math.Min(Balance.PixelArenaMarginX, sc.CamX));
@@ -156,7 +216,7 @@ namespace PixelPreview
                 if (w.FlashLeft > 0) { if (!w.Flash.TryGetValue(spr, out var f)) w.Flash[spr] = f = PixelWrestlerPainter.WhiteSilhouette(canvas); canvas = f; }
                 int shake = (int)Math.Max(-3, Math.Min(3, Math.Round(w.Core.ShakeOffset * Balance.PixelDefenderShakePxPerUnit)));
                 if (shake == 0 && Math.Abs(w.Core.ShakeOffset) > 1e-4f) shake = w.Core.ShakeOffset > 0 ? 1 : -1;
-                sc.Actors.Add(new Scene.Actor { Sprite = canvas, Sx = (float)Math.Round(w.FeetPx) + shake, Sy = w.FeetY - w.Lift, Flip = w.Facing < 0, Shadow = w.Shadow, ShadowY = w.FeetY, Order = w.Order });
+                sc.Actors.Add(new Scene.Actor { Sprite = canvas, Sx = (float)Math.Round(w.FeetPx) + shake, Sy = w.FeetY - w.Lift, Flip = w.Facing < 0, Shadow = w.Shadow, ShadowY = w.FeetY, Order = w.Order, Front = w.FeetY > Balance.PixelOutsideSortY });
             }
             foreach (var f in _fx) sc.Fx.Add(new Scene.Actor { Sprite = f.Frames[Math.Min(f.Frames.Length - 1, f.Age / f.Hold)], Sx = f.X, Sy = f.Y });
             return sc.Render();
