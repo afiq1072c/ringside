@@ -44,6 +44,7 @@ namespace Ringside.Sim
         readonly int[] _callFinishUntil = { -1, -1 };
         readonly Tactics[] _tactics = { Tactics.Balanced, Tactics.Balanced };
         readonly double _cap;
+        readonly double _edgeScale;
         readonly int _targetTicks;
         readonly double _chemistry0, _chemistry1;
         readonly HashSet<long> _finisherKickouts = new HashSet<long>();
@@ -82,6 +83,7 @@ namespace Ringside.Sim
             if (cfg.IsTag) { _w[1] = cfg.TeamA[1]; _w[3] = cfg.TeamB[1]; }
             for (int i = 0; i < 4; i++) _m[i] = Balance.MomentumStart;
             _cap = Balance.TierStatCap[cfg.Tier];
+            _edgeScale = Balance.TickEdgeScale * Balance.TierTickEdgeMultiplier[cfg.Tier];
             _targetTicks = _rng.Next(Balance.TargetTicksMin, Balance.TargetTicksMax + 1);
             _chemistry0 = TeamChemistry(0); _chemistry1 = TeamChemistry(1);
             _result.Seed = cfg.Seed;
@@ -135,7 +137,10 @@ namespace Ringside.Sim
             ApplyScheduledInterventions();
             var before = (double[])_m.Clone();
 
-            if (_cfg.IsTag && TryTag()) { /* the tag was this tick's interaction */ }
+            if (_cfg.Tutorial && _tick == Balance.TutorialFinishTick && CanWinTick(0)) TutorialFinish();
+            else if (_cfg.Tutorial && _tick == Balance.TutorialNearFallTick) TutorialNearFall();
+            else if (_cfg.Tutorial && _tick > Balance.TutorialFinishTick && !_over) TutorialFinish();
+            else if (_cfg.IsTag && TryTag()) { /* the tag was this tick's interaction */ }
             else ResolveInteraction();
 
             if (!_over)
@@ -157,8 +162,8 @@ namespace Ringside.Sim
         {
             int a = _legal[0], b = _legal[1];
             // 1) Initiative: Speed-weighted, plus streak-breaker bias.
-            double pA = 0.5 + Balance.TickEdgeScale * Balance.InitiativeSpeedWeight * CapEdge(_w[a].Speed - _w[b].Speed, _cap)
-                        + BreakerBias(0);
+            double pA = 0.5 + _edgeScale * Balance.InitiativeSpeedWeight * CapEdge(_w[a].Speed - _w[b].Speed, _cap)
+                        + BreakerBias(0) + TutorialBias(0);
             bool forced = _streakLen >= Balance.MaxConsecutiveTicks;
             int atkTeam = forced ? Other(_streakSide) : (Roll() < pA ? 0 : 1);
             int atk = _legal[atkTeam], def = _legal[Other(atkTeam)];
@@ -169,7 +174,7 @@ namespace Ringside.Sim
             // 3) Pick a move and resolve it: attacker stat vs defender Toughness, capped, plus breaker bias.
             var move = PickMove(atk, atkTeam);
             double edge = CapEdge(Stat(_w[atk], move.Stat) - _w[def].Toughness, _cap);
-            double pHit = 0.62 + Balance.TickEdgeScale * edge * 2.0 + BreakerBias(atkTeam);
+            double pHit = 0.62 + _edgeScale * edge * 2.0 + BreakerBias(atkTeam) + TutorialBias(atkTeam);
             if (_tactics[atkTeam] == Tactics.Aggressive && move.IsBig) pHit -= 0.04;
             bool hit = forced || Roll() < pHit;
 
@@ -186,9 +191,7 @@ namespace Ringside.Sim
                 Shift(atk, gain); Shift(def, -loss);
                 Emit(new MatchEvent { Type = MatchEventType.Interaction, Actor = atk, Target = def, MoveName = move.Name, HitFrame = move.HitFrame, Hit = true, Value = gain });
 
-                if (move.Kind == MoveKind.RestHold) _debt = Math.Max(0, _debt - Balance.RestHoldDebtRelief);
-                else if (move.Debt > 0) _debt += move.Debt * (_w[atk].Has(Trait.Veteran) ? Balance.VeteranDebtMultiplier : 1.0);
-                else _debt = Math.Max(0, _debt - Balance.DebtDecayPerQuietTick);
+                ApplyDebt(atk, move, true);
 
                 if (move.IsBig && _m[atk] >= Balance.SignatureMomentum && move == MoveCatalog.Signature(_w[atk].Archetype) && _tick - _lastSignature[atk] >= Balance.SignatureCooldownTicks)
                 {
@@ -206,9 +209,64 @@ namespace Ringside.Sim
                 var type = move.IsBig && Roll() < Balance.ReversalChanceOnBigMiss ? MatchEventType.Reversal : MatchEventType.Counter;
                 Emit(new MatchEvent { Type = MatchEventType.Interaction, Actor = atk, Target = def, MoveName = move.Name, HitFrame = move.HitFrame, Hit = false, Value = gain });
                 Emit(new MatchEvent { Type = type, Actor = def, Target = atk, MoveName = move.Name, Value = gain });
-                _debt = Math.Max(0, _debt - Balance.DebtDecayPerQuietTick);
+                ApplyDebt(atk, move, false);
             }
             RecordTickWinner(tickWinnerTeam);
+        }
+
+        /// <summary>
+        /// Selling debt: big hits add MoveDef.Debt, rest holds relieve it, quiet ticks bleed it off.
+        /// Mirrored exactly by MatchQualityScorer.RecomputeSellingDebt (which reads the event log).
+        /// </summary>
+        void ApplyDebt(int atk, MoveDef move, bool hit)
+        {
+            if (hit && move.Kind == MoveKind.RestHold) _debt = Math.Max(0, _debt - Balance.RestHoldDebtRelief);
+            else if (hit && move.Debt > 0) _debt += move.Debt * (_w[atk].Has(Trait.Veteran) ? Balance.VeteranDebtMultiplier : 1.0);
+            else _debt = Math.Max(0, _debt - Balance.DebtDecayPerQuietTick);
+        }
+
+        public double SellingDebt => _debt;
+
+        // ------------------------------------------------------------------ tutorial
+
+        double TutorialBias(int team)
+        {
+            if (!_cfg.Tutorial) return 0;
+            if (_tick < Balance.TutorialComebackStartTick) return team == 1 ? Balance.TutorialEarlyBiasB : -Balance.TutorialEarlyBiasB;
+            return team == 0 ? Balance.TutorialLateBiasA : -Balance.TutorialLateBiasA;
+        }
+
+        /// <summary>True if <paramref name="team"/> may win this tick without breaking the MaxConsecutiveTicks guarantee.</summary>
+        bool CanWinTick(int team) => !(_streakSide == team && _streakLen >= Balance.MaxConsecutiveTicks);
+
+        /// <summary>Forced near-fall (tick 80): team A's big move gets a two count, if the streak guarantee allows.</summary>
+        void TutorialNearFall()
+        {
+            int atkTeam = CanWinTick(0) ? 0 : 1;
+            int atk = _legal[atkTeam], def = _legal[Other(atkTeam)];
+            var move = MoveCatalog.Signature(_w[atk].Archetype);
+            Emit(new MatchEvent { Type = MatchEventType.Move, Actor = atk, Target = def, MoveName = move.Name, HitFrame = move.HitFrame, Hit = true, Detail = "tutorial" });
+            OnMove?.Invoke(move.Name, move.HitFrame);
+            double gain = move.Value;
+            Shift(atk, gain); Shift(def, -gain * Balance.DefenderLossFraction);
+            if (_m[atk] < Balance.NearFallMomentumThreshold) Shift(atk, Balance.NearFallMomentumThreshold - _m[atk]);
+            Emit(new MatchEvent { Type = MatchEventType.Interaction, Actor = atk, Target = def, MoveName = move.Name, HitFrame = move.HitFrame, Hit = true, Value = gain });
+            ApplyDebt(atk, move, true);
+            _lastNearFallTick = _tick; _lastProximityTick = _tick; _nearFallWindow = Balance.NearFallWindowTicks;
+            Shift(def, -Balance.NearFallDefenderDrop);
+            Emit(new MatchEvent { Type = MatchEventType.NearFall, Actor = atk, Target = def, MoveName = move.Name, Value = 0, Detail = "tutorial" });
+            Shift(def, Balance.KickoutMomentumGain);
+            Emit(new MatchEvent { Type = MatchEventType.Kickout, Actor = def, Target = atk, Value = 0, Detail = "two count" });
+            RecordTickWinner(atkTeam);
+        }
+
+        /// <summary>Forced finish (tick 140, or the first tick after it the streak guarantee allows): team A wins.</summary>
+        void TutorialFinish()
+        {
+            if (!CanWinTick(0)) { ResolveInteraction(); return; }
+            int atk = _legal[0];
+            if (_m[atk] < Balance.TutorialFinishMomentum) Shift(atk, Balance.TutorialFinishMomentum - _m[atk]);
+            ExecuteFinisher(0, atk, _legal[1], forced: true, scripted: true);
         }
 
         double MomentumGain(int atk, int def, MoveDef move)
@@ -233,7 +291,7 @@ namespace Ringside.Sim
                 if (_phase == Phase.Opening && mv.IsBig) x *= 0.35;        // build slowly
                 if (_phase == Phase.Opening && mv.Kind == MoveKind.RestHold) x *= 1.5;
                 if (_phase == Phase.FinishWindow && mv.IsBig) x *= 1.6;     // escalate late
-                if (_debt > Balance.DebtNormalizer * 0.5 && mv.Kind == MoveKind.RestHold) x *= 2.0; // sell the damage
+                if (_debt > Balance.DebtRestHoldTrigger && mv.Kind == MoveKind.RestHold) x *= Balance.DebtRestHoldWeightMultiplier; // sell the damage
                 if (_tactics[team] == Tactics.Aggressive && mv.IsBig) x *= 1.5;
                 if (_tactics[team] == Tactics.Defensive && mv.Kind == MoveKind.RestHold) x *= 1.8;
                 w[i] = x;
@@ -264,9 +322,13 @@ namespace Ringside.Sim
 
         int FinishWindowStart => (int)(_targetTicks * Balance.FinishWindowStartFraction);
 
+        /// <summary>Momentum needed to attempt a finisher. Drops past the target length (fatigue: someone has to go home).</summary>
+        double FinisherThreshold => _tick <= _targetTicks ? Balance.FinisherMomentumThreshold
+            : Math.Max(Balance.FinisherThresholdFloor, Balance.FinisherMomentumThreshold - (_tick - _targetTicks) * Balance.FinisherThresholdFatiguePerTick);
+
         bool TryFinisher(int atkTeam, int atk, int def)
         {
-            if (_m[atk] <= Balance.FinisherMomentumThreshold || _phase == Phase.Opening) return false;
+            if (_m[atk] <= FinisherThreshold || _phase == Phase.Opening) return false;
             double chance = _tick >= FinishWindowStart ? Balance.FinisherChanceFinishWindow : Balance.FinisherChanceEarly;
             if (_tick > _targetTicks) chance += (_tick - _targetTicks) * Balance.FinisherChanceFatiguePerTick;
             if (_tick <= _callFinishUntil[atkTeam]) chance += Balance.CallFinishChanceBonus;
@@ -276,7 +338,7 @@ namespace Ringside.Sim
             return true;
         }
 
-        void ExecuteFinisher(int atkTeam, int atk, int def, bool forced)
+        void ExecuteFinisher(int atkTeam, int atk, int def, bool forced, bool scripted = false)
         {
             var w = _w[atk];
             Emit(new MatchEvent { Type = MatchEventType.Move, Actor = atk, Target = def, MoveName = MoveCatalog.FinisherMoveId, HitFrame = MoveCatalog.Finisher.HitFrame, Hit = true, Detail = w.FinisherName });
@@ -284,7 +346,7 @@ namespace Ringside.Sim
             if (!forced)
             {
                 double edge = CapEdge(_w[def].StatAverage - w.StatAverage, _cap);
-                double pCounter = Balance.FinisherCounterBase + Balance.TickEdgeScale * edge * 2.0 + BreakerBias(Other(atkTeam));
+                double pCounter = Balance.FinisherCounterBase + _edgeScale * edge * 2.0 + BreakerBias(Other(atkTeam));
                 if (Roll() < pCounter)
                 {
                     // Spoiled finisher: the Move event above becomes a whiff.
@@ -312,7 +374,7 @@ namespace Ringside.Sim
 
             double drop = Balance.FinisherDefenderDrop * (_w[def].Has(Trait.GlassCannon) ? Balance.GlassCannonTakeMultiplier : 1.0);
             Shift(def, -drop);
-            _debt += MoveCatalog.Finisher.Debt * (w.Has(Trait.Veteran) ? Balance.VeteranDebtMultiplier : 1.0);
+            ApplyDebt(atk, MoveCatalog.Finisher, true);
             _lastProximityTick = _tick;
             Emit(new MatchEvent { Type = MatchEventType.Interaction, Actor = atk, Target = def, MoveName = MoveCatalog.FinisherMoveId, HitFrame = MoveCatalog.Finisher.HitFrame, Hit = true, Value = drop });
             Emit(new MatchEvent { Type = MatchEventType.Finisher, Actor = atk, Target = def, MoveName = w.FinisherName, Value = drop });
@@ -327,7 +389,8 @@ namespace Ringside.Sim
 
             if (pins)
             {
-                EndMatch(atkTeam, atk, def, w.FinisherType, forced);
+                EndMatch(atkTeam, atk, def, w.FinisherType, forced && !scripted);
+                _result.TutorialScripted = scripted;
                 RecordTickWinner(atkTeam);
                 return;
             }
@@ -356,6 +419,7 @@ namespace Ringside.Sim
             _result.WinningTeam = team; _result.WinnerSlot = winner; _result.LoserSlot = loser;
             _result.FinishType = ft; _result.Ticks = _tick; _result.DurationSeconds = _tick * Balance.SecondsPerTick;
             _result.ForcedFinish = forced;
+            _result.FinalSellingDebt = _debt;
             var pin = new MatchEvent { Type = ft == FinishType.Submission ? MatchEventType.Submission : MatchEventType.Pin, Actor = winner, Target = loser, MoveName = _w[winner].FinisherName,
                                        Detail = _finisherKickouts.Contains(PairKey(winner, loser)) ? "callback" : "" };
             Emit(pin);

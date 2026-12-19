@@ -12,6 +12,7 @@ namespace Ringside.Tools
             if (mode == "stats") Stats();
             if (mode == "diag") Diag();
             if (mode == "probe") Probe();
+            if (mode == "quality") QualityDist(args.Length > 1);
             return 0;
         }
 
@@ -43,6 +44,29 @@ namespace Ringside.Tools
             Console.WriteLine($"tag per match: tags {tg / 300:0.00} hot {ht / 300:0.00} doubleTeam {dt / 300:0.00} forced {tf}/300");
         }
 
+        static void QualityDist(bool hot)
+        {
+            var rng = new Random(42); int n = 1000; var stars = new System.Collections.Generic.List<double>(); var debts = new System.Collections.Generic.List<double>();
+            double il = 0, sh = 0, cr = 0, fp = 0, nv = 0, hy = 0;
+            for (int i = 0; i < n; i++)
+            {
+                int tier = rng.Next(4);
+                var cfg = MatchConfig.Singles(WrestlerSnapshot.Uniform("A", 40 + rng.Next(50)), WrestlerSnapshot.Uniform("B", 40 + rng.Next(50)), tier, 20000 + i, (Stakes)rng.Next(5));
+                double pop = hot ? 90 : 20 + rng.Next(70);
+                cfg.RivalryMeter = rng.NextDouble() < 0.3 ? rng.Next(101) : 0; cfg.CareerMomentFlag = rng.NextDouble() < 0.1; cfg.HasHistory = cfg.RivalryMeter > 0;
+                if (hot) { cfg.TeamA[0].Traits.Add(Trait.ComebackKid); cfg.TeamB[0].Traits.Add(Trait.IronWill); cfg.Tier = 3; cfg.Stakes = Stakes.Title; cfg.RivalryMeter = 100; cfg.CareerMomentFlag = true; cfg.HasHistory = true; }
+                var r = new MatchSimulator(cfg).RunToEnd();
+                var q = Ringside.Quality.MatchQualityScorer.Score(cfg, r, pop);
+                stars.Add(q.DisplayStars); debts.Add(r.FinalSellingDebt);
+                il += q.InternalLogic; sh += q.Shape; cr += q.CrowdInvestment; fp += q.FinishPayoff; nv += q.Novelty; hy += q.Hype.Total;
+                if (i < 5) Console.WriteLine($"{q.DisplayStars} {q.Notes}");
+            }
+            stars.Sort(); debts.Sort();
+            Console.WriteLine($"avg hype {hy / n:0.00} logic {il / n:0.00} shape {sh / n:0.00} crowd {cr / n:0.00} payoff {fp / n:0.00} novelty {nv / n:0.00}");
+            Console.WriteLine($"median {stars[n / 2]} p10 {stars[n / 10]} p90 {stars[n * 9 / 10]} fiveStar {stars.Count(x => x >= 5.0) * 100.0 / n:0.0}% debt p10/50/90 {debts[n / 10]:0} {debts[n / 2]:0} {debts[n * 9 / 10]:0}");
+            Console.WriteLine(string.Join(" ", Enumerable.Range(2, 9).Select(k => $"{k / 2.0}:{stars.Count(x => x == k / 2.0)}")));
+        }
+
         static void Probe()
         {
             int n = 500; double late = 0, above = 0; var maxHist = new int[11];
@@ -58,7 +82,7 @@ namespace Ringside.Tools
         {
             for (int tier = 0; tier < 4; tier++)
             {
-                int under = 0, n = 1000, forced = 0, maxStreak = 0; double ticks = 0, nf = 0;
+                int under = 0, n = 4000, forced = 0, maxStreak = 0; double ticks = 0, nf = 0;
                 for (int i = 0; i < n; i++)
                 {
                     var fav = WrestlerSnapshot.Uniform("Fav", 90); var dog = WrestlerSnapshot.Uniform("Dog", 40);
@@ -72,7 +96,7 @@ namespace Ringside.Tools
                     ticks += r.Ticks; nf += r.Events.Count(e => e.Type == MatchEventType.NearFall);
                 }
                 double formula = 1 - MatchSimulator.FormulaWinProb(90, 40, tier);
-                Console.WriteLine($"Tier {tier}: underdog {under / 10.0:0.0}% (formula {formula * 100:0.0}%) avgTicks {ticks / n:0} forced {forced} maxStreak {maxStreak} nearFalls/match {nf / n:0.00}");
+                Console.WriteLine($"Tier {tier}: underdog {under * 100.0 / n:0.0}% (formula {formula * 100:0.0}%) avgTicks {ticks / n:0} forced {forced} maxStreak {maxStreak} nearFalls/match {nf / n:0.00}");
             }
             for (int tier = 0; tier < 4; tier++)
             {

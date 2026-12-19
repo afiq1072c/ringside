@@ -65,6 +65,8 @@ namespace Ringside
         /// formula's winProb. Tune with the TierWinRate tests, which print realized vs formula.
         /// </summary>
         public const double TickEdgeScale = 0.10;
+        /// <summary>Per-tier multiplier on TickEdgeScale (the emergent win rate isn't perfectly linear in the cap). Index = tier.</summary>
+        public static readonly double[] TierTickEdgeMultiplier = { 1.06, 1.0, 0.95, 0.94 };
         /// <summary>Weight of Speed difference in the initiative roll (who attacks this tick).</summary>
         public const double InitiativeSpeedWeight = 0.5;
 
@@ -111,6 +113,10 @@ namespace Ringside
         public const double PinThresholdFatiguePerTick = 1.0;
         /// <summary>After the target length, finisher chance rises by this much per tick.</summary>
         public const double FinisherChanceFatiguePerTick = 0.10;
+        /// <summary>After the target length, the finisher momentum threshold drops by this much per tick...</summary>
+        public const double FinisherThresholdFatiguePerTick = 0.6;
+        /// <summary>...down to this floor.</summary>
+        public const double FinisherThresholdFloor = 58.0;
         /// <summary>Attacker momentum lost after the opponent kicks out of the finisher (frustration).</summary>
         public const double KickoutAttackerDrop = 10.0;
         /// <summary>Momentum surge for the defender on a finisher counter (reversal).</summary>
@@ -124,10 +130,13 @@ namespace Ringside
         // =====================================================================
         // SELLING DEBT (feeds Match Quality "internal logic")
         // =====================================================================
-        public const double RestHoldDebtRelief = 6.0;
-        public const double DebtDecayPerQuietTick = 0.4;
+        public const double RestHoldDebtRelief = 8.0;
+        public const double DebtDecayPerQuietTick = 0.9;
+        /// <summary>Above this debt, wrestlers favor rest holds (they sell the damage).</summary>
+        public const double DebtRestHoldTrigger = 20.0;
+        public const double DebtRestHoldWeightMultiplier = 2.5;
         /// <summary>Debt at the finish that zeroes the internal-logic base score.</summary>
-        public const double DebtNormalizer = 40.0;
+        public const double DebtNormalizer = 60.0;
 
         // =====================================================================
         // TRAITS (effects stay small: traits differentiate, they don't decide)
@@ -161,8 +170,8 @@ namespace Ringside
         public const double SaveHotTagSeekMomentum = 34.0;
         public const double StartStrongTagChanceBonus = 0.08;
         /// <summary>A tag is HOT if the outgoing wrestler spent at least this many ticks of their stint below HotTagLowMomentum.</summary>
-        public const int HotTagMinLowTicks = 3;
-        public const double HotTagLowMomentum = 38.0;
+        public const int HotTagMinLowTicks = 2;
+        public const double HotTagLowMomentum = 42.0;
         public const double HotTagSurge = 18.0;
         /// <summary>Resting partners recover toward this momentum per tick.</summary>
         public const double ApronRecoveryTarget = 58.0;
@@ -179,6 +188,19 @@ namespace Ringside
         public const double PepTalkMomentum = 6.0;
         public const int CallFinishDurationTicks = 6;
         public const double CallFinishChanceBonus = 0.15;
+
+        // =====================================================================
+        // TUTORIAL MATCH (first match: scripted-ish, still the real engine)
+        // =====================================================================
+        public const int TutorialNearFallTick = 80;
+        public const int TutorialFinishTick = 140;
+        /// <summary>Before this tick the tutorial leans toward team B (so A has something to come back from)...</summary>
+        public const int TutorialComebackStartTick = 55;
+        public const double TutorialEarlyBiasB = 0.08;
+        /// <summary>...after it, toward team A.</summary>
+        public const double TutorialLateBiasA = 0.14;
+        /// <summary>Momentum the tutorial's scripted finisher is set up from.</summary>
+        public const double TutorialFinishMomentum = 78.0;
 
         // =====================================================================
         // CROWD INTENSITY CHANNEL (one channel, four consumers)
@@ -227,6 +249,8 @@ namespace Ringside
         public const double ShapeNonMonotonicFactor = 0.6;
         public const double NearFallValue = 0.15;
         public const int NearFallFullValueCount = 3;
+        /// <summary>Near-falls after the 3rd (up to the cap) are worth this fraction of NearFallValue.</summary>
+        public const double NearFallDiminishedFactor = 0.5;
         /// <summary>Each near-fall beyond the 4th subtracts this (kickout spam).</summary>
         public const double NearFallSpamPenalty = 0.05;
         public const int NearFallCap = 4;
