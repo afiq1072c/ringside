@@ -28,6 +28,8 @@ namespace Ringside
         public static readonly int[] TierPay = { 0, 150, 600, 2000 };
         /// <summary>Promoters pay veterans with history this much more ("the world remembers you").</summary>
         public const double VeteranPayMultiplier = 1.25;
+        /// <summary>...and expect more: extra popularity lost per loss once the world remembers you.</summary>
+        public const double VeteranExpectationLossPenalty = 0.5;
 
         // =====================================================================
         // PLAYER START (rookie)
@@ -128,8 +130,8 @@ namespace Ringside
         /// <summary>After this many straight losses the booker gives you a softer opponent.</summary>
         public const int CareerStreakBreakerAt = 3;
         /// <summary>Opponent stat reduction per loss past the threshold (stacks).</summary>
-        public const int CareerStreakBreakerStatDrop = 6;
-        public const int CareerStreakBreakerMaxDrop = 24;
+        public const int CareerStreakBreakerStatDrop = 8;
+        public const int CareerStreakBreakerMaxDrop = 40;
         /// <summary>Losing streaks stop costing confidence/popularity after this many.</summary>
         public const int LosingStreakPenaltyCap = 3;
         /// <summary>Career-RNG breaker: after this many weeks with a bad roll (injury) the next roll is forced good.</summary>
@@ -139,7 +141,7 @@ namespace Ringside
         // ADVANCEMENT
         // =====================================================================
         /// <summary>Popularity needed at tier T to get offers from tier T+1 (index = current tier).</summary>
-        public static readonly int[] AdvancePopularity = { 60, 66, 72, 100 };
+        public static readonly int[] AdvancePopularity = { 62, 68, 72, 100 };
         /// <summary>Global prestige needed for offers from tier T (index = target tier).</summary>
         public static readonly double[] AdvancePrestige = { 0, 15, 55, 120 };
         /// <summary>Tier 3 requires a title or tournament win at tier 2.</summary>
@@ -289,8 +291,13 @@ namespace Ringside
         public const double RivalProgressPerWeekMin = 0.5;
         public const double RivalProgressPerWeekMax = 2.5;
         public const double RivalClimbThreshold = 30;
-        public const double RivalTitleChance = 0.03;
+        public const double RivalTitleChance = 0.015;
         public const double RivalManagerTauntChance = 0.05;
+        public const int RivalStartPopularity = 30;
+        /// <summary>The rival is a little better than the tier's base.</summary>
+        public const int RivalStatBonus = 4;
+        /// <summary>Chance the rival (same promotion) is the challenger for your title defense.</summary>
+        public const double RivalTitleChallengeChance = 0.5;
 
         // =====================================================================
         // WORLD
@@ -302,6 +309,18 @@ namespace Ringside
         public const double MarqueeChampionInjuredChance = 0.06;
         public const double MarqueeTournamentSlotChance = 0.12;
         public const double NpcRetireChance = 0.004;
+        public const int NpcPopularityBase = 20;
+        public const double NpcPopularityPerCharisma = 0.33;
+        public const int ContenderListSize = 3;
+        /// <summary>An NPC win counts as an upset when the winner's stat average is this far below the loser's.</summary>
+        public const double UpsetStatMargin = 5;
+        /// <summary>Champion-injured marquee: chance to hit any promotion instead of the player's home promotion.</summary>
+        public const double MarqueeAnyPromotionChance = 0.5;
+        public const int ChampionInjuryExtraWeeks = 3;
+        public const int TournamentSlotLookaheadWeeks = 3;
+        public const int TvRatingStep = 2;
+        /// <summary>Progress bar tops out here until the tier-2 title/tournament requirement is met.</summary>
+        public const double ProgressCapWithoutHonor = 0.95;
 
         // =====================================================================
         // AGE + WEAR (the only two career clocks in v1)
@@ -311,6 +330,8 @@ namespace Ringside
         /// <summary>Stat points lost per year (spread across stats) past 35 / 40.</summary>
         public const int AgeDeclinePerYear = 3;
         public const int AgeDeclineFastPerYear = 6;
+        /// <summary>No spirals: age never drags a stat below this (an old lion still knows the moves).</summary>
+        public const int AgeDeclineStatFloor = 40;
 
         // =====================================================================
         // FALL CYCLE (Anti-annoyance rules are HARD constraints)
