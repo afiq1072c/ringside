@@ -80,5 +80,51 @@ namespace Ringside
         public const float UiTitlePulseHz = 0.6f, UiTitlePulseScale = 0.035f, UiSpotlightDriftHz = 0.07f;
         /// <summary>UI sound volume (relative to master).</summary>
         public const float UiSfxVolume = 0.35f;
+        // ------------------------------------------------------------------ cinematic stills (Resources/Ringside/Cinematics)
+
+        /// <summary>Native size of every cinematic still (px).</summary>
+        public const int UiCineWidth = 480, UiCineHeight = 270;
+        /// <summary>Integer scaling: use the next whole multiple of the still's size when it over-crops by at most this fraction; else scale-to-fill.</summary>
+        public const float UiCineIntegerSlack = 0.12f;
+        /// <summary>Every shot zooms in at least this much so the corners (watermarks) sit just outside the frame.</summary>
+        public const float UiCineMinZoom = 1.0f;
+        /// <summary>Kling's terms (4.5, 3.1b): keep its marks on its outputs, so never crop them out; credit every still.</summary>
+        public const bool UiCineCropWatermarks = false;
+        public const string UiCineCreditText = "Made with Kling AI";
+        public const int UiCineCreditSize = 12;
+        /// <summary>Corner vignette strength (alpha of the darkest disc) and radius as a fraction of the frame height.</summary>
+        public const float UiCineVignetteAlpha = 0.22f, UiCineVignetteRadius = 0.55f;
+
+        /// <summary>Boot intro: three shots (ms), crossfade between them (ms), fade to title (ms). Total ≈ 7.6 s.</summary>
+        public const float UiIntroShotAMs = 2800f, UiIntroShotBMs = 2800f, UiIntroShotCMs = 3200f, UiIntroCrossfadeMs = 700f, UiIntroOutMs = 450f;
+        /// <summary>Boot intro: logo slam delay into the last shot (ms), slam length (ms), start scale; shake (ms, px).</summary>
+        public const float UiIntroLogoDelayMs = 700f, UiIntroLogoSlamMs = 420f, UiIntroLogoFromScale = 2.6f, UiIntroShakeMs = 380f, UiIntroShakePx = 10f;
+        /// <summary>Boot intro: logo size, "Press any key" hint delay (ms) and blink speed (cycles/s), letterbox height (% of screen).</summary>
+        public const int UiIntroLogoSize = 150;
+        public const float UiIntroHintDelayMs = 400f, UiIntroHintBlinkHz = 1.1f, UiIntroLetterboxPct = 7f;
+
+        /// <summary>Title screen: still drift period (s, one there-and-back), darkening alpha over it.</summary>
+        public const float UiTitleStillDriftSeconds = 46f, UiTitleStillDim = 0.52f;
+
+        /// <summary>Training: flash card length (ms), fade in/out (ms), strip height (% of screen); Training tab header height (px).</summary>
+        public const float UiTrainFlashMs = 1200f, UiTrainFlashFadeInMs = 160f, UiTrainFlashFadeOutMs = 320f, UiTrainFlashHeightPct = 40f;
+        public const float UiTrainHeaderHeight = 150f, UiTrainHeaderDriftSeconds = 30f;
+
+        /// <summary>Celebration / tier intro backdrop: pan length (s) and darkening alpha.</summary>
+        public const float UiCelebrateStillPanSeconds = 16f, UiCelebrateStillDim = 0.55f, UiTierIntroStillDim = 0.45f;
+
+        /// <summary>The Fall: still push-in length (s) and rain (streaks on screen, speed px/s, length in still pixels, slant px per px fallen).</summary>
+        public const float UiFallStillPushSeconds = 24f;
+        public const int UiRainStreaks = 90;
+        public const float UiRainSpeedMin = 620f, UiRainSpeedMax = 980f, UiRainLenMin = 5f, UiRainLenMax = 12f, UiRainSlant = 0.12f, UiRainAlpha = 0.38f;
+
+        /// <summary>Embers: spawned per second, life (s), rise speed (px/s); sparks per burst and burst interval (s).</summary>
+        public const float UiEmberRate = 26f, UiEmberLifeMin = 1.2f, UiEmberLifeMax = 2.6f, UiEmberRiseMin = 40f, UiEmberRiseMax = 120f;
+        public const int UiSparkBurst = 10;
+        public const float UiSparkIntervalMin = 0.35f, UiSparkIntervalMax = 0.9f, UiSparkSpeed = 260f, UiSparkGravity = 520f;
+        /// <summary>Camera flashes per second and flash life (s).</summary>
+        public const float UiFlashRate = 9f, UiFlashLifeMin = 0.08f, UiFlashLifeMax = 0.2f;
+        /// <summary>Hard cap on live particles in one field.</summary>
+        public const int UiParticleCap = 140;
     }
 }

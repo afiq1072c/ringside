@@ -269,6 +269,9 @@ namespace Ringside.UI
             var p = C.Player;
             var actions = C.GetAvailableActions();
             page.Add(PageTitle("TRAINING", "Every choice here is this week's action and advances one week."));
+            var header = Cinematics.Banner(App.LastTrainingStill ?? Cinematics.TrainWeights, Balance.UiTrainHeaderHeight,
+                C.IsInjured ? "REST UP" : "PUT IN THE WORK", UiKit.Yellow);
+            if (header != null) page.Add(header);
 
             var tc = UiKit.Card(UiKit.Paper, 16);
             tc.Add(UiKit.Section("Train a stat (cost " + UiFormat.Money(Balance.TrainCost[p.Tier]) + ", cap " + Balance.TrainStatCap[p.Tier] + " at this tier)"));

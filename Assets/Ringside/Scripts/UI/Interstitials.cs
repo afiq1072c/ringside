@@ -147,6 +147,14 @@ namespace Ringside.UI
         public static VisualElement TierIntro(GameRoot app, TierIntroCard intro, Action ack)
         {
             var modal = UiKit.Modal(out var card, 900, UiKit.Paper);
+            // The new venue behind the card, panning slowly.
+            var venue = Cinematics.Backdrop(Cinematics.TierStill(intro.Tier), new Shot(1.10f, 0.40f, 0.52f, 1.22f, 0.58f, 0.46f),
+                Balance.UiCelebrateStillPanSeconds, Balance.UiTierIntroStillDim);
+            if (venue != null)
+            {
+                modal.style.backgroundColor = Color.black;
+                modal.Insert(0, venue);
+            }
             UiKit.Border(card, 6, UiKit.Ink);
             var band = new VisualElement();
             band.style.backgroundColor = UiFormat.TierColor(intro.Tier);

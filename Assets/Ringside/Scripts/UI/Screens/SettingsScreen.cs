@@ -109,8 +109,14 @@ namespace Ringside.UI
                 App.SaveSettings();
                 Refresh();
             }, s.UiSounds ? UiKit.Green : UiKit.PaperDim));
+            aRow.Add(UiKit.Button("Play intro: " + (s.PlayIntro ? "ON" : "OFF"), () =>
+            {
+                s.PlayIntro = !s.PlayIntro;
+                App.SaveSettings();
+                Refresh();
+            }, s.PlayIntro ? UiKit.Green : UiKit.PaperDim));
             ac.Add(aRow);
-            ac.Add(UiKit.Text("Reduce motion makes screen transitions, pop-ups, confetti, shakes and counting numbers instant. Matches are not affected.", 14, UiKit.Muted));
+            ac.Add(UiKit.Text("Reduce motion makes screen transitions, pop-ups, confetti, shakes and counting numbers instant, and turns the cinematic pans and particles off. Matches are not affected. Play intro shows the short opening when the game starts.", 14, UiKit.Muted));
 
             // Paths
             if (App.Saves != null)

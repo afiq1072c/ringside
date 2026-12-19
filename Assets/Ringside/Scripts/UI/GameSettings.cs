@@ -23,6 +23,8 @@ namespace Ringside.UI
         public bool ReduceMotion;
         /// <summary>Click / hover / celebration sounds in the menus.</summary>
         public bool UiSounds = true;
+        /// <summary>Boot intro before the title (once per launch).</summary>
+        public bool PlayIntro = true;
 
         public static GameSettings Load()
         {
