@@ -58,6 +58,15 @@ namespace Ringside.UI
             _root.style.overflow = Overflow.Hidden;
             root.Add(_root);
 
+            // The locker room in the rain: a slow push-in on the still, rain streaking down over it, under the tint.
+            var still = new StillView(Cinematics.TheFall, new Shot(1.20f, 0.56f, 0.50f, 1.34f, 0.60f, 0.42f));
+            if (still.HasImage)
+            {
+                _root.Add(still);
+                _root.Add(new PixelParticles(ParticleKind.Rain, new Rect(0, 0, 1, 1)));
+                still.Play(Balance.UiFallStillPushSeconds * 1000f, Motion.Linear);
+            }
+
             // Red / purple tint that slowly breathes between the two.
             var tint = UiKit.Fill(new VisualElement { pickingMode = PickingMode.Ignore });
             tint.style.backgroundColor = new Color(0.55f, 0.06f, 0.16f, 0.32f);

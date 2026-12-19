@@ -15,6 +15,10 @@ namespace Ringside.UI
         public string Detail = "";
         public string Flavor = "";
         public Color Accent = UiKit.Yellow;
+        /// <summary>Cinematic still shown full-screen behind the card (null: plain dark backdrop).</summary>
+        public string Still;
+        /// <summary>Its slow camera move.</summary>
+        public Shot StillShot = new Shot(1.12f, 0.44f, 0.46f, 1.24f, 0.56f, 0.52f);
         public readonly List<(string label, int from, int to, int max, Func<int, string> format, Color color)> Counters =
             new List<(string, int, int, int, Func<int, string>, Color)>();
     }
@@ -51,24 +55,34 @@ namespace Ringside.UI
                             cel.Sub = UiFormat.TierLabel(p.Tier).ToUpperInvariant();
                             cel.Accent = UiFormat.TierColor(p.Tier);
                             cel.Detail = CleanTierUp(main);
+                            cel.Still = Cinematics.TierStill(p.Tier);
+                            // Rise up over the new venue: from the crowd to the ring.
+                            cel.StillShot = new Shot(1.24f, 0.42f, 0.60f, 1.10f, 0.55f, 0.46f);
                             break;
                         case "TITLE_WIN":
                             cel.Kicker = "AND NEW";
                             cel.Headline = "CHAMPION!";
                             cel.Sub = TitleName(main);
                             cel.Accent = UiKit.Red;
+                            cel.Still = Cinematics.TitleWinRaise;
+                            // Tilt up from the confetti on the canvas to the belt held high.
+                            cel.StillShot = new Shot(1.30f, 0.50f, 0.62f, 1.12f, 0.50f, 0.40f);
                             break;
                         case "TOURNAMENT_WIN":
                             cel.Kicker = "TOURNAMENT";
                             cel.Headline = "WINNER!";
                             cel.Sub = c.Save.Tournament != null && !string.IsNullOrEmpty(c.Save.Tournament.Name) ? c.Save.Tournament.Name.ToUpperInvariant() : "";
                             cel.Accent = UiKit.Yellow;
+                            cel.Still = Cinematics.TitleWinKneel;
+                            cel.StillShot = new Shot(1.12f, 0.46f, 0.56f, 1.28f, 0.50f, 0.42f);
                             break;
                         case "COMEBACK":
                             cel.Kicker = "AGAINST THE ODDS";
                             cel.Headline = "THE COMEBACK";
                             cel.Sub = p.Name.ToUpperInvariant();
                             cel.Accent = UiKit.Orange;
+                            cel.Still = Cinematics.TitleWinKneel;
+                            cel.StillShot = new Shot(1.30f, 0.54f, 0.40f, 1.14f, 0.50f, 0.50f);
                             break;
                         case "MILESTONE":
                             cel.Kicker = "MILESTONE";
@@ -147,6 +161,14 @@ namespace Ringside.UI
             overlay.style.alignItems = Align.Center;
             overlay.style.overflow = Overflow.Hidden;
             overlay.pickingMode = PickingMode.Position;
+
+            // The moment's still (new venue, belt raised...) panning slowly under a dark wash.
+            var backdrop = Cinematics.Backdrop(cel.Still, cel.StillShot, Balance.UiCelebrateStillPanSeconds, Balance.UiCelebrateStillDim);
+            if (backdrop != null)
+            {
+                overlay.style.backgroundColor = Color.black;
+                overlay.Add(backdrop);
+            }
 
             // Star burst: rays around the center, slowly spinning.
             var rays = new VisualElement { pickingMode = PickingMode.Ignore };
