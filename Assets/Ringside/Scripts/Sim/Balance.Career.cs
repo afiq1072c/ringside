@@ -293,6 +293,11 @@ namespace Ringside
         public const double RivalClimbThreshold = 30;
         public const double RivalTitleChance = 0.015;
         public const double RivalManagerTauntChance = 0.05;
+        public const int RivalStartPopularity = 30;
+        /// <summary>The rival is a little better than the tier's base.</summary>
+        public const int RivalStatBonus = 4;
+        /// <summary>Chance the rival (same promotion) is the challenger for your title defense.</summary>
+        public const double RivalTitleChallengeChance = 0.5;
 
         // =====================================================================
         // WORLD
@@ -304,6 +309,18 @@ namespace Ringside
         public const double MarqueeChampionInjuredChance = 0.06;
         public const double MarqueeTournamentSlotChance = 0.12;
         public const double NpcRetireChance = 0.004;
+        public const int NpcPopularityBase = 20;
+        public const double NpcPopularityPerCharisma = 0.33;
+        public const int ContenderListSize = 3;
+        /// <summary>An NPC win counts as an upset when the winner's stat average is this far below the loser's.</summary>
+        public const double UpsetStatMargin = 5;
+        /// <summary>Champion-injured marquee: chance to hit any promotion instead of the player's home promotion.</summary>
+        public const double MarqueeAnyPromotionChance = 0.5;
+        public const int ChampionInjuryExtraWeeks = 3;
+        public const int TournamentSlotLookaheadWeeks = 3;
+        public const int TvRatingStep = 2;
+        /// <summary>Progress bar tops out here until the tier-2 title/tournament requirement is met.</summary>
+        public const double ProgressCapWithoutHonor = 0.95;
 
         // =====================================================================
         // AGE + WEAR (the only two career clocks in v1)

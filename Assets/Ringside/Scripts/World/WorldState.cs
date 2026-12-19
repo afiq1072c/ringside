@@ -79,7 +79,7 @@ namespace Ringside.World
             // The Rival starts in the backyard too.
             var rt = PresetWrestlers.Rival;
             var rnpc = FromTemplate(rt, 0, "backyard", false);
-            rnpc.Id = rival.NpcId; rnpc.IsRival = true; rnpc.Popularity = 30;
+            rnpc.Id = rival.NpcId; rnpc.IsRival = true; rnpc.Popularity = Balance.RivalStartPopularity;
             w.Roster.Add(rnpc);
             rival.Name = rt.Name;
             rival.ManagerName = PresetWrestlers.RivalManagerName;
@@ -111,7 +111,7 @@ namespace Ringside.World
                 Power = t.Power, Speed = t.Speed, Toughness = t.Toughness, Charisma = t.Charisma, Stamina = t.Stamina,
                 Age = t.Age, Traits = new List<Trait>(t.Traits), Finisher = t.Finisher, FinisherType = t.FinisherType,
                 Hometown = t.Hometown, Dream = t.Dream, Fear = t.Fear, Taunt = t.Taunt, Chemistry = t.Chemistry,
-                Tier = tier, PromotionId = promotionId, Popularity = 20 + (t.Charisma / 3),
+                Tier = tier, PromotionId = promotionId, Popularity = Balance.NpcPopularityBase + (int)(t.Charisma * Balance.NpcPopularityPerCharisma),
             };
             if (recentre) RecentreStats(n, Balance.OpponentStatBase[tier]);
             return n;
@@ -197,7 +197,7 @@ namespace Ringside.World
             t.Contenders.Clear();
             foreach (var n in pool)
             {
-                if (t.Contenders.Count >= 3) break;
+                if (t.Contenders.Count >= Balance.ContenderListSize) break;
                 if (n.Id == t.ChampionId || n.InjuredWeeks > 0) continue;
                 t.Contenders.Add(n.Id);
             }
@@ -272,7 +272,7 @@ namespace Ringside.World
                     bool aWins = rng.NextDouble() < MatchSimulator.FormulaWinProb(a.StatAverage(), b.StatAverage(), p.Tier);
                     var win = aWins ? a : b; var lose = aWins ? b : a;
                     ApplyNpcResult(win, lose);
-                    if (win.StatAverage() + 5 < lose.StatAverage() && upsetWinner == null) { upsetWinner = win; upsetLoser = lose; upsetPromo = p.Name; }
+                    if (win.StatAverage() + Balance.UpsetStatMargin < lose.StatAverage() && upsetWinner == null) { upsetWinner = win; upsetLoser = lose; upsetPromo = p.Name; }
                 }
             }
 
@@ -371,9 +371,9 @@ namespace Ringside.World
                     // Prefer the player's home promotion so the world visibly touches the career.
                     TitleState pick = null;
                     foreach (var t in candidates) if (t.PromotionId == input.HomePromotionId) pick = t;
-                    if (pick == null || rng.NextDouble() < 0.5) pick = candidates[rng.Next(candidates.Count)];
+                    if (pick == null || rng.NextDouble() < Balance.MarqueeAnyPromotionChance) pick = candidates[rng.Next(candidates.Count)];
                     var champ = Npc(pick.ChampionId);
-                    champ.InjuredWeeks = Balance.InjuryWeeksMax + rng.Next(4);
+                    champ.InjuredWeeks = Balance.InjuryWeeksMax + rng.Next(Balance.ChampionInjuryExtraWeeks + 1);
                     string champName = pick.ChampionName;
                     VacateTitle(pick);
                     var pd = PresetWrestlers.Promotion(pick.PromotionId);
@@ -394,7 +394,7 @@ namespace Ringside.World
                     {
                         if (e.Kind != CalendarKind.Tournament && e.Kind != CalendarKind.RoundRobinTournament) continue;
                         int until = Calendar.WeeksUntil(e, week + 1);
-                        if (until > 3) continue;
+                        if (until > Balance.TournamentSlotLookaheadWeeks) continue;
                         var roster = RosterOf(pd.Id);
                         string who = roster.Count > 0 ? roster[rng.Next(roster.Count)].Name : "A competitor";
                         return new MarqueeEvent
@@ -448,7 +448,7 @@ namespace Ringside.World
                 foreach (var p in promos) if (p.IsAntagonist) dest = p;
                 npc.Tier = rival.Tier;
                 npc.PromotionId = dest.Id;
-                RecentreStats(npc, Balance.OpponentStatBase[rival.Tier] + 4);
+                RecentreStats(npc, Balance.OpponentStatBase[rival.Tier] + Balance.RivalStatBonus);
                 o.RivalClimbed = true;
                 string line = news.Compose("news.rival_climb", NewsBank.Slots("rival", rival.Name, "manager", rival.ManagerName, "promotion", dest.Name, "player", input.PlayerName));
                 o.RivalNews.Add(line);

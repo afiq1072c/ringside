@@ -159,7 +159,7 @@ namespace Ringside.Career
             tp.NeedsHonor = t + 1 == Balance.MaxTier && Balance.Tier3NeedsTier2Honor;
             tp.HasHonor = HasTier2Honor();
             double f = Math.Min((double)tp.Popularity / tp.PopularityRequired, tp.PrestigeRequired <= 0 ? 1 : tp.Prestige / tp.PrestigeRequired);
-            if (tp.NeedsHonor && !tp.HasHonor) f = Math.Min(f, 0.95);
+            if (tp.NeedsHonor && !tp.HasHonor) f = Math.Min(f, Balance.ProgressCapWithoutHonor);
             tp.Fraction = Math.Max(0, Math.Min(1, f));
             tp.Qualified = tp.Popularity >= tp.PopularityRequired && tp.Prestige >= tp.PrestigeRequired && (!tp.NeedsHonor || tp.HasHonor);
             return tp;

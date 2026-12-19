@@ -218,7 +218,7 @@ namespace Ringside.Career
                 opp = t.Contenders.Count > 0 ? _s.World.Npc(t.Contenders[0]) : PickOpponent(rng, pd.Id);
                 // The rival in the same promotion always wants the belt.
                 var r = _s.World.Npc(_s.Rival.NpcId);
-                if (r != null && r.PromotionId == pd.Id && r.InjuredWeeks <= 0 && rng.NextDouble() < 0.5) opp = r;
+                if (r != null && r.PromotionId == pd.Id && r.InjuredWeeks <= 0 && rng.NextDouble() < Balance.RivalTitleChallengeChance) opp = r;
             }
             else
             {
@@ -278,7 +278,7 @@ namespace Ringside.Career
             var oppSnap = OpponentSnapshot(opp, marked);
             var cfg = MatchConfig.Singles(PlayerSnapshot(), oppSnap, _s.Player.Tier, MatchSeed(), stakes);
             cfg.ArenaName = ArenaName(pd);
-            var pm = NewPending(cfg, pd, opp, kind, string.IsNullOrEmpty(label) ? "vs " + opp.Name : label);
+            var pm = NewPending(cfg, pd, opp, kind, string.IsNullOrEmpty(label) ? (_ctx.BigShow ? _ctx.BigShowName : "Weekly show") : label);
             pm.IsMarkedManMatch = marked;
             pm.IsGrudge = stakes == Stakes.Grudge;
             var r = Rivalry(opp.Id);
@@ -465,8 +465,8 @@ namespace Ringside.Career
             {
                 // Tier 2: sponsors and scrutiny: TV ratings matter.
                 var ps = _s.World.Promotion(pm.PromotionId);
-                if (stars <= Balance.TvRatingsBadStars) { if (!streakCapped) pop -= Balance.TvRatingsPopSwing; if (ps != null) ps.Rating = Math.Max(0, ps.Rating - 2); }
-                else if (stars >= Balance.TvRatingsGoodStars) { pop += Balance.TvRatingsPopSwing; if (ps != null) ps.Rating = Math.Min(100, ps.Rating + 2); }
+                if (stars <= Balance.TvRatingsBadStars) { if (!streakCapped) pop -= Balance.TvRatingsPopSwing; if (ps != null) ps.Rating = Math.Max(0, ps.Rating - Balance.TvRatingStep); }
+                else if (stars >= Balance.TvRatingsGoodStars) { pop += Balance.TvRatingsPopSwing; if (ps != null) ps.Rating = Math.Min(100, ps.Rating + Balance.TvRatingStep); }
             }
             if (won && _s.Partner.CarryArc && !pm.IsTag) pop += Balance.CarryArcPopularityBonus;
             AddPopularity(pop > 0 ? pop * mult : pop);
