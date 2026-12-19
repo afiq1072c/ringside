@@ -10,7 +10,7 @@ namespace Ringside.Presentation
     /// that follows the sim's crowd intensity channel (read, never recomputed).
     /// SPRITE SWAP POINT: every Rect/Ellipse call here becomes a background sprite later.
     /// </summary>
-    public sealed class ArenaView : MonoBehaviour
+    public sealed class ArenaView : MonoBehaviour, IArenaView
     {
         sealed class Blob { public Transform T; public float BaseY, Phase, Excite; }
 

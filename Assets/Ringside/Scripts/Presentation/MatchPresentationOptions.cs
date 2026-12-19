@@ -41,6 +41,12 @@ namespace Ringside.Presentation
         public string ArenaName = "";
         /// <summary>Optional title like "REGIONAL TITLE MATCH" shown at the bell.</summary>
         public string MatchTitle = "";
+        /// <summary>Fire Pro-style 480x270 pixel presentation (false = the old box-rig view).</summary>
+        public bool PixelArt = true;
+        /// <summary>Entrances + walk to the ring before the bell (skippable; highlights never show them).</summary>
+        public bool Entrances = true;
+        /// <summary>Optional extra name-card line per slot (e.g. "Record 12-3"). Null entries = popularity line.</summary>
+        public string[] EntranceTaglines = new string[4];
 
         public bool ResolveIsTitle(MatchConfig cfg) => IsTitle ?? cfg.Stakes == Stakes.Title;
 

@@ -2,61 +2,80 @@
   // Move = keyframes (pose, frames @60fps, ease, hit, lunge). Fire Pro-style timing: every key SNAPS to its pose
   // and holds it; only root travel (lunge) is smooth. The hit lands at the END of the 1-frame "hit" key, then a
   // separate key holds the contact pose. Cumulative hit frame MUST equal MoveCatalog.HitFrame (a test checks).
+  // Each move reads as 4-6 drawn frames: anticipation (ready/windup), contact, follow-through, recovery.
+  // Grapple poses (grapple-start, lift, grapple-hold, slam) lock the defender to paired frames (PixelGrapplePairs).
   "moves": [
     { "name": "Punch", "sell": "light", "keys": [
-        {"pose": "windup", "frames": 6, "ease": "snap", "lunge": 0.25},
+        {"pose": "ready", "frames": 2, "ease": "snap"},
+        {"pose": "windup", "frames": 4, "ease": "snap", "lunge": 0.25},
         {"pose": "strike", "frames": 1, "ease": "snap", "hit": true},
-        {"pose": "strike", "frames": 9, "ease": "snap"},
-        {"pose": "idle", "frames": 6, "ease": "snap"}
+        {"pose": "strike", "frames": 8, "ease": "snap"},
+        {"pose": "follow", "frames": 4, "ease": "snap"},
+        {"pose": "recover", "frames": 5, "ease": "snap"},
+        {"pose": "idle", "frames": 1, "ease": "snap"}
       ] },
     { "name": "Kick", "sell": "light", "keys": [
-        {"pose": "windup", "frames": 8, "ease": "snap", "lunge": 0.2},
+        {"pose": "ready", "frames": 3, "ease": "snap"},
+        {"pose": "kick-chamber", "frames": 5, "ease": "snap", "lunge": 0.2},
         {"pose": "kick", "frames": 1, "ease": "snap", "hit": true},
-        {"pose": "kick", "frames": 11, "ease": "snap"},
-        {"pose": "idle", "frames": 6, "ease": "snap"}
+        {"pose": "kick", "frames": 10, "ease": "snap"},
+        {"pose": "kick-chamber", "frames": 4, "ease": "snap"},
+        {"pose": "recover", "frames": 6, "ease": "snap"},
+        {"pose": "idle", "frames": 1, "ease": "snap"}
       ] },
     { "name": "Clothesline", "sell": "medium", "keys": [
         {"pose": "windup", "frames": 10, "ease": "snap", "lunge": 0.8},
         {"pose": "strike", "frames": 1, "ease": "snap", "hit": true},
-        {"pose": "strike", "frames": 13, "ease": "snap"},
-        {"pose": "idle", "frames": 8, "ease": "snap"}
+        {"pose": "strike", "frames": 12, "ease": "snap"},
+        {"pose": "follow", "frames": 6, "ease": "snap"},
+        {"pose": "recover", "frames": 6, "ease": "snap"},
+        {"pose": "idle", "frames": 1, "ease": "snap"}
       ] },
     { "name": "Grapple", "sell": "light", "keys": [
-        {"pose": "windup", "frames": 6, "ease": "snap", "lunge": 0.35},
+        {"pose": "ready", "frames": 2, "ease": "snap"},
+        {"pose": "windup", "frames": 4, "ease": "snap", "lunge": 0.35},
         {"pose": "grapple-start", "frames": 1, "ease": "snap", "hit": true},
         {"pose": "grapple-start", "frames": 23, "ease": "snap"},
-        {"pose": "idle", "frames": 8, "ease": "snap"}
+        {"pose": "recover", "frames": 8, "ease": "snap"},
+        {"pose": "idle", "frames": 1, "ease": "snap"}
       ] },
-    { "name": "Slam", "sell": "heavy", "keys": [
+    { "name": "Slam", "sell": "slammed", "keys": [
         {"pose": "grapple-start", "frames": 8, "ease": "snap", "lunge": 0.4},
-        {"pose": "grapple-hold", "frames": 18, "ease": "snap"},
-        {"pose": "strike", "frames": 1, "ease": "snap", "hit": true},
-        {"pose": "strike", "frames": 13, "ease": "snap"},
-        {"pose": "idle", "frames": 10, "ease": "snap"}
+        {"pose": "lift", "frames": 8, "ease": "snap"},
+        {"pose": "grapple-hold", "frames": 10, "ease": "snap"},
+        {"pose": "slam", "frames": 1, "ease": "snap", "hit": true},
+        {"pose": "slam", "frames": 13, "ease": "snap"},
+        {"pose": "recover", "frames": 10, "ease": "snap"},
+        {"pose": "idle", "frames": 1, "ease": "snap"}
       ] },
     { "name": "Dropkick", "sell": "heavy", "keys": [
-        {"pose": "windup", "frames": 4, "ease": "snap"},
+        {"pose": "ready", "frames": 2, "ease": "snap"},
+        {"pose": "jump", "frames": 2, "ease": "snap"},
         {"pose": "aerial", "frames": 4, "ease": "snap", "lunge": 1.0},
         {"pose": "aerial", "frames": 1, "ease": "snap", "hit": true},
         {"pose": "aerial", "frames": 7, "ease": "snap"},
         {"pose": "down", "frames": 16, "ease": "snap"},
         {"pose": "get-up", "frames": 12, "ease": "snap"},
-        {"pose": "idle", "frames": 8, "ease": "snap"}
+        {"pose": "recover", "frames": 8, "ease": "snap"},
+        {"pose": "idle", "frames": 1, "ease": "snap"}
       ] },
     { "name": "Taunt", "sell": "none", "keys": [
         {"pose": "taunt", "frames": 11, "ease": "snap"},
         {"pose": "celebrate", "frames": 1, "ease": "snap", "hit": true},
-        {"pose": "celebrate", "frames": 13, "ease": "snap"},
+        {"pose": "celebrate", "frames": 6, "ease": "snap"},
+        {"pose": "celebrate-b", "frames": 7, "ease": "snap"},
         {"pose": "taunt", "frames": 10, "ease": "snap"},
         {"pose": "idle", "frames": 10, "ease": "snap"}
       ] },
-    { "name": "Finisher", "sell": "knockdown", "keys": [
+    { "name": "Finisher", "sell": "slammed-long", "keys": [
         {"pose": "windup", "frames": 10, "ease": "snap"},
         {"pose": "grapple-start", "frames": 6, "ease": "snap", "lunge": 0.5},
-        {"pose": "grapple-hold", "frames": 24, "ease": "snap"},
-        {"pose": "strike", "frames": 1, "ease": "snap", "hit": true},
-        {"pose": "strike", "frames": 17, "ease": "snap"},
-        {"pose": "idle", "frames": 12, "ease": "snap"}
+        {"pose": "lift", "frames": 8, "ease": "snap"},
+        {"pose": "grapple-hold", "frames": 16, "ease": "snap"},
+        {"pose": "slam", "frames": 1, "ease": "snap", "hit": true},
+        {"pose": "slam", "frames": 17, "ease": "snap"},
+        {"pose": "recover", "frames": 12, "ease": "snap"},
+        {"pose": "idle", "frames": 1, "ease": "snap"}
       ] },
     { "name": "Tag", "sell": "none", "keys": [
         {"pose": "taunt", "frames": 9, "ease": "snap"},
@@ -66,10 +85,11 @@
       ] },
     { "name": "Cover", "sell": "none", "keys": [
         {"pose": "get-up", "frames": 8, "ease": "snap", "lunge": 0.3},
-        {"pose": "get-up", "frames": 30, "ease": "snap"}
+        {"pose": "cover", "frames": 30, "ease": "snap"}
       ] },
     { "name": "Celebrate", "sell": "none", "keys": [
-        {"pose": "celebrate", "frames": 40, "ease": "snap"},
+        {"pose": "celebrate", "frames": 20, "ease": "snap"},
+        {"pose": "celebrate-b", "frames": 20, "ease": "snap"},
         {"pose": "taunt", "frames": 12, "ease": "snap"},
         {"pose": "celebrate", "frames": 12, "ease": "snap"}
       ] }
@@ -77,13 +97,18 @@
   // Selling: the defender snaps into its hurt pose on the hit frame (held through hit-stop), then staggers in steps.
   "sells": [
     { "name": "light", "keys": [
-        {"pose": "hit-react", "frames": 10, "ease": "snap"},
-        {"pose": "stagger", "frames": 8, "ease": "snap"},
+        {"pose": "hit-react", "frames": 5, "ease": "snap"},
+        {"pose": "hit-react-b", "frames": 5, "ease": "snap"},
+        {"pose": "stagger", "frames": 4, "ease": "snap"},
+        {"pose": "stagger-b", "frames": 4, "ease": "snap"},
         {"pose": "idle", "frames": 6, "ease": "snap"}
       ] },
     { "name": "medium", "keys": [
-        {"pose": "hit-react", "frames": 12, "ease": "snap"},
-        {"pose": "stagger", "frames": 10, "ease": "snap"},
+        {"pose": "hit-react", "frames": 6, "ease": "snap"},
+        {"pose": "hit-react-b", "frames": 6, "ease": "snap"},
+        {"pose": "stagger", "frames": 5, "ease": "snap"},
+        {"pose": "stagger-b", "frames": 5, "ease": "snap"},
+        {"pose": "stagger", "frames": 4, "ease": "snap"},
         {"pose": "idle", "frames": 8, "ease": "snap"}
       ] },
     { "name": "heavy", "keys": [
@@ -97,6 +122,18 @@
         {"pose": "hit-react", "frames": 4, "ease": "snap"},
         {"pose": "thrown", "frames": 8, "ease": "snap"},
         {"pose": "down", "frames": 52, "ease": "snap"},
+        {"pose": "get-up", "frames": 14, "ease": "snap"},
+        {"pose": "idle", "frames": 12, "ease": "snap"}
+      ] },
+    { "name": "slammed", "keys": [
+        {"pose": "hit-react", "frames": 2, "ease": "snap"},
+        {"pose": "down", "frames": 42, "ease": "snap"},
+        {"pose": "get-up", "frames": 12, "ease": "snap"},
+        {"pose": "idle", "frames": 8, "ease": "snap"}
+      ] },
+    { "name": "slammed-long", "keys": [
+        {"pose": "hit-react", "frames": 2, "ease": "snap"},
+        {"pose": "down", "frames": 62, "ease": "snap"},
         {"pose": "get-up", "frames": 14, "ease": "snap"},
         {"pose": "idle", "frames": 12, "ease": "snap"}
       ] }

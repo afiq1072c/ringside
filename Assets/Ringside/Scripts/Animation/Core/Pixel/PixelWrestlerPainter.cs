@@ -249,6 +249,7 @@ namespace Ringside.Animation.Pixel
             var u = (s.Head - s.Neck).Normalized;          // head up
             var f = new Pt(u.Y, -u.X);                      // face direction (forward when upright)
             float hx = CellX(s.Head.X), hy = CellY(s.Head.Y);
+            float tf = Pt.Dot(s.HairTrail, f), tu = Pt.Dot(s.HairTrail, u); // secondary motion: loose hair trails
             for (int y = 0; y < N; y++)
                 for (int x = 0; x < N; x++)
                 {
@@ -265,11 +266,16 @@ namespace Ringside.Animation.Pixel
                             break;
                         case PixelHead.Mohawk:
                             if (inHead) c = du > 1.5f && Math.Abs(df + 0.3f) < 1.3f ? Hair : Skin;
-                            else if (du > 0 && du < b.HeadRy + 2.6f && Math.Abs(df + 0.3f) < 1.1f) c = Hair;
+                            else if (du > 0 && du < b.HeadRy + 2.6f && Math.Abs(df + 0.3f - tf * Math.Max(0f, du - b.HeadRy) * 0.5f) < 1.1f) c = Hair;
                             break;
                         case PixelHead.LongHair:
                             if (inHead) c = du > 0.9f || df < -0.6f ? Hair : Skin;
-                            else if (df < -0.5f && df > -b.HeadRx - 1.4f && du < 0.5f && du > -b.HeadRy - 1.5f) c = Hair;
+                            else
+                            {
+                                float k = Math.Max(0f, Math.Min(1f, -du / (b.HeadRy + 1.5f)));
+                                float hf = df - tf * k, hu = du - tu * k;
+                                if (hf < -0.5f && hf > -b.HeadRx - 1.4f && hu < 0.5f && hu > -b.HeadRy - 1.5f) c = Hair;
+                            }
                             break;
                         case PixelHead.Mask:
                             if (inHead) c = Boot;

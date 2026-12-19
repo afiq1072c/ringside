@@ -39,12 +39,77 @@ namespace Ringside.Tests.Animation
         }
 
         [Test]
-        public void WalkCycle_AlternatesTwoFrames()
+        public void WalkCycle_IsAFourFrameStride()
         {
             int step = Balance.PixelWalkStepFrames;
             Assert.That(PixelPoseMap.WalkFrame(0), Is.EqualTo(PixelPoseMap.WalkA));
             Assert.That(PixelPoseMap.WalkFrame(step), Is.EqualTo(PixelPoseMap.WalkB));
-            Assert.That(PixelPoseMap.WalkFrame(step * 2), Is.EqualTo(PixelPoseMap.WalkA));
+            Assert.That(PixelPoseMap.WalkFrame(step * 2), Is.EqualTo(PixelPoseMap.WalkC));
+            Assert.That(PixelPoseMap.WalkFrame(step * 3), Is.EqualTo(PixelPoseMap.WalkD));
+            Assert.That(PixelPoseMap.WalkFrame(step * 4), Is.EqualTo(PixelPoseMap.WalkA));
+            Assert.That(PixelPoseMap.WalkFrame(step - 1), Is.EqualTo(PixelPoseMap.WalkA), "each frame is held");
+        }
+
+        [Test]
+        public void HeldPoses_HaveSecondaryMotion()
+        {
+            Assert.That(PixelPoseMap.Animate(PoseNames.Idle, 0), Is.EqualTo(PoseNames.Idle));
+            Assert.That(PixelPoseMap.Animate(PoseNames.Idle, Balance.PixelIdleShiftFrames), Is.EqualTo(PixelPoseMap.IdleB), "weight shift");
+            Assert.That(PixelPoseMap.Animate(PoseNames.HitReact, Balance.PixelHeaveFrames), Is.EqualTo(PoseNames.HitReactB), "chest heave");
+            Assert.That(PixelPoseMap.Animate(PoseNames.Stagger, Balance.PixelStaggerStepFrames), Is.EqualTo(PoseNames.StaggerB), "stagger step");
+            Assert.That(PixelPoseMap.Animate(PoseNames.Strike, 500), Is.EqualTo(PoseNames.Strike), "move poses are not changed");
+            var a = PixelWrestlerPainter.Paint(new PixelLook(), PoseNames.Idle);
+            var b = PixelWrestlerPainter.Paint(new PixelLook(), PixelPoseMap.IdleB);
+            Assert.That(a.Pixels.Where((p, i) => !p.Equals(b.Pixels[i])).Count(), Is.InRange(10, 400), "a small pixel shift, not a new pose");
+        }
+
+        [Test]
+        public void EveryMove_ReadsAsAtLeastFourDrawnFrames()
+        {
+            var db = AnimationDatabase.Default();
+            foreach (var m in new[] { "Punch", "Kick", "Clothesline", "Grapple", "Slam", "Dropkick", "Finisher" })
+            {
+                var distinct = db.Moves.Move(m).Keys.Select(k => k.PoseName).Distinct().Count();
+                Assert.That(distinct, Is.GreaterThanOrEqualTo(4), m);
+            }
+        }
+
+        [Test]
+        public void GrappleLock_PairsEveryGrappleFrame_AndPlacesTheDefenderOnTheAnchor()
+        {
+            foreach (var atk in new[] { PoseNames.GrappleStart, PoseNames.Lift, PoseNames.GrappleHold, PoseNames.Slam })
+            {
+                Assert.That(PixelGrapplePairs.TryGet(atk, out var pair), Is.True, atk);
+                Assert.That(PixelPoseMap.SpriteNames, Does.Contain(pair.Defender), atk);
+                foreach (int facing in new[] { 1, -1 })
+                {
+                    PixelGrapplePairs.Place(pair, 200.4f, facing, out float dx, out int df);
+                    Assert.That(dx, Is.EqualTo(200 + pair.Dx * facing), "whole pixels, along the attacker's facing");
+                    Assert.That(df, Is.EqualTo(pair.FacesAttacker ? -facing : facing));
+                }
+            }
+            Assert.That(PixelGrapplePairs.TryGet(PoseNames.GrappleHold, out var hold) && hold.Lift == Balance.PixelLiftHeightPx, Is.True, "pressed overhead");
+            var db = AnimationDatabase.Default();
+            Assert.That(PixelGrapplePairs.IsGrappleMove(db.Moves.Move("Slam")), Is.True);
+            Assert.That(PixelGrapplePairs.IsGrappleMove(db.Moves.Move("Finisher")), Is.True);
+            Assert.That(PixelGrapplePairs.IsGrappleMove(db.Moves.Move("Punch")), Is.False);
+            Assert.That(db.Moves.Move("Slam").Sell, Is.EqualTo(SellNames.Slammed), "slam victims are locked, then stay down (no knockback slide)");
+        }
+
+        [Test]
+        public void FollowCamera_DeadzoneEasesClampsAndSnapsToWholePixels()
+        {
+            var cam = new PixelFollowCamera();
+            float cx = Balance.PixelRefWidth / 2f, cy = Balance.PixelRefHeight / 2f;
+            cam.SnapTo(cx, cy);
+            Assert.That(cam.X, Is.Zero);
+            cam.Update(cx + Balance.PixelCameraDeadzoneX - 1, cy, 1f);
+            Assert.That(cam.X, Is.Zero, "inside the deadzone: no pan");
+            for (int i = 0; i < 120; i++) cam.Update(cx + 80, cy, 1f / 60f);
+            Assert.That(cam.X, Is.EqualTo(80 - Balance.PixelCameraDeadzoneX).Within(1), "focus ends on the deadzone edge");
+            for (int i = 0; i < 600; i++) cam.Update(cx - 5000, cy + 5000, 1f / 60f);
+            Assert.That(cam.X, Is.EqualTo(-Balance.PixelArenaMarginX), "clamped to the arena");
+            Assert.That(cam.Y, Is.EqualTo(Balance.PixelArenaMarginY));
         }
 
         [Test]
@@ -107,8 +172,10 @@ namespace Ringside.Tests.Animation
             var punch = db.Moves.Move("Punch");
             core.Play(punch);
             core.Advance();
+            Assert.That(core.DisplayPoseName, Is.EqualTo(punch.Keys[0].PoseName));
+            for (int i = 1; i < punch.Keys[0].Frames + 1; i++) core.Advance();
             Assert.That(core.DisplayPoseName, Is.EqualTo(PoseNames.Windup));
-            for (int i = 1; i < punch.HitFrame; i++) core.Advance();
+            for (int i = punch.Keys[0].Frames + 1; i < punch.HitFrame; i++) core.Advance();
             Assert.That(core.DisplayPoseName, Is.EqualTo(PoseNames.Strike), "contact pose on the hit frame");
             for (int i = 0; i < punch.TotalFrames; i++) core.Advance();
             Assert.That(core.DisplayPoseName, Is.EqualTo(PoseNames.Idle));

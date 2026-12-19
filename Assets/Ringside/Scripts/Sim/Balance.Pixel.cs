@@ -14,14 +14,25 @@ namespace Ringside
         public const int PixelRefHeight = 270;
         /// <summary>Pixels per world unit for every procedural sprite.</summary>
         public const int PixelPPU = 16;
-        /// <summary>Max horizontal camera pan (px) following the action; the whole ring always stays in view.</summary>
-        public const int PixelCameraPanMaxPx = 12;
+        /// <summary>
+        /// Follow camera (Fire Pro style): frames the midpoint of the two wrestlers; moves only once the
+        /// midpoint leaves the deadzone, eases toward it, whole pixels, clamped to the arena bounds.
+        /// </summary>
+        public const int PixelCameraDeadzoneX = 28, PixelCameraDeadzoneY = 14;
+        public const float PixelCameraFollowPerSecond = 5f;
+        /// <summary>The follow point sits this many px above the feet (frames bodies, not floors).</summary>
+        public const int PixelCameraFeetBias = 22;
         /// <summary>Camera shake: world amplitude (Shake*) x this = pixels, rounded, clamped to [1, PixelShakeMaxPx].</summary>
         public const float PixelShakePxPerUnit = 10f;
         public const int PixelShakeMaxPx = 4;
-        /// <summary>Margin (px) the arena art extends past the reference frame on each side, for pan + shake.</summary>
-        public const int PixelArenaMarginX = 24;
-        public const int PixelArenaMarginY = 8;
+        /// <summary>The arena world is wider than the screen: this many px past the home frame on each side
+        /// (ringside floor, barricade, aisle). The follow camera pans inside it.</summary>
+        public const int PixelArenaMarginX = 112;
+        public const int PixelArenaMarginY = 24;
+        /// <summary>Front barricade (screen y in the home frame): the floor in front of the ring ends here.</summary>
+        public const int PixelFrontBarricadeY = 246;
+        /// <summary>Ringside floor spots (screen px) for brawls outside the ring (left / right / front).</summary>
+        public const int PixelFloorLeftX = 64, PixelFloorRightX = 416, PixelFloorY = 230;
 
         // =====================================================================
         // WRESTLER SPRITES (64x64 cells, feet on row PixelCellFootRow, ~43 px tall)
@@ -37,10 +48,16 @@ namespace Ringside
         /// <summary>Defender hit-stop shake: rig-unit offset x this = pixels (0.06 -> 1 px, 0.18 -> 3 px).</summary>
         public const float PixelDefenderShakePxPerUnit = 16f;
         public const int PixelDefenderShakeMaxPx = 3;
-        /// <summary>Frames per walk-cycle step (2-frame cycle).</summary>
-        public const int PixelWalkStepFrames = 9;
+        /// <summary>Frames per walk-cycle frame (4-frame cycle: contact, passing, contact, passing).</summary>
+        public const int PixelWalkStepFrames = 7;
+        /// <summary>Secondary motion on held poses: idle weight shift, hit-react heave, stagger step (frames per image).</summary>
+        public const int PixelIdleShiftFrames = 30;
+        public const int PixelHeaveFrames = 6;
+        public const int PixelStaggerStepFrames = 8;
+        /// <summary>Camera nudge (px) when a slammed body lands.</summary>
+        public const int PixelSlamNudgePx = 2;
         /// <summary>A slam victim is shown lifted this many px above the attacker's feet during grapple-hold.</summary>
-        public const int PixelLiftHeightPx = 24;
+        public const int PixelLiftHeightPx = 38;
         public const int PixelLiftForwardPx = 2;
         /// <summary>White silhouette flash on heavy hits (animation frames).</summary>
         public const int PixelWhiteFlashFrames = 2;
@@ -71,6 +88,8 @@ namespace Ringside
         public const float PixelExchangeSpacing = 1.625f;
         /// <summary>Tag partners wait on the apron this far from center (world units).</summary>
         public const float PixelApronX = 7.9f;
+        /// <summary>Cover: the pinning wrestler stands this far (world units) from the downed one before lying across.</summary>
+        public const float PixelCoverOffset = 1.05f;
 
         // =====================================================================
         // ENTRANCES (frames at 1x, 60 fps; scaled by match speed; skippable)

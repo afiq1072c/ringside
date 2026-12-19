@@ -17,7 +17,7 @@ namespace Ringside.Presentation
     ///
     /// Entry: <see cref="Play"/>. Skip to result is first-class (RunToEnd, then results/highlights).
     /// </summary>
-    public sealed class MatchDirector : MonoBehaviour
+    public sealed partial class MatchDirector : MonoBehaviour
     {
         // ================================================================== public API
 
@@ -112,6 +112,7 @@ namespace Ringside.Presentation
             _highlightMode = false;
             _audio?.StopAll();
             _hud?.Destroy(); _hud = null;
+            _lock = null; _inEntrance = false;
             if (_world != null) Destroy(_world.gameObject);
             _world = null; _stage = null; _sim = null;
             for (int i = 0; i < 4; i++) _views[i] = null;
@@ -126,6 +127,7 @@ namespace Ringside.Presentation
             public PoseAnimator Anim;
             public PoseAnimatorCore Core => Anim.Core;
             public bool InRing;
+            public WrestlerLook Look;
         }
 
         sealed class ImpactInfo
@@ -142,7 +144,7 @@ namespace Ringside.Presentation
         readonly int[] _legal = { 0, 2 };
         Transform _world;
         CameraRig _cam;
-        ArenaView _arena;
+        IArenaView _arena;
         MatchAudio _audio;
         ImpactFx _fx;
         MatchHud _hud;
@@ -199,19 +201,26 @@ namespace Ringside.Presentation
             _opts = opts;
             _skipRequested = false;
             _scripted = false;
+            _bellRung = false; _skipEntrance = false; _inEntrance = false; _lock = null;
             _tactics = Tactics.Balanced;
             _frameAccum = 0;
 
             _world = new GameObject("MatchWorld").transform;
             _world.SetParent(transform, false);
+            _pixel = opts.PixelArt;
             _cam = CameraRig.Ensure();
+            _cam.SetPixelMode(_pixel);
+            _cam.FocusPx = null;
             _cam.SnapTo(0f);
             EnsureLight();
-            _arena = ArenaView.Build(_world, cfg.Tier, cfg.Seed);
+            if (_pixel) { _pixArena = PixelArenaView.Build(_world, cfg.Tier, cfg.Seed); _arena = _pixArena; }
+            else { _pixArena = null; _arena = ArenaView.Build(_world, cfg.Tier, cfg.Seed); }
             _cam.SetBackground(_arena.SkyColor);
             _audio = MatchAudio.Ensure(transform);
             _fx = new GameObject("ImpactFx").AddComponent<ImpactFx>();
             _fx.transform.SetParent(_world, false);
+            _pfx = new GameObject("PixelFx").AddComponent<PixelFx>();
+            _pfx.transform.SetParent(_world, false);
 
             _stage = new AnimationStage();
             _stage.OnImpact += HandleImpact;
@@ -230,16 +239,26 @@ namespace Ringside.Presentation
                 var go = new GameObject("Wrestler " + slot + " " + w.Name);
                 go.transform.SetParent(_world, false);
                 var anim = go.AddComponent<PoseAnimator>();
-                var rig = WrestlerRig.Build(go.transform, w.Name, look, 0);
-                anim.Init(Db.For(w.Archetype), rig, w.Name);
+                if (_pixel)
+                {
+                    // SPRITE VIEW: one procedural pixel sprite per pose name, palette-swapped from the look.
+                    anim.InitPixel(Db.For(w.Archetype), PixelWrestlerView.Build(go.transform, PixelSprites.LookFrom(look, w.Archetype, w.Name)), w.Name);
+                    anim.WalkSpeedPerFrame = Balance.WalkSpeed * Balance.PixelMotionScale / Balance.AnimFramesPerSecond;
+                }
+                else
+                {
+                    var rig = WrestlerRig.Build(go.transform, w.Name, look, 0);
+                    anim.Init(Db.For(w.Archetype), rig, w.Name);
+                }
                 _stage.Add(anim.Core);
-                _views[slot] = new WrestlerView { Slot = slot, Team = MatchSimulator.TeamOf(slot), W = w, Anim = anim };
+                _views[slot] = new WrestlerView { Slot = slot, Team = MatchSimulator.TeamOf(slot), W = w, Anim = anim, Look = look };
             }
             PlaceAll(spread: true);
 
             _hud = new MatchHud
             {
                 OnSpeed = SetSpeed, OnSkip = SkipToResult, OnPepTalk = PepTalk, OnCallFinish = CallFinish, OnTactics = CycleTactics,
+                OnSkipEntrance = SkipEntrance,
             };
             _hud.SetNames(TeamName(0), TeamName(1));
             _hud.SetTitle(TitleText());
@@ -283,7 +302,7 @@ namespace Ringside.Presentation
                     int slot = team * 2 + i;
                     var v = _views[slot];
                     if (v == null) continue;
-                    if (slot == _legal[team]) PutInRing(v, side * (spread ? Balance.ExchangeSpacing : Balance.ExchangeSpacing / 2f));
+                    if (slot == _legal[team]) PutInRing(v, side * (spread ? Spacing : Spacing / 2f));
                     else PutOnApron(v);
                     v.Core.SetPose(PoseNames.Idle);
                     v.Core.RootX = 0;
@@ -296,21 +315,21 @@ namespace Ringside.Presentation
         void PutInRing(WrestlerView v, float x)
         {
             v.InRing = true;
-            v.Anim.MinX = -Balance.RingHalfWidth; v.Anim.MaxX = Balance.RingHalfWidth;
-            v.Anim.Scale = Balance.WrestlerScale;
-            v.Anim.Snap(Mathf.Clamp(x, -Balance.RingHalfWidth, Balance.RingHalfWidth), Balance.RingFloorY);
-            v.Anim.Rig.SetSortingBase(v.Team == 0 ? 100 : 160);
+            v.Anim.MinX = -RingHalf; v.Anim.MaxX = RingHalf;
+            v.Anim.Scale = _pixel ? Balance.PixelMotionScale : Balance.WrestlerScale;
+            v.Anim.Snap(Mathf.Clamp(x, -RingHalf, RingHalf), FloorY);
+            v.Anim.SetSortingBase(v.Team == 0 ? 100 : 160);
         }
 
         void PutOnApron(WrestlerView v)
         {
             v.InRing = false;
-            float x = (v.Team == 0 ? -1 : 1) * Balance.ApronOffsetX;
+            float x = (v.Team == 0 ? -1 : 1) * (_pixel ? Balance.PixelApronX : Balance.ApronOffsetX);
             v.Anim.MinX = x; v.Anim.MaxX = x;
-            v.Anim.Scale = Balance.ApronScale;
-            v.Anim.Snap(x, Balance.RingFloorY + Balance.ApronOffsetY);
+            v.Anim.Scale = _pixel ? Balance.PixelMotionScale : Balance.ApronScale;
+            v.Anim.Snap(x, _pixel ? FloorY : Balance.RingFloorY + Balance.ApronOffsetY);
             v.Anim.Facing = v.Team == 0 ? 1 : -1;
-            v.Anim.Rig.SetSortingBase(v.Team == 0 ? -200 : -170); // behind the ropes
+            v.Anim.SetSortingBase(v.Team == 0 ? -200 : -170); // behind the ropes
         }
 
         WrestlerView View(int slot) => slot >= 0 && slot < 4 ? _views[slot] : null;
@@ -327,19 +346,25 @@ namespace Ringside.Presentation
             {
                 _frameAccum -= 1f; steps++;
                 if (_stage.Step())
+                {
                     for (int i = 0; i < 4; i++) _views[i]?.Anim.FrameTick();
+                    _pfx?.FrameTick();
+                }
             }
             if (_frameAccum > 1f) _frameAccum = 1f;
 
-            UpdateBlocking();
+            if (_inEntrance) UpdateEntranceInput();
+            else UpdateBlocking();
+            UpdateGrappleLock();
             for (int i = 0; i < 4; i++) _views[i]?.Anim.Apply();
 
             var a = Legal(0); var b = Legal(1);
             if (a != null && b != null) _cam.TargetX = Mathf.Clamp((a.Anim.HomeX + b.Anim.HomeX) * 0.5f, -2f, 2f);
+            if (_pixel && !_inEntrance && a != null && b != null) _cam.FocusPx = FocusBetween(a, b);
 
             if (_sim != null)
             {
-                double crowd = _sim.CurrentCrowd;
+                double crowd = _inEntrance ? _entranceCrowd : _sim.CurrentCrowd;
                 _arena?.SetIntensity((float)crowd);
                 _audio?.SetCrowd(crowd);
                 if (_hud != null)
@@ -363,8 +388,8 @@ namespace Ringside.Presentation
             if (!b.Core.IsPlaying) b.Anim.Facing = a.Anim.HomeX > b.Anim.HomeX ? 1 : -1;
             if (_scripted) return;
             float center = (a.Anim.HomeX + b.Anim.HomeX) * 0.5f * 0.97f;
-            float half = Balance.ExchangeSpacing * 0.5f;
-            center = Mathf.Clamp(center, -Balance.RingHalfWidth + half, Balance.RingHalfWidth - half);
+            float half = Spacing * 0.5f;
+            center = Mathf.Clamp(center, -RingHalf + half, RingHalf - half);
             bool aLeft = a.Anim.HomeX <= b.Anim.HomeX;
             a.Anim.WalkTarget = center + (aLeft ? -half : half);
             b.Anim.WalkTarget = center + (aLeft ? half : -half);
@@ -392,8 +417,10 @@ namespace Ringside.Presentation
 
         IEnumerator LiveLoop()
         {
+            if (_opts.Entrances && _pixel && !_highlightMode) yield return EntranceSequence();
             _hud.Banner(_cfg.IsTag ? "TAG TEAM!" : "FIGHT!", TeamName(0) + "  vs  " + TeamName(1), Color.white, Real(1.6f));
-            _audio.RingBell();
+            if (!_bellRung) _audio.RingBell();
+            _bellRung = true;
             if (_opts.ResolveIsTitle(_cfg)) _audio.Fanfare();
             _hud.AddCommentary(OpeningLine(), UiKit.Gold);
             yield return WaitScaled(1.4f);
@@ -553,7 +580,9 @@ namespace Ringside.Presentation
                         : move != null && move.Value <= 2 ? Balance.HitStopFramesLight : Balance.HitStopFrames;
             Begin(atk, def);
             var ex = _stage.PlayExchange(atk.Core, def.Core, seq, main.Hit ? Db.Moves.Sell(sellName) : null, main.Hit, hitStop);
-            ex.Tag = new ImpactInfo { Atk = atk, Def = def, Move = move, Finisher = finisher, Counter = main.Hit ? null : counter, SellName = sellName };
+            var info = new ImpactInfo { Atk = atk, Def = def, Move = move, Finisher = finisher, Counter = main.Hit ? null : counter, SellName = sellName };
+            ex.Tag = info;
+            if (_pixel && main.Hit && Animation.Pixel.PixelGrapplePairs.IsGrappleMove(seq)) LockGrapple(info);
         }
 
         void Begin(WrestlerView atk, WrestlerView def)
@@ -561,8 +590,8 @@ namespace Ringside.Presentation
             atk.Anim.Rebase(); def.Anim.Rebase();
             atk.Anim.Facing = def.Anim.HomeX >= atk.Anim.HomeX ? 1 : -1;
             if (!def.Core.IsPlaying) def.Anim.Facing = -atk.Anim.Facing;
-            atk.Anim.Rig.SetSortingBase(160);
-            def.Anim.Rig.SetSortingBase(100);
+            atk.Anim.SetSortingBase(160);
+            def.Anim.SetSortingBase(100);
         }
 
         void HandleImpact(Exchange ex)
@@ -571,7 +600,7 @@ namespace Ringside.Presentation
             int dir = info.Atk.Anim.Facing;
             if (!ex.Landed)
             {
-                info.Atk.Anim.Knockback(dir * Balance.WhiffStumble);
+                info.Atk.Anim.Knockback(dir * Balance.WhiffStumble * KnockScale);
                 if (info.Counter != null) StartCoroutine(CounterAfterWhiff(info));
                 return;
             }
@@ -585,6 +614,7 @@ namespace Ringside.Presentation
             }
             float juice = Juice();
             bool heavy = info.Finisher || (info.Move != null && info.Move.Value >= Balance.HeavyHitValue);
+            if (_pixel) { PixelImpact(info, heavy, juice, dir); return; }
             float shake = info.Finisher ? Balance.ShakeFinisher : heavy ? Balance.ShakeHeavy : (info.Move != null && info.Move.Value >= 3 ? Balance.ShakeMedium : Balance.ShakeLight);
             float zoom = info.Finisher ? Balance.PunchZoomFinisher : heavy ? Balance.PunchZoomHeavy : Balance.PunchZoomLight;
             _cam.Shake(shake * juice);
@@ -629,7 +659,7 @@ namespace Ringside.Presentation
             def.Core.BlendTo(PoseNames.Down, 8, EaseType.EaseIn);
             atk.Anim.Rebase();
             int side = atk.Anim.HomeX <= def.Anim.HomeX ? -1 : 1;
-            atk.Anim.WalkTarget = def.Anim.HomeX + side * 1.1f;
+            atk.Anim.WalkTarget = def.Anim.HomeX + side * (_pixel ? Balance.PixelCoverOffset : 1.1f);
             atk.Core.BlendTo(PoseNames.Idle, 6);
             float t = 0;
             while (Mathf.Abs(atk.Anim.HomeX - atk.Anim.WalkTarget.Value) > 0.05f && t < 0.8f && !_skipRequested) { t += Time.deltaTime * _speed; yield return null; }
@@ -658,7 +688,7 @@ namespace Ringside.Presentation
             // Defender kicks out: attacker is pushed off, defender gets up.
             atk.Anim.Rebase(); def.Anim.Rebase();
             atk.Core.Play(Db.Moves.Sell(SellNames.Light));
-            atk.Anim.Knockback(-atk.Anim.Facing * Balance.KnockbackMedium);
+            atk.Anim.Knockback(-atk.Anim.Facing * Balance.KnockbackMedium * KnockScale);
             def.Core.Play(new MoveSequence { Name = "kickout" }.Add(PoseNames.HitReact, 4, EaseType.EaseOut).Add(PoseNames.GetUp, 10, EaseType.EaseOut).Add(PoseNames.Idle, 12, EaseType.EaseInOut));
             _scripted = false;
             yield return WaitScaled(Mathf.Max(0.3f, Balance.NearFallHoldSeconds - step * 1.8f - 0.35f));
@@ -710,7 +740,7 @@ namespace Ringside.Presentation
             int side = team == 0 ? -1 : 1;
             _scripted = true;
             old.Anim.Rebase();
-            old.Anim.WalkTarget = side * (Balance.RingHalfWidth - 0.2f);
+            old.Anim.WalkTarget = side * (RingHalf - 0.2f);
             old.Core.BlendTo(PoseNames.Idle, 4);
             float t = 0;
             while (Mathf.Abs(old.Anim.HomeX - old.Anim.WalkTarget.Value) > 0.05f && t < 1.0f && !_skipRequested) { t += Time.deltaTime * _speed; yield return null; }
@@ -721,7 +751,7 @@ namespace Ringside.Presentation
 
             _legal[team] = tag.Target;
             PutOnApron(old);
-            PutInRing(incoming, side * (Balance.RingHalfWidth - 0.4f));
+            PutInRing(incoming, side * (RingHalf - 0.4f));
             incoming.Anim.Facing = -side;
             old.Core.SetPose(PoseNames.Idle);
             if (hot)
@@ -743,8 +773,8 @@ namespace Ringside.Presentation
         public void PlayHighlights(MatchConfig cfg, List<int> eventIndices, QualityReport report, List<RecordedIntervention> interventions, Action onDone)
         {
             ResultsPanel.Hide();
-            var opts = new MatchPresentationOptions { ShowResultsPanel = false, AllowInterventions = false, Speed = Balance.HighlightPlaybackSpeed };
-            if (_opts != null && _cfg == cfg) { opts.CommentarySlots = _opts.CommentarySlots; opts.Looks = _opts.Looks; opts.ArenaName = _opts.ArenaName; }
+            var opts = new MatchPresentationOptions { ShowResultsPanel = false, AllowInterventions = false, Speed = Balance.HighlightPlaybackSpeed, Entrances = false };
+            if (_opts != null && _cfg == cfg) { opts.CommentarySlots = _opts.CommentarySlots; opts.Looks = _opts.Looks; opts.ArenaName = _opts.ArenaName; opts.PixelArt = _opts.PixelArt; }
             BuildStage(cfg, opts);
             if (interventions != null) foreach (var iv in interventions) _sim.ScheduleIntervention(iv.Tick, iv.Team, iv.Kind, iv.Arg);
             _highlightMode = true;

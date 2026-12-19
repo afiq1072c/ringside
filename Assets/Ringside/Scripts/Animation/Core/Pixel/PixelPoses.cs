@@ -26,6 +26,8 @@ namespace Ringside.Animation.Pixel
         public Pt Head, Neck, Pelvis, ShB, ElB, HaB, ShF, ElF, HaF, HipB, KnB, AnB, HipF, KnF, AnF;
         /// <summary>Pain face (squinted eye).</summary>
         public bool Hurt;
+        /// <summary>Secondary motion: long hair / mohawk tips trail by this many px (x forward, y up).</summary>
+        public Pt HairTrail;
 
         public static PixelSkeleton FromInts(string name, bool hurt, params int[] v)
         {
@@ -45,9 +47,21 @@ namespace Ringside.Animation.Pixel
             Pt S(Pt p) => new Pt((float)Math.Round(p.X * k), (float)Math.Round(p.Y * k));
             return new PixelSkeleton
             {
-                Name = Name, Hurt = Hurt, Head = S(Head), Neck = S(Neck), Pelvis = S(Pelvis),
+                Name = Name, Hurt = Hurt, HairTrail = HairTrail, Head = S(Head), Neck = S(Neck), Pelvis = S(Pelvis),
                 ShB = S(ShB), ElB = S(ElB), HaB = S(HaB), ShF = S(ShF), ElF = S(ElF), HaF = S(HaF),
                 HipB = S(HipB), KnB = S(KnB), AnB = S(AnB), HipF = S(HipF), KnF = S(KnF), AnF = S(AnF),
+            };
+        }
+
+        /// <summary>Copy with the upper body (head, neck, arms) shifted by (dx, dy): idle weight shift.</summary>
+        public PixelSkeleton ShiftUpper(string name, float dx, float dy)
+        {
+            var d = new Pt(dx, dy);
+            return new PixelSkeleton
+            {
+                Name = name, Hurt = Hurt, HairTrail = HairTrail + new Pt(-dx, 0), Head = Head + d, Neck = Neck + d, Pelvis = Pelvis,
+                ShB = ShB + d, ElB = ElB + d, HaB = HaB + d, ShF = ShF + d, ElF = ElF + d, HaF = HaF + d,
+                HipB = HipB, KnB = KnB, AnB = AnB, HipF = HipF, KnF = KnF, AnF = AnF,
             };
         }
 
@@ -65,14 +79,18 @@ namespace Ringside.Animation.Pixel
     /// </summary>
     public static class PixelPoseMap
     {
-        public const string WalkA = "walk-a", WalkB = "walk-b", Hop = "hop", Lifted = "lifted";
+        public const string WalkA = "walk-a", WalkB = "walk-b", WalkC = "walk-c", WalkD = "walk-d", Hop = "hop", Lifted = "lifted",
+            IdleB = "idle-b", Tied = "tied", LiftedMid = "lifted-mid";
+        public static readonly string[] WalkCycle = { WalkA, WalkB, WalkC, WalkD };
 
         /// <summary>Every sprite drawn per wrestler (one 64x64 cell each).</summary>
         public static readonly string[] SpriteNames =
         {
             PoseNames.Idle, PoseNames.Windup, PoseNames.Strike, PoseNames.Kick, PoseNames.Aerial, PoseNames.HitReact,
             PoseNames.Stagger, PoseNames.GrappleStart, PoseNames.GrappleHold, PoseNames.Thrown, PoseNames.Down,
-            PoseNames.GetUp, PoseNames.Celebrate, PoseNames.Taunt, WalkA, WalkB, Hop, Lifted,
+            PoseNames.GetUp, PoseNames.Celebrate, PoseNames.Taunt, WalkA, WalkB, WalkC, WalkD, Hop, Lifted,
+            IdleB, PoseNames.Ready, PoseNames.Follow, PoseNames.Recover, PoseNames.KickChamber, PoseNames.Jump, PoseNames.Lift,
+            PoseNames.Slam, PoseNames.Cover, PoseNames.CelebrateB, PoseNames.HitReactB, PoseNames.StaggerB, Tied, LiftedMid,
         };
 
         static readonly HashSet<string> Known = new HashSet<string>(SpriteNames, StringComparer.OrdinalIgnoreCase);
@@ -90,13 +108,30 @@ namespace Ringside.Animation.Pixel
                 case "lying": case "prone": case "cover-down": return PoseNames.Down;
                 case "flex": case "pose": return PoseNames.Taunt;
                 case "walk": return WalkA;
+                case "headlock": case "tie-up": return PoseNames.GrappleStart;
                 default: return PoseNames.Idle;
             }
         }
 
-        /// <summary>2-frame walk cycle: which frame shows after <paramref name="framesWalked"/> walking frames.</summary>
+        /// <summary>4-frame walk cycle (contact, passing, contact, passing): the frame after <paramref name="framesWalked"/> walking frames.</summary>
         public static string WalkFrame(long framesWalked) =>
-            (framesWalked / Math.Max(1, Balance.PixelWalkStepFrames)) % 2 == 0 ? WalkA : WalkB;
+            WalkCycle[(int)((Math.Max(0, framesWalked) / Math.Max(1, Balance.PixelWalkStepFrames)) % WalkCycle.Length)];
+
+        /// <summary>
+        /// Secondary motion on a HELD pose: idle shifts its weight (2-frame pixel shift), a held hit-react
+        /// heaves, a held stagger steps. <paramref name="heldFrames"/> = frames the pose has been showing.
+        /// </summary>
+        public static string Animate(string sprite, long heldFrames)
+        {
+            if (heldFrames < 0) heldFrames = 0;
+            switch (sprite)
+            {
+                case PoseNames.Idle: return (heldFrames / Balance.PixelIdleShiftFrames) % 2 == 0 ? PoseNames.Idle : IdleB;
+                case PoseNames.HitReact: return heldFrames >= Balance.PixelHeaveFrames && (heldFrames / Balance.PixelHeaveFrames) % 2 == 1 ? PoseNames.HitReactB : PoseNames.HitReact;
+                case PoseNames.Stagger: return (heldFrames / Balance.PixelStaggerStepFrames) % 2 == 1 ? PoseNames.StaggerB : PoseNames.Stagger;
+                default: return sprite;
+            }
+        }
     }
 
     /// <summary>The hand-authored skeleton for every sprite (standard build; builds scale + thicken it).</summary>
@@ -113,25 +148,53 @@ namespace Ringside.Animation.Pixel
         {
             var d = new Dictionary<string, PixelSkeleton>(StringComparer.OrdinalIgnoreCase);
             void Add(string n, bool hurt, params int[] v) => d[n] = PixelSkeleton.FromInts(n, hurt, v);
+            void Trail(string n, float x, float y) => d[n].HairTrail = new Pt(x, y);
             //                 head     neck     pelvis   shB      elB      haB      shF      elF      haF      hipB     knB      anB      hipF     knF      anF
             Add(PoseNames.Idle, false, 2, 38, 1, 33, -1, 19, -2, 31, -2, 25, 3, 23, 3, 31, 5, 25, 9, 28, -3, 19, -5, 10, -6, 2, 1, 19, 3, 10, 4, 2);
-            Add(PixelPoseMap.WalkA, false, 2, 38, 1, 33, 0, 19, -1, 31, 2, 25, 5, 20, 2, 31, -1, 25, -3, 19, -2, 19, -4, 10, -8, 2, 1, 19, 4, 11, 7, 2);
-            Add(PixelPoseMap.WalkB, false, 2, 39, 1, 34, 0, 20, -1, 32, -1, 25, 1, 19, 2, 32, 3, 25, 3, 19, -1, 20, 1, 12, -2, 5, 1, 20, 1, 11, 1, 2);
+            d[PixelPoseMap.IdleB] = d[PoseNames.Idle].ShiftUpper(PixelPoseMap.IdleB, 0, -1);
+            Add(PoseNames.Ready, false, 2, 37, 1, 32, -1, 18, -2, 30, -1, 24, 4, 23, 3, 30, 6, 25, 9, 27, -3, 18, -6, 10, -7, 2, 1, 18, 4, 10, 5, 2);
+            // Walk: contact (front leg ahead), passing, contact (back leg ahead), passing. Arms swing opposite.
+            Add(PixelPoseMap.WalkA, false, 2, 38, 1, 33, 0, 19, -1, 31, 1, 25, 4, 20, 2, 31, 0, 25, -3, 20, -2, 19, -4, 10, -8, 2, 1, 19, 4, 10, 7, 2);
+            Add(PixelPoseMap.WalkB, false, 2, 39, 1, 34, 0, 20, -1, 32, -1, 25, 1, 19, 2, 32, 3, 25, 4, 19, -1, 20, 1, 12, -2, 6, 1, 20, 1, 11, 1, 2);
+            Add(PixelPoseMap.WalkC, false, 2, 38, 1, 33, 0, 19, -1, 31, -2, 25, -4, 20, 2, 31, 4, 25, 7, 21, -2, 19, 2, 10, 6, 2, 1, 19, -2, 10, -6, 2);
+            Add(PixelPoseMap.WalkD, false, 2, 39, 1, 34, 0, 20, -1, 32, 0, 25, 2, 19, 2, 32, 2, 25, 2, 19, -1, 20, 0, 11, 0, 2, 1, 20, 3, 12, 0, 6);
+            Trail(PixelPoseMap.WalkB, -1, 0); Trail(PixelPoseMap.WalkD, -1, 0);
             Add(PoseNames.Windup, false, -2, 37, -2, 32, -1, 18, -4, 30, 0, 25, 5, 27, 0, 30, -5, 27, -4, 32, -3, 18, -7, 10, -9, 2, 0, 18, 4, 10, 6, 2);
             Add(PoseNames.Strike, false, 6, 36, 4, 32, 0, 18, 1, 30, -2, 24, 2, 22, 5, 30, 11, 30, 16, 30, -2, 18, -6, 10, -10, 2, 2, 18, 7, 10, 9, 2);
+            Trail(PoseNames.Strike, -2, 1);
+            Add(PoseNames.Follow, false, 7, 35, 5, 31, 1, 18, 2, 29, 0, 23, 4, 21, 6, 29, 11, 27, 14, 24, -1, 18, -5, 10, -9, 3, 3, 18, 8, 10, 10, 2);
+            Trail(PoseNames.Follow, -1, 1);
+            Add(PoseNames.Recover, false, 1, 38, 0, 33, -1, 19, -2, 31, -2, 25, 2, 22, 2, 31, 4, 25, 8, 26, -3, 19, -3, 11, -5, 4, 1, 19, 3, 10, 4, 2);
+            Add(PoseNames.KickChamber, false, -2, 38, -2, 33, -1, 20, -4, 31, -7, 27, -8, 23, -1, 31, 2, 26, 5, 28, -2, 20, -2, 11, -3, 2, 1, 20, 6, 26, 5, 17);
             Add(PoseNames.Kick, false, -4, 38, -3, 33, -1, 19, -4, 31, -8, 26, -10, 22, -1, 31, 2, 26, 5, 29, -2, 19, -2, 10, -3, 2, 1, 20, 8, 22, 15, 25);
+            Trail(PoseNames.Kick, -1, 0);
+            Add(PoseNames.Jump, false, 3, 36, 2, 31, 0, 19, -1, 29, -5, 31, -8, 34, 2, 29, -2, 32, -5, 35, -1, 19, 4, 15, 2, 8, 1, 19, 6, 17, 5, 9);
+            Trail(PoseNames.Jump, 0, -2);
             Add(PoseNames.Aerial, false, -15, 24, -11, 24, 2, 22, -9, 26, -12, 30, -15, 33, -9, 22, -12, 17, -15, 14, 1, 23, 9, 25, 16, 27, 2, 21, 10, 22, 17, 23);
+            Trail(PoseNames.Aerial, -2, 1);
             Add(PoseNames.HitReact, true, -5, 37, -3, 32, -1, 18, -4, 30, -8, 32, -11, 36, -1, 30, 3, 34, 6, 38, -3, 18, -5, 10, -7, 2, 0, 18, 2, 10, 3, 2);
+            Trail(PoseNames.HitReact, 2, 1);
+            Add(PoseNames.HitReactB, true, -6, 35, -4, 31, -2, 18, -5, 29, -8, 25, -9, 20, -2, 29, 0, 24, 2, 20, -4, 18, -6, 10, -8, 2, 0, 18, 1, 10, 2, 2);
+            Trail(PoseNames.HitReactB, 1, -1);
             Add(PoseNames.Stagger, true, 5, 33, 3, 30, -1, 18, 0, 28, 2, 21, 3, 16, 3, 28, 5, 22, 6, 17, -3, 18, -2, 10, -5, 2, 1, 18, 4, 9, 3, 2);
-            Add(PoseNames.GrappleStart, false, 5, 36, 3, 32, -1, 18, 0, 30, 6, 29, 11, 30, 4, 30, 9, 32, 13, 34, -3, 18, -6, 10, -8, 2, 1, 18, 4, 10, 5, 2);
+            Add(PoseNames.StaggerB, true, 4, 32, 2, 29, -1, 17, -1, 27, 0, 20, 2, 15, 2, 27, 4, 21, 5, 16, -2, 17, 1, 9, 2, 2, 0, 17, -3, 9, -5, 2);
+            Add(PoseNames.GrappleStart, false, 5, 36, 3, 32, -1, 18, 0, 30, 6, 31, 11, 32, 4, 30, 9, 33, 13, 34, -3, 18, -6, 10, -8, 2, 1, 18, 4, 10, 5, 2);
+            Add(PixelPoseMap.Tied, false, 4, 36, 2, 32, -1, 18, 0, 30, 5, 29, 10, 31, 3, 30, 8, 32, 12, 33, -3, 18, -5, 10, -7, 2, 1, 18, 4, 10, 4, 2);
+            Add(PoseNames.Lift, false, 3, 33, 2, 29, -1, 16, -1, 27, 3, 22, 7, 22, 3, 27, 7, 24, 9, 26, -3, 16, -7, 9, -8, 2, 1, 16, 6, 9, 6, 2);
             Add(PoseNames.GrappleHold, false, 0, 38, 0, 33, 0, 18, -2, 31, -4, 37, -4, 43, 2, 31, 4, 37, 5, 43, -3, 18, -6, 10, -7, 2, 2, 18, 5, 10, 6, 2);
+            Add(PoseNames.Slam, false, 6, 27, 4, 24, -1, 14, 1, 22, 6, 16, 11, 10, 4, 22, 9, 15, 13, 10, -3, 14, -8, 8, -10, 2, 1, 14, 7, 7, 7, 2);
+            Trail(PoseNames.Slam, -1, 2);
             Add(PoseNames.Thrown, true, -14, 18, -10, 20, 3, 25, -8, 22, -11, 27, -13, 31, -8, 19, -10, 14, -12, 11, 3, 26, 8, 31, 12, 36, 4, 24, 10, 28, 15, 31);
+            Add(PixelPoseMap.LiftedMid, true, -9, 5, -7, 9, 1, 19, -5, 11, -9, 12, -12, 10, -5, 8, -7, 4, -9, 1, 1, 20, 4, 27, 9, 32, 2, 19, 7, 25, 12, 29);
             Add(PoseNames.Down, true, -16, 5, -12, 5, 2, 4, -10, 6, -6, 9, -2, 8, -10, 4, -6, 2, -2, 2, 2, 5, 8, 9, 13, 3, 3, 3, 10, 3, 17, 2);
             Add(PixelPoseMap.Lifted, true, -16, 5, -12, 5, 2, 4, -10, 6, -13, 10, -15, 14, -10, 4, -7, 9, -4, 12, 2, 5, 8, 7, 14, 7, 3, 3, 9, 4, 15, 4);
+            Add(PoseNames.Cover, false, 14, 12, 10, 11, -4, 9, 8, 12, 4, 8, 2, 4, 8, 10, 12, 6, 16, 3, -4, 9, -12, 6, -18, 2, -3, 8, -11, 4, -17, 1);
             Add(PoseNames.GetUp, false, 3, 28, 1, 24, -2, 11, -1, 22, -3, 15, -2, 9, 2, 22, 5, 16, 6, 12, -3, 11, -4, 2, -11, 2, 0, 11, 6, 12, 6, 2);
             Add(PoseNames.Celebrate, false, 0, 38, 0, 33, 0, 19, -2, 31, -6, 36, -9, 42, 2, 31, 6, 36, 9, 42, -3, 19, -5, 10, -6, 2, 2, 19, 4, 10, 5, 2);
+            Add(PoseNames.CelebrateB, false, 1, 39, 0, 34, 0, 19, -2, 32, -7, 32, -6, 37, 2, 32, 3, 38, 4, 45, -3, 19, -5, 10, -6, 2, 2, 19, 4, 10, 5, 2);
             Add(PoseNames.Taunt, false, 1, 38, 0, 33, 0, 19, -2, 31, -8, 31, -8, 37, 2, 31, 8, 31, 8, 37, -3, 19, -5, 10, -6, 2, 2, 19, 4, 10, 5, 2);
             Add(PixelPoseMap.Hop, false, 1, 40, 0, 35, 0, 22, -2, 33, -4, 28, -1, 25, 2, 33, 5, 28, 8, 30, -2, 22, -2, 15, -5, 10, 1, 22, 5, 16, 3, 10);
+            Trail(PixelPoseMap.Hop, 0, -2);
             return d;
         }
     }

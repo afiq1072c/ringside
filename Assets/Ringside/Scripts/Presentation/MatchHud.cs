@@ -14,12 +14,14 @@ namespace Ringside.Presentation
     public sealed class MatchHud
     {
         public Action<float> OnSpeed;
-        public Action OnSkip, OnPepTalk, OnCallFinish, OnTactics;
+        public Action OnSkip, OnPepTalk, OnCallFinish, OnTactics, OnSkipEntrance;
 
         readonly VisualElement _root, _feed, _flash, _banner, _controls, _interventions;
         readonly Label _nameA, _nameB, _clock, _title, _bannerText, _bannerSub, _mode;
         readonly VisualElement _momA, _momB, _crowdFill;
-        readonly Button _pep, _finish, _tactics, _skip;
+        readonly Button _pep, _finish, _tactics, _skip, _skipEntrance;
+        readonly VisualElement _card, _cardAccent;
+        readonly Label _cardName, _cardLine2, _cardLine3;
         readonly Dictionary<float, Button> _speedButtons = new Dictionary<float, Button>();
         readonly List<Label> _lines = new List<Label>();
         float _bannerUntil;
@@ -40,21 +42,22 @@ namespace Ringside.Presentation
             // ---- top bar
             var top = UiKit.Row(Justify.SpaceBetween, Align.FlexStart);
             top.style.position = Position.Absolute;
-            top.style.left = 30; top.style.right = 30; top.style.top = 20;
+            top.style.left = 24; top.style.right = 24; top.style.top = 12;
             _root.Add(top);
 
             var left = UiKit.Column(Align.FlexStart);
-            _nameA = UiKit.Label("A", 30, Color.white, true);
+            _nameA = UiKit.Label("A", 26, Color.white, true);
+            OutlineText(_nameA);
             left.Add(_nameA);
-            left.Add(UiKit.Bar(560, 30, UiKit.TeamA, out _momA));
+            left.Add(UiKit.Bar(520, 22, UiKit.TeamA, out _momA));
             top.Add(left);
 
             var mid = UiKit.Column(Align.Center);
-            var clockBox = UiKit.Box(UiKit.PanelBg, 12, 8);
+            var clockBox = UiKit.Box(UiKit.PanelBg, 10, 6);
             clockBox.style.alignItems = Align.Center;
             UiKit.Border(clockBox, 3, UiKit.Ink);
             _title = UiKit.Label("", 18, UiKit.Gold, true);
-            _clock = UiKit.Label("00:00", 40, Color.white, true);
+            _clock = UiKit.Label("00:00", 32, Color.white, true);
             clockBox.Add(_title); clockBox.Add(_clock);
             var crowdRow = UiKit.Row(Justify.Center);
             crowdRow.Add(UiKit.Label("CROWD ", 14, UiKit.Muted, true));
@@ -67,9 +70,10 @@ namespace Ringside.Presentation
             top.Add(mid);
 
             var right = UiKit.Column(Align.FlexEnd);
-            _nameB = UiKit.Label("B", 30, Color.white, true);
+            _nameB = UiKit.Label("B", 26, Color.white, true);
+            OutlineText(_nameB);
             right.Add(_nameB);
-            var barB = UiKit.Bar(560, 30, UiKit.TeamB, out _momB);
+            var barB = UiKit.Bar(520, 22, UiKit.TeamB, out _momB);
             barB.style.flexDirection = FlexDirection.RowReverse; // fills from the right
             right.Add(barB);
             top.Add(right);
@@ -77,8 +81,8 @@ namespace Ringside.Presentation
             // ---- banner
             _banner = UiKit.Column(Align.Center);
             _banner.style.position = Position.Absolute;
-            _banner.style.left = 0; _banner.style.right = 0; _banner.style.top = 250;
-            _bannerText = UiKit.Label("", 96, Color.white, true);
+            _banner.style.left = 0; _banner.style.right = 0; _banner.style.top = 150;
+            _bannerText = UiKit.Label("", 84, Color.white, true);
             _bannerText.style.unityTextAlign = TextAnchor.MiddleCenter;
             _bannerText.style.unityTextOutlineColor = UiKit.Ink;
             _bannerText.style.unityTextOutlineWidth = 4;
@@ -91,10 +95,11 @@ namespace Ringside.Presentation
             _root.Add(_banner);
 
             // ---- commentary feed
-            _feed = UiKit.Box(new Color(0.05f, 0.04f, 0.08f, 0.82f), 14, 14);
+            _feed = UiKit.Box(new Color(0.05f, 0.04f, 0.08f, 0.78f), 10, 10);
             _feed.style.position = Position.Absolute;
-            _feed.style.bottom = 24; _feed.style.left = 470; _feed.style.right = 470;
-            _feed.style.minHeight = 190;
+            _feed.style.bottom = 12; _feed.style.left = 460; _feed.style.right = 460;
+            _feed.style.minHeight = 128; _feed.style.maxHeight = 150;
+            _feed.style.overflow = Overflow.Hidden;
             _feed.style.justifyContent = Justify.FlexEnd;
             UiKit.Border(_feed, 3, UiKit.Ink);
             _root.Add(_feed);
@@ -102,7 +107,7 @@ namespace Ringside.Presentation
             // ---- interventions (bottom-left)
             _interventions = UiKit.Column(Align.Stretch);
             _interventions.style.position = Position.Absolute;
-            _interventions.style.left = 24; _interventions.style.bottom = 24; _interventions.style.width = 420;
+            _interventions.style.left = 16; _interventions.style.bottom = 12; _interventions.style.width = 400;
             _interventions.Add(UiKit.Label("CORNER (optional)", 16, UiKit.Muted, true));
             _pep = UiKit.Button("Pep Talk", () => OnPepTalk?.Invoke(), new Color(0.2f, 0.55f, 0.3f), 22);
             _finish = UiKit.Button("Call the Finish", () => OnCallFinish?.Invoke(), UiKit.ButtonHot, 22);
@@ -113,7 +118,7 @@ namespace Ringside.Presentation
             // ---- speed controls (bottom-right)
             _controls = UiKit.Column(Align.FlexEnd);
             _controls.style.position = Position.Absolute;
-            _controls.style.right = 24; _controls.style.bottom = 24; _controls.style.width = 420;
+            _controls.style.right = 16; _controls.style.bottom = 12; _controls.style.width = 400;
             var speeds = UiKit.Row(Justify.FlexEnd);
             foreach (var s in new[] { Balance.SpeedSlow, Balance.SpeedNormal, Balance.SpeedFast })
             {
@@ -125,7 +130,63 @@ namespace Ringside.Presentation
             _controls.Add(speeds);
             _skip = UiKit.Button("Skip to result", () => OnSkip?.Invoke(), new Color(0.45f, 0.18f, 0.5f), 24, 260);
             _controls.Add(_skip);
+            _skipEntrance = UiKit.Button("Skip entrance  [Space]", () => OnSkipEntrance?.Invoke(), new Color(0.2f, 0.42f, 0.7f), 22, 300);
+            _skipEntrance.style.display = DisplayStyle.None;
+            _controls.Insert(0, _skipEntrance);
             _root.Add(_controls);
+
+            // ---- entrance lower-third (bottom-left, above the corner buttons)
+            _card = UiKit.Row(Justify.FlexStart, Align.Stretch);
+            _card.style.position = Position.Absolute;
+            _card.style.left = 16; _card.style.bottom = 176;
+            _card.style.backgroundColor = new Color(0.04f, 0.03f, 0.07f, 0.9f);
+            UiKit.Border(_card, 3, UiKit.Ink);
+            _cardAccent = new VisualElement();
+            _cardAccent.style.width = 14;
+            _cardAccent.style.backgroundColor = UiKit.Gold;
+            _card.Add(_cardAccent);
+            var cardText = UiKit.Column(Align.FlexStart);
+            cardText.style.paddingLeft = 14; cardText.style.paddingRight = 22; cardText.style.paddingTop = 8; cardText.style.paddingBottom = 10;
+            _cardName = UiKit.Label("", 40, Color.white, true);
+            _cardLine2 = UiKit.Label("", 22, UiKit.Gold, true);
+            _cardLine3 = UiKit.Label("", 20, UiKit.Muted, false);
+            cardText.Add(_cardName); cardText.Add(_cardLine2); cardText.Add(_cardLine3);
+            _card.Add(cardText);
+            _card.style.display = DisplayStyle.None;
+            _card.pickingMode = PickingMode.Ignore;
+            _root.Add(_card);
+        }
+
+        static void OutlineText(Label l)
+        {
+            l.style.unityTextOutlineColor = UiKit.Ink;
+            l.style.unityTextOutlineWidth = 2;
+        }
+
+        /// <summary>Entrance name card (lower-third): name, archetype/hometown, record/popularity.</summary>
+        public void ShowEntranceCard(string name, string line2, string line3, Color accent)
+        {
+            _cardName.text = name ?? "";
+            _cardLine2.text = line2 ?? "";
+            _cardLine3.text = line3 ?? "";
+            _cardLine3.style.display = string.IsNullOrEmpty(line3) ? DisplayStyle.None : DisplayStyle.Flex;
+            _cardAccent.style.backgroundColor = accent;
+            _card.style.display = DisplayStyle.Flex;
+            UiKit.Pop(_card, 0.2f);
+        }
+
+        public void HideEntranceCard()
+        {
+            Tween.Kill(_card);
+            _card.style.display = DisplayStyle.None;
+        }
+
+        /// <summary>Entrance mode: the Skip entrance button replaces the speed row's neighbours (speed stays).</summary>
+        public void SetEntranceMode(bool on)
+        {
+            _skipEntrance.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            _skip.style.display = on ? DisplayStyle.None : DisplayStyle.Flex;
+            if (!on) HideEntranceCard();
         }
 
         public void SetNames(string a, string b) { _nameA.text = a; _nameB.text = b; }
@@ -166,7 +227,7 @@ namespace Ringside.Presentation
         public void AddCommentary(string line, Color? color = null)
         {
             if (string.IsNullOrEmpty(line)) return;
-            var l = UiKit.Label(line, 26, color ?? Color.white, false);
+            var l = UiKit.Label(line, 22, color ?? Color.white, false);
             l.style.marginTop = 2;
             _feed.Add(l);
             _lines.Add(l);
