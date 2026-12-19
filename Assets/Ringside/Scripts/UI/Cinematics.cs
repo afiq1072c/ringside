@@ -97,24 +97,24 @@ namespace Ringside.UI
         // Rects in still pixels (x, y, w, h; top-left origin), with a couple of pixels of margin. StillView keeps
         // every rect outside the visible window, whatever the shot asks for.
         static readonly RectInt AiTag = new RectInt(0, 0, 36, 36);
-        static readonly RectInt AiTagSmall = new RectInt(0, 0, 24, 24);
         static readonly RectInt KlingLogo = new RectInt(356, 228, 124, 42);
-        static readonly RectInt KlingLogoSmall = new RectInt(412, 243, 68, 27);
 
         static readonly Dictionary<string, RectInt[]> Marks = new Dictionary<string, RectInt[]>
         {
-            { IntroEntrance, new[] { AiTag } },
             { Tier0, new[] { AiTag } },
             { TrainWeights, new[] { AiTag } },
             { TheFall, new[] { KlingLogo } },
             { Tier3, new[] { KlingLogo } },
-            { WalkToCurtain, new[] { KlingLogo } },
-            { TitleArena, new[] { AiTagSmall, KlingLogoSmall } },
         };
 
         /// <summary>Stills whose corner marks are cleared by cropping top/bottom even where the side crop would be thinner
         /// (intro_entrance: the pyro columns sit on both edges, the roof above is expendable).</summary>
         static readonly HashSet<string> ClearVertically = new HashSet<string> { IntroEntrance };
+
+        /// <summary>Stills made with ElevenLabs (gpt-image-2) instead of Kling: no marks and no Kling credit.</summary>
+        static readonly HashSet<string> NotKling = new HashSet<string> { WalkToCurtain, IntroEntrance, TitleArena };
+
+        public static bool IsKling(string still) => still != null && !NotKling.Contains(still);
 
         public static bool HasWatermark(string still) => still != null && Marks.ContainsKey(still);
 
@@ -302,7 +302,7 @@ namespace Ringside.UI
             }
             Add(_img);
             // Kling's terms require its outputs to keep their marks or carry a credit, so marks are not cropped out
-            // (UiCineCropWatermarks = false) and every still carries a visible "Made with Kling AI" credit.
+            // (UiCineCropWatermarks = false) and every Kling still carries a visible "Made with Kling AI" credit.
             if (Balance.UiCineCropWatermarks) Cinematics.Margins(still, out _mL, out _mR, out _mT, out _mB);
             else { _mL = _mR = _mT = _mB = 0f; }
             if (vignette)
@@ -310,7 +310,7 @@ namespace Ringside.UI
                 _vignette = UiKit.Fill(new VisualElement { name = "Vignette", pickingMode = PickingMode.Ignore });
                 Add(_vignette);
             }
-            if (_tex != null)
+            if (_tex != null && Cinematics.IsKling(still))
             {
                 var credit = UiKit.Text(Balance.UiCineCreditText, Balance.UiCineCreditSize, new Color(1f, 1f, 1f, 0.85f));
                 credit.name = "KlingCredit";

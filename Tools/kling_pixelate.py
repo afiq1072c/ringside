@@ -1,5 +1,6 @@
 """Crop Kling stills, downscale to 480x270 and snap to Ringside's pixel palette.
-usage: python3 pixelate.py <raw_dir> <out_dir> <repo_dir>"""
+usage: python3 pixelate.py <raw_dir> <out_dir> <repo_dir> [single.png ...]
+With file names, each is one full-frame scene named after the file."""
 import glob, os, re, sys
 from PIL import Image, ImageFilter
 
@@ -27,8 +28,8 @@ def gutter(profile, lo, hi):
 def panels(img):
     g = img.convert("L")
     w, h = g.size
-    colp = [sum(g.crop((x, 0, x + 1, h)).getdata()) for x in range(w)]
-    rowp = [sum(g.crop((0, y, w, y + 1)).getdata()) for y in range(h)]
+    colp = [sum(g.crop((x, 0, x + 1, h)).get_flattened_data()) for x in range(w)]
+    rowp = [sum(g.crop((0, y, w, y + 1)).get_flattened_data()) for y in range(h)]
     cx, cy = gutter(colp, int(w * .4), int(w * .6)), gutter(rowp, int(h * .4), int(h * .6))
     m = max(6, w // 200)  # trim border lines
     return [img.crop(b) for b in ((m, m, cx - m, cy - m), (cx + m, m, w - m, cy - m),
@@ -49,7 +50,7 @@ def pixel(img, name):
     q.resize((W * 3, H * 3), Image.Resampling.NEAREST).save(os.path.join(out, "preview", name + "_x3.png"))
 
 os.makedirs(os.path.join(out, "preview"), exist_ok=True)
-jobs = {
+jobs = {f: [os.path.splitext(f)[0]] for f in sys.argv[4:]} or {
     "title.png": ["title_arena"],
     "grid_story.png": ["train_weights", "train_ropes", "train_sparring", "the_fall"],
     "grid_tiers.png": ["tier0_backyard", "tier1_indie_hall", "tier2_tv_studio", "tier3_stadium"],
