@@ -139,6 +139,9 @@ namespace Ringside.Animation
         public MoveSequence Move(string name)
         {
             if (name != null && _moves.TryGetValue(name, out var m)) return m;
+            // Chain-wrestling links (Lock-Up, Arm Drag, Clean Break...) borrow the closest existing sequence.
+            var fb = MoveCatalog.FallbackSequence(name);
+            if (fb != null && fb != name && _moves.TryGetValue(fb, out var f)) return f;
             if (_moves.TryGetValue(MoveCatalog.Punch.Name, out var p)) return p;
             return new MoveSequence { Name = name ?? "?", Sell = SellNames.Light }
                 .Add(PoseNames.Windup, 4, EaseType.EaseOut).Add(PoseNames.Strike, 2, EaseType.EaseIn, hit: true).Add(PoseNames.Idle, 8, EaseType.EaseInOut);

@@ -582,7 +582,7 @@ namespace Ringside.Presentation
             {
                 if (_pixel) yield return EnsureInRing(main);
                 if (_pixel && doubleTeam != null) yield return DoubleTeamAssist(doubleTeam);
-                if (_pixel && main.MoveName == MoveCatalog.Grapple.Name) yield return LockupApproach(View(main.Actor), View(main.Target));
+                if (_pixel && IsTieUp(main.MoveName)) yield return LockupApproach(View(main.Actor), View(main.Target));
                 bool finisher = main.MoveName == MoveCatalog.FinisherMoveId;
                 if (finisher)
                 {
@@ -602,6 +602,9 @@ namespace Ringside.Presentation
             if (nearFall != null) yield return NearFallSequence(nearFall, kickout);
         }
 
+        /// <summary>Collar-and-elbow style holds (the Grapple itself and chain holds drawn with it): no strike FX.</summary>
+        static bool IsTieUp(string moveName) => moveName != null && MoveCatalog.FallbackSequence(moveName) == MoveCatalog.Grapple.Name;
+
         float Juice() => Mathf.Lerp(Balance.CrowdJuiceMin, Balance.CrowdJuiceMax, (float)(_sim?.CurrentCrowd ?? 50) / 100f);
 
         void StartExchange(MatchEvent main, MatchEvent counter)
@@ -618,7 +621,7 @@ namespace Ringside.Presentation
             var ex = _stage.PlayExchange(atk.Core, def.Core, seq, main.Hit ? Db.Moves.Sell(sellName) : null, main.Hit, hitStop);
             var info = new ImpactInfo { Atk = atk, Def = def, Move = move, Finisher = finisher, Counter = main.Hit ? null : counter, SellName = sellName, Landed = main.Hit };
             ex.Tag = info;
-            bool lockup = move != null && move.Kind == MoveKind.RestHold;
+            bool lockup = (move != null && move.Kind == MoveKind.RestHold) || IsTieUp(main.MoveName);
             if (_pixel && (main.Hit || lockup) && Animation.Pixel.PixelGrapplePairs.IsGrappleMove(seq)) LockGrapple(info);
         }
 
@@ -636,7 +639,7 @@ namespace Ringside.Presentation
             if (!(ex.Tag is ImpactInfo info) || _sim == null) return;
             int dir = info.Atk.Anim.Facing;
             if (_pixel && info.Spot.HasValue) { OutsideImpact(info, ex.Landed, dir); return; }
-            if (_pixel && info.Move != null && info.Move.Kind == MoveKind.RestHold) { _audio.Impact(false); return; } // lock-up: hands on, no strike FX
+            if (_pixel && info.Move != null && (info.Move.Kind == MoveKind.RestHold || IsTieUp(info.Move.Name))) { _audio.Impact(false); return; } // lock-up: hands on, no strike FX
             if (!ex.Landed)
             {
                 info.Atk.Anim.Knockback(dir * Balance.WhiffStumble * KnockScale);
