@@ -57,7 +57,22 @@ namespace Ringside.UI
             _lockUntil = Mathf.Max(_lockUntil, Time.realtimeSinceStartup + ms / 1000f);
         }
 
-        public static bool InputLocked => Time.realtimeSinceStartup < _lockUntil;
+        /// <summary>
+        /// True during a screen/modal transition. A lock can never outlast its longest legal length: with domain reload
+        /// off, the static survives between Play sessions while the clock restarts, which would otherwise freeze every button.
+        /// </summary>
+        public static bool InputLocked
+        {
+            get
+            {
+                float now = Time.realtimeSinceStartup;
+                if (_lockUntil - now > Balance.UiInputLockMaxSeconds) _lockUntil = 0f;
+                return now < _lockUntil;
+            }
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { _lockUntil = 0f; }
 
         // ------------------------------------------------------------------ easing
 

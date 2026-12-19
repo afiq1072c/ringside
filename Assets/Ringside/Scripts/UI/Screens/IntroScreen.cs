@@ -95,8 +95,9 @@ namespace Ringside.UI
             UiKit.SetButtonBorder(_skip, UiKit.Paper, 2);
             root.Add(_skip);
 
-            // A click anywhere skips (the Skip button's own click lands here first and is harmless: Finish runs once).
-            root.RegisterCallback<PointerDownEvent>(_ => Finish());
+            // A click anywhere skips. On pointer UP, so no button is left holding the pointer when the title appears
+            // (the Skip button's own click lands here too and is harmless: Finish runs once).
+            root.RegisterCallback<PointerUpEvent>(_ => Finish());
         }
 
         Cut MakeCut(string still, Shot shot, float start, float length, PixelParticles fx)
@@ -199,7 +200,7 @@ namespace Ringside.UI
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.anyKey.wasPressedThisFrame) return true;
             var mouse = UnityEngine.InputSystem.Mouse.current;
-            if (mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)) return true;
+            if (mouse != null && (mouse.leftButton.wasReleasedThisFrame || mouse.rightButton.wasReleasedThisFrame)) return true;
             var pad = UnityEngine.InputSystem.Gamepad.current;
             if (pad != null && (pad.startButton.wasPressedThisFrame || pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame)) return true;
             return false;

@@ -194,8 +194,46 @@ namespace Ringside.UI
             return t == avoid || t.StartsWith(avoid + " (") || t.StartsWith(avoid + ":") || t.StartsWith(avoid + " now") || t.StartsWith(avoid + "  [");
         }
 
+        /// <summary>
+        /// The bot clicks by sending events straight to the button, which skips hit-testing. So first check that a real
+        /// pointer at the button's centre would reach it: nothing pickable on top in this panel or in the match panel,
+        /// and no element still holding the pointer. Problems are logged as warnings.
+        /// </summary>
+        static void CheckReachable(Button b)
+        {
+            try
+            {
+                var panel = b.panel;
+                if (panel == null) return;
+                var c = b.worldBound.center;
+                var hit = panel.Pick(c);
+                if (hit != null && hit != b && !b.Contains(hit))
+                    Debug.LogWarning("[Ringside] button [" + b.text + "] is covered by " + Describe(hit));
+                var cap = PointerCaptureHelper.GetCapturingElement(panel, PointerId.mousePointerId) as VisualElement;
+                if (cap != null && cap != b) Debug.LogWarning("[Ringside] pointer is captured by " + Describe(cap) + " while clicking [" + b.text + "]");
+                var pres = Ringside.Presentation.UiKit.Root;
+                var myRoot = panel.visualTree;
+                if (pres?.panel != null && pres.panel != panel && myRoot != null && myRoot.layout.width > 0 && pres.layout.width > 0)
+                {
+                    var p = new Vector2(c.x / myRoot.layout.width * pres.layout.width, c.y / myRoot.layout.height * pres.layout.height);
+                    var top = pres.panel.Pick(p);
+                    if (top != null && top != pres) Debug.LogWarning("[Ringside] button [" + b.text + "] is covered by the match panel's " + Describe(top));
+                }
+            }
+            catch (Exception ex) { Debug.LogWarning("[Ringside] reachability check failed: " + ex.Message); }
+        }
+
+        static string Describe(VisualElement e)
+        {
+            var sb = new StringBuilder();
+            for (var x = e; x != null && sb.Length < 200; x = x.parent)
+                sb.Append(string.IsNullOrEmpty(x.name) ? x.GetType().Name : x.name).Append(" < ");
+            return sb.ToString();
+        }
+
         static void Click(Button b)
         {
+            CheckReachable(b);
             try
             {
                 using (var e = NavigationSubmitEvent.GetPooled())

@@ -93,6 +93,7 @@ namespace Ringside.UI
             _outTweens.Clear();
 
             var old = new List<VisualElement>(_screenLayer.Children());
+            foreach (var o in old) ReleaseCaptures(o);
             foreach (var o in old)
             {
                 var el = o;
@@ -127,6 +128,26 @@ namespace Ringside.UI
             }, () => { root.style.opacity = 1f; Motion.SetTranslate(root, 0, 0); }, Motion.OutCubic, old.Count > 0 ? Balance.UiScreenOutMs * 0.5f : 0f);
             try { screen.OnShown(); } catch (Exception e) { Debug.LogException(e); }
             return screen;
+        }
+
+        /// <summary>
+        /// Release any pointer the leaving screen still holds. A screen that changes on pointer DOWN (the intro's
+        /// click-to-skip) leaves its button holding the pointer; once disabled it never sees the pointer up, so the
+        /// capture would stick and every later click would go to the dead button.
+        /// </summary>
+        static void ReleaseCaptures(VisualElement screenRoot)
+        {
+            var panel = screenRoot?.panel;
+            if (panel == null) return;
+            try
+            {
+                for (int id = 0; id < PointerId.maxPointers; id++)
+                {
+                    if (PointerCaptureHelper.GetCapturingElement(panel, id) is VisualElement c && (c == screenRoot || screenRoot.Contains(c)))
+                        c.ReleasePointer(id);
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("[Ringside] pointer release: " + e.Message); }
         }
 
         public void RefreshCurrent()

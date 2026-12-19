@@ -76,11 +76,26 @@ namespace Ringside.Presentation
             {
                 var esType = Type.GetType("UnityEngine.EventSystems.EventSystem, UnityEngine.UI");
                 var moduleType = Type.GetType("UnityEngine.InputSystem.UI.InputSystemUIInputModule, Unity.InputSystem");
-                if (esType == null || moduleType == null) return;
-                if (UnityEngine.Object.FindAnyObjectByType(esType) != null) return;
+                if (esType == null || moduleType == null)
+                {
+                    Debug.LogWarning("[Ringside] uGUI or the Input System package is missing: UI clicks use UI Toolkit's own input.");
+                    return;
+                }
+                var existing = UnityEngine.Object.FindAnyObjectByType(esType) as Component;
+                if (existing != null)
+                {
+                    // A scene EventSystem with the legacy StandaloneInputModule reads UnityEngine.Input, which throws with
+                    // "Input System Package (New)" only, so no pointer event ever reaches the UI. Swap in the Input System module.
+                    var go0 = existing.gameObject;
+                    foreach (var m in go0.GetComponents<Component>())
+                        if (m != null && m.GetType().Name == "StandaloneInputModule") UnityEngine.Object.DestroyImmediate(m);
+                    if (go0.GetComponent(moduleType) == null) go0.AddComponent(moduleType);
+                    return;
+                }
                 var go = new GameObject("EventSystem");
                 go.AddComponent(esType);
                 go.AddComponent(moduleType);
+                UnityEngine.Object.DontDestroyOnLoad(go);
             }
             catch (Exception e) { Debug.LogWarning("[Ringside] Could not create an EventSystem: " + e.Message); }
         }

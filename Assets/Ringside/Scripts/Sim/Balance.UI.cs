@@ -49,6 +49,8 @@ namespace Ringside
         public const float UiScreenOutMs = 140f, UiScreenInMs = 220f, UiScreenSlidePx = 56f;
         /// <summary>Clicks are ignored for this long after a screen change starts (ms): no double-advance.</summary>
         public const float UiInputLockMs = 160f;
+        /// <summary>No input lock may last longer than this (guards against a stale lock between Play sessions).</summary>
+        public const float UiInputLockMaxSeconds = 2f;
         /// <summary>Modal pop-in / pop-out (ms) and the card's starting scale.</summary>
         public const float UiModalInMs = 200f, UiModalOutMs = 120f, UiModalStartScale = 0.92f;
         /// <summary>Toast slide-in / slide-out (ms) and slide distance (px).</summary>
