@@ -35,6 +35,12 @@ namespace Ringside.UI
                 return;
             }
             var kind = a.Type == CareerActionType.SkipTime ? WeekKind.Skip : WeekKind.Normal;
+            var still = Cinematics.TrainingStill(a);
+            if (still != null && !Busy)
+            {
+                _trainingFlash = (still, Cinematics.TrainingLabel(a), a.Type == CareerActionType.Train ? UiFormat.StatColor(a.Stat) : UiKit.Purple);
+                LastTrainingStill = still;
+            }
             RunWeek(() => Career.Perform(a), kind);
         }
 
@@ -51,9 +57,10 @@ namespace Ringside.UI
 
         void RunWeek(Func<WeekReport> step, WeekKind kind)
         {
-            if (Career == null || Busy) return;
+            if (Career == null || Busy) { _trainingFlash = null; return; }
             if (Career.PendingFall != null && kind != WeekKind.Normal)
             {
+                _trainingFlash = null;
                 OpenFall(Career.PendingFall);
                 return;
             }
@@ -64,6 +71,7 @@ namespace Ringside.UI
             {
                 Debug.LogException(e);
                 _weekBefore = null;
+                _trainingFlash = null;
                 Router.Message("Can't do that this week", e.Message);
                 return;
             }

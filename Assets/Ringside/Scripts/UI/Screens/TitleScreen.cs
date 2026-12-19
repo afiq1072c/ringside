@@ -11,6 +11,15 @@ namespace Ringside.UI
             root.style.alignItems = Align.Center;
             root.style.justifyContent = Justify.Center;
 
+            // The arena still, drifting slowly under a dark wash (same shot the boot intro ends on).
+            var still = new StillView(Cinematics.TitleArena, new Shot(1.22f, 0.46f, 0.42f, 1.30f, 0.58f, 0.50f));
+            if (still.HasImage)
+            {
+                _still = still;
+                root.Add(still);
+                root.Add(Cinematics.Dim(Balance.UiTitleStillDim));
+            }
+
             // Ring ropes: three bold stripes behind the logo.
             var ropes = UiKit.Fill(new VisualElement());
             ropes.pickingMode = PickingMode.Ignore;
@@ -22,7 +31,7 @@ namespace Ringside.UI
                 rope.style.height = 14; rope.style.marginTop = 70;
                 rope.style.backgroundColor = c;
                 UiKit.Border(rope, 4, UiKit.Ink);
-                rope.style.opacity = 0.35f;
+                rope.style.opacity = _still != null ? 0.2f : 0.35f;
                 ropes.Add(rope);
             }
             root.Add(ropes);
@@ -30,7 +39,7 @@ namespace Ringside.UI
             // Two soft spotlights drifting across the backdrop (stacked translucent discs fake the falloff).
             var spots = UiKit.Fill(new VisualElement { pickingMode = PickingMode.Ignore });
             spots.style.overflow = Overflow.Hidden;
-            root.Insert(0, spots);
+            root.Insert(_still != null ? 2 : 0, spots);
             _spotA = Spotlight(new Color(1f, 0.92f, 0.65f));
             _spotB = Spotlight(new Color(0.65f, 0.75f, 1f));
             spots.Add(_spotA);
@@ -88,6 +97,7 @@ namespace Ringside.UI
 
         Label _logo, _tip;
         VisualElement _menu, _spotA, _spotB;
+        StillView _still;
         int _tipIndex = -1;
         bool _logoReady;
 
@@ -109,6 +119,7 @@ namespace Ringside.UI
                 int i = 0;
                 foreach (var b in _menu.Children()) Motion.FadeSlideIn(b, 0, 26, 320f, 250f + 70f * i++);
             }
+            _still?.Drift(Balance.UiTitleStillDriftSeconds);
             if (Motion.Reduced || Root == null) return;
             float start = Time.realtimeSinceStartup;
             Root.schedule.Execute(() =>

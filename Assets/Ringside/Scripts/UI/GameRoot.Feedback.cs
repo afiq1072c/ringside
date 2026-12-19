@@ -26,12 +26,17 @@ namespace Ringside.UI
     public sealed partial class GameRoot
     {
         WeekSnapshot _weekBefore;
+        /// <summary>This week's training still, label and colour (flashed behind the stat gains when the hub comes back).</summary>
+        (string still, string label, Color accent)? _trainingFlash;
+        /// <summary>The still of the last training the player did (Training tab header).</summary>
+        public string LastTrainingStill { get; private set; }
         readonly List<CareerLogEntry> _weekLog = new List<CareerLogEntry>();
 
         void BeginWeekFeedback()
         {
             if (Career == null) return;
             _weekBefore = WeekSnapshot.Take(Career);
+            // _trainingFlash is set by DoAction just before this week runs; a week that fails clears it (RunWeek).
             _weekLog.Clear();
         }
 
@@ -61,10 +66,22 @@ namespace Ringside.UI
         void PlayWeekFeedback()
         {
             var before = _weekBefore;
+            var flash = _trainingFlash;
             _weekBefore = null;
+            _trainingFlash = null;
             _weekLog.Clear();
             if (before == null || Career == null || Hub == null || Router.Current != Hub) return;
             var hub = Hub;
+            if (flash.HasValue)
+            {
+                var f = flash.Value;
+                // The banner layer sits under the floaters / bursts (Fx layer), so "+3 POWER" pops over the still.
+                hub.Root?.schedule.Execute(() =>
+                {
+                    try { Cinematics.FlashCard(Router.BannerLayer, f.still, f.label, f.accent); }
+                    catch (Exception e) { Debug.LogException(e); }
+                }).StartingIn((long)Balance.UiScreenInMs);
+            }
             try { hub.PrepareWeekFeedback(before); } catch (Exception e) { Debug.LogException(e); }
             float delay = Balance.UiScreenInMs + 40f;
             hub.Root?.schedule.Execute(() =>

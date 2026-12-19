@@ -71,6 +71,23 @@ namespace Ringside.UI
                 Debug.LogException(e);
                 Toasts.Show("Saves unavailable", "Could not open the save folder: " + e.Message);
             }
+            ShowBoot();
+        }
+
+        /// <summary>First screen of the launch: the boot intro (once per launch, Settings "Play intro"), else the title.
+        /// The QA autoplayer never sees it (it also has a real Skip button, just in case).</summary>
+        void ShowBoot()
+        {
+            bool autoplay = PlayerPrefs.GetInt(Autoplayer.FlagKey, 0) == 1 || FindAnyObjectByType<Autoplayer>() != null;
+            if (Settings.PlayIntro && !autoplay && !IntroScreen.PlayedThisLaunch)
+            {
+                IntroScreen.MarkPlayed();
+                Busy = false;
+                Router.SetVisible(true);
+                Router.Show(new IntroScreen());
+                return;
+            }
+            IntroScreen.MarkPlayed();
             ShowTitle();
         }
 
