@@ -11,7 +11,9 @@ namespace PixelPreview
         {
             string outDir = args.Length > 0 ? args[0] : "output";
             Directory.CreateDirectory(outDir);
+            if (args.Length > 1 && args[1] == "blender") return BlenderMix(outDir, args.Length > 2 ? args[2] : null);
             Sheet(Path.Combine(outDir, "sprites.png"));
+            if (args.Length > 1 && args[1] == "sheet-only") return 0;
             Tiers(outDir);
             if (args.Length < 2 || args[1] != "outside-only") Clip(outDir);
             if (args.Length < 2 || args[1] != "tag-only") OutsideClip(outDir);
@@ -328,6 +330,85 @@ namespace PixelPreview
 
             frames.AddRange(m.Frames);
             SaveFrames(frames, Path.Combine(outDir, "tag"));
+        }
+
+        /// <summary>
+        /// The Blender-motion mix: the same match moment (walk in, lock-up, punch, kick, body slam, get-up) rendered
+        /// with the procedural sprites only (blender_before/) and with the baked Blender frames (blender_after/), plus
+        /// a sheet of every covered sprite, procedural vs baked, for the 4 preview looks (blender_sprites.png).
+        /// <paramref name="assetDir"/> = Assets/Ringside/Resources/Ringside/PixelSprites (default: found from here).
+        /// </summary>
+        static int BlenderMix(string outDir, string assetDir)
+        {
+            assetDir ??= FindUp("Assets/Ringside/Resources/Ringside/PixelSprites");
+            var errors = new System.Collections.Generic.List<string>();
+            var lib = assetDir == null ? null : PixelMotionLibrary.Load(File.ReadAllText(Path.Combine(assetDir, "pixel_motion.json")), name =>
+            {
+                string p = Path.Combine(assetDir, name + ".png");
+                if (!File.Exists(p)) return null;
+                var rgba = Png.Load(p, out int w, out int h);
+                return new PixelMotionAtlas { Width = w, Height = h, Rgba = rgba };
+            }, errors);
+            foreach (var e in errors) Console.WriteLine(e);
+            if (lib == null) { Console.WriteLine("no pixel motion assets in " + assetDir); return 1; }
+            PixelMotionLibrary.Active = null;
+            SaveFrames(MixMoment(), Path.Combine(outDir, "blender_before"));
+            PixelMotionLibrary.Active = lib;
+            SaveFrames(MixMoment(), Path.Combine(outDir, "blender_after"));
+
+            // Sprite sheet: rows = looks; each covered sprite as procedural | baked.
+            var names = new System.Collections.Generic.List<string>(lib.BaseSprites);
+            int cw = 72, ch = 80, n = names.Count;
+            var sheet = new PixelCanvas(n * cw * 2, Looks.Length * ch);
+            sheet.Clear(Rgba.Hex(0x6E7FA0));
+            for (int r = 0; r < Looks.Length; r++)
+                for (int i = 0; i < n; i++)
+                {
+                    PixelMotionLibrary.Active = null;
+                    var before = PixelWrestlerPainter.Paint(Looks[r], names[i]);
+                    PixelMotionLibrary.Active = lib;
+                    var after = PixelWrestlerPainter.Paint(Looks[r], names[i]);
+                    foreach (var (c, k) in new[] { (before, 0), (after, 1) })
+                    {
+                        int fx = (i * 2 + k) * cw + cw / 2, fy = r * ch + ch - 8;
+                        sheet.Draw(c, fx - c.OriginX, fy - c.OriginY - 1);
+                    }
+                }
+            Png.Save(sheet, Path.Combine(outDir, "blender_sprites.png"));
+            File.WriteAllLines(Path.Combine(outDir, "blender_sprites.txt"), names);
+            Console.WriteLine("wrote blender_sprites.png (" + string.Join(", ", names) + ")");
+            return 0;
+        }
+
+        static string FindUp(string rel)
+        {
+            for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
+                if (Directory.Exists(Path.Combine(d.FullName, rel))) return Path.Combine(d.FullName, rel);
+            return null;
+        }
+
+        /// <summary>Walk in from both sides, collar-and-elbow lock-up, punch, kick, body slam, get-up.</summary>
+        static System.Collections.Generic.List<PixelCanvas> MixMoment()
+        {
+            var looks = Looks;
+            const float Ring = Ringside.Balance.PixelFeetY;
+            float gap = Ringside.Balance.PixelExchangeSpacing * Ringside.Balance.PixelPPU;
+            var m = new MatchPreview { Arena = PixelArenaPainter.Paint(2, 9) };
+            var a = m.Add(looks[1], 170, 1); var b = m.Add(looks[3], 310, -1);
+            m.Step(6);
+            m.Go(a, new PixelPath(170, Ring).To(240 - gap / 2, Ring, 54, PixelPath.Walk));
+            m.Go(b, new PixelPath(310, Ring).To(240 + gap / 2, Ring, 54, PixelPath.Walk));
+            m.Settle(); a.Facing = 1; b.Facing = -1;
+            void Close(MatchPreview.W x, MatchPreview.W y)
+            {
+                x.HomePx = x.FeetPx; x.Core.RootX = 0; y.HomePx = y.FeetPx; y.Core.RootX = 0;
+                x.Facing = y.HomePx >= x.HomePx ? 1 : -1; y.Facing = -x.Facing; y.HomePx = x.HomePx + x.Facing * gap;
+            }
+            m.Exchange(a, b, "Grapple", true, landed: true); m.Settle(); m.Step(6);
+            Close(a, b); m.Exchange(a, b, "Punch", false); m.Settle(); m.Step(4);
+            Close(a, b); m.Exchange(a, b, "Kick", false); m.Settle(); m.Step(4);
+            Close(a, b); m.Exchange(a, b, "Slam", true); m.Settle(); m.Step(20);
+            return m.Frames;
         }
 
         static void Sheet(string path)

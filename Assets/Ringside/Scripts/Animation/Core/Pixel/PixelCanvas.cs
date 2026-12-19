@@ -56,10 +56,18 @@ namespace Ringside.Animation.Pixel
         public readonly int Width, Height;
         public readonly Rgba[] Pixels;
 
+        /// <summary>
+        /// Wrestler sprites: the pixel drawn at the feet position (column of the feet, the foot row). Painted 64x64
+        /// cells use (32, Balance.PixelCellFootRow); baked frames (PixelMotionLibrary) carry their own. Flipping
+        /// mirrors around the left edge of column OriginX, like a Unity sprite pivot.
+        /// </summary>
+        public int OriginX, OriginY;
+
         public PixelCanvas(int width, int height)
         {
             Width = Math.Max(1, width); Height = Math.Max(1, height);
             Pixels = new Rgba[Width * Height];
+            OriginX = Width / 2; OriginY = Ringside.Balance.PixelCellFootRow;
         }
 
         public bool InBounds(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height;

@@ -104,6 +104,7 @@ namespace Ringside.Animation.Pixel
             if (string.IsNullOrEmpty(poseName)) return PoseNames.Idle;
             string n = poseName.Trim().ToLowerInvariant();
             if (Known.Contains(n)) return n;
+            if (PixelMotionLibrary.Active != null && PixelMotionLibrary.Active.Covers(n)) return n; // baked frames, sub-frames, defender cuts
             switch (n)
             {
                 case "punch": case "chop": return PoseNames.Strike;
@@ -128,6 +129,8 @@ namespace Ringside.Animation.Pixel
         public static string Animate(string sprite, long heldFrames)
         {
             if (heldFrames < 0) heldFrames = 0;
+            var baked = PixelMotionLibrary.Active?.Animate(sprite, heldFrames);
+            if (baked != null) return baked;
             switch (sprite)
             {
                 case PoseNames.Idle: return (heldFrames / Balance.PixelIdleShiftFrames) % 2 == 0 ? PoseNames.Idle : IdleB;

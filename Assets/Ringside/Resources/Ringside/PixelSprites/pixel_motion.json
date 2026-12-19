@@ -1,0 +1,462 @@
+{
+ "version": 1,
+ "about": "Blender-rendered wrestler frames (sprite-pipeline export_game.py). Palette indices of PixelWrestlerPainter.",
+ "atlases": {
+  "short": "pixel_motion_short",
+  "long": "pixel_motion_long"
+ },
+ "frames": {
+  "bump.1": [
+   125,
+   53,
+   41,
+   28,
+   17,
+   37
+  ],
+  "bump.2": [
+   291,
+   53,
+   43,
+   22,
+   21,
+   17
+  ],
+  "bump.3": [
+   383,
+   53,
+   45,
+   18,
+   21,
+   14
+  ],
+  "forearm.0": [
+   30,
+   0,
+   28,
+   50,
+   14,
+   45
+  ],
+  "forearm.1": [
+   85,
+   0,
+   23,
+   48,
+   5,
+   43
+  ],
+  "getup.2": [
+   261,
+   53,
+   29,
+   24,
+   13,
+   19
+  ],
+  "getup.3": [
+   444,
+   0,
+   24,
+   44,
+   11,
+   40
+  ],
+  "headlock.0": [
+   109,
+   0,
+   17,
+   48,
+   8,
+   43
+  ],
+  "headlock.0@d": [
+   47,
+   53,
+   25,
+   39,
+   11,
+   33
+  ],
+  "headlock.1": [
+   225,
+   0,
+   17,
+   46,
+   7,
+   41
+  ],
+  "headlock.1@d": [
+   98,
+   53,
+   26,
+   34,
+   12,
+   29
+  ],
+  "kickf.0": [
+   127,
+   0,
+   21,
+   47,
+   9,
+   46
+  ],
+  "kickf.1": [
+   313,
+   0,
+   36,
+   45,
+   15,
+   45
+  ],
+  "lockup.1": [
+   149,
+   0,
+   23,
+   47,
+   6,
+   43
+  ],
+  "lockup.1@d": [
+   173,
+   0,
+   26,
+   47,
+   8,
+   43
+  ],
+  "lockup.2": [
+   243,
+   0,
+   26,
+   46,
+   9,
+   42
+  ],
+  "lockup.2@d": [
+   200,
+   0,
+   24,
+   47,
+   8,
+   44
+  ],
+  "punch.1": [
+   350,
+   0,
+   21,
+   45,
+   7,
+   44
+  ],
+  "punch.3": [
+   469,
+   0,
+   29,
+   44,
+   6,
+   42
+  ],
+  "punch.4": [
+   372,
+   0,
+   26,
+   45,
+   6,
+   43
+  ],
+  "slam.0": [
+   399,
+   0,
+   23,
+   45,
+   8,
+   41
+  ],
+  "slam.0@d": [
+   0,
+   0,
+   29,
+   52,
+   13,
+   46
+  ],
+  "slam.1": [
+   59,
+   0,
+   25,
+   50,
+   9,
+   46
+  ],
+  "slam.1@d": [
+   167,
+   53,
+   46,
+   27,
+   21,
+   41
+  ],
+  "slam.2": [
+   0,
+   53,
+   23,
+   44,
+   7,
+   40
+  ],
+  "slam.2@d": [
+   214,
+   53,
+   46,
+   27,
+   21,
+   26
+  ],
+  "slam.3": [
+   73,
+   53,
+   24,
+   36,
+   7,
+   31
+  ],
+  "slam.3@d": [
+   335,
+   53,
+   47,
+   21,
+   23,
+   13
+  ],
+  "walk.0": [
+   24,
+   53,
+   22,
+   44,
+   9,
+   43
+  ],
+  "walk.1": [
+   423,
+   0,
+   20,
+   45,
+   10,
+   43
+  ],
+  "walk.2": [
+   270,
+   0,
+   21,
+   46,
+   8,
+   43
+  ],
+  "walk.3": [
+   292,
+   0,
+   20,
+   46,
+   9,
+   43
+  ]
+ },
+ "sprites": {
+  "walk-a": [
+   {
+    "frame": "walk.0",
+    "hold": 0
+   }
+  ],
+  "walk-b": [
+   {
+    "frame": "walk.1",
+    "hold": 0
+   }
+  ],
+  "walk-c": [
+   {
+    "frame": "walk.2",
+    "hold": 0
+   }
+  ],
+  "walk-d": [
+   {
+    "frame": "walk.3",
+    "hold": 0
+   }
+  ],
+  "windup": [
+   {
+    "frame": "punch.1",
+    "hold": 0
+   }
+  ],
+  "strike": [
+   {
+    "frame": "punch.3",
+    "hold": 0
+   }
+  ],
+  "follow": [
+   {
+    "frame": "punch.4",
+    "hold": 0
+   }
+  ],
+  "forearm-windup": [
+   {
+    "frame": "forearm.0",
+    "hold": 0
+   }
+  ],
+  "forearm": [
+   {
+    "frame": "forearm.1",
+    "hold": 0
+   }
+  ],
+  "kick-chamber": [
+   {
+    "frame": "kickf.0",
+    "hold": 0
+   }
+  ],
+  "kick": [
+   {
+    "frame": "kickf.1",
+    "hold": 0
+   }
+  ],
+  "get-up": [
+   {
+    "frame": "getup.2",
+    "hold": 5
+   },
+   {
+    "frame": "getup.3",
+    "hold": 0
+   }
+  ],
+  "thrown": [
+   {
+    "frame": "bump.1",
+    "hold": 0
+   }
+  ],
+  "down": [
+   {
+    "frame": "bump.2",
+    "hold": 4
+   },
+   {
+    "frame": "bump.3",
+    "hold": 0
+   }
+  ],
+  "grapple-start": [
+   {
+    "frame": "lockup.1",
+    "hold": 0
+   }
+  ],
+  "lockup": [
+   {
+    "frame": "lockup.1",
+    "hold": 0
+   }
+  ],
+  "lockup-b": [
+   {
+    "frame": "lockup.2",
+    "hold": 0
+   }
+  ],
+  "lift": [
+   {
+    "frame": "slam.0",
+    "hold": 0
+   }
+  ],
+  "grapple-hold": [
+   {
+    "frame": "slam.1",
+    "hold": 7
+   },
+   {
+    "frame": "slam.2",
+    "hold": 0
+   }
+  ],
+  "slam": [
+   {
+    "frame": "slam.3",
+    "hold": 0
+   }
+  ],
+  "headlock": [
+   {
+    "frame": "headlock.0",
+    "hold": 0
+   }
+  ],
+  "headlock-b": [
+   {
+    "frame": "headlock.1",
+    "hold": 0
+   }
+  ]
+ },
+ "pairs": {
+  "lockup.1": {
+   "def": "lockup.1@d",
+   "dx": 18,
+   "faces": true,
+   "carried": false
+  },
+  "lockup.2": {
+   "def": "lockup.2@d",
+   "dx": 16,
+   "faces": true,
+   "carried": false
+  },
+  "slam.0": {
+   "def": "slam.0@d",
+   "dx": 5,
+   "faces": false,
+   "carried": true
+  },
+  "slam.1": {
+   "def": "slam.1@d",
+   "dx": 6,
+   "faces": false,
+   "carried": true
+  },
+  "slam.2": {
+   "def": "slam.2@d",
+   "dx": 7,
+   "faces": false,
+   "carried": true
+  },
+  "slam.3": {
+   "def": "slam.3@d",
+   "dx": 15,
+   "faces": false,
+   "carried": false
+  },
+  "headlock.0": {
+   "def": "headlock.0@d",
+   "dx": -10,
+   "faces": false,
+   "carried": false
+  },
+  "headlock.1": {
+   "def": "headlock.1@d",
+   "dx": -9,
+   "faces": false,
+   "carried": false
+  }
+ }
+}

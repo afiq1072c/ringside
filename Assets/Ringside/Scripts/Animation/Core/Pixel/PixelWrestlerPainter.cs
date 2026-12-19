@@ -105,12 +105,16 @@ namespace Ringside.Animation.Pixel
         {
             var d = new Dictionary<string, PixelCanvas>(StringComparer.OrdinalIgnoreCase);
             foreach (var n in PixelPoseMap.SpriteNames) d[n] = Paint(look, n);
+            var motion = PixelMotionLibrary.Active;
+            if (motion != null) foreach (var n in motion.ShownNames) d[n] = motion.Paint(look, n);
             return d;
         }
 
         public static PixelCanvas Paint(PixelLook look, string spriteName)
         {
             look = look ?? new PixelLook();
+            var baked = PixelMotionLibrary.Active?.Paint(look, spriteName);
+            if (baked != null) return baked;
             var idx = PaintIndices(look, PixelPoses.Get(PixelPoseMap.SpriteFor(spriteName)));
             var pal = Palette(look);
             var c = new PixelCanvas(N, N);
@@ -121,7 +125,7 @@ namespace Ringside.Animation.Pixel
         /// <summary>The hit flash: the same silhouette, all white with the outline kept.</summary>
         public static PixelCanvas WhiteSilhouette(PixelCanvas src)
         {
-            var o = new PixelCanvas(src.Width, src.Height);
+            var o = new PixelCanvas(src.Width, src.Height) { OriginX = src.OriginX, OriginY = src.OriginY };
             for (int i = 0; i < src.Pixels.Length; i++)
             {
                 var p = src.Pixels[i];

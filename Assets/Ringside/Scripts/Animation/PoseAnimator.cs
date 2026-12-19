@@ -61,6 +61,17 @@ namespace Ringside.Animation
         }
 
         public bool IsWalking => _walking;
+
+        /// <summary>The pixel sprite this animator shows now, sub-frames included (computed, no side effects).</summary>
+        public string PixelSpriteNow
+        {
+            get
+            {
+                if (SpriteOverride != null) return SpriteOverride;
+                string b = _walking && !Core.IsPlaying ? null : Core.DisplayPoseName;
+                return b == null ? PixelPoseMap.WalkFrame(_walkFrames) : PixelPoseMap.Animate(PixelPoseMap.SpriteFor(b), b == _lastBase ? _heldFrames : 0);
+            }
+        }
         /// <summary>Sprite currently shown (pixel mode).</summary>
         public string ShownSprite => Pixel != null ? Pixel.CurrentSprite : Core?.DisplayPoseName;
 
