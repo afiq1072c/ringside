@@ -42,7 +42,7 @@ ElevenLabs (no mark, no Kling credit): walk_to_curtain, intro_entrance, title_ar
 
 Clean Kling: tier1_indie_hall, tier2_tv_studio, title_win_kneel, title_win_raise, train_ropes, train_sparring.
 
-Kling's terms (sections 4.5 and 3.1(b)) require its outputs to keep the Kling mark or carry a "made with Kling AI"
+Kling stills are switched off in game (`Balance.UiCineShowKlingStills = false`, afiq did not want the credit shown): screens fall back to their painted art until each still is regenerated without Kling. Kling's terms (sections 4.5 and 3.1(b)) require its outputs to keep the Kling mark or carry a "made with Kling AI"
 credit, and bar altering them to remove it. So the framing no longer crops the marks out
 (`Balance.UiCineCropWatermarks = false`), and every `StillView` of a Kling still (`Cinematics.IsKling`) shows a visible "Made with Kling AI" credit in its
 bottom-left corner. The mark rects stay in `Cinematics.Marks` for reference. If the stills are replaced with clean

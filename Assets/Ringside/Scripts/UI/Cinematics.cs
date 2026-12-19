@@ -43,6 +43,8 @@ namespace Ringside.UI
         public static Texture2D Load(string name)
         {
             if (string.IsNullOrEmpty(name)) return null;
+            // Kling outputs may only be shown with a Kling credit; with them switched off, every screen falls back to its painted art.
+            if (!Balance.UiCineShowKlingStills && IsKling(name)) return null;
             if (Cache.TryGetValue(name, out var t)) return t;
             try { t = Resources.Load<Texture2D>(Folder + name); }
             catch (Exception e) { Debug.LogException(e); t = null; }

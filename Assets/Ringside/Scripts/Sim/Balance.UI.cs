@@ -90,6 +90,9 @@ namespace Ringside
         public const float UiCineMinZoom = 1.0f;
         /// <summary>Kling's terms (4.5, 3.1b): keep its marks on its outputs, so never crop them out; credit every still.</summary>
         public const bool UiCineCropWatermarks = false;
+        /// <summary>Show stills made with Kling? Kling's terms need a visible credit on them, so they're off: screens use
+        /// their painted art until each still is regenerated elsewhere (then add it to Cinematics.NotKling).</summary>
+        public const bool UiCineShowKlingStills = false;
         public const string UiCineCreditText = "Made with Kling AI";
         public const int UiCineCreditSize = 12;
         /// <summary>Corner vignette strength (alpha of the darkest disc) and radius as a fraction of the frame height.</summary>
