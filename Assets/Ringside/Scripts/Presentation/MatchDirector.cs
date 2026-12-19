@@ -549,7 +549,7 @@ namespace Ringside.Presentation
             var move = MoveCatalog.ByName(main.MoveName);
             bool finisher = main.MoveName == MoveCatalog.FinisherMoveId;
             string sellName = seq.Sell;
-            int hitStop = finisher || (move != null && move.Value >= Balance.HeavyHitValue) ? Balance.HitStopFramesHeavy
+            int hitStop = finisher ? Balance.HitStopFramesFinisher : (move != null && move.Value >= Balance.HeavyHitValue) ? Balance.HitStopFramesHeavy
                         : move != null && move.Value <= 2 ? Balance.HitStopFramesLight : Balance.HitStopFrames;
             Begin(atk, def);
             var ex = _stage.PlayExchange(atk.Core, def.Core, seq, main.Hit ? Db.Moves.Sell(sellName) : null, main.Hit, hitStop);

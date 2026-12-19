@@ -87,7 +87,7 @@ namespace Ringside.Animation
             Core.WriteFinalPose(_final);
             // SPRITE SWAP POINT: a sprite rig consumes the same per-part pose here.
             Rig.ApplyPose(_final);
-            transform.localPosition = new Vector3(HomeX + Core.RootX * Facing * Scale, BaseY, 0f);
+            transform.localPosition = new Vector3(HomeX + (Core.RootX + Core.ShakeOffset) * Facing * Scale, BaseY, 0f);
             transform.localScale = new Vector3(Facing * Scale, Scale, 1f);
         }
 

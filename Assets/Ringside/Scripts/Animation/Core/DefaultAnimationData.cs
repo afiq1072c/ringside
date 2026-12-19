@@ -495,105 +495,106 @@ namespace Ringside.Animation
 ";
 
         public const string Moves = @"{
-  // Move = keyframes (pose, frames @60fps, ease, hit, lunge). The hit lands at the END of the ""hit"" key;
-  // its cumulative frame MUST equal MoveCatalog.HitFrame (a test checks).
+  // Move = keyframes (pose, frames @60fps, ease, hit, lunge). Fire Pro-style timing: every key SNAPS to its pose
+  // and holds it; only root travel (lunge) is smooth. The hit lands at the END of the 1-frame ""hit"" key, then a
+  // separate key holds the contact pose. Cumulative hit frame MUST equal MoveCatalog.HitFrame (a test checks).
   ""moves"": [
     { ""name"": ""Punch"", ""sell"": ""light"", ""keys"": [
-        {""pose"": ""windup"", ""frames"": 4, ""ease"": ""easeOut""},
-        {""pose"": ""strike"", ""frames"": 2, ""ease"": ""easeIn"", ""hit"": true, ""lunge"": 0.25},
-        {""pose"": ""strike"", ""frames"": 6, ""ease"": ""linear""},
-        {""pose"": ""idle"", ""frames"": 8, ""ease"": ""easeInOut""}
+        {""pose"": ""windup"", ""frames"": 6, ""ease"": ""snap"", ""lunge"": 0.25},
+        {""pose"": ""strike"", ""frames"": 1, ""ease"": ""snap"", ""hit"": true},
+        {""pose"": ""strike"", ""frames"": 9, ""ease"": ""snap""},
+        {""pose"": ""idle"", ""frames"": 6, ""ease"": ""snap""}
       ] },
     { ""name"": ""Kick"", ""sell"": ""light"", ""keys"": [
-        {""pose"": ""windup"", ""frames"": 5, ""ease"": ""easeOut""},
-        {""pose"": ""kick"", ""frames"": 3, ""ease"": ""easeIn"", ""hit"": true, ""lunge"": 0.2},
-        {""pose"": ""kick"", ""frames"": 6, ""ease"": ""linear""},
-        {""pose"": ""idle"", ""frames"": 8, ""ease"": ""easeInOut""}
+        {""pose"": ""windup"", ""frames"": 8, ""ease"": ""snap"", ""lunge"": 0.2},
+        {""pose"": ""kick"", ""frames"": 1, ""ease"": ""snap"", ""hit"": true},
+        {""pose"": ""kick"", ""frames"": 11, ""ease"": ""snap""},
+        {""pose"": ""idle"", ""frames"": 6, ""ease"": ""snap""}
       ] },
     { ""name"": ""Clothesline"", ""sell"": ""medium"", ""keys"": [
-        {""pose"": ""windup"", ""frames"": 6, ""ease"": ""easeOut""},
-        {""pose"": ""strike"", ""frames"": 3, ""ease"": ""easeIn"", ""hit"": true, ""lunge"": 0.8},
-        {""pose"": ""strike"", ""frames"": 8, ""ease"": ""backOut""},
-        {""pose"": ""idle"", ""frames"": 6, ""ease"": ""easeInOut""}
+        {""pose"": ""windup"", ""frames"": 10, ""ease"": ""snap"", ""lunge"": 0.8},
+        {""pose"": ""strike"", ""frames"": 1, ""ease"": ""snap"", ""hit"": true},
+        {""pose"": ""strike"", ""frames"": 13, ""ease"": ""snap""},
+        {""pose"": ""idle"", ""frames"": 8, ""ease"": ""snap""}
       ] },
     { ""name"": ""Grapple"", ""sell"": ""light"", ""keys"": [
-        {""pose"": ""windup"", ""frames"": 4, ""ease"": ""easeOut""},
-        {""pose"": ""grapple-start"", ""frames"": 6, ""ease"": ""easeIn"", ""hit"": true, ""lunge"": 0.35},
-        {""pose"": ""grapple-start"", ""frames"": 16, ""ease"": ""linear""},
-        {""pose"": ""idle"", ""frames"": 8, ""ease"": ""easeInOut""}
+        {""pose"": ""windup"", ""frames"": 6, ""ease"": ""snap"", ""lunge"": 0.35},
+        {""pose"": ""grapple-start"", ""frames"": 1, ""ease"": ""snap"", ""hit"": true},
+        {""pose"": ""grapple-start"", ""frames"": 23, ""ease"": ""snap""},
+        {""pose"": ""idle"", ""frames"": 8, ""ease"": ""snap""}
       ] },
     { ""name"": ""Slam"", ""sell"": ""heavy"", ""keys"": [
-        {""pose"": ""grapple-start"", ""frames"": 5, ""ease"": ""easeOut"", ""lunge"": 0.4},
-        {""pose"": ""grapple-hold"", ""frames"": 6, ""ease"": ""easeOut""},
-        {""pose"": ""strike"", ""frames"": 3, ""ease"": ""easeIn"", ""hit"": true},
-        {""pose"": ""strike"", ""frames"": 8, ""ease"": ""linear""},
-        {""pose"": ""idle"", ""frames"": 8, ""ease"": ""easeInOut""}
+        {""pose"": ""grapple-start"", ""frames"": 8, ""ease"": ""snap"", ""lunge"": 0.4},
+        {""pose"": ""grapple-hold"", ""frames"": 18, ""ease"": ""snap""},
+        {""pose"": ""strike"", ""frames"": 1, ""ease"": ""snap"", ""hit"": true},
+        {""pose"": ""strike"", ""frames"": 13, ""ease"": ""snap""},
+        {""pose"": ""idle"", ""frames"": 10, ""ease"": ""snap""}
       ] },
     { ""name"": ""Dropkick"", ""sell"": ""heavy"", ""keys"": [
-        {""pose"": ""windup"", ""frames"": 5, ""ease"": ""easeOut""},
-        {""pose"": ""aerial"", ""frames"": 6, ""ease"": ""easeOut"", ""hit"": true, ""lunge"": 1.0},
-        {""pose"": ""down"", ""frames"": 8, ""ease"": ""easeIn""},
-        {""pose"": ""down"", ""frames"": 6, ""ease"": ""linear""},
-        {""pose"": ""get-up"", ""frames"": 10, ""ease"": ""easeOut""},
-        {""pose"": ""idle"", ""frames"": 8, ""ease"": ""easeInOut""}
+        {""pose"": ""windup"", ""frames"": 4, ""ease"": ""snap""},
+        {""pose"": ""aerial"", ""frames"": 4, ""ease"": ""snap"", ""lunge"": 1.0},
+        {""pose"": ""aerial"", ""frames"": 1, ""ease"": ""snap"", ""hit"": true},
+        {""pose"": ""aerial"", ""frames"": 7, ""ease"": ""snap""},
+        {""pose"": ""down"", ""frames"": 16, ""ease"": ""snap""},
+        {""pose"": ""get-up"", ""frames"": 12, ""ease"": ""snap""},
+        {""pose"": ""idle"", ""frames"": 8, ""ease"": ""snap""}
       ] },
     { ""name"": ""Taunt"", ""sell"": ""none"", ""keys"": [
-        {""pose"": ""taunt"", ""frames"": 8, ""ease"": ""easeOut""},
-        {""pose"": ""celebrate"", ""frames"": 4, ""ease"": ""backOut"", ""hit"": true},
-        {""pose"": ""taunt"", ""frames"": 14, ""ease"": ""linear""},
-        {""pose"": ""idle"", ""frames"": 10, ""ease"": ""easeInOut""}
+        {""pose"": ""taunt"", ""frames"": 11, ""ease"": ""snap""},
+        {""pose"": ""celebrate"", ""frames"": 1, ""ease"": ""snap"", ""hit"": true},
+        {""pose"": ""celebrate"", ""frames"": 13, ""ease"": ""snap""},
+        {""pose"": ""taunt"", ""frames"": 10, ""ease"": ""snap""},
+        {""pose"": ""idle"", ""frames"": 10, ""ease"": ""snap""}
       ] },
     { ""name"": ""Finisher"", ""sell"": ""knockdown"", ""keys"": [
-        {""pose"": ""windup"", ""frames"": 6, ""ease"": ""easeOut""},
-        {""pose"": ""grapple-start"", ""frames"": 4, ""ease"": ""easeIn"", ""lunge"": 0.5},
-        {""pose"": ""grapple-hold"", ""frames"": 5, ""ease"": ""easeOut""},
-        {""pose"": ""strike"", ""frames"": 3, ""ease"": ""easeIn"", ""hit"": true},
-        {""pose"": ""strike"", ""frames"": 10, ""ease"": ""linear""},
-        {""pose"": ""idle"", ""frames"": 10, ""ease"": ""easeInOut""}
+        {""pose"": ""windup"", ""frames"": 10, ""ease"": ""snap""},
+        {""pose"": ""grapple-start"", ""frames"": 6, ""ease"": ""snap"", ""lunge"": 0.5},
+        {""pose"": ""grapple-hold"", ""frames"": 24, ""ease"": ""snap""},
+        {""pose"": ""strike"", ""frames"": 1, ""ease"": ""snap"", ""hit"": true},
+        {""pose"": ""strike"", ""frames"": 17, ""ease"": ""snap""},
+        {""pose"": ""idle"", ""frames"": 12, ""ease"": ""snap""}
       ] },
     { ""name"": ""Tag"", ""sell"": ""none"", ""keys"": [
-        {""pose"": ""taunt"", ""frames"": 6, ""ease"": ""easeOut""},
-        {""pose"": ""strike"", ""frames"": 4, ""ease"": ""easeIn"", ""hit"": true},
-        {""pose"": ""idle"", ""frames"": 8, ""ease"": ""easeInOut""}
+        {""pose"": ""taunt"", ""frames"": 9, ""ease"": ""snap""},
+        {""pose"": ""strike"", ""frames"": 1, ""ease"": ""snap"", ""hit"": true},
+        {""pose"": ""strike"", ""frames"": 7, ""ease"": ""snap""},
+        {""pose"": ""idle"", ""frames"": 8, ""ease"": ""snap""}
       ] },
     { ""name"": ""Cover"", ""sell"": ""none"", ""keys"": [
-        {""pose"": ""get-up"", ""frames"": 8, ""ease"": ""easeOut"", ""lunge"": 0.3},
-        {""pose"": ""get-up"", ""frames"": 30, ""ease"": ""linear""}
+        {""pose"": ""get-up"", ""frames"": 8, ""ease"": ""snap"", ""lunge"": 0.3},
+        {""pose"": ""get-up"", ""frames"": 30, ""ease"": ""snap""}
       ] },
     { ""name"": ""Celebrate"", ""sell"": ""none"", ""keys"": [
-        {""pose"": ""celebrate"", ""frames"": 10, ""ease"": ""backOut""},
-        {""pose"": ""celebrate"", ""frames"": 30, ""ease"": ""linear""},
-        {""pose"": ""taunt"", ""frames"": 12, ""ease"": ""easeInOut""},
-        {""pose"": ""celebrate"", ""frames"": 12, ""ease"": ""backOut""}
+        {""pose"": ""celebrate"", ""frames"": 40, ""ease"": ""snap""},
+        {""pose"": ""taunt"", ""frames"": 12, ""ease"": ""snap""},
+        {""pose"": ""celebrate"", ""frames"": 12, ""ease"": ""snap""}
       ] }
   ],
-  // Selling: the defender plays one of these when the attacker's hit frame fires (recoil -> stagger -> recover).
+  // Selling: the defender snaps into its hurt pose on the hit frame (held through hit-stop), then staggers in steps.
   ""sells"": [
     { ""name"": ""light"", ""keys"": [
-        {""pose"": ""hit-react"", ""frames"": 3, ""ease"": ""easeOut""},
-        {""pose"": ""stagger"", ""frames"": 6, ""ease"": ""easeOut""},
-        {""pose"": ""idle"", ""frames"": 10, ""ease"": ""easeInOut""}
+        {""pose"": ""hit-react"", ""frames"": 10, ""ease"": ""snap""},
+        {""pose"": ""stagger"", ""frames"": 8, ""ease"": ""snap""},
+        {""pose"": ""idle"", ""frames"": 6, ""ease"": ""snap""}
       ] },
     { ""name"": ""medium"", ""keys"": [
-        {""pose"": ""hit-react"", ""frames"": 3, ""ease"": ""easeOut""},
-        {""pose"": ""stagger"", ""frames"": 12, ""ease"": ""easeInOut""},
-        {""pose"": ""idle"", ""frames"": 12, ""ease"": ""easeInOut""}
+        {""pose"": ""hit-react"", ""frames"": 12, ""ease"": ""snap""},
+        {""pose"": ""stagger"", ""frames"": 10, ""ease"": ""snap""},
+        {""pose"": ""idle"", ""frames"": 8, ""ease"": ""snap""}
       ] },
     { ""name"": ""heavy"", ""keys"": [
-        {""pose"": ""hit-react"", ""frames"": 2, ""ease"": ""easeOut""},
-        {""pose"": ""thrown"", ""frames"": 6, ""ease"": ""easeOut""},
-        {""pose"": ""down"", ""frames"": 10, ""ease"": ""easeIn""},
-        {""pose"": ""down"", ""frames"": 14, ""ease"": ""linear""},
-        {""pose"": ""get-up"", ""frames"": 12, ""ease"": ""easeOut""},
-        {""pose"": ""idle"", ""frames"": 10, ""ease"": ""easeInOut""}
+        {""pose"": ""hit-react"", ""frames"": 4, ""ease"": ""snap""},
+        {""pose"": ""thrown"", ""frames"": 6, ""ease"": ""snap""},
+        {""pose"": ""down"", ""frames"": 24, ""ease"": ""snap""},
+        {""pose"": ""get-up"", ""frames"": 12, ""ease"": ""snap""},
+        {""pose"": ""idle"", ""frames"": 8, ""ease"": ""snap""}
       ] },
     { ""name"": ""knockdown"", ""keys"": [
-        {""pose"": ""hit-react"", ""frames"": 2, ""ease"": ""easeOut""},
-        {""pose"": ""thrown"", ""frames"": 7, ""ease"": ""easeOut""},
-        {""pose"": ""down"", ""frames"": 12, ""ease"": ""easeIn""},
-        {""pose"": ""down"", ""frames"": 40, ""ease"": ""linear""},
-        {""pose"": ""get-up"", ""frames"": 14, ""ease"": ""easeOut""},
-        {""pose"": ""idle"", ""frames"": 12, ""ease"": ""easeInOut""}
+        {""pose"": ""hit-react"", ""frames"": 4, ""ease"": ""snap""},
+        {""pose"": ""thrown"", ""frames"": 8, ""ease"": ""snap""},
+        {""pose"": ""down"", ""frames"": 52, ""ease"": ""snap""},
+        {""pose"": ""get-up"", ""frames"": 14, ""ease"": ""snap""},
+        {""pose"": ""idle"", ""frames"": 12, ""ease"": ""snap""}
       ] }
   ]
 }

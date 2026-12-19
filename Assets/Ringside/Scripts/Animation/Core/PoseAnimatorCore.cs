@@ -82,6 +82,15 @@ namespace Ringside.Animation
         }
 
         /// <summary>Advance one 60 fps frame. Hit-stop is handled by <see cref="AnimationStage"/> (it simply doesn't call this).</summary>
+        int _shakeLeft, _shakeTotal; float _shakeAmp;
+        /// <summary>Jitter this wrestler side to side for <paramref name="frames"/> frames (runs during hit-stop).</summary>
+        public void Shake(int frames, float amplitude) { _shakeLeft = _shakeTotal = Math.Max(0, frames); _shakeAmp = amplitude; }
+        /// <summary>Called every stage frame, hit-stop included.</summary>
+        public void TickShake() { if (_shakeLeft > 0) _shakeLeft--; }
+        /// <summary>Current horizontal shake offset (rig units): alternates every 2 frames, shrinking to 0.</summary>
+        public float ShakeOffset => _shakeLeft <= 0 || _shakeTotal <= 0 ? 0f
+            : _shakeAmp * _shakeLeft / _shakeTotal * (((_shakeLeft / 2) % 2 == 0) ? 1f : -1f);
+
         public void Advance()
         {
             _frameCount++;
@@ -94,7 +103,7 @@ namespace Ringside.Animation
             _keyT = Math.Min(1f, (float)_keyFrame / key.Frames);
             float t = Easing.Apply(key.Ease, _keyT);
             _base.SetLerp(_from, _lib.Get(key.PoseName), t);
-            RootX = _keyRootStart + key.Lunge * t;
+            RootX = _keyRootStart + key.Lunge * Easing.Apply(EaseType.EaseOut, _keyT); // travel stays smooth even when the pose snaps
 
             if (!_impactFired && _hitFrame > 0 && _seqFrame >= _hitFrame)
             {

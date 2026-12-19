@@ -12,18 +12,25 @@ namespace Ringside
         // =====================================================================
         public const int AnimFramesPerSecond = 60;
         /// <summary>Global hit-stop on a landed hit (frames). Spec: 2..4.</summary>
-        public const int HitStopFrames = 3;
-        public const int HitStopFramesLight = 2;
-        public const int HitStopFramesHeavy = 4;
+        public const int HitStopFrames = 8;
+        public const int HitStopFramesLight = 5;
+        public const int HitStopFramesHeavy = 10;
+        /// <summary>Fire Pro-style long freeze on the finisher contact frame.</summary>
+        public const int HitStopFramesFinisher = 14;
+        /// <summary>Defender side-to-side jitter during hit-stop (rig units, shrinks to 0; ~1 px per 0.06 at PPU 16).</summary>
+        public const float DefenderShakeLight = 0.06f;
+        public const float DefenderShakeMedium = 0.12f;
+        public const float DefenderShakeHeavy = 0.12f;
+        public const float DefenderShakeFinisher = 0.18f;
         /// <summary>Torso squash on impact: scale (1+a, 1-a) decaying over SquashFrames.</summary>
-        public const float SquashAmount = 0.20f;
+        public const float SquashAmount = 0f; // snappy sprite look: no squash
         public const int SquashFrames = 8;
         /// <summary>Defender squash is this fraction of the attacker's.</summary>
         public const float DefenderSquashFactor = 1.3f;
         /// <summary>Torso stretch during a windup keyframe: scale (1-a, 1+a) at full windup.</summary>
-        public const float StretchAmount = 0.12f;
+        public const float StretchAmount = 0f;
         /// <summary>Idle breathing on the torso (scale amplitude, period in frames).</summary>
-        public const float IdleBreathAmount = 0.025f;
+        public const float IdleBreathAmount = 0f;
         public const int IdleBreathPeriodFrames = 96;
         /// <summary>Default blend when snapping to a pose outside a move.</summary>
         public const int PoseBlendFrames = 8;

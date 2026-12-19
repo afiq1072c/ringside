@@ -75,6 +75,7 @@ namespace Ringside.Animation
         public bool Step()
         {
             Frame++;
+            for (int i = 0; i < _animators.Count; i++) _animators[i].TickShake();
             if (HitStopLeft > 0) { HitStopLeft--; return false; }
             for (int i = 0; i < _animators.Count; i++) _animators[i].Advance();
             if (_pendingImpacts.Count > 0)
@@ -96,6 +97,11 @@ namespace Ringside.Animation
             }
         }
 
+        static float ShakeFor(int hitStop) =>
+            hitStop >= Balance.HitStopFramesFinisher ? Balance.DefenderShakeFinisher
+            : hitStop >= Balance.HitStopFramesHeavy ? Balance.DefenderShakeHeavy
+            : hitStop >= Balance.HitStopFrames ? Balance.DefenderShakeMedium : Balance.DefenderShakeLight;
+
         void ResolveImpact(Exchange ex)
         {
             _active.Remove(ex.Attacker);
@@ -104,7 +110,8 @@ namespace Ringside.Animation
                 ex.Attacker.Squash(Balance.SquashAmount);
                 if (ex.Defender != null)
                 {
-                    if (ex.Sell != null) ex.Defender.Play(ex.Sell);
+                    if (ex.Sell != null) { ex.Defender.Play(ex.Sell); ex.Defender.Advance(); } // snap into the hurt pose now, held through hit-stop
+                    ex.Defender.Shake(ex.HitStopFrames, ShakeFor(ex.HitStopFrames));
                     ex.Defender.Squash(Balance.SquashAmount * Balance.DefenderSquashFactor);
                 }
                 if (ex.HitStopFrames > 0) TriggerHitStop(ex.HitStopFrames);

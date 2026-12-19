@@ -50,7 +50,7 @@ namespace Ringside.Tests.Animation
             anim.Impact += a => firedAt.Add(a.SequenceFrame);
             anim.Play(clothesline);
             for (int i = 0; i < clothesline.TotalFrames + 30; i++) anim.Advance();
-            Assert.That(firedAt, Is.EqualTo(new[] { 9 }), "Clothesline = windup 6f + swing 3f -> hit on frame 9, once");
+            Assert.That(firedAt, Is.EqualTo(new[] { 11 }), "Clothesline = windup 10f + 1f contact -> hit on frame 11, once");
         }
 
         [Test]
@@ -82,17 +82,22 @@ namespace Ringside.Tests.Animation
             Assert.That(stage.HitStopLeft, Is.EqualTo(Balance.HitStopFrames));
 
             var atkFrozen = atk.BasePose.Clone(); var defFrozen = def.BasePose.Clone();
+            Assert.That(defFrozen.Approximately(def.Library.Get(PoseNames.HitReact)), Is.True, "defender snaps into the hurt pose on contact");
             int atkFrame = atk.SequenceFrame;
+            bool shook = false;
             for (int i = 0; i < Balance.HitStopFrames; i++)
             {
                 Assert.That(stage.Step(), Is.False, "frame " + i + " is eaten by hit-stop");
                 Assert.That(atk.SequenceFrame, Is.EqualTo(atkFrame));
                 Assert.That(atk.BasePose.Approximately(atkFrozen) && def.BasePose.Approximately(defFrozen), Is.True);
+                shook |= def.ShakeOffset != 0f;
+                Assert.That(atk.ShakeOffset, Is.Zero, "only the defender shakes");
             }
+            Assert.That(shook, Is.True, "defender jitters during hit-stop");
+            Assert.That(def.ShakeOffset, Is.Zero, "shake ends with the freeze");
             Assert.That(stage.Step(), Is.True, "moves again after the freeze");
             Assert.That(atk.SequenceFrame, Is.EqualTo(atkFrame + 1));
-            Assert.That(def.BasePose.Approximately(defFrozen), Is.False, "defender starts selling");
-            Assert.That(Balance.HitStopFrames, Is.InRange(2, 4));
+            Assert.That(Balance.HitStopFrames, Is.InRange(5, 14));
         }
 
         [Test]
@@ -142,21 +147,22 @@ namespace Ringside.Tests.Animation
         }
 
         [Test]
-        public void Squash_OnImpact_StretchOnWindup()
+        public void SnapKeys_JumpToThePoseAndHold_WhileTheLungeSlides()
         {
             var db = Db;
             var anim = new PoseAnimatorCore(db.For(Archetype.Powerhouse));
-            anim.Play(db.Moves.Move("Clothesline"));
-            for (int i = 0; i < 5; i++) anim.Advance();
-            anim.TorsoJuice(out float sx, out float sy);
-            Assert.That(sy, Is.GreaterThan(sx), "stretch (taller) during windup");
-            anim.Squash(Balance.SquashAmount);
-            for (int i = 0; i < 5; i++) anim.Advance();
-            anim.TorsoJuice(out sx, out sy);
-            Assert.That(sx, Is.GreaterThan(sy), "squash (wider) after impact");
-            var final = new Pose();
-            anim.WriteFinalPose(final);
-            Assert.That(final[PartId.Torso].SX, Is.Not.EqualTo(anim.BasePose[PartId.Torso].SX));
+            var move = db.Moves.Move("Clothesline");
+            var windup = anim.Library.Get(PoseNames.Windup);
+            anim.Play(move);
+            anim.Advance();
+            Assert.That(anim.BasePose.Approximately(windup), Is.True, "first frame already shows the windup pose (no tween)");
+            float x1 = anim.RootX;
+            for (int i = 0; i < 4; i++) anim.Advance();
+            Assert.That(anim.BasePose.Approximately(windup), Is.True, "pose is held");
+            Assert.That(anim.RootX, Is.GreaterThan(x1), "root travel keeps sliding");
+            Assert.That(anim.RootX, Is.LessThan(move.Keys[0].Lunge));
+            foreach (var m in new[] { "Punch", "Kick", "Clothesline", "Grapple", "Slam", "Dropkick", "Taunt", "Finisher" })
+                foreach (var k in db.Moves.Move(m).Keys) Assert.That(k.Ease, Is.EqualTo(EaseType.Snap), m + " uses snap keys");
         }
 
         [Test]
