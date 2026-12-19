@@ -35,6 +35,7 @@ namespace Ringside.UI
             var go = new GameObject("FallEventScreen");
             go.transform.SetParent(parent, false);
             var s = go.AddComponent<FallEventScreen>();
+            Open = s;
             s._model = model; s._onChosen = onChosen;
             s._doc = UiKit.CreateDocument(go, 50);
             s._audio = go.AddComponent<AudioSource>();
@@ -178,6 +179,11 @@ namespace Ringside.UI
                 Motion.SetScale(card, Mathf.LerpUnclamped(Balance.UiModalStartScale, 1f, t));
             }, () => { overlay.style.opacity = 1f; Motion.SetScale(card, 1f); }, Motion.OutBack);
         }
+
+        /// <summary>The Fall screen on show, if any (cheap check for keyboard shortcuts).</summary>
+        public static FallEventScreen Open { get; private set; }
+
+        void OnDestroy() { if (Open == this) Open = null; }
 
         void Update()
         {

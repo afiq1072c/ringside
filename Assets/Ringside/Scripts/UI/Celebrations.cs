@@ -168,13 +168,12 @@ namespace Ringside.UI
             // Banner sweep behind the headline.
             var band = new VisualElement { pickingMode = PickingMode.Ignore };
             band.style.position = Position.Absolute;
-            band.style.left = -40; band.style.right = -40;
-            band.style.top = Length.Percent(22); band.style.height = 170;
+            band.style.left = -2000; band.style.right = -2000;
+            band.style.top = 6; band.style.bottom = 0;
             band.style.backgroundColor = cel.Accent;
             band.style.borderTopWidth = 6; band.style.borderBottomWidth = 10;
             band.style.borderTopColor = UiKit.Ink; band.style.borderBottomColor = UiKit.Ink;
-            band.style.rotate = new Rotate(-3);
-            overlay.Add(band);
+            band.style.rotate = new Rotate(-2);
 
             var col = UiKit.Column();
             col.style.alignItems = Align.Center;
@@ -189,11 +188,18 @@ namespace Ringside.UI
             kicker.style.paddingLeft = 14; kicker.style.paddingRight = 14; kicker.style.paddingTop = 3; kicker.style.paddingBottom = 3;
             col.Add(kicker);
 
+            // The banner sits behind the headline (same wrapper) so it lines up at any screen height.
+            var headWrap = new VisualElement();
+            headWrap.style.alignSelf = Align.Stretch;
+            headWrap.style.alignItems = Align.Center;
+            headWrap.style.marginTop = 10;
+            headWrap.Add(band);
             var head = UiKit.Headline(cel.Headline, 104, UiKit.Paper);
             head.style.unityTextAlign = TextAnchor.MiddleCenter;
             head.style.unityTextOutlineWidth = 5;
             head.style.marginBottom = 0;
-            col.Add(head);
+            headWrap.Add(head);
+            col.Add(headWrap);
 
             Label sub = null;
             if (!string.IsNullOrEmpty(cel.Sub))

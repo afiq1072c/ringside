@@ -80,7 +80,7 @@ namespace Ringside.UI
         {
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb == null || Router == null || !Router.Visible) return;
-            if (FindAnyObjectByType<FallEventScreen>() != null) return;
+            if (FallEventScreen.Open != null) return;
             // Esc: close the top dismissable modal / celebration, or go back from a sub-screen.
             if (kb.escapeKey.wasPressedThisFrame) { Router.HandleBack(); return; }
             if (Career == null || Busy || Router.HasModal) return;

@@ -23,8 +23,12 @@ namespace Ringside.UI
 
         protected abstract void Build(VisualElement root);
 
-        /// <summary>Called right after the router shows this screen (entry animations).</summary>
-        public virtual void OnShown() { }
+        /// <summary>Called right after the router shows this screen (entry animations). Default: the first list's cards stagger in.</summary>
+        public virtual void OnShown()
+        {
+            var list = Root?.Q<ScrollView>();
+            if (list != null) Motion.Stagger(list.contentContainer);
+        }
 
         /// <summary>Esc: the screen's "back" (return true if handled).</summary>
         public virtual bool OnBack() => false;

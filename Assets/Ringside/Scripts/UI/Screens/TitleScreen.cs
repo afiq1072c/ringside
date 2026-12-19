@@ -40,7 +40,7 @@ namespace Ringside.UI
             col.style.alignItems = Align.Center;
             root.Add(col);
 
-            var logo = UiKit.Headline("RINGSIDE", 150, UiKit.Yellow);
+            var logo = UiKit.Headline("RINGSIDE", 132, UiKit.Yellow);
             logo.style.unityTextOutlineWidth = 6;
             logo.style.letterSpacing = 8;
             _logo = logo;
@@ -163,7 +163,7 @@ namespace Ringside.UI
         {
             var b = UiKit.Button(text, a, bg, fg, 26);
             b.style.marginRight = 0;
-            b.style.minHeight = 60;
+            b.style.minHeight = 52;
             UiKit.SetButtonBorder(b, UiKit.Ink, 4);
             return b;
         }

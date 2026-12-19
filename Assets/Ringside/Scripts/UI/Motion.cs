@@ -151,8 +151,8 @@ namespace Ringside.UI
             l.style.whiteSpace = WhiteSpace.NoWrap;
             l.pickingMode = PickingMode.Ignore;
             var p = layer.WorldToLocal(worldPoint);
-            l.style.left = p.x - 60; l.style.top = p.y - size;
-            l.style.width = 120;
+            l.style.left = p.x - 130; l.style.top = p.y - size;
+            l.style.width = 260;
             l.style.unityTextAlign = TextAnchor.MiddleCenter;
             l.style.opacity = 0;
             layer.Add(l);
