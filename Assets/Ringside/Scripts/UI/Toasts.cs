@@ -25,7 +25,7 @@ namespace Ringside.UI
             return t;
         }
 
-        public void Show(string title, string body, float seconds = 4.5f)
+        public void Show(string title, string body, float seconds = Balance.UiToastSeconds)
         {
             var card = UiKit.Card(UiKit.Yellow, 12);
             card.Add(UiKit.Text(title, 20, null, true));

@@ -1,0 +1,116 @@
+using System;
+using Ringside.Career;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Ringside.UI
+{
+    /// <summary>Settings: difficulty, simple mode, default match speed, master / crowd volume.</summary>
+    public sealed class SettingsScreen : UiScreen
+    {
+        readonly Action _back;
+        public SettingsScreen(Action back) { _back = back; }
+
+        protected override void Build(VisualElement root)
+        {
+            UiKit.Pad(root, 28);
+            var s = App.Settings;
+            var career = App.Career;
+
+            var top = UiKit.Row();
+            top.Add(UiKit.Headline("SETTINGS", 56));
+            top.Add(UiKit.Grow());
+            top.Add(UiKit.Button("Done", () => { App.SaveSettings(); _back?.Invoke(); }, UiKit.Yellow, null, 22));
+            root.Add(top);
+
+            var scroll = UiKit.Scroll();
+            root.Add(scroll);
+            var col = UiKit.Column();
+            col.style.maxWidth = 900;
+            scroll.Add(col);
+
+            // Difficulty
+            var dc = UiKit.Card(UiKit.Paper, 18);
+            col.Add(dc);
+            dc.Add(UiKit.Section(career != null ? "Difficulty (this career)" : "Difficulty (new careers)"));
+            var cur = career != null ? career.Save.Difficulty : s.DefaultDifficulty;
+            var dRow = UiKit.Row();
+            foreach (Difficulty d in Enum.GetValues(typeof(Difficulty)))
+            {
+                var dd = d;
+                dRow.Add(UiKit.Button(d.ToString(), () =>
+                {
+                    if (career != null) { career.Save.Difficulty = dd; career.Options.Difficulty = dd; App.Autosave(); }
+                    s.DefaultDifficulty = dd;
+                    App.SaveSettings();
+                    Refresh();
+                }, d == cur ? UiKit.Blue : UiKit.PaperDim, d == cur ? UiKit.Paper : UiKit.Ink));
+            }
+            dc.Add(dRow);
+            dc.Add(UiKit.Text(UiFormat.DifficultyBlurb(cur), 15, UiKit.Muted));
+            if (career != null) dc.Add(UiKit.Text("Changing it mid-career affects fall frequency and comeback bonuses from now on.", 13, UiKit.Muted));
+
+            // Simple mode
+            var sc = UiKit.Card(UiKit.Paper, 18);
+            col.Add(sc);
+            bool simple = career != null ? career.Save.SimpleMode : s.DefaultSimpleMode;
+            sc.Add(UiKit.Section("Simple mode"));
+            sc.Add(UiKit.Button("Simple mode: " + (simple ? "ON" : "OFF"), () =>
+            {
+                if (career != null) { career.Save.SimpleMode = !simple; career.Options.SimpleMode = !simple; App.Autosave(); }
+                s.DefaultSimpleMode = !simple;
+                App.SaveSettings();
+                Refresh();
+            }, simple ? UiKit.Green : UiKit.PaperDim));
+            sc.Add(UiKit.Text("Auto-resolves every week. Matches show only the result, the stars and a highlights button. Falls still wait for your choice.", 15, UiKit.Muted));
+
+            // Match speed
+            var mc = UiKit.Card(UiKit.Paper, 18);
+            col.Add(mc);
+            mc.Add(UiKit.Section("Default match speed"));
+            var mRow = UiKit.Row();
+            float[] speeds = { 0f, Balance.SpeedSlow, Balance.SpeedNormal, Balance.SpeedFast };
+            foreach (var sp in speeds)
+            {
+                float v = sp;
+                string label = v <= 0 ? "Auto" : v.ToString("0") + "x";
+                bool on = Mathf.Approximately(s.MatchSpeed, v);
+                mRow.Add(UiKit.Button(label, () => { s.MatchSpeed = v; App.SaveSettings(); Refresh(); }, on ? UiKit.Blue : UiKit.PaperDim, on ? UiKit.Paper : UiKit.Ink));
+            }
+            mc.Add(mRow);
+            mc.Add(UiKit.Text("Auto: 2x for standard matches, 1x for title, tournament and grudge matches. You can always change speed or skip to the result during a match.", 14, UiKit.Muted));
+
+            // Volume
+            var vc = UiKit.Card(UiKit.Paper, 18);
+            col.Add(vc);
+            vc.Add(UiKit.Section("Audio"));
+            vc.Add(VolumeRow("Master", s.MasterVolume, v => { s.MasterVolume = v; App.SaveSettings(); Refresh(); }));
+            vc.Add(VolumeRow("Crowd", s.CrowdVolume, v => { s.CrowdVolume = v; App.SaveSettings(); Refresh(); }));
+            vc.Add(UiKit.Text("Crowd volume applies from the next match.", 13, UiKit.Muted));
+
+            // Paths
+            if (App.Saves != null)
+            {
+                var pc = UiKit.Card(UiKit.PaperDim, 14);
+                pc.Add(UiKit.Section("Save folder"));
+                pc.Add(UiKit.Text(App.Saves.Directory, 14));
+                col.Add(pc);
+            }
+        }
+
+        static VisualElement VolumeRow(string label, float value, Action<float> set)
+        {
+            var r = UiKit.Row();
+            r.style.flexWrap = Wrap.NoWrap;
+            var l = UiKit.Text(label, 18, null, true); l.style.width = 110;
+            r.Add(l);
+            r.Add(UiKit.Button("-", () => set(Mathf.Clamp01(Mathf.Round((value - Balance.UiVolumeStep) * 10f) / 10f)), UiKit.PaperDim, null, 22));
+            var track = UiKit.Track(value, UiKit.Green, 300, 22);
+            track.style.marginRight = 8; track.style.marginBottom = 8;
+            r.Add(track);
+            r.Add(UiKit.Button("+", () => set(Mathf.Clamp01(Mathf.Round((value + Balance.UiVolumeStep) * 10f) / 10f)), UiKit.PaperDim, null, 22));
+            r.Add(UiKit.Text(Mathf.RoundToInt(value * 100) + "%", 16));
+            return r;
+        }
+    }
+}

@@ -13,9 +13,10 @@ namespace Ringside.EditorTools
     /// <summary>
     /// One-time project setup so the repo needs no hand-authored binary assets:
     ///  1. Creates a URP asset with the 2D Renderer and assigns it (Graphics + Quality).
-    ///  2. Creates the placeholder scene Assets/Ringside/Scenes/Main.unity and adds it to Build Settings.
+    ///  2. Creates the game scene Assets/Ringside/Scenes/Ringside.unity (GameRoot) and puts it FIRST in Build Settings
+    ///     (same as Ringside > Create Game Scene). The old Main.unity scaffold scene is no longer created.
     ///  3. Adds the RINGSIDE_DOTWEEN scripting define if DOTween is imported (camera/UI tweens only).
-    /// Runs automatically the first time the project opens (when Main.unity is missing),
+    /// Runs automatically the first time the project opens (when Ringside.unity is missing),
     /// and can be re-run from the menu: Ringside > Run Project Setup.
     /// </summary>
     [InitializeOnLoad]
@@ -24,7 +25,7 @@ namespace Ringside.EditorTools
         const string SettingsDir = "Assets/Ringside/Settings";
         const string RendererPath = SettingsDir + "/Ringside2DRenderer.asset";
         const string PipelinePath = SettingsDir + "/RingsideURP.asset";
-        const string ScenePath = "Assets/Ringside/Scenes/Main.unity";
+        const string ScenePath = GameSceneMenu.ScenePath;
         const string DotweenDefine = "RINGSIDE_DOTWEEN";
 
         static RingsideProjectSetup()
@@ -44,7 +45,7 @@ namespace Ringside.EditorTools
             SyncDotweenDefine();
             PlayerSettings.productName = "Ringside";
             AssetDatabase.SaveAssets();
-            Debug.Log("[Ringside] Project setup complete. Open Assets/Ringside/Scenes/Main.unity and press Play.");
+            Debug.Log("[Ringside] Project setup complete. " + ScenePath + " is open and first in Build Settings: press Play.");
         }
 
         static void SetupUrp2D()
@@ -82,30 +83,15 @@ namespace Ringside.EditorTools
 
         static void CreateScene()
         {
-            if (File.Exists(ScenePath)) return;
-            Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-
-            var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
-            var cam = camGo.AddComponent<Camera>();
-            cam.orthographic = true;
-            cam.orthographicSize = 5f;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.12f, 0.10f, 0.18f);
-            camGo.transform.position = new Vector3(0, 0, -10);
-
-            var lightGo = new GameObject("Global Light 2D");
-            var light = lightGo.AddComponent<Light2D>();
-            light.lightType = Light2D.LightType.Global;
-
-            var boot = new GameObject("ScaffoldBootstrap");
-            boot.AddComponent<Ringside.Presentation.ScaffoldBootstrap>();
-            boot.AddComponent<Ringside.UI.SimSmokeTest>();
-
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            var scenes = EditorBuildSettings.scenes.Where(s => s.path != ScenePath).ToList();
-            scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
-            EditorBuildSettings.scenes = scenes.ToArray();
+            if (File.Exists(ScenePath))
+            {
+                // Make sure it's first in Build Settings even if it was created before.
+                var scenes = EditorBuildSettings.scenes.Where(s => s.path != ScenePath).ToList();
+                scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
+                EditorBuildSettings.scenes = scenes.ToArray();
+                return;
+            }
+            GameSceneMenu.Create();
         }
 
         static void SyncDotweenDefine()

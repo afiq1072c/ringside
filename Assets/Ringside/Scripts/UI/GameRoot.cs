@@ -1,0 +1,218 @@
+using System;
+using System.Collections.Generic;
+using Ringside.Career;
+using Ringside.Presentation;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Ringside.UI
+{
+    /// <summary>
+    /// The app. Drop this ONE component in an empty scene (Ringside > Create Game Scene does it) and press Play.
+    /// Builds camera, the shared EventSystem (via the presentation UiKit, InputSystemUIInputModule, never twice),
+    /// the manager UIDocument, the screen router, toasts and the save service; holds the CareerManager and runs
+    /// the game flow: Title → New Career → tutorial match → Career hub (week actions, matches, falls, saves).
+    /// </summary>
+    public sealed partial class GameRoot : MonoBehaviour
+    {
+        public static GameRoot Instance { get; private set; }
+
+        public CareerManager Career { get; private set; }
+        public string Slot { get; private set; } = "";
+        public GameSettings Settings { get; private set; }
+        public SaveService Saves { get; private set; }
+        public ScreenRouter Router { get; private set; }
+        public Toasts Toasts { get; private set; }
+        public HubScreen Hub { get; private set; }
+
+        /// <summary>Last week's career log lines (newest last), for the hub's "this week" feed.</summary>
+        public readonly List<CareerLogEntry> RecentLog = new List<CareerLogEntry>();
+        public WeekReport LastReport { get; private set; }
+
+        UIDocument _doc;
+        readonly CrowdVolume _crowdVolume = new CrowdVolume();
+
+        void Awake()
+        {
+            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+            Instance = this;
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+            DetachCareer();
+        }
+
+        void Start()
+        {
+            var cam = CameraRig.Ensure();
+            cam.SetBackground(UiKit.Backdrop);
+            // Touching the presentation UI root creates its UIDocument and the ONE EventSystem
+            // (InputSystemUIInputModule) for the scene; the manager panel shares it.
+            var _ = Ringside.Presentation.UiKit.Root;
+            var director = MatchDirector.Ensure();
+            MatchAudio.Ensure(director.transform);
+
+            var uiGo = new GameObject("ManagerUI");
+            uiGo.transform.SetParent(transform, false);
+            _doc = UiKit.CreateDocument(uiGo, 0);
+            Router = new ScreenRouter(this, _doc.rootVisualElement);
+            Toasts = Toasts.Create(transform);
+
+            Settings = GameSettings.Load();
+            ApplyAudioSettings();
+            try { Saves = new SaveService(); }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                Toasts.Show("Saves unavailable", "Could not open the save folder: " + e.Message);
+            }
+            ShowTitle();
+        }
+
+        // ------------------------------------------------------------------ navigation
+
+        public void ShowTitle()
+        {
+            Busy = false;
+            Router.SetVisible(true);
+            Router.Show(new TitleScreen());
+        }
+
+        public void ShowNewCareer() => Router.Show(new NewCareerScreen());
+        public void ShowLoad() => Router.Show(new LoadScreen());
+        public void ShowSettings(Action back) => Router.Show(new SettingsScreen(back));
+        public void ShowGlobalHallOfFame() => Router.Show(new HallOfFameScreen());
+
+        public void ShowHub(HubTab tab = HubTab.Career)
+        {
+            if (Career == null) { ShowTitle(); return; }
+            Router.SetVisible(true);
+            Hub = Router.Show(new HubScreen(tab));
+        }
+
+        public void RefreshHub()
+        {
+            if (Hub != null && Router.Current == Hub) Hub.Refresh();
+        }
+
+        // ------------------------------------------------------------------ career lifecycle
+
+        public void StartNewCareer(CareerOptions o)
+        {
+            o.InteractiveMatches = true;
+            CareerManager cm;
+            try { cm = CareerManager.NewCareer(o); }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                Router.Message("Couldn't start the career", e.Message);
+                return;
+            }
+            AttachCareer(cm, SaveService.SlotFor(cm.Save));
+            Autosave();
+            BeginFirstWeek();
+        }
+
+        public void LoadCareer(CareerSave save, string slot)
+        {
+            if (save == null) return;
+            CareerManager cm;
+            try { cm = CareerManager.Load(save, new CareerOptions { InteractiveMatches = true }); }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                Router.Message("Couldn't load the career", e.Message);
+                return;
+            }
+            AttachCareer(cm, slot);
+            ShowHub();
+            RunInterstitials(null, WeekKind.Normal, false);
+        }
+
+        public void LoadSlot(string slot)
+        {
+            if (Saves == null) return;
+            var s = Saves.LoadRobust(slot, out var note);
+            if (s == null) { Router.Message("Save can't be read", note.Trim()); return; }
+            if (note.Contains("Restored")) Toasts.Show("Save recovered", note.Trim());
+            LoadCareer(s, slot);
+        }
+
+        void AttachCareer(CareerManager cm, string slot)
+        {
+            DetachCareer();
+            Career = cm;
+            Slot = slot;
+            RecentLog.Clear();
+            LastReport = null;
+            cm.OnMilestone += OnMilestone;
+            cm.OnLog += OnCareerLog;
+            if (Saves != null) Saves.Attach(cm, slot);
+            Settings.LastSlot = slot;
+            Settings.Save();
+        }
+
+        void DetachCareer()
+        {
+            if (Career == null) return;
+            Career.OnMilestone -= OnMilestone;
+            Career.OnLog -= OnCareerLog;
+            // SaveStore.AttachAutoBackup has no detach: the old manager is dropped, so its hook goes with it.
+            Career = null;
+        }
+
+        public void QuitToTitle()
+        {
+            if (Career != null) Autosave();
+            DetachCareer();
+            Hub = null;
+            ShowTitle();
+        }
+
+        void OnMilestone(MilestoneRecord m)
+        {
+            Toasts.Show("MILESTONE: " + UiFormat.MilestoneTitle(m.Type), m.Detail);
+            Career?.Milestones.ClearToasts();
+        }
+
+        void OnCareerLog(CareerLogEntry e)
+        {
+            RecentLog.Add(e);
+            while (RecentLog.Count > Balance.UiWeekFeedLines * 4) RecentLog.RemoveAt(0);
+        }
+
+        /// <summary>Save after each week (the pre-tick backup is SaveStore.AttachAutoBackup).</summary>
+        public bool Autosave()
+        {
+            if (Career == null || Saves == null || string.IsNullOrEmpty(Slot)) return false;
+            if (!Saves.TrySave(Slot, Career.Save, out var err))
+            {
+                Toasts.Show("Autosave failed", err);
+                return false;
+            }
+            return true;
+        }
+
+        // ------------------------------------------------------------------ settings
+
+        public void ApplyAudioSettings()
+        {
+            AudioListener.volume = Mathf.Clamp01(Settings.MasterVolume);
+            var audio = MatchDirector.Instance != null ? MatchDirector.Instance.GetComponentInChildren<MatchAudio>() : null;
+            _crowdVolume.Apply(audio, Settings.CrowdVolume);
+        }
+
+        public void SaveSettings()
+        {
+            Settings.Save();
+            ApplyAudioSettings();
+        }
+
+        void Update()
+        {
+            UpdateTutorialHint();
+        }
+    }
+}
