@@ -100,6 +100,7 @@ namespace Ringside.EditorTools
 
             var boot = new GameObject("ScaffoldBootstrap");
             boot.AddComponent<Ringside.Presentation.ScaffoldBootstrap>();
+            boot.AddComponent<Ringside.UI.SimSmokeTest>();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             var scenes = EditorBuildSettings.scenes.Where(s => s.path != ScenePath).ToList();
