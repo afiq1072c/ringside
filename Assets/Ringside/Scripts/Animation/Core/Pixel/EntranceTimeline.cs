@@ -1,0 +1,191 @@
+using System;
+using System.Collections.Generic;
+
+namespace Ringside.Animation.Pixel
+{
+    public enum EntranceStep { Curtain, Walk, Climb, RingWalk, CornerPose }
+
+    /// <summary>One step of one wrestler's entrance, in frames (60 fps at 1x).</summary>
+    public sealed class EntranceSegment
+    {
+        public EntranceStep Step;
+        public int Team, Member, Start, Frames;
+        public int End => Start + Frames;
+        public override string ToString() => $"T{Team}.{Member} {Step} {Start}+{Frames}";
+    }
+
+    /// <summary>Where a wrestler is and what it shows at one frame of the entrance (screen px, feet point).</summary>
+    public struct EntranceSample
+    {
+        public bool Visible;
+        public float Sx, Sy;
+        public string Sprite;
+        public int Facing;
+        public EntranceStep Step;
+        public bool Done;
+    }
+
+    /// <summary>
+    /// The pre-match entrances as data: the opponent team comes out first, the player's team second
+    /// (tag partners together, the partner a few frames behind and ending on the apron). Each wrestler:
+    /// pose at the curtain, walk-cycle down the aisle, hop onto the apron and duck through the ropes,
+    /// walk to the corner, pose. Then the bell. Pure C#: the Unity runner and the offline preview both
+    /// sample the same timeline, so durations and positions are testable.
+    /// </summary>
+    public sealed class EntranceTimeline
+    {
+        public readonly List<EntranceSegment> Segments = new List<EntranceSegment>();
+        /// <summary>Teams in entrance order (opponent first).</summary>
+        public readonly int[] Order = new int[2];
+        public bool Tag { get; private set; }
+        /// <summary>Frame each team's entrance starts (index = team).</summary>
+        public readonly int[] TeamStart = new int[2];
+        public int BellFrame { get; private set; }
+        public int TotalFrames { get; private set; }
+
+        public static float AisleLength =>
+            Dist(Balance.PixelCurtainX, Balance.PixelCurtainY, Balance.PixelRampBottomX, Balance.PixelRampBottomY) +
+            Dist(Balance.PixelRampBottomX, Balance.PixelRampBottomY, Balance.PixelRingsideX, Balance.PixelRingsideY);
+
+        static float Dist(float x0, float y0, float x1, float y1) => (float)Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
+
+        public static int WalkFrames(float px, float pxPerFrame) => Math.Max(1, (int)Math.Ceiling(px / Math.Max(0.01f, pxPerFrame)));
+
+        /// <summary>Screen x where a wrestler of <paramref name="team"/> ends (lead: corner; partner: own apron).</summary>
+        public static float FinalX(int team, int member)
+        {
+            if (member == 0) return team == 0 ? Balance.PixelCornerLeftX : Balance.PixelCornerRightX;
+            float apron = Balance.PixelApronX * Balance.PixelPPU;
+            return (float)Math.Round(Balance.PixelRingCenterX + (team == 0 ? -apron : apron));
+        }
+
+        /// <summary>Facing toward the ring center from a team's corner.</summary>
+        public static int CenterFacing(int team) => team == 0 ? 1 : -1;
+
+        public static EntranceTimeline Build(int playerTeam, bool tag)
+        {
+            var tl = new EntranceTimeline { Tag = tag };
+            playerTeam = playerTeam == 1 ? 1 : 0;
+            tl.Order[0] = 1 - playerTeam; tl.Order[1] = playerTeam;
+            int t = 0;
+            for (int k = 0; k < 2; k++)
+            {
+                int team = tl.Order[k];
+                tl.TeamStart[team] = t;
+                int groupEnd = t;
+                for (int m = 0; m < (tag ? 2 : 1); m++)
+                {
+                    int s = t + m * Balance.EntrancePartnerLagFrames;
+                    tl.Add(EntranceStep.Curtain, team, m, ref s, Balance.EntranceCurtainFrames);
+                    tl.Add(EntranceStep.Walk, team, m, ref s, WalkFrames(AisleLength, Balance.EntranceWalkPxPerFrame));
+                    tl.Add(EntranceStep.Climb, team, m, ref s, Balance.EntranceClimbFrames);
+                    float ringPx = Math.Abs(FinalX(team, m) - Balance.PixelInsideStepX);
+                    tl.Add(EntranceStep.RingWalk, team, m, ref s, WalkFrames(ringPx, Balance.EntranceRingWalkPxPerFrame));
+                    tl.Add(EntranceStep.CornerPose, team, m, ref s, Balance.EntranceCornerPoseFrames);
+                    groupEnd = Math.Max(groupEnd, s);
+                }
+                t = groupEnd + (k == 0 ? Balance.EntranceGapFrames : 0);
+            }
+            tl.BellFrame = t;
+            tl.TotalFrames = t + Balance.EntranceBellFrames;
+            return tl;
+        }
+
+        void Add(EntranceStep step, int team, int member, ref int start, int frames)
+        {
+            Segments.Add(new EntranceSegment { Step = step, Team = team, Member = member, Start = start, Frames = Math.Max(1, frames) });
+            start += Math.Max(1, frames);
+        }
+
+        public bool HasMember(int team, int member) => member == 0 || Tag;
+
+        /// <summary>Last frame of a wrestler's entrance (exclusive).</summary>
+        public int EndOf(int team, int member)
+        {
+            int e = 0;
+            foreach (var s in Segments) if (s.Team == team && s.Member == member) e = Math.Max(e, s.End);
+            return e;
+        }
+
+        public EntranceSample Sample(int frame, int team, int member)
+        {
+            EntranceSegment seg = null, first = null, last = null;
+            foreach (var s in Segments)
+            {
+                if (s.Team != team || s.Member != member) continue;
+                if (first == null) first = s;
+                last = s;
+                if (frame >= s.Start && frame < s.End) seg = s;
+            }
+            if (first == null || frame < first.Start) return new EntranceSample { Visible = false, Sprite = PoseNames.Idle, Facing = 1 };
+            if (seg == null)
+                return new EntranceSample
+                {
+                    Visible = true, Done = true, Sx = FinalX(team, member), Sy = Balance.PixelFeetY, Sprite = PoseNames.Idle,
+                    Facing = CenterFacing(team), Step = EntranceStep.CornerPose,
+                };
+            int local = frame - seg.Start;
+            float u = seg.Frames <= 1 ? 1f : local / (float)(seg.Frames - 1);
+            var r = new EntranceSample { Visible = true, Step = seg.Step, Facing = 1 };
+            switch (seg.Step)
+            {
+                case EntranceStep.Curtain:
+                    r.Sx = Balance.PixelCurtainX; r.Sy = Balance.PixelCurtainY;
+                    r.Sprite = u < 0.18f ? PoseNames.Idle : u < 0.5f ? PoseNames.Taunt : u < 0.82f ? PoseNames.Celebrate : PoseNames.Taunt;
+                    r.Facing = 1;
+                    break;
+                case EntranceStep.Walk:
+                {
+                    float d = u * AisleLength;
+                    float l0 = Dist(Balance.PixelCurtainX, Balance.PixelCurtainY, Balance.PixelRampBottomX, Balance.PixelRampBottomY);
+                    if (d <= l0)
+                    {
+                        float k = l0 <= 0 ? 1f : d / l0;
+                        r.Sx = Lerp(Balance.PixelCurtainX, Balance.PixelRampBottomX, k); r.Sy = Lerp(Balance.PixelCurtainY, Balance.PixelRampBottomY, k);
+                    }
+                    else
+                    {
+                        float l1 = AisleLength - l0, k = l1 <= 0 ? 1f : (d - l0) / l1;
+                        r.Sx = Lerp(Balance.PixelRampBottomX, Balance.PixelRingsideX, k); r.Sy = Lerp(Balance.PixelRampBottomY, Balance.PixelRingsideY, k);
+                    }
+                    r.Sprite = PixelPoseMap.WalkFrame(local);
+                    break;
+                }
+                case EntranceStep.Climb:
+                    if (u < 0.3f) { r.Sx = Balance.PixelRingsideX; r.Sy = Balance.PixelRingsideY; r.Sprite = PoseNames.GetUp; }
+                    else if (u < 0.6f)
+                    {
+                        float k = (u - 0.3f) / 0.3f;
+                        r.Sx = Lerp(Balance.PixelRingsideX, Balance.PixelApronStepX, k);
+                        r.Sy = Lerp(Balance.PixelRingsideY, Balance.PixelFeetY, k) - (float)Math.Sin(k * Math.PI) * 8f;
+                        r.Sprite = PixelPoseMap.Hop;
+                    }
+                    else
+                    {
+                        float k = (u - 0.6f) / 0.4f;
+                        r.Sx = Lerp(Balance.PixelApronStepX, Balance.PixelInsideStepX, k); r.Sy = Balance.PixelFeetY;
+                        r.Sprite = k < 0.7f ? PoseNames.GrappleStart : PoseNames.Idle;
+                    }
+                    break;
+                case EntranceStep.RingWalk:
+                {
+                    float to = FinalX(team, member);
+                    r.Sx = Lerp(Balance.PixelInsideStepX, to, u); r.Sy = Balance.PixelFeetY;
+                    r.Facing = to >= Balance.PixelInsideStepX ? 1 : -1;
+                    r.Sprite = PixelPoseMap.WalkFrame(local);
+                    break;
+                }
+                default:
+                    r.Sx = FinalX(team, member); r.Sy = Balance.PixelFeetY;
+                    r.Facing = CenterFacing(team);
+                    r.Sprite = member == 1 ? (u < 0.5f ? PoseNames.Taunt : PoseNames.Idle)
+                        : u < 0.4f ? PoseNames.Celebrate : u < 0.75f ? PoseNames.Taunt : PoseNames.Celebrate;
+                    break;
+            }
+            r.Sx = (float)Math.Round(r.Sx); r.Sy = (float)Math.Round(r.Sy);
+            return r;
+        }
+
+        static float Lerp(float a, float b, float t) => a + (b - a) * Math.Max(0f, Math.Min(1f, t));
+    }
+}
