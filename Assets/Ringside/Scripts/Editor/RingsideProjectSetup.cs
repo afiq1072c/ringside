@@ -32,6 +32,7 @@ namespace Ringside.EditorTools
         {
             EditorApplication.delayCall += () =>
             {
+                if (EditorApplication.isPlayingOrWillChangePlaymode) return;
                 if (!File.Exists(ScenePath)) Run();
                 else SyncDotweenDefine();
             };
@@ -91,6 +92,7 @@ namespace Ringside.EditorTools
                 EditorBuildSettings.scenes = scenes.ToArray();
                 return;
             }
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             GameSceneMenu.Create();
         }
 
