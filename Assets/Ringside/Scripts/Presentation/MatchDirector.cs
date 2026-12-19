@@ -10,7 +10,7 @@ using UnityEngine;
 namespace Ringside.Presentation
 {
     /// <summary>
-    /// Presents a match: owns a <see cref="MatchSimulator"/>, steps it on a timer (Balance.SecondsPerTick / speed),
+    /// Presents a match: owns a <see cref="MatchSimulator"/>, steps it on a beat per tick (MatchPacing / speed),
     /// buffers each tick's events and turns them into pose-to-pose animation (attacker move, defender sells on
     /// the hit frame), juice (hit-stop, flash, speed lines, shake, punch-zoom scaled by crowd), commentary,
     /// momentum bars, clock, crowd, audio, tags. The sim never knows it is being watched.
@@ -48,7 +48,8 @@ namespace Ringside.Presentation
 
         public void SetSpeed(float speed)
         {
-            _speed = Mathf.Clamp(speed, Balance.SpeedSlow, Balance.SpeedFast);
+            _speed = MatchSpeeds.Normalize(speed);
+            MatchTime.Speed = _speed;
             _hud?.SetSpeed(_speed);
         }
 
@@ -92,7 +93,9 @@ namespace Ringside.Presentation
             var s = LastSummary;
             if (s == null || s.Config == null) return;
             ResultsPanel.Hide();
-            PlayInternal(s.Config, (s.Options ?? new MatchPresentationOptions()).CloneForReplay(s.Interventions), _onFinished);
+            var opts = (s.Options ?? new MatchPresentationOptions()).CloneForReplay(s.Interventions);
+            opts.Speed = _speed; // the speed bar's current pick
+            PlayInternal(s.Config, opts, _onFinished);
         }
 
         /// <summary>Highlights of the last match.</summary>
@@ -111,6 +114,7 @@ namespace Ringside.Presentation
             _running = false;
             _highlightMode = false;
             _audio?.StopAll();
+            MatchTime.Speed = 1f;
             _hud?.Destroy(); _hud = null;
             _lock = null; _inEntrance = false; _refCount = null;
             if (_world != null) Destroy(_world.gameObject);
@@ -213,6 +217,7 @@ namespace Ringside.Presentation
             _bellRung = false; _skipEntrance = false; _inEntrance = false; _lock = null;
             _tactics = Tactics.Balanced;
             _frameAccum = 0;
+            _pacer = new MatchPacer(); _signatureAnim = null; _signatureActor = -1;
 
             _world = new GameObject("MatchWorld").transform;
             _world.SetParent(transform, false);
@@ -267,7 +272,7 @@ namespace Ringside.Presentation
 
             _hud = new MatchHud
             {
-                OnSpeed = SetSpeed, OnSkip = SkipToResult, OnPepTalk = PepTalk, OnCallFinish = CallFinish, OnTactics = CycleTactics,
+                OnSpeed = PickSpeed, OnSkip = SkipToResult, OnPepTalk = PepTalk, OnCallFinish = CallFinish, OnTactics = CycleTactics,
                 OnSkipEntrance = SkipEntrance,
             };
             _hud.SetNames(TeamName(0), TeamName(1));
@@ -395,7 +400,7 @@ namespace Ringside.Presentation
                 {
                     _hud.SetCrowd(crowd);
                     _hud.SetMomentum(_sim.Momentum(_sim.LegalSlot(0)), _sim.Momentum(_sim.LegalSlot(1)));
-                    _hud.SetClock(_sim.CurrentTick * Balance.SecondsPerTick);
+                    _hud.SetClock(MatchPacing.ClockSeconds(_sim.CurrentTick));
                     if (_opts != null && !_highlightMode)
                         _hud.SetInterventions(_sim.PepTalksLeft(_opts.PlayerTeam), _sim.CanCallFinish(_opts.PlayerTeam), _tactics, InterventionsEnabled);
                     _hud.Tick();
@@ -457,9 +462,10 @@ namespace Ringside.Presentation
                 _buffer.Clear();
                 _sim.Step();
                 var events = new List<MatchEvent>(_buffer);
+                float tickStart = Time.time;
                 yield return PresentTick(events);
                 if (_sim.IsOver) break;
-                yield return WaitScaled((float)Balance.SecondsPerTick);
+                yield return HoldBeat(events, (Time.time - tickStart) * _speed); // MatchPacing: ~7:00 at 1x
             }
             if (!_sim.IsOver || _skipRequested) SkipToEnd();
             Finish();
@@ -548,6 +554,7 @@ namespace Ringside.Presentation
         {
             foreach (var line in _commentator.LinesFor(events, _sim.CurrentCrowd))
                 _hud.AddCommentary(line);
+            _signatureAnim = null; _signatureActor = -1;
 
             MatchEvent main = null, counter = null, nearFall = null, kickout = null, end = null, hotTag = null, doubleTeam = null;
             foreach (var e in events)
@@ -566,7 +573,7 @@ namespace Ringside.Presentation
                         if (e.Detail == "PepTalk") View(e.Actor)?.Core.Play(Db.Moves.Move("Taunt"));
                         break;
                     case MatchEventType.Signature:
-                        _hud.Banner("SIGNATURE!", _commentator.Context.NameOf(e.Actor), new Color(1f, 0.6f, 0.2f), Real(0.8f));
+                        ShowSignature(e);
                         break;
                 }
             }
@@ -611,7 +618,7 @@ namespace Ringside.Presentation
         {
             var atk = View(main.Actor); var def = View(main.Target);
             if (atk == null || def == null || (!atk.InRing && !_pixel)) return;
-            var seq = Db.Moves.Move(main.MoveName);
+            var seq = Db.Moves.Move(SequenceFor(main));
             var move = MoveCatalog.ByName(main.MoveName);
             bool finisher = main.MoveName == MoveCatalog.FinisherMoveId;
             string sellName = seq.Sell;

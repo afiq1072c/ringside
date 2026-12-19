@@ -65,6 +65,8 @@ namespace Ringside.Career
         public List<Trait> Traits = new List<Trait>();
         public string FinisherName = "Finisher";
         public FinishType FinisherType = FinishType.Pinfall;
+        /// <summary>Named signature move ("" in older saves: filled from the archetype on load).</summary>
+        public string SignatureName = "";
         // Narrative traits (never mechanical)
         public string Hometown = "";
         public string Dream = "";

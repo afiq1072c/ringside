@@ -27,7 +27,7 @@ namespace Ringside.Presentation
         public double AvgPopularity = 50;
         /// <summary>Null = derived from MatchConfig.Stakes (Title).</summary>
         public bool? IsTitle;
-        /// <summary>Null = default (2x Standard, 1x Title/Tournament/Grudge).</summary>
+        /// <summary>Null = default (Balance.DefaultSpeedStandard / DefaultSpeedBigMatch, both 1x). The career passes the remembered speed bar pick.</summary>
         public float? Speed;
         /// <summary>Which team the player manages (interventions apply to it).</summary>
         public int PlayerTeam = 0;

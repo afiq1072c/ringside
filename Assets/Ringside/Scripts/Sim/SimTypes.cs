@@ -77,6 +77,8 @@ namespace Ringside.Sim
         public List<Trait> Traits = new List<Trait>();
         public string FinisherName = "Finisher";
         public FinishType FinisherType = FinishType.Pinfall;
+        /// <summary>The wrestler's named signature move (display + animation only; "" = SignatureMoves default).</summary>
+        public string SignatureName = "";
         public int Popularity = 50;
         /// <summary>Partner chemistry 0..100 (tag matches).</summary>
         public int Chemistry = 50;

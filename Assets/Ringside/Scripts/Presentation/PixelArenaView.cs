@@ -115,7 +115,7 @@ namespace Ringside.Presentation
 
         void Update()
         {
-            float dt = Time.deltaTime;
+            float dt = MatchTime.DeltaTime;
             _pop = Mathf.MoveTowards(_pop, 0f, dt * 0.8f);
             // Crowd frame swaps per second: a slow sway when quiet, a frenzy on a pop.
             float rate = Mathf.Lerp(Balance.CrowdBobMinHz, Balance.CrowdBobMaxHz, Mathf.Clamp01(_intensity + _pop)) * 2f;

@@ -97,7 +97,7 @@ namespace Ringside.Presentation
         void LateUpdate()
         {
             if (Cam == null) return;
-            float dt = Time.unscaledDeltaTime;
+            float dt = MatchTime.UnscaledDeltaTime;
             _shake *= Mathf.Exp(-Balance.ShakeDecayPerSecond * dt);
             if (_shake < 0.001f) _shake = 0f;
 

@@ -66,7 +66,7 @@ namespace Ringside.Presentation
 
         void Update()
         {
-            float dt = Time.deltaTime;
+            float dt = MatchTime.DeltaTime;
             for (int i = _live.Count - 1; i >= 0; i--)
             {
                 var fx = _live[i];

@@ -1,5 +1,6 @@
 using System;
 using Ringside.Career;
+using Ringside.Sim;
 using UnityEngine;
 
 namespace Ringside.UI
@@ -14,8 +15,8 @@ namespace Ringside.UI
         public Difficulty DefaultDifficulty = Difficulty.Standard;
         /// <summary>Default for new careers; the current career's flag lives in its save.</summary>
         public bool DefaultSimpleMode;
-        /// <summary>0 = Auto (the director's rules: 2x standard, 1x big matches), else 1, 2 or 4.</summary>
-        public float MatchSpeed;
+        /// <summary>Match speed: 1, 2 or 3 (the speed bar's last pick). Older settings (0 = Auto, 4x) are normalized on load.</summary>
+        public float MatchSpeed = Balance.DefaultMatchSpeed;
         public float MasterVolume = Balance.UiDefaultMasterVolume;
         public float CrowdVolume = Balance.UiDefaultCrowdVolume;
         public string LastSlot = "";
@@ -34,7 +35,7 @@ namespace Ringside.UI
                 if (!string.IsNullOrEmpty(json))
                 {
                     var s = JsonUtility.FromJson<GameSettings>(json);
-                    if (s != null) return s;
+                    if (s != null) { s.MatchSpeed = MatchSpeeds.Normalize(s.MatchSpeed); return s; }
                 }
             }
             catch (Exception e) { Debug.LogWarning("[Ringside] Settings unreadable, using defaults: " + e.Message); }
@@ -47,8 +48,8 @@ namespace Ringside.UI
             PlayerPrefs.Save();
         }
 
-        public float? SpeedOverride => MatchSpeed > 0 ? MatchSpeed : (float?)null;
+        public float? SpeedOverride => MatchSpeeds.Normalize(MatchSpeed);
 
-        public string SpeedLabel => MatchSpeed > 0 ? MatchSpeed.ToString("0") + "x" : "Auto (2x, big matches 1x)";
+        public string SpeedLabel => MatchSpeeds.Label(MatchSpeed);
     }
 }

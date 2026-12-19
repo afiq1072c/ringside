@@ -93,6 +93,7 @@ namespace Ringside.Presentation
             n.style.unityTextAlign = TextAnchor.MiddleCenter;
             col.Add(n);
             col.Add(UiKit.Label(w.Archetype + "  |  Finisher: " + w.FinisherName, 20, UiKit.Muted, true));
+            col.Add(UiKit.Label("Signature: " + SignatureMoves.NameFor(w), 18, UiKit.Muted, true));
             if (!string.IsNullOrEmpty(w.Hometown)) col.Add(UiKit.Label("From " + w.Hometown, 18, UiKit.Muted));
 
             var stats = UiKit.Column(Align.Stretch);

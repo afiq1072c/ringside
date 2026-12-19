@@ -17,6 +17,8 @@ namespace Ringside.World
         public List<Trait> Traits = new List<Trait>();
         public string Finisher = "Finisher";
         public FinishType FinisherType;
+        /// <summary>Named signature move ("" in older saves: filled from the archetype on load).</summary>
+        public string Signature = "";
         public string Hometown = "", Dream = "", Fear = "", Taunt = "";
         public int Chemistry = 50;
         public int Tier;
@@ -37,7 +39,7 @@ namespace Ringside.World
             return new WrestlerSnapshot
             {
                 Name = Name, Archetype = Archetype, Power = Power, Speed = Speed, Toughness = Toughness, Charisma = Charisma, Stamina = Stamina,
-                Traits = new List<Trait>(Traits), FinisherName = Finisher, FinisherType = FinisherType, Popularity = Popularity,
+                Traits = new List<Trait>(Traits), FinisherName = Finisher, FinisherType = FinisherType, SignatureName = Signature, Popularity = Popularity,
                 Chemistry = Chemistry, Hometown = Hometown, Dream = Dream, Taunt = Taunt,
             };
         }
