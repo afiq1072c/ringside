@@ -103,7 +103,7 @@ namespace Ringside
         public const float WrestlerScale = 0.85f;
         public const float ApronScale = 0.75f;
         /// <summary>Feed length on screen.</summary>
-        public const int CommentaryFeedLines = 6;
+        public const int CommentaryFeedLines = 4;
         /// <summary>Seconds a pin count step lasts at 1x ("1... 2...").</summary>
         public const float PinCountStepSeconds = 0.45f;
 

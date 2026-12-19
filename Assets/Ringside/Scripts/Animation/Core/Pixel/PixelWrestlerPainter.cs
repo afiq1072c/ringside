@@ -1,0 +1,307 @@
+using System;
+using System.Collections.Generic;
+using Ringside.Sim;
+
+namespace Ringside.Animation.Pixel
+{
+    /// <summary>Head styles (same order as Ringside.Data.HeadVariant so the Unity side can cast).</summary>
+    public enum PixelHead { Bald = 0, ShortHair = 1, Mohawk = 2, LongHair = 3, Mask = 4 }
+
+    /// <summary>What a pixel wrestler looks like: the palette-swap colors + head + build. Pure C#.</summary>
+    public sealed class PixelLook
+    {
+        public Rgba Skin = Rgba.Hex(0xF0BC8F);
+        /// <summary>Trunks / tights.</summary>
+        public Rgba Trunks = Rgba.Hex(0xD92E33);
+        /// <summary>Boots, knee pads, mask.</summary>
+        public Rgba Boots = Rgba.Hex(0xFAD933);
+        public Rgba Hair = Rgba.Hex(0x33210F);
+        public PixelHead Head = PixelHead.ShortHair;
+        public Archetype Archetype = Archetype.Technician;
+        /// <summary>Full-length tights instead of trunks + bare legs.</summary>
+        public bool Tights;
+
+        /// <summary>Stable key for sprite caches.</summary>
+        public string Key => $"{Skin}{Trunks}{Boots}{Hair}{(int)Head}{(int)Archetype}{(Tights ? 1 : 0)}";
+    }
+
+    /// <summary>Body build per archetype: overall scale + limb/torso thickness (radii in px).</summary>
+    public struct PixelBuild
+    {
+        public float Scale, Chest, Waist, Arm, Hand, Thigh, Shin, HeadRx, HeadRy;
+
+        public static PixelBuild For(Archetype a)
+        {
+            switch (a)
+            {
+                case Archetype.Powerhouse: return new PixelBuild { Scale = 1.05f, Chest = 7.6f, Waist = 6.4f, Arm = 2.1f, Hand = 2.4f, Thigh = 2.7f, Shin = 2.2f, HeadRx = 3.7f, HeadRy = 4.2f };
+                case Archetype.HighFlyer: return new PixelBuild { Scale = 0.95f, Chest = 5.4f, Waist = 4.2f, Arm = 1.5f, Hand = 1.9f, Thigh = 2.0f, Shin = 1.6f, HeadRx = 3.5f, HeadRy = 4.1f };
+                case Archetype.Showman: return new PixelBuild { Scale = 1.0f, Chest = 6.5f, Waist = 5.2f, Arm = 1.8f, Hand = 2.1f, Thigh = 2.3f, Shin = 1.9f, HeadRx = 3.6f, HeadRy = 4.2f };
+                default: return new PixelBuild { Scale = 1.0f, Chest = 6.0f, Waist = 4.8f, Arm = 1.7f, Hand = 2.0f, Thigh = 2.2f, Shin = 1.8f, HeadRx = 3.6f, HeadRy = 4.2f };
+            }
+        }
+    }
+
+    /// <summary>
+    /// Paints Fire Pro-sized wrestler sprites (64x64 cell, ~43 px tall, facing right, feet on
+    /// Balance.PixelCellFootRow) with hard pixels from a <see cref="PixelSkeleton"/>: five layers back to
+    /// front (back arm, back leg, body+head, front leg, front arm), each with its own dark 1 px outline,
+    /// 2-tone shading (back/bottom edge shaded, top edge lit; back limbs fully shaded) and a small
+    /// indexed palette that is swapped per wrestler. Pure C#: the Unity side uploads the canvases.
+    /// </summary>
+    public static class PixelWrestlerPainter
+    {
+        // Palette indices.
+        const byte None = 0, Outline = 1, Skin = 2, SkinShade = 3, SkinLight = 4, Trunk = 5, TrunkShade = 6, Boot = 7, BootShade = 8,
+            Hair = 9, HairShade = 10, White = 11, Eye = 12, Pad = 13, TrunkLight = 14, WhiteShade = 15;
+        const int PaletteSize = 16;
+        public static readonly Rgba OutlineColor = Rgba.Hex(0x140E1C);
+
+        static int N => Balance.PixelCell;
+
+        public static Rgba[] Palette(PixelLook look)
+        {
+            float k = Balance.PixelShadeFactor, l = Balance.PixelLightAmount;
+            var p = new Rgba[PaletteSize];
+            p[Outline] = OutlineColor;
+            p[Skin] = look.Skin; p[SkinShade] = look.Skin.Shade(k + 0.08f); p[SkinLight] = look.Skin.Lighten(l * 0.7f);
+            p[Trunk] = Visible(look.Trunks); p[TrunkShade] = p[Trunk].Shade(k); p[TrunkLight] = p[Trunk].Lighten(l);
+            p[Boot] = Visible(look.Boots); p[BootShade] = p[Boot].Shade(k); p[Pad] = p[Boot].Lighten(l);
+            p[Hair] = Visible(look.Hair); p[HairShade] = p[Hair].Shade(k);
+            p[White] = Rgba.Hex(0xF4F1EA); p[WhiteShade] = Rgba.Hex(0xB9B3C4);
+            p[Eye] = OutlineColor;
+            return p;
+        }
+
+        /// <summary>Very dark gear would vanish into the outline: lift it a little.</summary>
+        static Rgba Visible(Rgba c) => c.Luma < 48 ? c.Lighten(0.16f) : c;
+
+        static byte ShadeOf(byte c)
+        {
+            switch (c)
+            {
+                case Skin: case SkinLight: return SkinShade;
+                case Trunk: case TrunkLight: return TrunkShade;
+                case Boot: case Pad: return BootShade;
+                case Hair: return HairShade;
+                case White: return WhiteShade;
+                default: return c;
+            }
+        }
+
+        static byte LightOf(byte c)
+        {
+            switch (c)
+            {
+                case Skin: return SkinLight;
+                case Trunk: return TrunkLight;
+                case Boot: return Pad;
+                default: return c;
+            }
+        }
+
+        /// <summary>All sprites of one wrestler, by sprite name (see <see cref="PixelPoseMap.SpriteNames"/>).</summary>
+        public static Dictionary<string, PixelCanvas> PaintAll(PixelLook look)
+        {
+            var d = new Dictionary<string, PixelCanvas>(StringComparer.OrdinalIgnoreCase);
+            foreach (var n in PixelPoseMap.SpriteNames) d[n] = Paint(look, n);
+            return d;
+        }
+
+        public static PixelCanvas Paint(PixelLook look, string spriteName)
+        {
+            look = look ?? new PixelLook();
+            var idx = PaintIndices(look, PixelPoses.Get(PixelPoseMap.SpriteFor(spriteName)));
+            var pal = Palette(look);
+            var c = new PixelCanvas(N, N);
+            for (int i = 0; i < idx.Length; i++) if (idx[i] != None) c.Pixels[i] = pal[idx[i]];
+            return c;
+        }
+
+        /// <summary>The hit flash: the same silhouette, all white with the outline kept.</summary>
+        public static PixelCanvas WhiteSilhouette(PixelCanvas src)
+        {
+            var o = new PixelCanvas(src.Width, src.Height);
+            for (int i = 0; i < src.Pixels.Length; i++)
+            {
+                var p = src.Pixels[i];
+                if (p.A == 0) continue;
+                o.Pixels[i] = p.Equals(OutlineColor) ? OutlineColor : Rgba.White;
+            }
+            return o;
+        }
+
+        /// <summary>Soft ground shadow (drawn under the feet, stays on the floor when the body leaves it).</summary>
+        public static PixelCanvas Shadow(int w = 22, int h = 6)
+        {
+            var c = new PixelCanvas(w, h);
+            c.FillEllipse(w / 2f, h / 2f, w / 2f, h / 2f, new Rgba(10, 6, 20, 90));
+            c.FillEllipse(w / 2f, h / 2f, w / 2f - 3, h / 2f - 1, new Rgba(10, 6, 20, 140));
+            return c;
+        }
+
+        // ------------------------------------------------------------------ rasterizer
+
+        sealed class Layer
+        {
+            public readonly byte[] C = new byte[Balance.PixelCell * Balance.PixelCell];
+            public bool Has(int x, int y) => x >= 0 && y >= 0 && x < Balance.PixelCell && y < Balance.PixelCell && C[y * Balance.PixelCell + x] != None;
+        }
+
+        // Sprite space -> cell: x=0 is the center of column 32, y=0 the center of the foot row.
+        static float CellX(float x) => 32.5f + x;
+        static float CellY(float y) => Balance.PixelCellFootRow + 0.5f - y;
+
+        static void Capsule(Layer L, Pt a, Pt b, float ra, float rb, byte color, Func<float, byte> colorAt = null)
+        {
+            float ax = CellX(a.X), ay = CellY(a.Y), bx = CellX(b.X), by = CellY(b.Y);
+            float r = Math.Max(ra, rb);
+            int x0 = (int)Math.Floor(Math.Min(ax, bx) - r - 1), x1 = (int)Math.Ceiling(Math.Max(ax, bx) + r + 1);
+            int y0 = (int)Math.Floor(Math.Min(ay, by) - r - 1), y1 = (int)Math.Ceiling(Math.Max(ay, by) + r + 1);
+            float dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+            for (int y = Math.Max(0, y0); y <= Math.Min(N - 1, y1); y++)
+                for (int x = Math.Max(0, x0); x <= Math.Min(N - 1, x1); x++)
+                {
+                    float px = x + 0.5f, py = y + 0.5f;
+                    float t = len2 < 1e-5f ? 0f : Math.Max(0f, Math.Min(1f, ((px - ax) * dx + (py - ay) * dy) / len2));
+                    float cx = ax + dx * t, cy = ay + dy * t;
+                    float rr = ra + (rb - ra) * t;
+                    float ex = px - cx, ey = py - cy;
+                    if (ex * ex + ey * ey <= rr * rr + 0.05f) L.C[y * N + x] = colorAt != null ? colorAt(t) : color;
+                }
+        }
+
+        static void Disc(Layer L, Pt c, float r, byte color) => Capsule(L, c, c, r, r, color);
+
+        /// <summary>Composite a layer: own outline (4-neighbour), then shaded fill.</summary>
+        static void Composite(byte[] dst, Layer L, bool back)
+        {
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    if (L.Has(x, y)) continue;
+                    if (L.Has(x - 1, y) || L.Has(x + 1, y) || L.Has(x, y - 1) || L.Has(x, y + 1)) dst[y * N + x] = Outline;
+                }
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    byte c = L.C[y * N + x];
+                    if (c == None) continue;
+                    if (c == Eye || c == Outline) { dst[y * N + x] = c; continue; }
+                    if (back) c = ShadeOf(c);
+                    else if (!L.Has(x - 1, y) || !L.Has(x, y + 1)) c = ShadeOf(c);
+                    else if (!L.Has(x, y - 1) || !L.Has(x, y - 2)) c = LightOf(c);
+                    dst[y * N + x] = c;
+                }
+        }
+
+        static byte[] PaintIndices(PixelLook look, PixelSkeleton pose)
+        {
+            var b = PixelBuild.For(look.Archetype);
+            var s = pose.Scale(b.Scale);
+            var dst = new byte[N * N];
+
+            // Back arm, back leg (shaded: depth), body + head, front leg, front arm.
+            var la = new Layer(); Arm(la, s.ShB, s.ElB, s.HaB, b); Composite(dst, la, true);
+            var ll = new Layer(); Leg(ll, s.HipB, s.KnB, s.AnB, b, look.Tights); Composite(dst, ll, true);
+            var body = new Layer(); Torso(body, s, b); Composite(dst, body, false);
+            var head = new Layer(); HeadLayer(head, s, b, look); Composite(dst, head, false);
+            var lf = new Layer(); Leg(lf, s.HipF, s.KnF, s.AnF, b, look.Tights); Composite(dst, lf, false);
+            var af = new Layer(); Arm(af, s.ShF, s.ElF, s.HaF, b); Composite(dst, af, false);
+            Face(dst, s, b, look);
+            return dst;
+        }
+
+        static PixelSkeleton Scale(this PixelSkeleton p, float k) => Math.Abs(k - 1f) < 1e-3f ? p : p.Scaled(k);
+
+        static void Arm(Layer L, Pt sh, Pt el, Pt ha, PixelBuild b)
+        {
+            Capsule(L, sh, el, b.Arm + 0.4f, b.Arm, Skin);
+            Capsule(L, el, ha, b.Arm, b.Arm - 0.1f, Skin);
+            Disc(L, ha, b.Hand, Skin);
+        }
+
+        static void Leg(Layer L, Pt hip, Pt kn, Pt an, PixelBuild b, bool tights)
+        {
+            Capsule(L, hip, kn, b.Thigh, b.Thigh - 0.3f, Skin, t => tights || t < 0.42f ? Trunk : Skin);
+            Capsule(L, kn, an, b.Shin, b.Shin, Skin, t => t > 0.4f ? Boot : tights ? Trunk : Skin);
+            // Foot points along the shin's forward normal (toes forward when standing).
+            var d = (an - kn).Normalized;
+            var toe = an + new Pt(-d.Y, d.X) * 3f + d * 0.5f;
+            Capsule(L, an, toe, b.Shin, b.Shin - 0.4f, Boot);
+            Disc(L, kn, b.Shin + 0.4f, Pad);
+        }
+
+        static void Torso(Layer L, PixelSkeleton s, PixelBuild b)
+        {
+            Capsule(L, s.Neck, s.Head, 1.6f, 1.6f, Skin);
+            var up = (s.Neck - s.Pelvis).Normalized;
+            var chest = s.Neck - up * 2.5f;
+            Capsule(L, chest, s.Pelvis, b.Chest, b.Waist, Skin, t => t > 0.68f ? Trunk : Skin);
+            // Hips: a trunks block joining both thighs.
+            Capsule(L, s.HipB, s.HipF, b.Waist - 0.6f, b.Waist - 0.6f, Trunk);
+        }
+
+        static float Dist(Pt a, Pt b) => (a - b).Length;
+
+        static void HeadLayer(Layer L, PixelSkeleton s, PixelBuild b, PixelLook look)
+        {
+            var u = (s.Head - s.Neck).Normalized;          // head up
+            var f = new Pt(u.Y, -u.X);                      // face direction (forward when upright)
+            float hx = CellX(s.Head.X), hy = CellY(s.Head.Y);
+            float tf = Pt.Dot(s.HairTrail, f), tu = Pt.Dot(s.HairTrail, u); // secondary motion: loose hair trails
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    // Sprite-space offset from the head center (y up).
+                    float ox = x + 0.5f - hx, oy = hy - (y + 0.5f);
+                    float du = ox * u.X + oy * u.Y, df = ox * f.X + oy * f.Y;
+                    float e = (df * df) / (b.HeadRx * b.HeadRx) + (du * du) / (b.HeadRy * b.HeadRy);
+                    bool inHead = e <= 1.02f;
+                    byte c = None;
+                    switch (look.Head)
+                    {
+                        case PixelHead.ShortHair:
+                            if (inHead) c = du > 1.2f || (df < -1.2f && du > -1.5f) ? Hair : Skin;
+                            break;
+                        case PixelHead.Mohawk:
+                            if (inHead) c = du > 1.5f && Math.Abs(df + 0.3f) < 1.3f ? Hair : Skin;
+                            else if (du > 0 && du < b.HeadRy + 2.6f && Math.Abs(df + 0.3f - tf * Math.Max(0f, du - b.HeadRy) * 0.5f) < 1.1f) c = Hair;
+                            break;
+                        case PixelHead.LongHair:
+                            if (inHead) c = du > 0.9f || df < -0.6f ? Hair : Skin;
+                            else
+                            {
+                                float k = Math.Max(0f, Math.Min(1f, -du / (b.HeadRy + 1.5f)));
+                                float hf = df - tf * k, hu = du - tu * k;
+                                if (hf < -0.5f && hf > -b.HeadRx - 1.4f && hu < 0.5f && hu > -b.HeadRy - 1.5f) c = Hair;
+                            }
+                            break;
+                        case PixelHead.Mask:
+                            if (inHead) c = Boot;
+                            break;
+                        default:
+                            if (inHead) c = Skin;
+                            break;
+                    }
+                    if (c != None) L.C[y * N + x] = c;
+                }
+        }
+
+        static void Face(byte[] dst, PixelSkeleton s, PixelBuild b, PixelLook look)
+        {
+            var u = (s.Head - s.Neck).Normalized;
+            var f = new Pt(u.Y, -u.X);
+            var eye = s.Head + f * (b.HeadRx - 1.4f) + u * 0.6f;
+            int ex = (int)Math.Floor(CellX(eye.X)), ey = (int)Math.Floor(CellY(eye.Y));
+            void Put(int x, int y, byte c) { if (x >= 0 && y >= 0 && x < N && y < N && dst[y * N + x] != None && dst[y * N + x] != Outline) dst[y * N + x] = c; }
+            if (look.Head == PixelHead.Mask)
+            {
+                // White eye patch around the eye.
+                Put(ex, ey, White); Put(ex - 1, ey, White); Put(ex, ey - 1, White); Put(ex - 1, ey - 1, White);
+            }
+            if (s.Hurt) { Put(ex, ey, Eye); Put(ex - 1, ey, Eye); }
+            else { Put(ex, ey, Eye); Put(ex, ey - 1, Eye); }
+        }
+    }
+}

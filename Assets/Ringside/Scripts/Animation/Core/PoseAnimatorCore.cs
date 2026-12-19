@@ -39,6 +39,21 @@ namespace Ringside.Animation
         /// <summary>Accumulated forward travel from move lunges (rig units). The owner re-bases it to 0 when it moves the root.</summary>
         public float RootX { get; set; }
         public string HeldPoseName { get; private set; } = PoseNames.Idle;
+        string _fromPoseName = PoseNames.Idle;
+        float _keyEased;
+
+        /// <summary>
+        /// The pose name a single-sprite view should show now: the current keyframe's pose once its blend is
+        /// at least half way (snap keys: immediately), else the pose it is blending from; the held pose when idle.
+        /// </summary>
+        public string DisplayPoseName
+        {
+            get
+            {
+                if (_seq == null) return HeldPoseName;
+                return _keyEased >= 0.5f ? _seq.Keys[_keyIndex].PoseName : _fromPoseName;
+            }
+        }
         public long FrameCount => _frameCount;
 
         public PoseAnimatorCore(PoseLibrary lib, string id = "")
@@ -55,6 +70,8 @@ namespace Ringside.Animation
             _base.CopyFrom(_lib.Get(name));
             _from.CopyFrom(_base);
             HeldPoseName = name;
+            _fromPoseName = name;
+            _keyEased = 0f;
         }
 
         /// <summary>Blend to a pose over <paramref name="frames"/> frames.</summary>
@@ -64,6 +81,8 @@ namespace Ringside.Animation
         public void Play(MoveSequence seq)
         {
             if (seq == null || seq.Keys.Count == 0) return;
+            _fromPoseName = DisplayPoseName;
+            _keyEased = 0f;
             _seq = seq;
             _keyIndex = 0; _keyFrame = 0; _seqFrame = 0; _keyT = 0;
             _hitFrame = seq.HitFrame;
@@ -72,7 +91,7 @@ namespace Ringside.Animation
             _keyRootStart = RootX;
         }
 
-        public void Stop() { _seq = null; _from.CopyFrom(_base); }
+        public void Stop() { if (_seq != null) HeldPoseName = DisplayPoseName; _seq = null; _from.CopyFrom(_base); }
 
         /// <summary>Torso squash punch (scale x up, y down), decaying over Balance.SquashFrames.</summary>
         public void Squash(float amount)
@@ -102,6 +121,7 @@ namespace Ringside.Animation
             _keyFrame++; _seqFrame++;
             _keyT = Math.Min(1f, (float)_keyFrame / key.Frames);
             float t = Easing.Apply(key.Ease, _keyT);
+            _keyEased = t;
             _base.SetLerp(_from, _lib.Get(key.PoseName), t);
             RootX = _keyRootStart + key.Lunge * Easing.Apply(EaseType.EaseOut, _keyT); // travel stays smooth even when the pose snaps
 
@@ -116,7 +136,8 @@ namespace Ringside.Animation
             {
                 _from.CopyFrom(_base);
                 _keyRootStart = RootX;
-                _keyIndex++; _keyFrame = 0; _keyT = 0;
+                _fromPoseName = key.PoseName;
+                _keyIndex++; _keyFrame = 0; _keyT = 0; _keyEased = 0f;
                 if (_keyIndex >= seq.Keys.Count)
                 {
                     HeldPoseName = key.PoseName;

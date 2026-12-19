@@ -57,6 +57,10 @@ namespace Ringside.Animation
         public const string Idle = "idle", Windup = "windup", Strike = "strike", Kick = "kick", Aerial = "aerial",
             HitReact = "hit-react", Stagger = "stagger", GrappleStart = "grapple-start", GrappleHold = "grapple-hold",
             Thrown = "thrown", Down = "down", GetUp = "get-up", Celebrate = "celebrate", Taunt = "taunt";
+        /// <summary>In-between poses (anticipation, follow-through, recovery, grapple lift/slam, cover). Optional in pose
+        /// libraries: the box rig falls back to idle, the pixel sprites draw each one.</summary>
+        public const string Ready = "ready", Follow = "follow", Recover = "recover", KickChamber = "kick-chamber", Jump = "jump",
+            Lift = "lift", Slam = "slam", Cover = "cover", CelebrateB = "celebrate-b", HitReactB = "hit-react-b", StaggerB = "stagger-b";
 
         /// <summary>The poses every archetype library must define.</summary>
         public static readonly string[] Required =
@@ -66,6 +70,8 @@ namespace Ringside.Animation
     public static class SellNames
     {
         public const string None = "none", Light = "light", Medium = "medium", Heavy = "heavy", Knockdown = "knockdown";
+        /// <summary>Grapple slams: the defender is locked to the attacker until it lands, then stays down (no knockback).</summary>
+        public const string Slammed = "slammed", SlammedLong = "slammed-long";
     }
 
     /// <summary>Named poses for one archetype. Unknown names fall back to idle (never throws mid-match).</summary>

@@ -5,14 +5,26 @@ namespace Ringside.Presentation
     /// <summary>
     /// Dynamic match audio, wired even with empty clip slots: every clip field is optional; null slots
     /// get a procedural placeholder (noise for the crowd, short tones for stings) so it's audible now.
-    /// Crowd volume/pitch follow the sim's crowd channel. AUDIO SWAP POINT: assign real clips to the fields.
+    /// Crowd volume/pitch follow the sim's crowd channel. Preferred clips come from
+    /// Resources/Ringside/Audio (crowd_murmur_loop, crowd_roar_loop, nearfall_gasp, impact_light, impact_heavy,
+    /// finisher_sting, bell); the procedural sounds are the fallback. Entrances get a short procedural theme
+    /// sting per wrestler (seeded by name) plus a roar scaled by popularity.
     /// </summary>
     public sealed class MatchAudio : MonoBehaviour
     {
         public AudioClip CrowdLoop, NearFallGasp, FinisherSting, TitleFanfare, ImpactThud, HeavyImpact, Bell, CrowdPop;
+        /// <summary>Second crowd loop layered in as the crowd heats up (optional).</summary>
+        public AudioClip CrowdRoarLoop;
 
-        AudioSource _crowd, _sfx;
+        AudioSource _crowd, _roar, _sfx;
         float _crowdTarget;
+        readonly System.Collections.Generic.Dictionary<string, AudioClip> _themes = new System.Collections.Generic.Dictionary<string, AudioClip>();
+
+        static AudioClip Res(string name)
+        {
+            try { return Resources.Load<AudioClip>("Ringside/Audio/" + name); }
+            catch (System.Exception) { return null; }
+        }
         const int Rate = 22050;
 
         public static MatchAudio Ensure(Transform parent)
@@ -28,8 +40,18 @@ namespace Ringside.Presentation
         {
             _crowd = gameObject.AddComponent<AudioSource>();
             _crowd.loop = true; _crowd.playOnAwake = false; _crowd.spatialBlend = 0f; _crowd.volume = 0f;
+            _roar = gameObject.AddComponent<AudioSource>();
+            _roar.loop = true; _roar.playOnAwake = false; _roar.spatialBlend = 0f; _roar.volume = 0f;
             _sfx = gameObject.AddComponent<AudioSource>();
             _sfx.playOnAwake = false; _sfx.spatialBlend = 0f;
+            // Preferred: the recorded clips in Resources/Ringside/Audio. Fallback: procedural placeholders.
+            if (CrowdLoop == null) CrowdLoop = Res("crowd_murmur_loop");
+            if (CrowdRoarLoop == null) CrowdRoarLoop = Res("crowd_roar_loop");
+            if (NearFallGasp == null) NearFallGasp = Res("nearfall_gasp");
+            if (FinisherSting == null) FinisherSting = Res("finisher_sting");
+            if (ImpactThud == null) ImpactThud = Res("impact_light");
+            if (HeavyImpact == null) HeavyImpact = Res("impact_heavy");
+            if (Bell == null) Bell = Res("bell");
             if (CrowdLoop == null) CrowdLoop = MakeCrowd();
             if (NearFallGasp == null) NearFallGasp = MakeGasp();
             if (FinisherSting == null) FinisherSting = MakeTones("FinisherSting", new[] { 440f, 330f, 220f, 165f }, 0.16f, 0.5f, square: true);
@@ -45,9 +67,14 @@ namespace Ringside.Presentation
             _crowd.clip = CrowdLoop;
             _crowdTarget = intensity01;
             if (!_crowd.isPlaying) _crowd.Play();
+            if (CrowdRoarLoop != null)
+            {
+                _roar.clip = CrowdRoarLoop;
+                if (!_roar.isPlaying) _roar.Play();
+            }
         }
 
-        public void StopAll() { _crowd.Stop(); _sfx.Stop(); }
+        public void StopAll() { _crowd.Stop(); _roar.Stop(); _sfx.Stop(); }
 
         /// <summary>Crowd channel 0..100.</summary>
         public void SetCrowd(double crowd) => _crowdTarget = Mathf.Clamp01((float)crowd / 100f);
@@ -58,6 +85,34 @@ namespace Ringside.Presentation
             float k = 1f - Mathf.Exp(-Balance.CrowdAudioLerpPerSecond * Time.unscaledDeltaTime);
             _crowd.volume = Mathf.Lerp(_crowd.volume, Mathf.Lerp(Balance.CrowdVolumeMin, Balance.CrowdVolumeMax, _crowdTarget), k);
             _crowd.pitch = Mathf.Lerp(_crowd.pitch, Mathf.Lerp(Balance.CrowdPitchMin, Balance.CrowdPitchMax, _crowdTarget), k);
+            if (_roar != null && _roar.clip != null)
+            {
+                // The roar layer fades in over the top half of the crowd channel (plus any pop).
+                float heat = Mathf.Clamp01((_crowdTarget - 0.45f) / 0.55f + _roarBoost);
+                _roar.volume = Mathf.Lerp(_roar.volume, heat * Balance.CrowdVolumeMax, k);
+                _roarBoost = Mathf.MoveTowards(_roarBoost, 0f, Time.unscaledDeltaTime * 0.6f);
+            }
+        }
+
+        float _roarBoost;
+
+        /// <summary>Entrance roar: swell the roar layer (0..1) for a moment.</summary>
+        public void Roar(float strength) => _roarBoost = Mathf.Max(_roarBoost, Mathf.Clamp01(strength) * Balance.EntranceRoarVolume / Mathf.Max(0.01f, Balance.CrowdVolumeMax));
+
+        /// <summary>A short procedural theme sting, unique per wrestler name (cached).</summary>
+        public void Theme(string wrestlerName)
+        {
+            string key = wrestlerName ?? "";
+            if (!_themes.TryGetValue(key, out var clip))
+            {
+                uint h = 2166136261;
+                foreach (char ch in key) { h ^= ch; h *= 16777619; }
+                float[] scale = { 220f, 247f, 262f, 294f, 330f, 349f, 392f, 440f };
+                var notes = new float[6];
+                for (int i = 0; i < notes.Length; i++) notes[i] = scale[(h >> (i * 3)) % (uint)scale.Length] * (i == notes.Length - 1 ? 2f : 1f);
+                _themes[key] = clip = MakeTones("Theme " + key, notes, 0.14f + ((h >> 20) % 3) * 0.02f, 0.4f, square: (h & 1) == 0);
+            }
+            Play(clip, Balance.EntranceThemeVolume);
         }
 
         public void Play(AudioClip clip, float volume = 1f)
