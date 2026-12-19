@@ -89,6 +89,7 @@ namespace Ringside.UI
             bar.style.marginBottom = 10;
 
             bar.style.alignItems = Align.Center;
+            bar.style.flexShrink = 0;
             var who = UiKit.Column();
             who.style.flexShrink = 0;
             var nameLabel = UiKit.Text(p.Name, 28, UiKit.Yellow, true);
