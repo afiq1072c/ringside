@@ -49,6 +49,8 @@ namespace Ringside.Career
 
         /// <summary>Test hook: the regular weekly match is always against this NPC.</summary>
         internal string ForcedOpponentId;
+        /// <summary>Test hook: no in-ring injuries (keeps scripted scenarios deterministic).</summary>
+        internal bool DisableInjuries;
 
         PendingMatch PlanMatch()
         {
@@ -427,8 +429,11 @@ namespace Ringside.Career
                 Kind = pm.Kind, Stakes = pm.Stakes, Label = pm.Label, Won = won, Stars = stars, DisplayStars = q.DisplayStars, Seed = pm.Config.Seed,
                 Finish = result.FinishType, Ticks = result.Ticks, Config = pm.Config, Tutorial = pm.IsTutorialMatch, PlayerName = p.Name,
             };
-            var hl = HighlightSelector.Select(result, Balance.HighlightCount);
-            if (hl != null) rec.Highlights.AddRange(hl);
+            if (result.Events != null && result.Events.Count > 0)
+            {
+                var hl = HighlightSelector.Select(result, Balance.HighlightCount);
+                if (hl != null) rec.Highlights.AddRange(hl);
+            }
             foreach (var e in result.Events)
                 if (e.Type == MatchEventType.Intervention)
                     rec.Interventions.Add(new InterventionRecord { Tick = e.Tick, Team = MatchSimulator.TeamOf(e.Actor), Kind = e.Detail, Arg = (int)e.Value });
@@ -455,7 +460,7 @@ namespace Ringside.Career
             double pop;
             bool streakCapped = p.LosingStreak > Balance.LosingStreakPenaltyCap;
             if (won) pop = Balance.PopWin + starBonus;
-            else pop = Balance.PopLoss + Math.Max(0, starBonus) - (streakCapped ? 0 : Balance.PopLossPenalty[p.Tier]);
+            else pop = Balance.PopLoss + Math.Max(0, starBonus) - (streakCapped ? 0 : Balance.PopLossPenalty[p.Tier] + (ComebackUnlocked ? Balance.VeteranExpectationLossPenalty : 0));
             if (p.Tier == 2)
             {
                 // Tier 2: sponsors and scrutiny: TV ratings matter.
@@ -501,7 +506,7 @@ namespace Ringside.Career
             double chance = (Balance.InjuryBaseChance + p.Wear * Balance.InjuryPerWear) * Balance.DifficultyInjury[(int)_s.Difficulty];
             if (pm.Tier == 0) chance *= Balance.InjuryLawlessMultiplier;
             if (p.SurgeryProtectWeeks > 0) chance *= Balance.FallSurgeryInjuryMultiplier;
-            if (rng.NextDouble() < chance)
+            if (!DisableInjuries && rng.NextDouble() < chance)
             {
                 if (_s.BadRollStreak >= Balance.CareerRngBadRollBreaker) { _s.BadRollStreak = 0; return; } // career streak-breaker
                 _s.BadRollStreak++;

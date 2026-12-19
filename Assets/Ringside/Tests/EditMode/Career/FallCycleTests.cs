@@ -133,22 +133,25 @@ namespace Ringside.Tests.Career
         public void BeenThere_ReClimbIsFaster_AndProgressBarShorter()
         {
             var cm = CareerManager.NewCareer(CareerTestUtil.Options(Seed));
-            int firstT3 = CareerTestUtil.RunUntil(cm, c => c.Player.Tier == 3, 400);
-            int firstClimbT2toT3 = cm.Player.FirstClimbWeeks[3];
-            Assert.That(firstClimbT2toT3, Is.GreaterThan(0));
+            CareerTestUtil.RunUntil(cm, c => c.PendingFall != null, 600);
+            Assert.That(cm.PendingFall, Is.Not.Null);
+            int peak = cm.Player.Tier;
+            int firstClimb = cm.Player.FirstClimbWeeks[peak];
+            Assert.That(firstClimb, Is.GreaterThan(0));
+            cm.ResolveEvent(cm.PendingFall.Id, 0); // rest: drop one tier now
+            Assert.That(cm.Player.Tier, Is.EqualTo(peak - 1));
 
-            CareerTestUtil.RunUntil(cm, c => c.Player.Tier == 2 && c.Player.FallsThisWrestler == 1 && c.PendingFall == null, 400);
             var prog = cm.GetTierProgress();
             Assert.That(prog.BeenThere, Is.True);
             Assert.That(prog.VeteransResolve, Is.True, "visible Veteran's Resolve indicator");
             Assert.That(prog.PopularityRequired, Is.LessThan(prog.PopularityRequiredFirstClimb), "visibly shorter progress bar");
             Assert.That(prog.GainMultiplier, Is.InRange(1.4, 1.6), "Been There: +40-60% gains");
 
-            CareerTestUtil.RunUntil(cm, c => c.Player.Tier == 3, 400);
-            Assert.That(cm.Player.Tier, Is.EqualTo(3));
-            int reClimb = cm.Player.ReClimbWeeks[3];
-            TestContext.WriteLine($"first T2->T3 {firstClimbT2toT3} weeks (reached T3 at {firstT3}), re-climb {reClimb} weeks");
-            Assert.That(reClimb, Is.LessThan(firstClimbT2toT3));
+            CareerTestUtil.RunUntil(cm, c => c.Player.Tier == peak, 400);
+            Assert.That(cm.Player.Tier, Is.EqualTo(peak));
+            int reClimb = cm.Player.ReClimbWeeks[peak];
+            TestContext.WriteLine($"first climb to T{peak}: {firstClimb} weeks, re-climb {reClimb} weeks");
+            Assert.That(reClimb, Is.LessThan(firstClimb));
             Assert.That(cm.VeteransResolve, Is.False, "the comeback completed");
             Assert.That(cm.Milestones.Has(MilestoneType.Comeback));
         }

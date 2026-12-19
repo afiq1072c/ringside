@@ -35,7 +35,7 @@ namespace Ringside.Career
                     for (int i = 0; i < pts; i++)
                     {
                         var st = (StatType)rng.Next(5);
-                        p.SetStat(st, p.Stat(st) - 1);
+                        if (p.Stat(st) > Balance.AgeDeclineStatFloor) p.SetStat(st, p.Stat(st) - 1);
                     }
                     Log("AGE", "Turned " + p.Age + ": -" + pts + " stat points");
                 }

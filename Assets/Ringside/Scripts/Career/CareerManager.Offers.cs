@@ -46,11 +46,10 @@ namespace Ringside.Career
 
         void ExpireOffers()
         {
-            for (int i = _s.Offers.Count - 1; i >= 0; i--)
+            var expired = _s.Offers.FindAll(x => x.ExpiresWeek <= _s.Week);
+            foreach (var o in expired)
             {
-                var o = _s.Offers[i];
-                if (o.ExpiresWeek > _s.Week) continue;
-                _s.Offers.RemoveAt(i);
+                if (!_s.Offers.Remove(o)) continue;
                 if (!o.IsSafetyNet) Log("OFFER_EXPIRED", o.Headline);
                 Missed("offer", "Offer expired: " + o.Headline);
                 if (o.IsReSign) Release("let the " + o.PromotionName + " deal lapse");
