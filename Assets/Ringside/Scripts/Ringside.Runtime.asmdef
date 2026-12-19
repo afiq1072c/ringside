@@ -1,7 +1,12 @@
 {
     "name": "Ringside.Runtime",
     "rootNamespace": "Ringside",
-    "references": ["Ringside.Core", "Unity.RenderPipelines.Universal.Runtime"],
+    "references": [
+        "Ringside.Core",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Universal.2D.Runtime",
+        "Unity.InputSystem"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

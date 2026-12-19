@@ -1,0 +1,183 @@
+using UnityEngine;
+
+namespace Ringside.Presentation
+{
+    /// <summary>
+    /// Dynamic match audio, wired even with empty clip slots: every clip field is optional; null slots
+    /// get a procedural placeholder (noise for the crowd, short tones for stings) so it's audible now.
+    /// Crowd volume/pitch follow the sim's crowd channel. AUDIO SWAP POINT: assign real clips to the fields.
+    /// </summary>
+    public sealed class MatchAudio : MonoBehaviour
+    {
+        public AudioClip CrowdLoop, NearFallGasp, FinisherSting, TitleFanfare, ImpactThud, HeavyImpact, Bell, CrowdPop;
+
+        AudioSource _crowd, _sfx;
+        float _crowdTarget;
+        const int Rate = 22050;
+
+        public static MatchAudio Ensure(Transform parent)
+        {
+            var existing = parent.GetComponentInChildren<MatchAudio>();
+            if (existing != null) return existing;
+            var go = new GameObject("MatchAudio");
+            go.transform.SetParent(parent, false);
+            return go.AddComponent<MatchAudio>();
+        }
+
+        void Awake()
+        {
+            _crowd = gameObject.AddComponent<AudioSource>();
+            _crowd.loop = true; _crowd.playOnAwake = false; _crowd.spatialBlend = 0f; _crowd.volume = 0f;
+            _sfx = gameObject.AddComponent<AudioSource>();
+            _sfx.playOnAwake = false; _sfx.spatialBlend = 0f;
+            if (CrowdLoop == null) CrowdLoop = MakeCrowd();
+            if (NearFallGasp == null) NearFallGasp = MakeGasp();
+            if (FinisherSting == null) FinisherSting = MakeTones("FinisherSting", new[] { 440f, 330f, 220f, 165f }, 0.16f, 0.5f, square: true);
+            if (TitleFanfare == null) TitleFanfare = MakeTones("TitleFanfare", new[] { 523f, 659f, 784f, 1047f, 784f, 1047f }, 0.18f, 0.45f, square: true);
+            if (ImpactThud == null) ImpactThud = MakeThud("Impact", 90f, 0.12f, 0.5f);
+            if (HeavyImpact == null) HeavyImpact = MakeThud("HeavyImpact", 60f, 0.28f, 0.8f);
+            if (Bell == null) Bell = MakeBell();
+            if (CrowdPop == null) CrowdPop = MakePop();
+        }
+
+        public void StartCrowd(float intensity01)
+        {
+            _crowd.clip = CrowdLoop;
+            _crowdTarget = intensity01;
+            if (!_crowd.isPlaying) _crowd.Play();
+        }
+
+        public void StopAll() { _crowd.Stop(); _sfx.Stop(); }
+
+        /// <summary>Crowd channel 0..100.</summary>
+        public void SetCrowd(double crowd) => _crowdTarget = Mathf.Clamp01((float)crowd / 100f);
+
+        void Update()
+        {
+            if (_crowd == null) return;
+            float k = 1f - Mathf.Exp(-Balance.CrowdAudioLerpPerSecond * Time.unscaledDeltaTime);
+            _crowd.volume = Mathf.Lerp(_crowd.volume, Mathf.Lerp(Balance.CrowdVolumeMin, Balance.CrowdVolumeMax, _crowdTarget), k);
+            _crowd.pitch = Mathf.Lerp(_crowd.pitch, Mathf.Lerp(Balance.CrowdPitchMin, Balance.CrowdPitchMax, _crowdTarget), k);
+        }
+
+        public void Play(AudioClip clip, float volume = 1f)
+        {
+            if (clip != null && _sfx != null) _sfx.PlayOneShot(clip, volume);
+        }
+
+        public void Gasp() => Play(NearFallGasp, Balance.StingVolume);
+        public void Sting() => Play(FinisherSting, Balance.StingVolume);
+        public void Fanfare() => Play(TitleFanfare, Balance.StingVolume);
+        public void RingBell() => Play(Bell, Balance.StingVolume);
+        public void Pop(float strength = 1f) => Play(CrowdPop, Balance.StingVolume * Mathf.Clamp01(strength));
+        public void Impact(bool heavy) => Play(heavy ? HeavyImpact : ImpactThud, Balance.ImpactVolume);
+
+        // ------------------------------------------------------------------ procedural placeholders
+
+        static AudioClip Make(string name, float[] data)
+        {
+            var clip = AudioClip.Create(name, data.Length, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        static AudioClip MakeCrowd()
+        {
+            // 3 s of brown-ish noise with a slow murmur swell; loops seamlessly enough under a volume lerp.
+            int n = Rate * 3;
+            var d = new float[n];
+            var rng = new System.Random(7);
+            float brown = 0, pink = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float white = (float)(rng.NextDouble() * 2 - 1);
+                brown = Mathf.Clamp(brown + white * 0.02f, -1f, 1f) * 0.998f;
+                pink = pink * 0.9f + white * 0.1f;
+                float swell = 0.75f + 0.25f * Mathf.Sin(i / (float)n * Mathf.PI * 2f * 3f);
+                d[i] = (brown * 2.2f + pink * 0.6f) * 0.5f * swell;
+            }
+            int fade = Rate / 10;
+            for (int i = 0; i < fade; i++) { float t = i / (float)fade; d[i] *= t; d[n - 1 - i] *= t; }
+            return Make("CrowdLoop", d);
+        }
+
+        static AudioClip MakeGasp()
+        {
+            int n = (int)(Rate * 0.7f);
+            var d = new float[n];
+            var rng = new System.Random(3);
+            float lp = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)n;
+                float env = Mathf.Sin(Mathf.PI * Mathf.Pow(t, 0.6f));
+                lp = lp * 0.8f + (float)(rng.NextDouble() * 2 - 1) * 0.2f;
+                d[i] = lp * env * 1.6f;
+            }
+            return Make("Gasp", d);
+        }
+
+        static AudioClip MakePop()
+        {
+            int n = (int)(Rate * 0.9f);
+            var d = new float[n];
+            var rng = new System.Random(11);
+            float lp = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)n;
+                float env = Mathf.Min(1f, t * 12f) * Mathf.Exp(-t * 3f);
+                lp = lp * 0.6f + (float)(rng.NextDouble() * 2 - 1) * 0.4f;
+                d[i] = lp * env;
+            }
+            return Make("CrowdPop", d);
+        }
+
+        static AudioClip MakeTones(string name, float[] freqs, float noteSeconds, float amp, bool square)
+        {
+            int per = (int)(Rate * noteSeconds);
+            var d = new float[per * freqs.Length + Rate / 4];
+            for (int k = 0; k < freqs.Length; k++)
+            {
+                for (int i = 0; i < per + Rate / 4 && k * per + i < d.Length; i++)
+                {
+                    float t = i / (float)Rate;
+                    float s = Mathf.Sin(2f * Mathf.PI * freqs[k] * t);
+                    if (square) s = Mathf.Sign(s) * 0.5f + s * 0.5f;
+                    float env = Mathf.Min(1f, i / 200f) * Mathf.Exp(-t * 5f);
+                    d[k * per + i] += s * env * amp;
+                }
+            }
+            return Make(name, d);
+        }
+
+        static AudioClip MakeThud(string name, float freq, float seconds, float amp)
+        {
+            int n = (int)(Rate * seconds);
+            var d = new float[n];
+            var rng = new System.Random(5);
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                float f = freq * (1f + 1.5f * Mathf.Exp(-t * 40f));
+                float env = Mathf.Exp(-t * (8f / seconds));
+                float click = i < 300 ? (float)(rng.NextDouble() * 2 - 1) * (1f - i / 300f) : 0f;
+                d[i] = (Mathf.Sin(2f * Mathf.PI * f * t) * env + click * 0.6f) * amp;
+            }
+            return Make(name, d);
+        }
+
+        static AudioClip MakeBell()
+        {
+            int n = (int)(Rate * 1.4f);
+            var d = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                float env = Mathf.Exp(-t * 3.5f);
+                d[i] = (Mathf.Sin(2f * Mathf.PI * 1180f * t) * 0.5f + Mathf.Sin(2f * Mathf.PI * 1770f * t) * 0.3f + Mathf.Sin(2f * Mathf.PI * 2950f * t) * 0.15f) * env * 0.6f;
+            }
+            return Make("Bell", d);
+        }
+    }
+}
