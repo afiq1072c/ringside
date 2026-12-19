@@ -64,6 +64,9 @@ namespace Ringside.Sim
         public TagStrategy[] Strategy = { TagStrategy.StartStrong, TagStrategy.StartStrong };
         public TagFinishChoice[] FinishChoice = { TagFinishChoice.OwnFinisher, TagFinishChoice.OwnFinisher };
         public string ArenaName = "";
+        /// <summary>Scripted-ish first match: RNG biased toward a team A comeback, forced near-fall at
+        /// Balance.TutorialNearFallTick, forced team A finish at Balance.TutorialFinishTick.</summary>
+        public bool Tutorial;
 
         public bool IsTag => TeamA.Count == 2 && TeamB.Count == 2;
 
@@ -78,6 +81,18 @@ namespace Ringside.Sim
         {
             var c = new MatchConfig { Tier = tier, Seed = seed };
             c.TeamA.Add(a1); c.TeamA.Add(a2); c.TeamB.Add(b1); c.TeamB.Add(b2);
+            return c;
+        }
+
+        /// <summary>Shallow copy with a different seed (wrestler snapshots are shared; the sim never mutates them).</summary>
+        public MatchConfig WithSeed(int seed)
+        {
+            var c = (MatchConfig)MemberwiseClone();
+            c.Seed = seed;
+            c.TeamA = new List<WrestlerSnapshot>(TeamA);
+            c.TeamB = new List<WrestlerSnapshot>(TeamB);
+            c.Strategy = (TagStrategy[])Strategy.Clone();
+            c.FinishChoice = (TagFinishChoice[])FinishChoice.Clone();
             return c;
         }
 
@@ -129,6 +144,10 @@ namespace Ringside.Sim
         public int Ticks;
         public double DurationSeconds;
         public bool ForcedFinish;      // hit the 7:00 ceiling (should be rare; logged for tuning)
+        /// <summary>Tutorial match ended by its scripted finish (not a ceiling-forced finish).</summary>
+        public bool TutorialScripted;
+        /// <summary>The sim's selling debt when the match ended (Match Quality recomputes the same value from the log).</summary>
+        public double FinalSellingDebt;
         public int Seed;
         public int MaxConsecutiveTicksBySide;
         public List<MatchEvent> Events = new List<MatchEvent>();
