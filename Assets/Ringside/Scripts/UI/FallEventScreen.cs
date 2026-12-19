@@ -1,0 +1,162 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Ringside.UI
+{
+    /// <summary>View model for the full-screen Fall presentation (filled from the career's fall event).</summary>
+    public sealed class FallScreenModel
+    {
+        public string Title = "THE KNEE";
+        public string Prose = "";
+        public string FramingLine = "This is where legends are made.";
+        public bool IsFirstFall;
+        /// <summary>Shown on the first fall only: the fall is the design, not a punishment.</summary>
+        public string FirstFallExplainer = "Every great career has a fall. This isn't a game over, it's the second act: you keep your stats, your name and your legacy, and the climb back is faster and different.";
+        public List<(string label, string preview)> Options = new List<(string, string)>();
+    }
+
+    /// <summary>
+    /// The Fall: a full-screen dramatic moment, never a menu. Title, prose, options with
+    /// CONSEQUENCE PREVIEWS, the "this is the story" framing line, a music sting, and an
+    /// "Are you sure?" confirmation before anything happens.
+    /// </summary>
+    public sealed class FallEventScreen : MonoBehaviour
+    {
+        UIDocument _doc;
+        AudioSource _audio;
+        Action<int> _onChosen;
+        FallScreenModel _model;
+        float _revealT;
+        VisualElement _root;
+
+        public static FallEventScreen Show(Transform parent, FallScreenModel model, Action<int> onChosen)
+        {
+            var go = new GameObject("FallEventScreen");
+            go.transform.SetParent(parent, false);
+            var s = go.AddComponent<FallEventScreen>();
+            s._model = model; s._onChosen = onChosen;
+            s._doc = UiKit.CreateDocument(go, 50);
+            s._audio = go.AddComponent<AudioSource>();
+            s._audio.clip = ProceduralAudio.Sting(); // AUDIO SWAP POINT: replace with an authored music sting
+            s._audio.volume = 0.6f;
+            s._audio.Play();
+            s.BuildChoose();
+            return s;
+        }
+
+        void BuildChoose()
+        {
+            var root = _doc.rootVisualElement;
+            root.Clear();
+            _root = UiKit.Fill(new VisualElement());
+            _root.style.backgroundColor = UiKit.Night;
+            _root.style.justifyContent = Justify.Center;
+            _root.style.alignItems = Align.Center;
+            _root.style.opacity = 0;
+            _revealT = 0;
+            root.Add(_root);
+
+            var col = UiKit.Column();
+            col.style.maxWidth = 980; col.style.width = Length.Percent(86);
+            _root.Add(col);
+
+            var title = UiKit.Title(_model.Title, 96, UiKit.Yellow);
+            title.style.unityTextAlign = TextAnchor.MiddleCenter;
+            col.Add(title);
+
+            var prose = UiKit.Text(_model.Prose, 22, UiKit.Paper);
+            prose.style.unityTextAlign = TextAnchor.MiddleCenter;
+            prose.style.marginBottom = 18;
+            col.Add(prose);
+
+            if (_model.IsFirstFall)
+            {
+                var ex = UiKit.Card(UiKit.Yellow, 14);
+                ex.Add(UiKit.Text("This is the point, not a punishment.", 20, null, true));
+                ex.Add(UiKit.Text(_model.FirstFallExplainer, 17));
+                col.Add(ex);
+            }
+
+            for (int i = 0; i < _model.Options.Count; i++)
+            {
+                int idx = i;
+                var (label, preview) = _model.Options[i];
+                var card = UiKit.Card(UiKit.Paper, 14);
+                var b = UiKit.Button(label, () => BuildConfirm(idx), i == 0 ? UiKit.Yellow : UiKit.Paper, null, 22);
+                card.Add(b);
+                card.Add(UiKit.Text(preview, 17, UiKit.Muted));
+                col.Add(card);
+            }
+
+            var framing = UiKit.Text("\u201C" + _model.FramingLine + "\u201D", 20, UiKit.Yellow);
+            framing.style.unityFontStyleAndWeight = FontStyle.Italic;
+            framing.style.unityTextAlign = TextAnchor.MiddleCenter;
+            framing.style.marginTop = 10;
+            col.Add(framing);
+        }
+
+        void BuildConfirm(int idx)
+        {
+            var root = _doc.rootVisualElement;
+            var overlay = UiKit.Fill(new VisualElement());
+            overlay.style.backgroundColor = new Color(0, 0, 0, 0.6f);
+            overlay.style.justifyContent = Justify.Center;
+            overlay.style.alignItems = Align.Center;
+            var card = UiKit.Card(UiKit.Paper, 22);
+            card.style.maxWidth = 640;
+            card.Add(UiKit.Title("Are you sure?", 40));
+            card.Add(UiKit.Text(_model.Options[idx].label, 22, null, true));
+            card.Add(UiKit.Text(_model.Options[idx].preview, 18, UiKit.Muted));
+            var row = UiKit.Row(); row.style.marginTop = 14;
+            row.Add(UiKit.Button("Yes, this is the story", () => { var cb = _onChosen; Destroy(gameObject); cb?.Invoke(idx); }, UiKit.Red, UiKit.Paper));
+            row.Add(UiKit.Button("Go back", () => overlay.RemoveFromHierarchy(), UiKit.Paper));
+            card.Add(row);
+            overlay.Add(card);
+            root.Add(overlay);
+        }
+
+        void Update()
+        {
+            if (_root != null && _revealT < 1f)
+            {
+                _revealT = Mathf.Min(1f, _revealT + Time.unscaledDeltaTime / 1.2f);
+                _root.style.opacity = _revealT;
+            }
+        }
+    }
+
+    /// <summary>Placeholder audio built in code so the game is audible before real clips exist. AUDIO SWAP POINT.</summary>
+    public static class ProceduralAudio
+    {
+        public static AudioClip Sting()
+        {
+            const int rate = 44100; float len = 2.2f; int n = (int)(rate * len);
+            var data = new float[n];
+            float[] notes = { 196f, 233.08f, 293.66f }; // low minor triad, rising
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)rate;
+                float env = Mathf.Exp(-t * 1.4f) * Mathf.Clamp01(t * 20f);
+                float s = 0;
+                for (int k = 0; k < notes.Length; k++)
+                    if (t > k * 0.18f) s += Mathf.Sin(2 * Mathf.PI * notes[k] * t) * 0.3f + Mathf.Sin(2 * Mathf.PI * notes[k] * 2 * t) * 0.08f;
+                data[i] = s * env;
+            }
+            var clip = AudioClip.Create("FallSting", n, 1, rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        public static AudioClip Blip(float freq = 880f, float len = 0.12f)
+        {
+            const int rate = 44100; int n = (int)(rate * len);
+            var data = new float[n];
+            for (int i = 0; i < n; i++) { float t = i / (float)rate; data[i] = Mathf.Sin(2 * Mathf.PI * freq * t) * Mathf.Exp(-t * 25f) * 0.4f; }
+            var clip = AudioClip.Create("Blip", n, 1, rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+    }
+}
