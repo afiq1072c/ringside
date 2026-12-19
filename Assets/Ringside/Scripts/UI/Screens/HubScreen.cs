@@ -120,6 +120,7 @@ namespace Ringside.UI
             bar.style.marginBottom = Balance.UiSpaceM;
             bar.style.alignItems = Align.Center;
             bar.style.flexShrink = 0;
+            bar.style.minHeight = Balance.UiHubTopBarMinHeight; // Yoga under-measures the wrapped identity column; reserve the space.
 
             // Identity: name on its own line (ellipsis if it's long), chips wrap below it. Never overlaps the actions.
             var who = UiKit.Column();
@@ -132,6 +133,7 @@ namespace Ringside.UI
             nameLabel.style.textOverflow = TextOverflow.Ellipsis;
             who.Add(nameLabel);
             var sub = UiKit.Row();
+            sub.style.flexWrap = Wrap.NoWrap;
             sub.Add(UiKit.Chip(UiFormat.TierLabel(p.Tier), UiFormat.TierColor(p.Tier)));
             _weekChip = UiKit.Chip(UiFormat.Week(C.Week), UiKit.Paper);
             _weekChip.tooltip = "Every action takes one week. Space = quick week.";
@@ -148,7 +150,8 @@ namespace Ringside.UI
             bar.Add(who);
 
             var actions = UiKit.Row();
-            actions.style.flexShrink = 1;
+            actions.style.flexWrap = Wrap.NoWrap;
+            actions.style.flexShrink = 0;
             actions.style.justifyContent = Justify.FlexEnd;
             if (S.SimpleMode)
             {

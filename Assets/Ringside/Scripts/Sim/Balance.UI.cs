@@ -39,6 +39,7 @@ namespace Ringside
         public const float UiWheelScroll = 60f;
         /// <summary>Manager UI reference resolution: smaller = everything larger on screen.</summary>
         public const int UiReferenceWidth = 1366, UiReferenceHeight = 768;
+        public const int UiHubTopBarMinHeight = 92;
         /// <summary>Frame cap (vsync on as well).</summary>
         public const int UiTargetFrameRate = 60;
 
