@@ -74,6 +74,33 @@ namespace Ringside.UI
             }).StartingIn((long)delay);
         }
 
+        /// <summary>The last week's changes as short chips for the hub feed ("+$120", "+4 POP", "+3 POWER").</summary>
+        public readonly List<(string text, Color color)> LastWeekDeltas = new List<(string, Color)>();
+
+        void ComputeWeekDeltas()
+        {
+            var b = _weekBefore;
+            if (b == null || Career == null) return;
+            LastWeekDeltas.Clear();
+            var p = Career.Player;
+            int dm = p.Money - b.Money;
+            if (dm != 0) LastWeekDeltas.Add(((dm > 0 ? "+$" : "-$") + Math.Abs(dm).ToString("N0"), dm > 0 ? UiKit.Green : UiKit.Red));
+            if (b.Tier == p.Tier)
+            {
+                int dp = p.CurrentPopularity() - b.Pop;
+                if (dp != 0) LastWeekDeltas.Add(((dp > 0 ? "+" : "") + dp + " POP", dp > 0 ? UiKit.Orange : UiKit.Red));
+            }
+            else LastWeekDeltas.Add(("TIER " + p.Tier + "!", UiFormat.TierColor(p.Tier)));
+            int dl = p.Legacy - b.Legacy;
+            if (dl != 0) LastWeekDeltas.Add(((dl > 0 ? "+" : "") + dl + " LEGACY", dl > 0 ? UiKit.Purple : UiKit.Red));
+            var stats = (StatType[])Enum.GetValues(typeof(StatType));
+            for (int i = 0; i < stats.Length && i < b.Stats.Length; i++)
+            {
+                int d = p.Stat(stats[i]) - b.Stats[i];
+                if (d != 0) LastWeekDeltas.Add(((d > 0 ? "+" : "") + d + " " + UiFormat.StatName(stats[i]).ToUpperInvariant(), d > 0 ? UiFormat.StatColor(stats[i]) : UiKit.Red));
+            }
+        }
+
         bool MilestoneCelebratedThisWeek => _weekBefore != null;
     }
 }

@@ -125,6 +125,7 @@ namespace Ringside.UI
             card.Add(row);
             card.Add(UiKit.Text("Your first booked week (any training, presence or booking) is the tutorial match.", 13, UiKit.Muted));
             Router.PushModal(modal);
+            Router.SetDismiss(modal, () => Router.CloseModal(modal));
         }
 
         // ------------------------------------------------------------------ playing a booked match
@@ -281,6 +282,7 @@ namespace Ringside.UI
             Action finish = () =>
             {
                 Busy = false;
+                ComputeWeekDeltas();
                 if (Hub == null || Router.Current != Hub) ShowHub(Hub != null ? Hub.Tab : HubTab.Career);
                 else Hub.Refresh();
                 PlayWeekFeedback();

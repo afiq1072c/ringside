@@ -34,8 +34,25 @@ namespace Ringside.UI
                 app.Router.CloseModal(modal);
                 app.WatchHighlights(rec, () => app.Router.PushModal(MatchResult(app, rec, next)));
             }, UiKit.Blue, UiKit.Paper));
-            row.Add(UiKit.Button("Continue", () => { app.Router.CloseModal(modal); next?.Invoke(); }, UiKit.Yellow));
+            Action cont = () => { app.Router.CloseModal(modal); next?.Invoke(); };
+            row.Add(UiKit.Button("Continue", cont, UiKit.Yellow));
             card.Add(row);
+            OnAttach(modal, () =>
+            {
+                app.Router.SetDismiss(modal, cont);
+                Motion.Run(head, Balance.UiCelebrateSlamMs, t =>
+                {
+                    Motion.SetScale(head, Mathf.LerpUnclamped(rec.Won ? 2.0f : 0.6f, 1f, t));
+                    head.style.opacity = Mathf.Clamp01(t * 2f);
+                }, () => { if (!rec.Won) Motion.Shake(head, 300f, 5f); }, Motion.OutBack, 120f);
+                int i = 0;
+                foreach (var star in stars.Children()) Motion.Pop(star, 0.2f, 320f, 380f + 110f * i++);
+                if (rec.Won)
+                {
+                    UiSound.Play(UiSfx.Fanfare, 0.6f);
+                    Motion.Confetti(modal, Balance.UiConfettiPieces / 2, Balance.UiConfettiSeconds * 0.8f);
+                }
+            });
             return modal;
         }
 
@@ -96,8 +113,14 @@ namespace Ringside.UI
             }
 
             var row = UiKit.Row(); row.style.marginTop = 10;
-            row.Add(UiKit.Button("Back to work", () => { app.Router.CloseModal(modal); next?.Invoke(); }, UiKit.Yellow, null, 20));
+            Action back = () => { app.Router.CloseModal(modal); next?.Invoke(); };
+            row.Add(UiKit.Button("Back to work", back, UiKit.Yellow, null, 22));
             card.Add(row);
+            OnAttach(modal, () =>
+            {
+                app.Router.SetDismiss(modal, back);
+                Motion.Stagger(scroll.contentContainer);
+            });
             return modal;
         }
 
@@ -132,17 +155,42 @@ namespace Ringside.UI
             UiKit.Pad(band, 12);
             band.Add(UiKit.Text(("Tier " + intro.Tier + " · " + UiFormat.TierName(intro.Tier)).ToUpperInvariant(), 20, UiKit.Ink, true));
             card.Add(band);
+            card.style.overflow = Overflow.Hidden;
             card.Add(UiKit.Spacer(8));
-            card.Add(UiKit.Headline((intro.PromotionName ?? "").ToUpperInvariant(), 52));
+            var promo = UiKit.Headline((intro.PromotionName ?? "").ToUpperInvariant(), 52);
+            card.Add(promo);
             card.Add(UiKit.Text(intro.Vibe ?? "", 22, UiKit.Ink));
             card.Add(UiKit.Spacer(10));
             if (!string.IsNullOrEmpty(intro.Champion)) card.Add(UiKit.KeyValue("Champion", intro.Champion, UiKit.Red, 20));
             card.Add(UiKit.Section("Why it matters"));
             card.Add(UiKit.Text(intro.WhyItMatters ?? "", 19));
             var row = UiKit.Row(); row.style.marginTop = 16;
-            row.Add(UiKit.Button("Let's go", () => { app.Router.CloseModal(modal); ack?.Invoke(); }, UiKit.Red, UiKit.Paper, 22));
+            Action go = () => { app.Router.CloseModal(modal); ack?.Invoke(); };
+            row.Add(UiKit.Button("Let's go", go, UiKit.Red, UiKit.Paper, 22));
             card.Add(row);
+            OnAttach(modal, () =>
+            {
+                app.Router.SetDismiss(modal, go);
+                Motion.Run(band, Balance.UiCelebrateSweepMs, t => Motion.SetTranslate(band, -900f * (1f - t), 0), null, Motion.OutCubic, 100f);
+                Motion.Run(promo, Balance.UiCelebrateSlamMs, t =>
+                {
+                    Motion.SetScale(promo, Mathf.LerpUnclamped(1.6f, 1f, t));
+                    promo.style.opacity = Mathf.Clamp01(t * 2f);
+                }, null, Motion.OutBack, Balance.UiCelebrateSweepMs);
+            });
             return modal;
+        }
+
+        /// <summary>Run once when the element joins a panel (so tweens start when it's actually on screen).</summary>
+        public static void OnAttach(VisualElement e, Action a)
+        {
+            EventCallback<AttachToPanelEvent> cb = null;
+            cb = _ =>
+            {
+                e.UnregisterCallback(cb);
+                try { a(); } catch (Exception ex) { Debug.LogException(ex); }
+            };
+            e.RegisterCallback(cb);
         }
 
         static Label Centered(string text, int size, Color color, bool bold)

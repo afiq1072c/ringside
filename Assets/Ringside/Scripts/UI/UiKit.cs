@@ -185,7 +185,7 @@ namespace Ringside.UI
             l.style.fontSize = size;
             l.style.color = color ?? Ink;
             l.style.whiteSpace = WhiteSpace.Normal;
-            if (bold) UseFont(l, FontRole.Bold);
+            UseFont(l, bold ? FontRole.Bold : FontRole.Body);
             return l;
         }
 

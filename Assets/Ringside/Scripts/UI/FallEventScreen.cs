@@ -28,7 +28,6 @@ namespace Ringside.UI
         AudioSource _audio;
         Action<int> _onChosen;
         FallScreenModel _model;
-        float _revealT;
         VisualElement _root;
 
         public static FallEventScreen Show(Transform parent, FallScreenModel model, Action<int> onChosen)
@@ -42,6 +41,7 @@ namespace Ringside.UI
             s._audio.clip = ProceduralAudio.Sting(); // AUDIO SWAP POINT: replace with an authored music sting
             s._audio.volume = 0.6f;
             s._audio.Play();
+            UiSound.Play(UiSfx.Rumble);
             s.BuildChoose();
             return s;
         }
@@ -54,16 +54,26 @@ namespace Ringside.UI
             _root.style.backgroundColor = UiKit.Night;
             _root.style.justifyContent = Justify.Center;
             _root.style.alignItems = Align.Center;
-            _root.style.opacity = 0;
-            _revealT = 0;
+            _root.style.overflow = Overflow.Hidden;
             root.Add(_root);
+
+            // Red / purple tint that slowly breathes between the two.
+            var tint = UiKit.Fill(new VisualElement { pickingMode = PickingMode.Ignore });
+            tint.style.backgroundColor = new Color(0.55f, 0.06f, 0.16f, 0.32f);
+            _root.Add(tint);
+            // Cinematic letterbox bars.
+            var topBar = LetterBar(true);
+            var botBar = LetterBar(false);
+            _root.Add(topBar);
+            _root.Add(botBar);
 
             var col = UiKit.Column();
             col.style.maxWidth = 980; col.style.width = Length.Percent(86);
             _root.Add(col);
 
-            var title = UiKit.Title(_model.Title, 96, UiKit.Yellow);
+            var title = UiKit.Headline(_model.Title, 96, UiKit.Yellow);
             title.style.unityTextAlign = TextAnchor.MiddleCenter;
+            title.style.unityTextOutlineColor = new Color(0.35f, 0.02f, 0.08f);
             col.Add(title);
 
             var prose = UiKit.Text(_model.Prose, 22, UiKit.Paper);
@@ -71,12 +81,14 @@ namespace Ringside.UI
             prose.style.marginBottom = 18;
             col.Add(prose);
 
+            var reveal = new List<VisualElement>();
             if (_model.IsFirstFall)
             {
                 var ex = UiKit.Card(UiKit.Yellow, 14);
                 ex.Add(UiKit.Text("This is the point, not a punishment.", 20, null, true));
                 ex.Add(UiKit.Text(_model.FirstFallExplainer, 17));
                 col.Add(ex);
+                reveal.Add(ex);
             }
 
             for (int i = 0; i < _model.Options.Count; i++)
@@ -88,6 +100,7 @@ namespace Ringside.UI
                 card.Add(b);
                 card.Add(UiKit.Text(preview, 17, UiKit.Muted));
                 col.Add(card);
+                reveal.Add(card);
             }
 
             var framing = UiKit.Text("\u201C" + _model.FramingLine + "\u201D", 20, UiKit.Yellow);
@@ -95,6 +108,47 @@ namespace Ringside.UI
             framing.style.unityTextAlign = TextAnchor.MiddleCenter;
             framing.style.marginTop = 10;
             col.Add(framing);
+            reveal.Add(framing);
+
+            // The drama: slow fade to dark, the tint swells, the title slams down and the screen shakes,
+            // then the choices rise in one by one. Everything ends fully visible.
+            float fade = Balance.UiFallFadeMs;
+            Motion.Run(_root, fade, t => _root.style.opacity = t, () => _root.style.opacity = 1f, Motion.InOutSine);
+            Motion.Run(topBar, fade * 0.6f, t => { topBar.style.height = Length.Percent(Mathf.Lerp(50, 7, t)); botBar.style.height = Length.Percent(Mathf.Lerp(50, 7, t)); },
+                () => { topBar.style.height = Length.Percent(7); botBar.style.height = Length.Percent(7); }, Motion.InOutSine, fade * 0.25f);
+            if (!Motion.Reduced)
+            {
+                float phase = 0;
+                tint.schedule.Execute(() =>
+                {
+                    phase += 0.016f * 0.35f * Mathf.PI * 2f;
+                    float k = 0.5f + 0.5f * Mathf.Sin(phase);
+                    tint.style.backgroundColor = Color.Lerp(new Color(0.55f, 0.06f, 0.16f, 0.30f), new Color(0.36f, 0.10f, 0.52f, 0.34f), k);
+                }).Every(16);
+            }
+            prose.style.opacity = Motion.Reduced ? 1f : 0f;
+            foreach (var r in reveal) r.style.opacity = Motion.Reduced ? 1f : 0f;
+            Motion.Run(title, Balance.UiCelebrateSlamMs, t =>
+            {
+                Motion.SetScale(title, Mathf.LerpUnclamped(1.8f, 1f, t));
+                title.style.opacity = Mathf.Clamp01(t * 2f);
+            }, () =>
+            {
+                Motion.Shake(_root, Balance.UiFallShakeMs, Balance.UiFallShakePx);
+                Motion.FadeSlideIn(prose, 0, 16, 500f, 150f);
+                for (int i = 0; i < reveal.Count; i++) Motion.FadeSlideIn(reveal[i], 0, 26, 420f, 450f + i * 140f);
+            }, Motion.OutCubic, fade * 0.55f);
+        }
+
+        static VisualElement LetterBar(bool top)
+        {
+            var bar = new VisualElement { pickingMode = PickingMode.Ignore };
+            bar.style.position = Position.Absolute;
+            bar.style.left = 0; bar.style.right = 0;
+            if (top) bar.style.top = 0; else bar.style.bottom = 0;
+            bar.style.height = Length.Percent(7);
+            bar.style.backgroundColor = Color.black;
+            return bar;
         }
 
         void BuildConfirm(int idx)
@@ -106,6 +160,8 @@ namespace Ringside.UI
             overlay.style.alignItems = Align.Center;
             var card = UiKit.Card(UiKit.Paper, 22);
             card.style.maxWidth = 640;
+            UiKit.Border(card, 4, UiKit.Ink);
+            card.style.borderBottomWidth = 9;
             card.Add(UiKit.Title("Are you sure?", 40));
             card.Add(UiKit.Text(_model.Options[idx].label, 22, null, true));
             card.Add(UiKit.Text(_model.Options[idx].preview, 18, UiKit.Muted));
@@ -115,14 +171,22 @@ namespace Ringside.UI
             card.Add(row);
             overlay.Add(card);
             root.Add(overlay);
+            UiSound.Play(UiSfx.Open, 0.7f);
+            Motion.Run(overlay, Balance.UiModalInMs, t =>
+            {
+                overlay.style.opacity = Mathf.Clamp01(t * 1.6f);
+                Motion.SetScale(card, Mathf.LerpUnclamped(Balance.UiModalStartScale, 1f, t));
+            }, () => { overlay.style.opacity = 1f; Motion.SetScale(card, 1f); }, Motion.OutBack);
         }
 
         void Update()
         {
-            if (_root != null && _revealT < 1f)
+            // Esc on the confirmation = Go back (the fall itself can't be dismissed: it's this week's action).
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame && _doc != null)
             {
-                _revealT = Mathf.Min(1f, _revealT + Time.unscaledDeltaTime / 1.2f);
-                _root.style.opacity = _revealT;
+                var root = _doc.rootVisualElement;
+                if (root != null && root.childCount > 1) root[root.childCount - 1].RemoveFromHierarchy();
             }
         }
     }

@@ -172,6 +172,7 @@ namespace Ringside.UI
             Slot = slot;
             RecentLog.Clear();
             LastReport = null;
+            LastWeekDeltas.Clear();
             cm.OnMilestone += OnMilestone;
             cm.OnLog += OnCareerLog;
             if (Saves != null) Saves.Attach(cm, slot);

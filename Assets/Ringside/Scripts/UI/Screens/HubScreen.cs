@@ -259,14 +259,15 @@ namespace Ringside.UI
         {
             bool on = Tab == tab;
             var b = UiKit.Button(label, () => Select(tab), on ? UiKit.Yellow : UiKit.Paper, null, 17);
-            b.style.marginRight = 0;
+            b.style.marginRight = 6;
             b.style.marginBottom = 6;
             b.style.minHeight = 40;
             b.style.unityTextAlign = TextAnchor.MiddleLeft;
             b.style.paddingRight = 30;
             if (on)
             {
-                b.style.translate = new Translate(6, 0);
+                b.style.marginLeft = 6;
+                b.style.marginRight = 0;
                 b.style.borderLeftWidth = 8;
             }
             // Number-key hint (a child label: the button's own text stays the plain tab name).
@@ -286,6 +287,19 @@ namespace Ringside.UI
             var feed = UiKit.Card(UiKit.Paper, 12);
             feed.style.width = 310; feed.style.flexShrink = 0; feed.style.marginBottom = 0;
             feed.Add(UiKit.Section("Last week"));
+            if (App.LastWeekDeltas.Count > 0)
+            {
+                var chips = UiKit.Row();
+                chips.style.marginBottom = Balance.UiSpaceS;
+                foreach (var (text, color) in App.LastWeekDeltas)
+                {
+                    var c = UiKit.Chip(text, color, UiKit.Paper);
+                    c.style.unityTextOutlineColor = UiKit.Ink;
+                    c.style.unityTextOutlineWidth = 1f;
+                    chips.Add(c);
+                }
+                feed.Add(chips);
+            }
             var lines = new List<CareerLogEntry>();
             if (App.LastReport != null && App.LastReport.Log.Count > 0) lines.AddRange(App.LastReport.Log);
             else
