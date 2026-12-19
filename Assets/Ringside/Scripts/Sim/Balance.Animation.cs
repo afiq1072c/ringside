@@ -78,11 +78,14 @@ namespace Ringside
         // =====================================================================
         // MATCH SPEED AND ON-SCREEN PACING
         // =====================================================================
+        /// <summary>The speed bar's choices: 1x, 2x, 3x (plus Skip). See MatchSpeeds and Balance.Pacing.cs.</summary>
         public const float SpeedSlow = 1f;
         public const float SpeedNormal = 2f;
-        public const float SpeedFast = 4f;
+        public const float SpeedFast = 3f;
+        /// <summary>Speed until the player picks one (the pick is remembered in the settings).</summary>
+        public const float DefaultMatchSpeed = SpeedSlow;
         /// <summary>Default speed for Standard matches; Title/Tournament/Grudge use DefaultSpeedBigMatch.</summary>
-        public const float DefaultSpeedStandard = SpeedNormal;
+        public const float DefaultSpeedStandard = DefaultMatchSpeed;
         public const float DefaultSpeedBigMatch = SpeedSlow;
         /// <summary>Extra hold (seconds at 1x) after a moment so the beat reads; divided by speed.</summary>
         public const float NearFallHoldSeconds = 2.0f;

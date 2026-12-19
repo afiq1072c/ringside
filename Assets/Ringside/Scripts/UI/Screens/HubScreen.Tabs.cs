@@ -25,7 +25,8 @@ namespace Ringside.UI
             hr.Add(LookPreview.Build(WrestlerLook.Variant(p.LookVariant), 0.7f));
             var id = UiKit.Column(); id.style.marginLeft = 16; id.style.flexShrink = 1;
             id.Add(UiKit.Text(p.Name, 38, null, true));
-            id.Add(UiKit.Text(UiFormat.ArchetypeName(p.Archetype) + " · age " + p.Age + " · finisher: " + p.FinisherName + " (" + p.FinisherType + ")", 17, UiKit.Muted));
+            id.Add(UiKit.Text(UiFormat.ArchetypeName(p.Archetype) + " · age " + p.Age + " · finisher: " + p.FinisherName + " (" + p.FinisherType + ")" +
+                                (string.IsNullOrEmpty(p.SignatureName) ? "" : " · signature: " + p.SignatureName), 17, UiKit.Muted));
             id.Add(UiKit.Text(UiFormat.TierLabel(p.Tier) + (pd != null ? " · " + pd.Name : ""), 18, null, true));
             id.Add(UiKit.Text("\u201C" + UiFormat.FramingLine(S.Framing) + "\u201D", 15, UiKit.Muted));
             if (S.Generation > 0) id.Add(UiKit.Chip("Generation " + (S.Generation + 1) + " (legacy rookie)", UiKit.Teal));

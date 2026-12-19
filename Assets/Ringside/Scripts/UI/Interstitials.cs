@@ -58,7 +58,7 @@ namespace Ringside.UI
 
         static string Minutes(int ticks)
         {
-            double mins = ticks * Balance.SecondsPerTick / 60.0;
+            double mins = ticks * Balance.ClockSecondsPerTick / 60.0; // the broadcast clock (MatchPacing)
             return mins.ToString("0.0") + " min";
         }
 

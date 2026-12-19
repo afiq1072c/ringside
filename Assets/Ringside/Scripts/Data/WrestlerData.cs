@@ -18,6 +18,8 @@ namespace Ringside.Data
         public List<Trait> Traits = new List<Trait>();
         public string FinisherName = "Finisher";
         public FinishType FinisherType = FinishType.Pinfall;
+        /// <summary>Named signature move ("" = SignatureMoves default for the name and archetype).</summary>
+        public string SignatureName = "";
         [Range(0, 100)] public int Chemistry = 50;
 
         [Header("Narrative (commentary only, never mechanical)")]
@@ -36,7 +38,7 @@ namespace Ringside.Data
         {
             Name = WrestlerName, Archetype = Archetype,
             Power = Power, Speed = Speed, Toughness = Toughness, Charisma = Charisma, Stamina = Stamina,
-            Traits = new List<Trait>(Traits), FinisherName = FinisherName, FinisherType = FinisherType,
+            Traits = new List<Trait>(Traits), FinisherName = FinisherName, FinisherType = FinisherType, SignatureName = SignatureName,
             Popularity = popularity, Chemistry = Chemistry,
             Hometown = Hometown, Dream = Dream, Taunt = SignatureTaunt,
         };

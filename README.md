@@ -1,6 +1,6 @@
 # Ringside
 
-A 2D wrestling **manager auto-battler** for PC (Unity 6, C#). You manage one wrestler from backyard shows to a big NJPW-style promotion, then watch 5–7 minute simulated matches play out. The career never ends: rise, peak, fall, climb back.
+A 2D wrestling **manager auto-battler** for PC (Unity 6, C#). You manage one wrestler from backyard shows to a big NJPW-style promotion, then watch ~7 minute simulated matches play out (1x, 2x, 3x or skip). The career never ends: rise, peak, fall, climb back.
 
 > Status: **Milestone 0, scaffold only.** The full README (RNG philosophy, 5-Star Formula, Fall cycle, Anti-Annoyance Rules, state/ScriptableObject split, procedural commentary, odds visibility, PoseAnimator and sprite-swap guide) is written as each system lands. See `KNOWN_ISSUES.md` for what exists today.
 

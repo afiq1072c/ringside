@@ -110,6 +110,7 @@ namespace Ringside.World
                 TemplateId = t.Id ?? "", Name = t.Name, Archetype = t.Archetype,
                 Power = t.Power, Speed = t.Speed, Toughness = t.Toughness, Charisma = t.Charisma, Stamina = t.Stamina,
                 Age = t.Age, Traits = new List<Trait>(t.Traits), Finisher = t.Finisher, FinisherType = t.FinisherType,
+                Signature = string.IsNullOrWhiteSpace(t.Signature) ? SignatureMoves.DefaultName(t.Name, t.Archetype, t.Finisher) : t.Signature,
                 Hometown = t.Hometown, Dream = t.Dream, Fear = t.Fear, Taunt = t.Taunt, Chemistry = t.Chemistry,
                 Tier = tier, PromotionId = promotionId, Popularity = Balance.NpcPopularityBase + (int)(t.Charisma * Balance.NpcPopularityPerCharisma),
             };

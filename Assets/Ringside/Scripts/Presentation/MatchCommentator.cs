@@ -119,7 +119,9 @@ namespace Ringside.Presentation
                 case MatchEventType.Reversal: return Pick($"Reversal! {a} turns it around!", $"{a} reads it and reverses!");
                 case MatchEventType.Counter: return Pick($"{a} counters!", $"{a} blocks and fires back!", $"Not this time: {a} saw it coming.");
                 case MatchEventType.DoubleTeam: return Pick($"Double-team! {e.MoveName}!", "Both partners in on it!");
-                case MatchEventType.Signature: return Pick($"That's {a}'s signature {e.MoveName.ToLowerInvariant()}!", $"{a} goes to the signature!");
+                case MatchEventType.Signature:
+                    string sig = !string.IsNullOrEmpty(e.Detail) ? e.Detail : e.MoveName.ToLowerInvariant();
+                    return Pick($"That's {a}'s signature, the {sig}!", $"{a} goes to the signature! The {sig}!");
                 case MatchEventType.Comeback: return Pick($"{a} is fighting back!", $"Here comes {a}!");
                 case MatchEventType.TraitFired: return $"{a}: {SplitWords(e.Detail)}!";
                 case MatchEventType.Intervention:

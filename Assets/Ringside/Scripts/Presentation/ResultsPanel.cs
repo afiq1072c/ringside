@@ -39,7 +39,7 @@ namespace Ringside.Presentation
             var w = UiKit.Label(winnerName.ToUpperInvariant(), 64, r.WinningTeam == 0 ? UiKit.TeamA : UiKit.TeamB, true);
             w.style.unityTextAlign = TextAnchor.MiddleCenter;
             panel.Add(w);
-            var hl = UiKit.Label(how + $"  ({(int)r.DurationSeconds / 60}:{(int)r.DurationSeconds % 60:00})", 26, Color.white);
+            var hl = UiKit.Label(how + "  (" + MatchPacing.FormatClock(MatchPacing.ClockSeconds(r.Ticks)) + ")", 26, Color.white);
             hl.style.unityTextAlign = TextAnchor.MiddleCenter;
             panel.Add(hl);
 

@@ -73,6 +73,11 @@ namespace Ringside.Sim
                 case "Shoulder Block": return Clothesline.Name;
                 case "Clean Break": case "Standoff": return Taunt.Name;
                 case "Forearm": return Punch.Name;
+                // Named signature animations (SignatureMoves) until moves.json has their own sequences.
+                case "Powerbomb": case "Spinebuster": case "Suplex": case "Submission Takedown": return Slam.Name;
+                case "Springboard": case "Moonsault": case "Crossbody": case "Elbow Drop": return Dropkick.Name;
+                case "Lariat": return Clothesline.Name;
+                case "Superkick": return Kick.Name;
                 default: return name;
             }
         }

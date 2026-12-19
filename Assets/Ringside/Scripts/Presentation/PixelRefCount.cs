@@ -69,7 +69,7 @@ namespace Ringside.Presentation
         {
             if (_hideTimer > 0f)
             {
-                _hideTimer -= Time.deltaTime;
+                _hideTimer -= MatchTime.DeltaTime;
                 if (_hideTimer <= 0f && _count == 0) _sr.enabled = false;
             }
             if (_cam == null || !_sr.enabled) return;

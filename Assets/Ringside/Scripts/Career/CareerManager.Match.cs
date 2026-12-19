@@ -386,7 +386,7 @@ namespace Ringside.Career
             return new WrestlerSnapshot
             {
                 Name = p.Name, Archetype = p.Archetype, Power = S(p.Power), Speed = S(p.Speed), Toughness = S(p.Toughness), Charisma = S(p.Charisma), Stamina = S(p.Stamina),
-                Traits = new List<Trait>(p.Traits), FinisherName = p.FinisherName, FinisherType = p.FinisherType, Popularity = p.TierPopularity[p.Tier],
+                Traits = new List<Trait>(p.Traits), FinisherName = p.FinisherName, FinisherType = p.FinisherType, SignatureName = p.SignatureName, Popularity = p.TierPopularity[p.Tier],
                 Chemistry = p.Chemistry, Hometown = p.Hometown, Dream = p.Dream, Taunt = p.Taunt,
             };
         }
