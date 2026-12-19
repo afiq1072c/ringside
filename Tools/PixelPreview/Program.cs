@@ -14,7 +14,8 @@ namespace PixelPreview
             Sheet(Path.Combine(outDir, "sprites.png"));
             Tiers(outDir);
             if (args.Length < 2 || args[1] != "outside-only") Clip(outDir);
-            OutsideClip(outDir);
+            if (args.Length < 2 || args[1] != "tag-only") OutsideClip(outDir);
+            TagClip(outDir);
             return 0;
         }
 
@@ -200,6 +201,133 @@ namespace PixelPreview
             a.Facing = a.FeetPx < b.FeetPx ? 1 : -1; b.Facing = -a.Facing;
             m.Step(40);
             SaveFrames(m.Frames, Path.Combine(outDir, "outside"));
+        }
+
+        /// <summary>
+        /// Tag match preview (TV studio): both teams enter together (partners end on their corner apron), the
+        /// opening lock-up, heat on one team's man with his partner reaching for the tag, the hand-slap hot tag,
+        /// the fresh man clearing house (clothesline, strike, slam), the other partner running in and getting
+        /// dumped to the floor, then the finisher and the pin with the partner clapping on the apron.
+        /// </summary>
+        static void TagClip(string outDir)
+        {
+            var looks = Looks;
+            const float Ring = Ringside.Balance.PixelFeetY;
+            float gap = Ringside.Balance.PixelExchangeSpacing * Ringside.Balance.PixelPPU;
+            var m = new MatchPreview { Arena = PixelArenaPainter.Paint(2, 9) };
+            var a1 = m.Add(looks[1], 0, 1); var a2 = m.Add(looks[2], 0, 1);
+            var b1 = m.Add(looks[0], 0, -1); var b2 = m.Add(looks[3], 0, -1);
+            var slots = new[] { (a1, 0, 0), (a2, 0, 1), (b1, 1, 0), (b2, 1, 1) };
+            var frames = new System.Collections.Generic.List<PixelCanvas>();
+
+            // 1) Entrances: opponents first, then the player's team; partners step out to their corner apron.
+            var tl = EntranceTimeline.Build(0, true);
+            void EntranceRange(int from, int to, int step)
+            {
+                for (int f = from; f < to; f += step)
+                {
+                    float fx = 240, fy = Ring - Ringside.Balance.PixelCameraFeetBias; int newest = -1;
+                    foreach (var (w, team, mem) in slots)
+                    {
+                        var smp = tl.Sample(f, team, mem);
+                        w.Visible = smp.Visible; w.Override = smp.Sprite; w.Facing = smp.Facing; w.HomePx = smp.Sx; w.FeetY = smp.Sy; w.Core.RootX = 0;
+                        if (smp.Visible && !smp.Done && mem == 0 && tl.TeamStart[team] >= newest) { newest = tl.TeamStart[team]; fx = smp.Sx; fy = smp.Sy - Ringside.Balance.PixelCameraFeetBias; }
+                    }
+                    frames.Add(m.Render(new Vector2Focus(fx, fy)));
+                }
+            }
+            EntranceRange(tl.TeamStart[1] + 30, System.Math.Max(tl.EndOf(1, 0), tl.EndOf(1, 1)), 4);
+            EntranceRange(tl.TeamStart[0] + 30, tl.TotalFrames, 4);
+
+            // Into the match: legal men in their corners, partners on the apron.
+            foreach (var (w, team, mem) in slots)
+            {
+                w.Visible = true; w.Override = null; w.Core.RootX = 0;
+                w.HomePx = EntranceTimeline.FinalX(team, mem); w.FeetY = EntranceTimeline.FinalY(team, mem); w.Facing = EntranceTimeline.CenterFacing(team);
+                w.Partner = mem == 1;
+            }
+            void Norm(MatchPreview.W w) { w.HomePx = w.FeetPx; w.Core.RootX = 0; }
+            void Face(MatchPreview.W x, MatchPreview.W y) { Norm(x); Norm(y); x.Facing = y.HomePx >= x.HomePx ? 1 : -1; y.Facing = -x.Facing; }
+            void Close(MatchPreview.W x, MatchPreview.W y) { Face(x, y); y.HomePx = x.HomePx + x.Facing * gap; }
+            int Frames(float from, float to, float speed) => System.Math.Max(4, (int)System.Math.Ceiling(System.Math.Abs(to - from) / speed));
+
+            m.Go(a1, new PixelPath(a1.HomePx, Ring).To(206, Ring, 30, PixelPath.Walk));
+            m.Go(b1, new PixelPath(b1.HomePx, Ring).To(274, Ring, 30, PixelPath.Walk));
+            m.Settle();
+
+            // 2) The opening lock-up; the big man wins the jockeying and shoves him off.
+            m.Go(a1, OutsideChoreo.Circle(206, Ring, -1, 1, 240));
+            m.Go(b1, OutsideChoreo.Circle(274, Ring, 1, -1, 240));
+            m.Settle(); a1.Facing = 1; b1.Facing = -1;
+            m.Exchange(b1, a1, "Grapple", true, landed: true);
+            m.Settle(); m.Step(6);
+
+            // 3) Heat: the big man beats down the technician; his partner reaches for the tag, theirs claps.
+            a2.Mood = 1; b2.Mood = 2;
+            Close(b1, a1); m.Exchange(b1, a1, "Punch", false); m.Settle();
+            Close(b1, a1); m.Exchange(b1, a1, "Kick", false); m.Settle();
+            Close(b1, a1); m.Exchange(b1, a1, "Clothesline", false); m.Step(50);
+            b2.Mood = 0;
+
+            // 4) He crawls to his corner... the hand slap... HOT TAG.
+            Norm(a1); Norm(b1);
+            float spotA = EntranceTimeline.TagSpotX(0), spotY = Ringside.Balance.PixelTagSpotY;
+            a1.Core.SetPose(Ringside.Animation.PoseNames.Idle);
+            m.Go(a1, new PixelPath(a1.HomePx, a1.FeetY).To(spotA, spotY, Frames(a1.HomePx, spotA, Ringside.Balance.PixelTagCrawlPxPerFrame), Ringside.Animation.PoseNames.Stagger));
+            m.Go(b1, new PixelPath(b1.HomePx, Ring).To(System.Math.Max(spotA + 60, 200), Ring, 50, PixelPath.Walk));
+            m.Settle();
+            a1.Facing = -1; b1.Facing = -1;
+            var tagMove = m.Db.Moves.Move("Tag");
+            a1.Core.Play(tagMove);
+            m.Step(tagMove.HitFrame);
+            m.SpawnFx(PixelFxKind.Spark, (a1.FeetPx + a2.FeetPx) / 2f, a1.FeetY - 30);
+            m.Step(6);
+            a2.Partner = false; a2.Mood = 0;
+            m.Go(a2, new PixelPath(a2.HomePx, a2.FeetY).To(spotA + 6, spotY, Ringside.Balance.PixelHotTagClimbInFrames, PixelPoseMap.Hop, 12));
+            m.Go(a1, new PixelPath(spotA, spotY).To(EntranceTimeline.PartnerX(0), Ringside.Balance.PixelPartnerY, Ringside.Balance.PixelTagStepOutFrames, PixelPoseMap.Hop, 6));
+            m.Settle(40);
+            a1.Partner = true; a1.Mood = 2;
+
+            // 5) The fresh man clears house: running clothesline, a strike, then a locked slam.
+            a2.Facing = 1; Norm(b1); b1.Facing = -1;
+            float stop = b1.HomePx - gap;
+            m.Go(a2, new PixelPath(a2.HomePx, a2.FeetY).To(stop, Ring, Frames(a2.HomePx, stop, Ringside.Balance.PixelHotTagRunPxPerFrame), PixelPath.Walk));
+            m.Settle(); a2.FeetY = Ring;
+            Close(a2, b1); m.Exchange(a2, b1, "Clothesline", false); m.Settle();
+            Close(a2, b1); m.Exchange(a2, b1, "Dropkick", false); m.Settle();
+            Close(a2, b1); m.Exchange(a2, b1, "Slam", true); m.Step(24);
+
+            // 6) The other partner runs in to save... and gets dumped to the floor.
+            b2.Partner = false; b2.Mood = 0;
+            float spotB = EntranceTimeline.TagSpotX(1);
+            b2.Facing = -1;
+            float meet = a2.FeetPx + gap;
+            m.Go(b2, new PixelPath(b2.HomePx, b2.FeetY).To(spotB - 6, spotY, Ringside.Balance.PixelHotTagClimbInFrames, PixelPoseMap.Hop, 12)
+                                                    .To(meet + 4, Ring, Frames(spotB, meet, Ringside.Balance.PixelHotTagRunPxPerFrame), PixelPath.Walk));
+            m.Settle(60);
+            Norm(a2); a2.Facing = 1; b2.Facing = -1; b2.HomePx = a2.HomePx + gap; b2.FeetY = Ring;
+            m.Exchange(a2, b2, "Clothesline", false); m.Step(30);
+            b2.Core.SetPose(Ringside.Animation.PoseNames.Idle);
+            m.Go(b2, OutsideChoreo.RollOut(b2.FeetPx, Ring));
+            m.Settle(90);
+
+            // 7) The finisher and the pin; the partner claps on the apron, the other one watches from the floor.
+            Norm(b1);
+            Close(a2, b1);
+            m.Exchange(a2, b1, "Finisher", true);
+            m.Step(m.Db.Moves.Move("Finisher").HitFrame + 30);
+            Norm(a2); Norm(b1);
+            b1.Core.BlendTo(Ringside.Animation.PoseNames.Down, 1);
+            a2.HomePx = b1.HomePx - a2.Facing * 17;
+            a2.Core.Play(m.Db.Moves.Move("Cover"));
+            a1.Mood = 2;
+            for (int n = 1; n <= 3; n++) { m.RefCount = n; m.Step(36); }
+            m.RefCount = 0;
+            a2.Core.Play(m.Db.Moves.Move("Celebrate"));
+            m.Step(70);
+
+            frames.AddRange(m.Frames);
+            SaveFrames(frames, Path.Combine(outDir, "tag"));
         }
 
         static void Sheet(string path)

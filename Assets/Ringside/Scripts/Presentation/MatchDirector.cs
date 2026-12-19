@@ -341,6 +341,7 @@ namespace Ringside.Presentation
             v.InRing = false;
             v.Loc = RingLocation.Apron; v.Path = null;
             v.Anim.SpriteOverride = null; v.Anim.LiftPx = 0;
+            if (_pixel) { PutPartnerOnApron(v); return; }
             float x = (v.Team == 0 ? -1 : 1) * (_pixel ? Balance.PixelApronX : Balance.ApronOffsetX);
             v.Anim.MinX = x; v.Anim.MaxX = x;
             v.Anim.Scale = _pixel ? Balance.PixelMotionScale : Balance.ApronScale;
@@ -367,6 +368,8 @@ namespace Ringside.Presentation
                     for (int i = 0; i < 4; i++) { _views[i]?.Anim.FrameTick(); if (_views[i]?.Path != null) _views[i].PathFrame++; }
                     _pfx?.FrameTick();
                     _pixArena?.FrameTick();
+                    _tagFrame++;
+                    for (int t = 0; t < 2; t++) if (_cheer[t] > 0) _cheer[t]--;
                     _refCount?.FrameTick();
                 }
             }
@@ -375,6 +378,7 @@ namespace Ringside.Presentation
             if (_inEntrance) UpdateEntranceInput();
             else UpdateBlocking();
             UpdateGrappleLock();
+            if (_pixel && !_inEntrance) UpdatePartners();
             for (int i = 0; i < 4; i++) ApplyPath(_views[i]);
             for (int i = 0; i < 4; i++) _views[i]?.Anim.Apply();
 
@@ -545,7 +549,7 @@ namespace Ringside.Presentation
             foreach (var line in _commentator.LinesFor(events, _sim.CurrentCrowd))
                 _hud.AddCommentary(line);
 
-            MatchEvent main = null, counter = null, nearFall = null, kickout = null, end = null, hotTag = null;
+            MatchEvent main = null, counter = null, nearFall = null, kickout = null, end = null, hotTag = null, doubleTeam = null;
             foreach (var e in events)
             {
                 switch (e.Type)
@@ -556,6 +560,7 @@ namespace Ringside.Presentation
                     case MatchEventType.Kickout: if (kickout == null) kickout = e; break;
                     case MatchEventType.Pin: case MatchEventType.Submission: end = e; break;
                     case MatchEventType.HotTag: hotTag = e; break;
+                    case MatchEventType.DoubleTeam: doubleTeam = e; break;
                     case MatchEventType.Intervention:
                         _hud.Banner(e.Detail == "PepTalk" ? "PEP TALK!" : e.Detail == "CallFinish" ? "FINISH HIM!" : "NEW TACTICS", _commentator.Context.NameOf(e.Actor), UiKit.Gold, Real(0.9f));
                         if (e.Detail == "PepTalk") View(e.Actor)?.Core.Play(Db.Moves.Move("Taunt"));
@@ -576,6 +581,7 @@ namespace Ringside.Presentation
             if (main != null)
             {
                 if (_pixel) yield return EnsureInRing(main);
+                if (_pixel && doubleTeam != null) yield return DoubleTeamAssist(doubleTeam);
                 if (_pixel && main.MoveName == MoveCatalog.Grapple.Name) yield return LockupApproach(View(main.Actor), View(main.Target));
                 bool finisher = main.MoveName == MoveCatalog.FinisherMoveId;
                 if (finisher)
@@ -771,6 +777,7 @@ namespace Ringside.Presentation
         {
             var old = View(tag.Actor); var incoming = View(tag.Target);
             if (old == null || incoming == null) yield break;
+            if (_pixel) { yield return PixelTagSequence(tag, old, incoming, hot); yield break; }
             int team = old.Team;
             int side = team == 0 ? -1 : 1;
             _scripted = true;

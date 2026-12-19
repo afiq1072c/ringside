@@ -223,7 +223,7 @@ namespace Ringside.Tests.Animation
         public void Entrance_TagPartnersEnterTogether_PartnerEndsOnTheApron()
         {
             var tl = EntranceTimeline.Build(0, true);
-            Assert.That(tl.Segments.Count, Is.EqualTo(20));
+            Assert.That(tl.Segments.Count, Is.EqualTo(22), "partners also step out to the apron");
             for (int team = 0; team < 2; team++)
             {
                 var lead = tl.Segments.First(s => s.Team == team && s.Member == 0);
@@ -231,6 +231,8 @@ namespace Ringside.Tests.Animation
                 Assert.That(partner.Start - lead.Start, Is.EqualTo(Balance.EntrancePartnerLagFrames));
                 var end = tl.Sample(tl.TotalFrames, team, 1);
                 Assert.That(end.Sx, Is.EqualTo(EntranceTimeline.FinalX(team, 1)).Within(0.5f));
+                Assert.That(end.Sy, Is.EqualTo(Balance.PixelPartnerY), "on the apron by his corner");
+                Assert.That(end.Sprite, Is.EqualTo(PixelPoseMap.ApronWait), "hand on the top rope");
             }
             Assert.That(tl.TeamStart[0], Is.GreaterThan(System.Math.Max(tl.EndOf(1, 0), tl.EndOf(1, 1)) - 1), "player team starts after BOTH opponents finished");
         }
@@ -381,6 +383,21 @@ namespace Ringside.Tests.Animation
         {
             Assert.That(PixelArenaPainter.Paint(0, 1).Barricade, Is.Null, "no guard rail in the backyard");
             for (int t = 1; t <= 3; t++) Assert.That(PixelArenaPainter.Paint(t, 1).Barricade.CountOpaque(), Is.GreaterThan(100), "tier " + t);
+        }
+            [Test]
+        public void TagPartners_WaitOnTheApronByTheirCorner_TagSpotIsInsideTheRopes()
+        {
+            foreach (var spr in new[] { PixelPoseMap.ApronWait, PixelPoseMap.ApronReach, PixelPoseMap.ApronClap, PixelPoseMap.ApronClapB })
+                Assert.That(PixelPoses.Has(spr) && PixelPoseMap.SpriteNames.Contains(spr), Is.True, spr);
+            PixelLayout.PostBase(2, out int fx, out int fy); // front-left post
+            PixelLayout.PostBase(0, out int bx, out int by); // back-left post
+            float RopeX(float y) => fx + (bx - fx) * (fy - y) / (float)(fy - by);
+            float matEdge = Balance.PixelRingCenterX - PixelLayout.MatHalfAt(Balance.PixelPartnerY);
+            Assert.That(EntranceTimeline.PartnerX(0), Is.LessThan(RopeX(Balance.PixelPartnerY)), "outside the side ropes");
+            Assert.That(EntranceTimeline.PartnerX(0), Is.GreaterThan(matEdge - 4), "standing on the apron, not the floor");
+            Assert.That(EntranceTimeline.TagSpotX(0), Is.GreaterThan(RopeX(Balance.PixelTagSpotY)), "the legal man tags from inside");
+            Assert.That(EntranceTimeline.TagSpotX(0) - EntranceTimeline.PartnerX(0), Is.InRange(12, 26), "hands meet across the rope");
+            Assert.That(EntranceTimeline.PartnerX(1), Is.EqualTo(2 * Balance.PixelRingCenterX - EntranceTimeline.PartnerX(0)), "mirrored corner");
         }
     }
 }

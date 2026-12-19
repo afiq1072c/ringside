@@ -24,6 +24,8 @@ namespace PixelPreview
             public string LastBase; public long Held; public int Order;
             public float KnockLeft; public int KnockFrames;
             public PixelPath Path; public int PathFrame;
+            /// <summary>Waiting tag partner on the apron: 0 = hand on the rope, 1 = reaching for the tag, 2 = clapping.</summary>
+            public bool Partner; public int Mood;
             public float FeetPx => HomePx + Core.RootX * Facing * Balance.PixelMotionScale * Balance.PixelPPU;
         }
 
@@ -126,6 +128,8 @@ namespace PixelPreview
             };
         }
 
+        public void SpawnFx(PixelFxKind k, float x, float y) => Spawn(k, x, y);
+
         void Spawn(PixelFxKind k, float x, float y) => _fx.Add(new Fx { Frames = PixelFxPainter.Frames(k), Hold = PixelFxPainter.HoldFrames(k), X = x, Y = y });
 
         /// <summary>Advance one 60 fps frame; capture every <paramref name="every"/>th.</summary>
@@ -191,6 +195,10 @@ namespace PixelPreview
         public string SpriteOf(W w)
         {
             if (w.Override != null) return w.Override;
+            if (w.Partner && !w.Core.IsPlaying)
+                return w.Mood == 1 ? ((_frame / Balance.PixelPartnerReachStepFrames) % 2 == 0 ? PixelPoseMap.ApronReach : PixelPoseMap.ApronWait)
+                     : w.Mood == 2 ? ((_frame / Balance.PixelPartnerClapStepFrames) % 2 == 0 ? PixelPoseMap.ApronClap : PixelPoseMap.ApronClapB)
+                     : PixelPoseMap.ApronWait;
             string b = w.Core.DisplayPoseName;
             if (b != w.LastBase) { w.LastBase = b; w.Held = 0; }
             return PixelPoseMap.Animate(PixelPoseMap.SpriteFor(b), w.Held);
@@ -198,7 +206,8 @@ namespace PixelPreview
 
         public PixelCanvas Render(Vector2Focus? focus = null)
         {
-            var vis = Ws.FindAll(w => w.Visible);
+            var vis = Ws.FindAll(w => w.Visible && !w.Partner);
+            if (vis.Count == 0) vis = Ws.FindAll(w => w.Visible);
             float fx = Balance.PixelRingCenterX, fy = Balance.PixelFeetY - Balance.PixelCameraFeetBias;
             if (focus.HasValue) { fx = focus.Value.X; fy = focus.Value.Y; }
             else if (vis.Count >= 2) { fx = (vis[0].FeetPx + vis[1].FeetPx) / 2f; fy = (vis[0].FeetY + vis[1].FeetY) / 2f - Balance.PixelCameraFeetBias; }
@@ -209,14 +218,14 @@ namespace PixelPreview
             sc.CamY = Cam.Y + _nudge;
             sc.CamX = Math.Max(-Balance.PixelArenaMarginX, Math.Min(Balance.PixelArenaMarginX, sc.CamX));
             sc.CamY = Math.Max(-Balance.PixelArenaMarginY, Math.Min(Balance.PixelArenaMarginY, sc.CamY));
-            foreach (var w in vis)
+            foreach (var w in Ws.FindAll(x => x.Visible))
             {
                 string spr = SpriteOf(w);
                 var canvas = w.Sprites[spr];
                 if (w.FlashLeft > 0) { if (!w.Flash.TryGetValue(spr, out var f)) w.Flash[spr] = f = PixelWrestlerPainter.WhiteSilhouette(canvas); canvas = f; }
                 int shake = (int)Math.Max(-3, Math.Min(3, Math.Round(w.Core.ShakeOffset * Balance.PixelDefenderShakePxPerUnit)));
                 if (shake == 0 && Math.Abs(w.Core.ShakeOffset) > 1e-4f) shake = w.Core.ShakeOffset > 0 ? 1 : -1;
-                sc.Actors.Add(new Scene.Actor { Sprite = canvas, Sx = (float)Math.Round(w.FeetPx) + shake, Sy = w.FeetY - w.Lift, Flip = w.Facing < 0, Shadow = w.Shadow, ShadowY = w.FeetY, Order = w.Order, Front = w.FeetY > Balance.PixelOutsideSortY });
+                sc.Actors.Add(new Scene.Actor { Sprite = canvas, Sx = (float)Math.Round(w.FeetPx) + shake, Sy = w.FeetY - w.Lift, Flip = w.Facing < 0, Shadow = w.Shadow, ShadowY = w.FeetY, Order = w.Partner ? 5 : w.Order, Front = w.FeetY > Balance.PixelOutsideSortY });
             }
             foreach (var f in _fx) sc.Fx.Add(new Scene.Actor { Sprite = f.Frames[Math.Min(f.Frames.Length - 1, f.Age / f.Hold)], Sx = f.X, Sy = f.Y });
             return sc.Render();
