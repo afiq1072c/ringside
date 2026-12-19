@@ -81,6 +81,8 @@ namespace Ringside.Animation.Pixel
     {
         public const string WalkA = "walk-a", WalkB = "walk-b", WalkC = "walk-c", WalkD = "walk-d", Hop = "hop", Lifted = "lifted",
             IdleB = "idle-b", Tied = "tied", LiftedMid = "lifted-mid";
+        /// <summary>Tag partners on the apron: hand on the top rope, reaching for the tag, clapping (2 frames).</summary>
+        public const string ApronWait = "apron-wait", ApronReach = "apron-reach", ApronClap = "apron-clap", ApronClapB = "apron-clap-b";
         public static readonly string[] WalkCycle = { WalkA, WalkB, WalkC, WalkD };
 
         /// <summary>Every sprite drawn per wrestler (one 64x64 cell each).</summary>
@@ -91,7 +93,7 @@ namespace Ringside.Animation.Pixel
             PoseNames.GetUp, PoseNames.Celebrate, PoseNames.Taunt, WalkA, WalkB, WalkC, WalkD, Hop, Lifted,
             IdleB, PoseNames.Ready, PoseNames.Follow, PoseNames.Recover, PoseNames.KickChamber, PoseNames.Jump, PoseNames.Lift,
             PoseNames.Slam, PoseNames.Cover, PoseNames.CelebrateB, PoseNames.HitReactB, PoseNames.StaggerB, Tied, LiftedMid,
-            PoseNames.Lockup, PoseNames.LockupB,
+            PoseNames.Lockup, PoseNames.LockupB, ApronWait, ApronReach, ApronClap, ApronClapB,
         };
 
         static readonly HashSet<string> Known = new HashSet<string>(SpriteNames, StringComparer.OrdinalIgnoreCase);
@@ -185,6 +187,12 @@ namespace Ringside.Animation.Pixel
             // staggered wide stance. B = jockeying for position (lower, driving forward).
             Add(PoseNames.Lockup, false, 6, 35, 4, 31, -1, 18, 1, 29, 5, 26, 10, 26, 5, 29, 9, 32, 13, 34, -3, 18, -7, 10, -10, 2, 1, 18, 5, 10, 7, 2);
             Add(PoseNames.LockupB, false, 7, 34, 5, 30, 0, 17, 2, 28, 6, 25, 11, 25, 6, 28, 10, 31, 14, 33, -2, 17, -7, 9, -12, 2, 2, 17, 6, 9, 8, 2);
+            // Tag partners on the apron (facing the ring): hand on the top rope, reaching in for the tag, clapping.
+            Add(PixelPoseMap.ApronWait, false, 1, 38, 0, 33, -1, 19, -2, 31, -3, 25, -2, 20, 2, 31, 6, 30, 9, 32, -3, 19, -4, 10, -5, 2, 1, 19, 2, 10, 3, 2);
+            Add(PixelPoseMap.ApronReach, false, 5, 37, 4, 32, 0, 19, 2, 30, 0, 25, 1, 21, 6, 30, 11, 33, 16, 35, -3, 19, -5, 10, -7, 2, 1, 19, 2, 10, 2, 2);
+            Trail(PixelPoseMap.ApronReach, -1, 0);
+            Add(PixelPoseMap.ApronClap, false, 2, 38, 1, 33, -1, 19, -1, 31, 3, 26, 7, 29, 3, 31, 6, 26, 8, 29, -3, 19, -4, 10, -5, 2, 1, 19, 2, 10, 3, 2);
+            Add(PixelPoseMap.ApronClapB, false, 2, 39, 1, 34, -1, 19, -1, 32, 2, 27, 5, 31, 3, 32, 7, 27, 11, 31, -3, 19, -4, 10, -5, 2, 1, 19, 2, 10, 3, 2);
             Add(PixelPoseMap.Tied, false, 4, 36, 2, 32, -1, 18, 0, 30, 5, 29, 10, 31, 3, 30, 8, 32, 12, 33, -3, 18, -5, 10, -7, 2, 1, 18, 4, 10, 4, 2);
             Add(PoseNames.Lift, false, 3, 33, 2, 29, -1, 16, -1, 27, 3, 22, 7, 22, 3, 27, 7, 24, 9, 26, -3, 16, -7, 9, -8, 2, 1, 16, 6, 9, 6, 2);
             Add(PoseNames.GrappleHold, false, 0, 38, 0, 33, 0, 18, -2, 31, -4, 37, -4, 43, 2, 31, 4, 37, 5, 43, -3, 18, -6, 10, -7, 2, 2, 18, 5, 10, 6, 2);

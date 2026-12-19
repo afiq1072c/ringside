@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Ringside.Animation.Pixel
 {
-    public enum EntranceStep { Curtain, Walk, Climb, RingWalk, CornerPose }
+    public enum EntranceStep { Curtain, Walk, Climb, RingWalk, StepOut, CornerPose }
 
     /// <summary>One step of one wrestler's entrance, in frames (60 fps at 1x).</summary>
     public sealed class EntranceSegment
@@ -55,9 +55,20 @@ namespace Ringside.Animation.Pixel
         public static float FinalX(int team, int member)
         {
             if (member == 0) return team == 0 ? Balance.PixelCornerLeftX : Balance.PixelCornerRightX;
-            float apron = Balance.PixelApronX * Balance.PixelPPU;
-            return (float)Math.Round(Balance.PixelRingCenterX + (team == 0 ? -apron : apron));
+            return PartnerX(team);
         }
+
+        /// <summary>Screen y where a wrestler ends (lead: the feet line; partner: the apron by his corner).</summary>
+        public static float FinalY(int team, int member) => member == 0 ? Balance.PixelFeetY : Balance.PixelPartnerY;
+
+        /// <summary>A team's waiting-partner spot on the side apron by its front corner (screen x; the right team mirrors).</summary>
+        public static float PartnerX(int team) => team == 0 ? Balance.PixelPartnerX : 2 * Balance.PixelRingCenterX - Balance.PixelPartnerX;
+
+        /// <summary>Where the legal man stands inside the ropes to tag his partner (screen x).</summary>
+        public static float TagSpotX(int team) => team == 0 ? Balance.PixelTagSpotX : 2 * Balance.PixelRingCenterX - Balance.PixelTagSpotX;
+
+        /// <summary>The in-ring walk ends here: the lead's corner, or (partner) the tag spot before stepping out.</summary>
+        static float RingWalkTo(int team, int member) => member == 0 ? FinalX(team, 0) : TagSpotX(team);
 
         /// <summary>Facing toward the ring center from a team's corner.</summary>
         public static int CenterFacing(int team) => team == 0 ? 1 : -1;
@@ -79,8 +90,9 @@ namespace Ringside.Animation.Pixel
                     tl.Add(EntranceStep.Curtain, team, m, ref s, Balance.EntranceCurtainFrames);
                     tl.Add(EntranceStep.Walk, team, m, ref s, WalkFrames(AisleLength, Balance.EntranceWalkPxPerFrame));
                     tl.Add(EntranceStep.Climb, team, m, ref s, Balance.EntranceClimbFrames);
-                    float ringPx = Math.Abs(FinalX(team, m) - Balance.PixelInsideStepX);
+                    float ringPx = Math.Abs(RingWalkTo(team, m) - Balance.PixelInsideStepX);
                     tl.Add(EntranceStep.RingWalk, team, m, ref s, WalkFrames(ringPx, Balance.EntranceRingWalkPxPerFrame));
+                    if (m == 1) tl.Add(EntranceStep.StepOut, team, m, ref s, Balance.PixelTagStepOutFrames);
                     tl.Add(EntranceStep.CornerPose, team, m, ref s, Balance.EntranceCornerPoseFrames);
                     groupEnd = Math.Max(groupEnd, s);
                 }
@@ -121,7 +133,8 @@ namespace Ringside.Animation.Pixel
             if (seg == null)
                 return new EntranceSample
                 {
-                    Visible = true, Done = true, Sx = FinalX(team, member), Sy = Balance.PixelFeetY, Sprite = PoseNames.Idle,
+                    Visible = true, Done = true, Sx = FinalX(team, member), Sy = FinalY(team, member),
+                    Sprite = member == 0 ? PoseNames.Idle : PixelPoseMap.ApronWait,
                     Facing = CenterFacing(team), Step = EntranceStep.CornerPose,
                 };
             int local = frame - seg.Start;
@@ -169,16 +182,26 @@ namespace Ringside.Animation.Pixel
                     break;
                 case EntranceStep.RingWalk:
                 {
-                    float to = FinalX(team, member);
+                    float to = RingWalkTo(team, member);
                     r.Sx = Lerp(Balance.PixelInsideStepX, to, u); r.Sy = Balance.PixelFeetY;
                     r.Facing = to >= Balance.PixelInsideStepX ? 1 : -1;
                     r.Sprite = PixelPoseMap.WalkFrame(local);
                     break;
                 }
+                case EntranceStep.StepOut:
+                {
+                    // Through the ropes onto the side apron by the corner (a small hop over the middle rope).
+                    float fx = TagSpotX(team), tx = PartnerX(team);
+                    r.Sx = Lerp(fx, tx, u);
+                    r.Sy = Lerp(Balance.PixelFeetY, Balance.PixelPartnerY, u) - (float)Math.Sin(u * Math.PI) * 6f;
+                    r.Facing = tx >= fx ? 1 : -1;
+                    r.Sprite = u < 0.75f ? PixelPoseMap.Hop : PixelPoseMap.ApronWait;
+                    break;
+                }
                 default:
-                    r.Sx = FinalX(team, member); r.Sy = Balance.PixelFeetY;
+                    r.Sx = FinalX(team, member); r.Sy = FinalY(team, member);
                     r.Facing = CenterFacing(team);
-                    r.Sprite = member == 1 ? (u < 0.5f ? PoseNames.Taunt : PoseNames.Idle)
+                    r.Sprite = member == 1 ? (u < 0.5f ? PixelPoseMap.ApronClap : PixelPoseMap.ApronWait)
                         : u < 0.4f ? PoseNames.Celebrate : u < 0.75f ? PoseNames.Taunt : PoseNames.Celebrate;
                     break;
             }
