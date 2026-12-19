@@ -53,6 +53,7 @@ namespace Ringside.Sim.Commentary
         double _lastCrowd;
         bool _saidNearFallHelp, _saidFinisherHelp, _saidComebackHelp;
         int _lastComebackSlot = -1, _lastComebackTick = -999;
+        string _pendingTag;
 
         public CommentaryBank(int seed = 1)
         {
@@ -146,10 +147,12 @@ namespace Ringside.Sim.Commentary
                 }
 
                 case MatchEventType.Tag:
-                    if (Chance(Balance.CommentaryTagChance)) line = Say("tag", e, ctx);
-                    break;
+                    // Held until the next event: if it turns out to be a HOT tag, the hot-tag line replaces it.
+                    if (Chance(Balance.CommentaryTagChance)) _pendingTag = Say("tag", e, ctx);
+                    return "";
 
                 case MatchEventType.HotTag:
+                    _pendingTag = null;
                     line = Say("hottag", e, ctx);
                     break;
 
@@ -191,6 +194,11 @@ namespace Ringside.Sim.Commentary
                     }
                     break;
                 }
+            }
+            if (!string.IsNullOrEmpty(_pendingTag))
+            {
+                line = string.IsNullOrEmpty(line) ? _pendingTag : _pendingTag + " " + line;
+                _pendingTag = null;
             }
             return line ?? "";
         }
