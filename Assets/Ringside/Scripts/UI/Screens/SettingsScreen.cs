@@ -1,5 +1,6 @@
 using System;
 using Ringside.Career;
+using Ringside.Sim;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -73,16 +74,15 @@ namespace Ringside.UI
             col.Add(mc);
             mc.Add(UiKit.Section("Default match speed"));
             var mRow = UiKit.Row();
-            float[] speeds = { 0f, Balance.SpeedSlow, Balance.SpeedNormal, Balance.SpeedFast };
-            foreach (var sp in speeds)
+            foreach (var sp in MatchSpeeds.Options)
             {
                 float v = sp;
-                string label = v <= 0 ? "Auto" : v.ToString("0") + "x";
-                bool on = Mathf.Approximately(s.MatchSpeed, v);
+                string label = MatchSpeeds.Label(v);
+                bool on = Mathf.Approximately(MatchSpeeds.Normalize(s.MatchSpeed), v);
                 mRow.Add(UiKit.Button(label, () => { s.MatchSpeed = v; App.SaveSettings(); Refresh(); }, on ? UiKit.Blue : UiKit.PaperDim, on ? UiKit.Paper : UiKit.Ink));
             }
             mc.Add(mRow);
-            mc.Add(UiKit.Text("Auto: 2x for standard matches, 1x for title, tournament and grudge matches. You can always change speed or skip to the result during a match.", 14, UiKit.Muted));
+            mc.Add(UiKit.Text("A match runs about 7 minutes at 1x. The speed bar at the top of every match switches 1x / 2x / 3x (keys 1, 2, 3) or skips to the result (S); your last pick is kept for the next match.", 14, UiKit.Muted));
 
             // Volume
             var vc = UiKit.Card(UiKit.Paper, 18);

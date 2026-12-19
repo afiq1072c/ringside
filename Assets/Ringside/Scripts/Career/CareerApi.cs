@@ -20,6 +20,8 @@ namespace Ringside.Career
         public string Fear = "ending up like his old man";
         public string Taunt = "beats his chest twice";
         public string FinisherName = "";
+        /// <summary>Named signature move ("" = a default from the name and archetype).</summary>
+        public string SignatureName = "";
 
         /// <summary>When true, a booked match pauses the week as <see cref="PendingMatch"/> until the UI calls CompleteMatch.
         /// When false (headless / simple mode) matches resolve immediately.</summary>

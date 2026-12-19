@@ -17,6 +17,8 @@ namespace Ringside.Career
         public Trait[] Traits;
         public string Finisher;
         public FinishType FinisherType;
+        /// <summary>Named signature move (null/"" = SignatureMoves default for the name and archetype).</summary>
+        public string Signature;
         public string Hometown, Dream, Fear, Taunt;
         public int Chemistry;
     }
@@ -71,35 +73,35 @@ namespace Ringside.Career
         {
             new WrestlerTemplate { Id = "mulligan", Name = "\"Mad Dog\" Mulligan", Archetype = Archetype.Powerhouse,
                 Power = 62, Speed = 38, Toughness = 58, Charisma = 45, Stamina = 50, Age = 33,
-                Traits = new[] { Trait.IronWill, Trait.GlassCannon }, Finisher = "Junkyard Driver", FinisherType = FinishType.Pinfall,
+                Traits = new[] { Trait.IronWill, Trait.GlassCannon }, Finisher = "Junkyard Driver", Signature = "Mulli-Slam", FinisherType = FinishType.Pinfall,
                 Hometown = "Pittsburgh", Dream = "headline a stadium before his knees give out", Fear = "being forgotten", Taunt = "howls at the lights", Chemistry = 40 },
             new WrestlerTemplate { Id = "arata", Name = "Kenji \"The Blade\" Arata", Archetype = Archetype.Technician,
                 Power = 50, Speed = 58, Toughness = 52, Charisma = 44, Stamina = 62, Age = 29,
-                Traits = new[] { Trait.Veteran, Trait.IronWill }, Finisher = "Katana Lock", FinisherType = FinishType.Submission,
+                Traits = new[] { Trait.Veteran, Trait.IronWill }, Finisher = "Katana Lock", Signature = "Blade Crossface", FinisherType = FinishType.Submission,
                 Hometown = "Osaka", Dream = "win the Climax League", Fear = "a sloppy match", Taunt = "bows, then smirks", Chemistry = 60 },
             new WrestlerTemplate { Id = "reyes", Name = "\"Skyline\" Sammy Reyes", Archetype = Archetype.HighFlyer,
                 Power = 40, Speed = 68, Toughness = 42, Charisma = 58, Stamina = 55, Age = 24,
-                Traits = new[] { Trait.ComebackKid, Trait.CrowdFavorite }, Finisher = "Skyline Splash", FinisherType = FinishType.Pinfall,
+                Traits = new[] { Trait.ComebackKid, Trait.CrowdFavorite }, Finisher = "Skyline Splash", Signature = "Skyline Springboard", FinisherType = FinishType.Pinfall,
                 Hometown = "San Antonio", Dream = "buy his mother a house", Fear = "heights, secretly", Taunt = "points to the rafters", Chemistry = 70 },
             new WrestlerTemplate { Id = "vance", Name = "Dolores \"Diva\" Vance", Archetype = Archetype.Showman,
                 Power = 45, Speed = 52, Toughness = 46, Charisma = 70, Stamina = 50, Age = 31,
-                Traits = new[] { Trait.Showman, Trait.CrowdFavorite }, Finisher = "Curtain Call", FinisherType = FinishType.Pinfall,
+                Traits = new[] { Trait.Showman, Trait.CrowdFavorite }, Finisher = "Curtain Call", Signature = "Diva Superkick", FinisherType = FinishType.Pinfall,
                 Hometown = "Las Vegas", Dream = "her name in lights on the Strip", Fear = "an empty building", Taunt = "blows a kiss to the hard cam", Chemistry = 55 },
             new WrestlerTemplate { Id = "kowalski", Name = "\"Big Iron\" Bruno Kowalski", Archetype = Archetype.Powerhouse,
                 Power = 70, Speed = 32, Toughness = 66, Charisma = 40, Stamina = 48, Age = 38,
-                Traits = new[] { Trait.IronWill, Trait.Veteran }, Finisher = "Iron Curtain", FinisherType = FinishType.Pinfall,
+                Traits = new[] { Trait.IronWill, Trait.Veteran }, Finisher = "Iron Curtain", Signature = "Big Iron Powerbomb", FinisherType = FinishType.Pinfall,
                 Hometown = "Gdansk by way of Chicago", Dream = "one more title before retirement", Fear = "the young guys passing him by", Taunt = "flexes and stares", Chemistry = 45 },
             new WrestlerTemplate { Id = "lindqvist", Name = "Theo \"The Professor\" Lindqvist", Archetype = Archetype.Technician,
                 Power = 48, Speed = 50, Toughness = 55, Charisma = 52, Stamina = 64, Age = 41,
-                Traits = new[] { Trait.Veteran, Trait.Mentor }, Finisher = "Thesis Stretch", FinisherType = FinishType.Submission,
+                Traits = new[] { Trait.Veteran, Trait.Mentor }, Finisher = "Thesis Stretch", Signature = "Lecture Hall Suplex", FinisherType = FinishType.Submission,
                 Hometown = "Gothenburg", Dream = "train the next world champion", Fear = "his students forgetting the basics", Taunt = "adjusts imaginary glasses", Chemistry = 65 },
             new WrestlerTemplate { Id = "valentine", Name = "\"Neon\" Nico Valentine", Archetype = Archetype.Showman,
                 Power = 46, Speed = 62, Toughness = 38, Charisma = 66, Stamina = 46, Age = 26,
-                Traits = new[] { Trait.GlassCannon, Trait.Showman }, Finisher = "Neon Lights", FinisherType = FinishType.Pinfall,
+                Traits = new[] { Trait.GlassCannon, Trait.Showman }, Finisher = "Neon Lights", Signature = "Neon-Line Lariat", FinisherType = FinishType.Pinfall,
                 Hometown = "Miami", Dream = "go viral every single week", Fear = "the lights going out", Taunt = "poses like a nightclub sign", Chemistry = 50 },
             new WrestlerTemplate { Id = "harlan", Name = "\"Grizzly\" Gus Harlan", Archetype = Archetype.Powerhouse,
                 Power = 64, Speed = 40, Toughness = 62, Charisma = 42, Stamina = 56, Age = 30,
-                Traits = new[] { Trait.ComebackKid, Trait.IronWill }, Finisher = "Bear Trap", FinisherType = FinishType.Submission,
+                Traits = new[] { Trait.ComebackKid, Trait.IronWill }, Finisher = "Bear Trap", Signature = "Grizzly Spinebuster", FinisherType = FinishType.Submission,
                 Hometown = "Anchorage", Dream = "put his hometown on the map", Fear = "losing in front of his family", Taunt = "roars at the front row", Chemistry = 48 },
         };
 
@@ -108,7 +110,7 @@ namespace Ringside.Career
         {
             Id = "rival", Name = "\"Golden Boy\" Grant Sterling", Archetype = Archetype.Technician,
             Power = 44, Speed = 46, Toughness = 44, Charisma = 52, Stamina = 46, Age = 21,
-            Traits = new[] { Trait.Showman, Trait.ComebackKid }, Finisher = "Gold Standard", FinisherType = FinishType.Pinfall,
+            Traits = new[] { Trait.Showman, Trait.ComebackKid }, Finisher = "Gold Standard", Signature = "Golden Clutch", FinisherType = FinishType.Pinfall,
             Hometown = "Greenwich", Dream = "be the youngest world champion ever", Fear = "being second to you", Taunt = "polishes an imaginary belt", Chemistry = 40,
         };
         public const string RivalManagerName = "Silas Crane";

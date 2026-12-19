@@ -40,6 +40,7 @@ namespace Ringside.UI
 
         void OnDestroy()
         {
+            MatchDirector.SpeedPicked -= RememberMatchSpeed;
             if (Instance == this) Instance = null;
             DetachCareer();
         }
@@ -65,6 +66,8 @@ namespace Ringside.UI
 
             Settings = GameSettings.Load();
             ApplyAudioSettings();
+            MatchDirector.SpeedPicked -= RememberMatchSpeed;
+            MatchDirector.SpeedPicked += RememberMatchSpeed;
             try { Saves = new SaveService(); }
             catch (Exception e)
             {
@@ -249,6 +252,14 @@ namespace Ringside.UI
             AudioListener.volume = Mathf.Clamp01(Settings.MasterVolume);
             var audio = MatchDirector.Instance != null ? MatchDirector.Instance.GetComponentInChildren<MatchAudio>() : null;
             _crowdVolume.Apply(audio, Settings.CrowdVolume);
+        }
+
+        /// <summary>The speed bar's pick becomes the speed of the next match.</summary>
+        void RememberMatchSpeed(float speed)
+        {
+            if (Settings == null || Mathf.Approximately(Settings.MatchSpeed, speed)) return;
+            Settings.MatchSpeed = speed;
+            Settings.Save();
         }
 
         public void SaveSettings()

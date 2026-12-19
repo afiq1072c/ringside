@@ -214,7 +214,7 @@ namespace Ringside.Presentation
 
         void Update()
         {
-            float dt = Time.deltaTime;
+            float dt = MatchTime.DeltaTime;
             _time += dt;
             _pop = Mathf.MoveTowards(_pop, 0f, dt * 0.8f);
             float hz = Mathf.Lerp(Balance.CrowdBobMinHz, Balance.CrowdBobMaxHz, _intensity);

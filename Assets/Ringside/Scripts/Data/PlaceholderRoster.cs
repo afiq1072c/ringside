@@ -20,7 +20,7 @@ namespace Ringside.Data
             new WrestlerSnapshot
             {
                 Name = name, Archetype = a, Power = pow, Speed = spd, Toughness = tough, Charisma = cha, Stamina = sta,
-                FinisherName = finisher, FinisherType = ft, Hometown = town, Traits = new List<Trait>(traits), Popularity = 50, Chemistry = 60,
+                FinisherName = finisher, FinisherType = ft, SignatureName = SignatureMoves.DefaultName(name, a, finisher), Hometown = town, Traits = new List<Trait>(traits), Popularity = 50, Chemistry = 60,
             };
     }
 }

@@ -245,7 +245,7 @@ namespace Ringside.Sim
                 if (signature && (peak || _m[atk] >= Balance.SignatureMomentum) && _tick - _lastSignature[atk] >= Balance.SignatureCooldownTicks)
                 {
                     _lastSignature[atk] = _tick;
-                    Emit(new MatchEvent { Type = MatchEventType.Signature, Actor = atk, Target = def, MoveName = move.Name });
+                    Emit(new MatchEvent { Type = MatchEventType.Signature, Actor = atk, Target = def, MoveName = move.Name, Detail = SignatureMoves.NameFor(_w[atk]) });
                 }
 
                 bool covered;

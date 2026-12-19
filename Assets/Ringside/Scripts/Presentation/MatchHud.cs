@@ -16,7 +16,7 @@ namespace Ringside.Presentation
         public Action<float> OnSpeed;
         public Action OnSkip, OnPepTalk, OnCallFinish, OnTactics, OnSkipEntrance;
 
-        readonly VisualElement _root, _feed, _flash, _banner, _controls, _interventions;
+        readonly VisualElement _root, _feed, _flash, _banner, _controls, _interventions, _speedBar;
         readonly Label _nameA, _nameB, _clock, _title, _bannerText, _bannerSub, _mode;
         readonly VisualElement _momA, _momB, _crowdFill;
         readonly Button _pep, _finish, _tactics, _skip, _skipEntrance;
@@ -25,6 +25,7 @@ namespace Ringside.Presentation
         readonly Dictionary<float, Button> _speedButtons = new Dictionary<float, Button>();
         readonly List<Label> _lines = new List<Label>();
         float _bannerUntil;
+        bool _speedVisible = true;
 
         public VisualElement Root => _root;
 
@@ -64,6 +65,27 @@ namespace Ringside.Presentation
             crowdRow.Add(UiKit.Bar(150, 14, new Color(1f, 0.6f, 0.2f), out _crowdFill));
             clockBox.Add(crowdRow);
             mid.Add(clockBox);
+
+            // ---- speed bar (top, under the clock): 1x 2x 3x | Skip. Keys 1/2/3 and S.
+            _speedBar = UiKit.Row(Justify.Center);
+            _speedBar.style.marginTop = 6;
+            _speedBar.style.flexWrap = Wrap.NoWrap;
+            _speedBar.style.backgroundColor = new Color(0.05f, 0.04f, 0.08f, 0.78f);
+            UiKit.Border(_speedBar, 3, UiKit.Ink);
+            _speedBar.style.paddingLeft = 6; _speedBar.style.paddingRight = 6; _speedBar.style.paddingTop = 2; _speedBar.style.paddingBottom = 2;
+            foreach (var s in MatchSpeeds.Options)
+            {
+                float sp = s;
+                var b = UiKit.Button(MatchSpeeds.Label(sp), () => OnSpeed?.Invoke(sp), UiKit.ButtonBg, 20, 66);
+                b.tooltip = MatchSpeeds.Label(sp) + " speed  [" + (System.Array.IndexOf(MatchSpeeds.Options, sp) + 1) + "]";
+                _speedButtons[sp] = b;
+                _speedBar.Add(b);
+            }
+            _skip = UiKit.Button("Skip  [S]", () => OnSkip?.Invoke(), new Color(0.45f, 0.18f, 0.5f), 20, 120);
+            _skip.tooltip = "Skip to the result";
+            _speedBar.Add(_skip);
+            mid.Add(_speedBar);
+
             _mode = UiKit.Label("", 22, UiKit.Gold, true);
             _mode.style.marginTop = 6;
             mid.Add(_mode);
@@ -115,21 +137,10 @@ namespace Ringside.Presentation
             _interventions.Add(_pep); _interventions.Add(_finish); _interventions.Add(_tactics);
             _root.Add(_interventions);
 
-            // ---- speed controls (bottom-right)
+            // ---- skip entrance (bottom-right; the speed bar and Skip live in the top bar)
             _controls = UiKit.Column(Align.FlexEnd);
             _controls.style.position = Position.Absolute;
             _controls.style.right = 16; _controls.style.bottom = 12; _controls.style.width = 400;
-            var speeds = UiKit.Row(Justify.FlexEnd);
-            foreach (var s in new[] { Balance.SpeedSlow, Balance.SpeedNormal, Balance.SpeedFast })
-            {
-                float sp = s;
-                var b = UiKit.Button(sp + "x", () => OnSpeed?.Invoke(sp), UiKit.ButtonBg, 24, 80);
-                _speedButtons[sp] = b;
-                speeds.Add(b);
-            }
-            _controls.Add(speeds);
-            _skip = UiKit.Button("Skip to result", () => OnSkip?.Invoke(), new Color(0.45f, 0.18f, 0.5f), 24, 260);
-            _controls.Add(_skip);
             _skipEntrance = UiKit.Button("Skip entrance  [Space]", () => OnSkipEntrance?.Invoke(), new Color(0.2f, 0.42f, 0.7f), 22, 300);
             _skipEntrance.style.display = DisplayStyle.None;
             _controls.Insert(0, _skipEntrance);
@@ -210,6 +221,7 @@ namespace Ringside.Presentation
 
         public void ShowControls(bool speed, bool interventions)
         {
+            _speedVisible = speed;
             foreach (var b in _speedButtons.Values) b.style.display = speed ? DisplayStyle.Flex : DisplayStyle.None;
             _interventions.style.display = interventions ? DisplayStyle.Flex : DisplayStyle.None;
         }
@@ -261,14 +273,29 @@ namespace Ringside.Presentation
             Tween.Value(realSeconds, t => _flash.style.opacity = alpha * (1f - t), null, _flash);
         }
 
-        /// <summary>Call every frame (banner timeout).</summary>
+        /// <summary>Call every frame (banner timeout, speed keys).</summary>
         public void Tick()
         {
+            UpdateKeys();
             if (_bannerUntil > 0 && Time.unscaledTime > _bannerUntil)
             {
                 _bannerUntil = 0;
                 UiKit.FadeOut(_banner, 0.25f);
             }
+        }
+
+        /// <summary>Keys 1/2/3 = speed, S = skip (New Input System), whenever the matching button is on screen.</summary>
+        void UpdateKeys()
+        {
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb == null || _root.panel == null || _root.resolvedStyle.display == DisplayStyle.None) return;
+            if (_speedVisible)
+            {
+                if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) OnSpeed?.Invoke(MatchSpeeds.FromDigit(1));
+                else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) OnSpeed?.Invoke(MatchSpeeds.FromDigit(2));
+                else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) OnSpeed?.Invoke(MatchSpeeds.FromDigit(3));
+            }
+            if (kb.sKey.wasPressedThisFrame && _skip.resolvedStyle.display != DisplayStyle.None && _skip.enabledInHierarchy) OnSkip?.Invoke();
         }
 
         public void SetVisible(bool v) => _root.style.display = v ? DisplayStyle.Flex : DisplayStyle.None;

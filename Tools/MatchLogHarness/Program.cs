@@ -16,6 +16,7 @@ namespace Ringside.Tools
     ///   ... -- diag         per-match event rates (finishers, near-falls, tags, hot tags...)
     ///   ... -- quality [hot] 5-Star distribution over 1000 matches (hot = max-hype configs)
     ///   ... -- logs [n]     n readable match logs to Tools/MatchLogHarness/output/match_XX.txt
+    ///   ... -- pace [n]     real-time length of a normal singles match at 1x (before/after MatchPacing) and the clock
     /// </summary>
     public static class Program
     {
@@ -28,6 +29,7 @@ namespace Ringside.Tools
                 case "diag": Diag(); break;
                 case "probe": Probe(); break;
                 case "structure": Structure(); break;
+                case "pace": Pace(args.Length > 1 && int.TryParse(args[1], out var pn) ? pn : 1000); break;
                 case "pbp": PlayByPlay(args.Length > 1 ? int.Parse(args[1]) : 1, args.Length > 2 ? int.Parse(args[2]) : 1); break;
                 case "quality": QualityDist(args.Length > 1 && args[1] == "hot"); break;
                 case "logs": Logs(args.Length > 1 && int.TryParse(args[1], out var n) ? n : 10); break;
@@ -66,6 +68,40 @@ namespace Ringside.Tools
                 Console.WriteLine($"Tier {tier} even match: A wins {a / 10.0:0.0}%");
             }
         }
+
+        /// <summary>
+        /// Watch time of a normal (non-tutorial, Standard-stakes singles) match at 1x, bell to result, entrances excluded.
+        /// "before" = the old director (2.0 s wait after every tick + scripted sequences); "after" = MatchPacing beats
+        /// with overruns paid back. Sequence lengths are MatchPacing.EstimatedSequenceSeconds (Balance.Est*).
+        /// </summary>
+        static void Pace(int n)
+        {
+            Console.WriteLine($"== pace (1x, {n} Standard singles per tier) ==");
+            double allBefore = 0, allAfter = 0, allClock = 0; int all = 0;
+            for (int tier = 0; tier < 4; tier++)
+            {
+                var rng = new Random(9000 + tier);
+                double before = 0, after = 0, clock = 0, ticks = 0, minA = double.MaxValue, maxA = 0;
+                for (int i = 0; i < n; i++)
+                {
+                    WrestlerSnapshot W(string name)
+                    {
+                        int b = Balance.OpponentStatBase[tier], sp = Balance.OpponentStatSpread[tier];
+                        int S() => Math.Max(Balance.StatMin, Math.Min(Balance.StatMax, b + rng.Next(-sp, sp + 1)));
+                        return new WrestlerSnapshot { Name = name, Archetype = (Archetype)rng.Next(4), Power = S(), Speed = S(), Toughness = S(), Charisma = S(), Stamina = S() };
+                    }
+                    var r = new MatchSimulator(MatchConfig.Singles(W("A"), W("B"), tier, 20000 + tier * 7919 + i)).RunToEnd();
+                    var (b0, a0) = MatchPacing.EstimateMatchSeconds(r);
+                    before += b0; after += a0; clock += MatchPacing.ClockSeconds(r.Ticks); ticks += r.Ticks;
+                    minA = Math.Min(minA, a0); maxA = Math.Max(maxA, a0);
+                }
+                Console.WriteLine($"Tier {tier}: avgTicks {ticks / n:0}  before {Fmt(before / n)}  after {Fmt(after / n)} (range {Fmt(minA)}-{Fmt(maxA)})  clock at the bell {Fmt(clock / n)}");
+                allBefore += before; allAfter += after; allClock += clock; all += n;
+            }
+            Console.WriteLine($"All tiers: before {Fmt(allBefore / all)}  after {Fmt(allAfter / all)}  clock {Fmt(allClock / all)}");
+        }
+
+        static string Fmt(double seconds) => MatchPacing.FormatClock(seconds);
 
         /// <summary>Match-structure stats per tier over 1000 seeded singles (docs/match_structure_research.md).</summary>
         static void Structure()

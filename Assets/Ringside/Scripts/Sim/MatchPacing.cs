@@ -1,0 +1,158 @@
+using System;
+using System.Collections.Generic;
+
+namespace Ringside.Sim
+{
+    /// <summary>
+    /// On-screen pacing of a match (presentation only: nothing here touches the sim or its RNG).
+    /// The director asks <see cref="MatchPacer.HoldAfter"/> how long to wait after presenting a tick;
+    /// the headless estimator (Tools/MatchLogHarness pace) uses the same numbers to measure a match's 1x length.
+    /// </summary>
+    public static class MatchPacing
+    {
+        /// <summary>The match clock shown on screen after <paramref name="ticks"/> ticks.</summary>
+        public static double ClockSeconds(int ticks) => ticks * Balance.ClockSecondsPerTick;
+
+        /// <summary>"7:02" style clock text.</summary>
+        public static string FormatClock(double seconds)
+        {
+            int s = Math.Max(0, (int)seconds);
+            return (s / 60) + ":" + (s % 60).ToString("00");
+        }
+
+        /// <summary>Seconds at 1x one tick should take on screen, by what happened in it.</summary>
+        public static double BeatSeconds(IList<MatchEvent> events)
+        {
+            if (events == null || events.Count == 0) return Balance.BeatQuiet;
+            MatchEvent main = null;
+            bool signature = false, finisher = false, turn = false;
+            foreach (var e in events)
+            {
+                switch (e.Type)
+                {
+                    case MatchEventType.Interaction: if (main == null) main = e; break;
+                    case MatchEventType.Signature: signature = true; break;
+                    case MatchEventType.Finisher: finisher = true; break;
+                    case MatchEventType.CutOff: case MatchEventType.FireUp: case MatchEventType.HotTag: case MatchEventType.Comeback: turn = true; break;
+                }
+            }
+            double beat = main == null ? Balance.BeatQuiet : BaseBeat(main);
+            if (signature) beat += Balance.BeatSignatureBonus;
+            if (finisher || (main != null && main.MoveName == MoveCatalog.FinisherMoveId)) beat += Balance.BeatFinisherBonus;
+            if (turn) beat += Balance.BeatTurnBonus;
+            return beat;
+        }
+
+        static double BaseBeat(MatchEvent main)
+        {
+            var mv = MoveCatalog.ByName(main.MoveName);
+            if (mv == null) return Balance.BeatDefault;
+            if (mv == MoveCatalog.Grapple || mv == MoveCatalog.LockUp || mv == MoveCatalog.SideHeadlock || mv == MoveCatalog.Wristlock)
+                return Balance.BeatHold;
+            if (mv == MoveCatalog.CleanBreak || mv == MoveCatalog.Standoff) return Balance.BeatReset;
+            if (mv.Kind == MoveKind.Chain) return Balance.BeatTakedown;
+            if (mv.Kind == MoveKind.Taunt) return Balance.BeatTaunt;
+            if (mv.Kind == MoveKind.Strike && !mv.IsBig) return Balance.BeatStrike;
+            if (main.Hit && mv.IsBig) return Balance.BeatBigMove;
+            return Balance.BeatDefault;
+        }
+
+        /// <summary>
+        /// ESTIMATE of the seconds (1x) the director spends inside a tick's scripted sequences (near-falls,
+        /// pins, tags, outside spots). The live director measures this instead; only the estimator uses it.
+        /// </summary>
+        public static double EstimatedSequenceSeconds(IList<MatchEvent> events)
+        {
+            double s = 0;
+            if (events == null) return s;
+            bool hot = false;
+            foreach (var e in events) if (e.Type == MatchEventType.HotTag) hot = true;
+            foreach (var e in events)
+            {
+                switch (e.Type)
+                {
+                    case MatchEventType.NearFall: s += Balance.EstNearFallSeconds; break;
+                    case MatchEventType.Pin: s += Balance.EstPinSeconds; break;
+                    case MatchEventType.Submission: s += Balance.EstSubmissionSeconds; break;
+                    case MatchEventType.Tag: s += hot ? Balance.EstHotTagSeconds : Balance.EstTagSeconds; break;
+                    case MatchEventType.Dive: case MatchEventType.FloorBrawl: case MatchEventType.BarricadeWhip: case MatchEventType.ApronSpot:
+                        s += Balance.EstOutsideSpotSeconds; break;
+                    case MatchEventType.LocationChange: s += Balance.EstLocationChangeSeconds; break;
+                    case MatchEventType.Interaction:
+                        if (e.MoveName == MoveCatalog.FinisherMoveId) s += Balance.EstFinisherSeconds;
+                        else if (e.MoveName == MoveCatalog.LockUp.Name) s += Balance.EstLockupApproachSeconds;
+                        break;
+                }
+            }
+            return s;
+        }
+
+        /// <summary>Headless estimate of a whole match at 1x: (before = the old fixed 2 s gap + sequences, after = paced).</summary>
+        public static (double before, double after) EstimateMatchSeconds(MatchResult r)
+        {
+            var byTick = new List<List<MatchEvent>>();
+            foreach (var e in r.Events)
+            {
+                while (byTick.Count <= e.Tick) byTick.Add(new List<MatchEvent>());
+                byTick[e.Tick].Add(e);
+            }
+            double before = 0, after = 0;
+            var pacer = new MatchPacer();
+            for (int t = 1; t < byTick.Count; t++)
+            {
+                var ev = byTick[t];
+                double spent = EstimatedSequenceSeconds(ev);
+                bool last = t == byTick.Count - 1;
+                before += spent + (last ? 0 : Balance.SecondsPerTick);
+                after += spent + (last ? 0 : pacer.HoldAfter(ev, spent));
+            }
+            return (before, after);
+        }
+    }
+
+    /// <summary>
+    /// Per-match pacing state: after each tick, how long to hold (seconds at 1x) so the tick lasts its beat.
+    /// A scripted sequence that overruns its beat (a pin, an outside spot) is paid back over the next ticks,
+    /// up to <see cref="Balance.BeatMaxRepayFraction"/> of each, so real time stays in step with the clock.
+    /// </summary>
+    public sealed class MatchPacer
+    {
+        double _debt;
+        public double Debt => _debt;
+
+        public double HoldAfter(IList<MatchEvent> events, double spentSeconds)
+        {
+            double beat = MatchPacing.BeatSeconds(events);
+            double hold = beat - Math.Max(0, spentSeconds);
+            if (hold < Balance.BeatMinHold)
+            {
+                _debt += Balance.BeatMinHold - hold;
+                return Balance.BeatMinHold;
+            }
+            double repay = Math.Min(_debt, Math.Min(hold - Balance.BeatMinHold, beat * Balance.BeatMaxRepayFraction));
+            _debt -= repay;
+            return hold - repay;
+        }
+    }
+
+    /// <summary>The match speed choices (1x, 2x, 3x) and how a saved setting maps onto them.</summary>
+    public static class MatchSpeeds
+    {
+        public static readonly float[] Options = { Balance.SpeedSlow, Balance.SpeedNormal, Balance.SpeedFast };
+
+        /// <summary>A saved speed (older saves used 0 = Auto and 4x) as one of <see cref="Options"/>.</summary>
+        public static float Normalize(float saved)
+        {
+            if (saved <= 0f || float.IsNaN(saved)) return Balance.DefaultMatchSpeed;
+            float best = Options[0];
+            foreach (var o in Options) if (Math.Abs(o - saved) < Math.Abs(best - saved)) best = o;
+            if (saved > Options[Options.Length - 1]) best = Options[Options.Length - 1];
+            return best;
+        }
+
+        /// <summary>Keyboard digit 1/2/3 to a speed (0 for any other digit).</summary>
+        public static float FromDigit(int digit) => digit >= 1 && digit <= Options.Length ? Options[digit - 1] : 0f;
+
+        public static string Label(float speed) => Normalize(speed).ToString("0") + "x";
+    }
+}

@@ -354,6 +354,13 @@ namespace Ringside.Sim.Commentary
             slots["move"] = MoveDescription(e.MoveName);
             slots["moveName"] = string.IsNullOrEmpty(e.MoveName) ? "move" : e.MoveName.ToLowerInvariant();
             var aw = ctx.WrestlerOf(actor);
+            if (e.Type == MatchEventType.Signature)
+            {
+                // The wrestler's own named signature ("Mulli-Slam"), not the archetype's base move.
+                string sig = !string.IsNullOrEmpty(e.Detail) ? e.Detail : SignatureMoves.NameFor(aw);
+                slots["move"] = sig;
+                slots["moveName"] = "the " + sig;
+            }
             slots["finisher"] = !string.IsNullOrEmpty(e.MoveName) && e.MoveName != MoveCatalog.FinisherMoveId && MoveCatalog.ByName(e.MoveName) == null
                 ? e.MoveName : aw?.FinisherName ?? "the finisher";
             if (e.Type == MatchEventType.Reversal && e.Detail == "finisher countered") slots["finisher"] = e.MoveName;
@@ -668,11 +675,11 @@ namespace Ringside.Sim.Commentary
                 "Momentum shift! {a} takes over!",
                 "{a} refuses to lose! What a turnaround!");
             c.Register("signature",
-                "That's {a}'s signature {moveName}!",
+                "That's {a}'s signature! {move}!",
                 "{a} goes to the signature move! {move}!",
-                "Here's the signature {moveName} from {a}! Everyone in {arena} knows what's coming!",
-                "Signature offense from {a}! He's feeling it!",
-                "{a} hits his trademark {moveName}!",
+                "Here's {moveName} from {a}! Everyone in {arena} knows what's coming!",
+                "Signature offense from {a}: {moveName}! He's feeling it!",
+                "{a} hits his trademark, {moveName}!",
                 "The signature! {a} is building toward the finish!");
             c.Register("trait",
                 "{traitLine}",

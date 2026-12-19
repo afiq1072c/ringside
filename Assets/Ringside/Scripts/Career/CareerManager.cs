@@ -84,6 +84,7 @@ namespace Ringside.Career
             s.World = WorldState.Create(rng, s.Rival, Balance.DifficultyVariance[(int)o.Difficulty]);
             s.Player = MakeRookie(rng, o.Name, o.Archetype, o.Hometown, o.Dream, o.Fear, o.Taunt, o.FinisherName, 0, null);
             s.Player.LookVariant = o.LookVariant;
+            if (!string.IsNullOrWhiteSpace(o.SignatureName)) s.Player.SignatureName = o.SignatureName.Trim();
             s.HomePromotionId = "backyard";
             var cm = new CareerManager(s, o);
             cm.QueueTierIntro(0);
@@ -97,7 +98,19 @@ namespace Ringside.Career
         {
             var o = runtime ?? new CareerOptions();
             o.Seed = save.Seed; o.Difficulty = save.Difficulty; o.SimpleMode = save.SimpleMode; o.Framing = save.Framing;
+            FillMissingSignatures(save);
             return new CareerManager(save, o);
+        }
+
+        /// <summary>Saves from before named signatures: give the player and every NPC their archetype default (no RNG).</summary>
+        public static void FillMissingSignatures(CareerSave save)
+        {
+            if (save == null) return;
+            var p = save.Player;
+            if (p != null && string.IsNullOrWhiteSpace(p.SignatureName)) p.SignatureName = SignatureMoves.DefaultName(p.Name, p.Archetype, p.FinisherName);
+            if (save.World?.Roster == null) return;
+            foreach (var n in save.World.Roster)
+                if (n != null && string.IsNullOrWhiteSpace(n.Signature)) n.Signature = SignatureMoves.DefaultName(n.Name, n.Archetype, n.Finisher);
         }
 
         internal static WrestlerState MakeRookie(Random rng, string name, Archetype arch, string hometown, string dream, string fear, string taunt, string finisher, int statFloor, List<Trait> legacyTraits)
@@ -124,6 +137,7 @@ namespace Ringside.Career
             if (legacyTraits != null)
                 foreach (var t in legacyTraits) if (!p.Traits.Contains(t)) p.Traits.Add(t);
             p.FinisherType = arch == Archetype.Technician ? FinishType.Submission : FinishType.Pinfall;
+            p.SignatureName = SignatureMoves.DefaultName(p.Name, arch, p.FinisherName); // no RNG: the career streams stay as they were
             return p;
         }
 

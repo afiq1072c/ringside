@@ -15,6 +15,7 @@ namespace Ringside.UI
 
         string _name = "";
         string _finisher = "";
+        string _signature = "";
         int _look;
         Archetype _arch = Archetype.Powerhouse;
         ManagerFraming _framing = ManagerFraming.NeverGoodEnough;
@@ -89,6 +90,14 @@ namespace Ringside.UI
             var finField = UiKit.Field(_finisher, 28);
             finField.RegisterValueChangedCallback(e => _finisher = e.newValue);
             left.Add(finField);
+            left.Add(UiKit.Spacer(6));
+            left.Add(UiKit.Section("Signature move (optional)"));
+            var sigField = UiKit.Field(_signature, 28);
+            sigField.RegisterValueChangedCallback(e => _signature = e.newValue);
+            left.Add(sigField);
+            string example = SignatureMoves.DefaultName(string.IsNullOrWhiteSpace(_name) ? "Rookie" : _name, _arch, _finisher);
+            left.Add(UiKit.Text("Their trademark big move, called on the HUD and by the commentators. Leave blank for a " +
+                                UiFormat.ArchetypeName(_arch) + " default (like \u201C" + example + "\u201D).", 13, UiKit.Muted));
 
             left.Add(UiKit.Spacer(10));
             left.Add(UiKit.Section("Look"));
@@ -189,6 +198,7 @@ namespace Ringside.UI
                 Seed = (int)(DateTime.UtcNow.Ticks & 0x7FFFFFFF) ^ Environment.TickCount,
                 Name = (_name ?? "").Trim(),
                 FinisherName = (_finisher ?? "").Trim(),
+                SignatureName = (_signature ?? "").Trim(),
                 Archetype = _arch,
                 LookVariant = _look,
                 Framing = _framing,

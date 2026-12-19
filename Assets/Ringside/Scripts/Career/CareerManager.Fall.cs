@@ -421,6 +421,7 @@ namespace Ringside.Career
             {
                 Id = "legend" + _s.Generation, Name = old.Name, Archetype = old.Archetype, Power = old.Power, Speed = old.Speed, Toughness = old.Toughness,
                 Charisma = old.Charisma, Stamina = old.Stamina, Age = old.Age, Traits = new List<Trait>(old.Traits), Finisher = old.FinisherName, FinisherType = old.FinisherType,
+                Signature = SignatureMoves.NameFor(new WrestlerSnapshot { Name = old.Name, Archetype = old.Archetype, FinisherName = old.FinisherName, SignatureName = old.SignatureName }),
                 Hometown = old.Hometown, Dream = old.Dream, Fear = old.Fear, Taunt = old.Taunt, Chemistry = old.Chemistry, Tier = old.Tier,
                 PromotionId = home != null ? home.Id : "backyard", Popularity = old.TierPopularity[old.Tier], IsLegend = true, Legacy = old.Legacy,
             };
