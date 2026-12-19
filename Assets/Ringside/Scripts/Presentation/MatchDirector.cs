@@ -384,7 +384,9 @@ namespace Ringside.Presentation
             else UpdateBlocking();
             UpdateGrappleLock();
             if (_pixel && !_inEntrance) UpdatePartners();
+            BeginMovesFrame();
             for (int i = 0; i < 4; i++) ApplyPath(_views[i]);
+            EndMovesFrame();
             for (int i = 0; i < 4; i++) _views[i]?.Anim.Apply();
 
             var a = Legal(0); var b = Legal(1);

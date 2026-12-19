@@ -34,6 +34,10 @@ namespace Ringside.Presentation
         public Rect WorldBounds { get; private set; }
 
         SpriteRenderer _crowd, _titantron, _barricade;
+        PixelArenaLayers _layers;
+        Texture2D _ropesBackTex, _ropesFrontTex;
+        readonly System.Text.StringBuilder _ropeKey = new System.Text.StringBuilder();
+        string _ropeShown = "";
         int _barricadeShake;
         Sprite[] _crowdFrames;
         float _intensity, _pop, _crowdClock;
@@ -71,6 +75,7 @@ namespace Ringside.Presentation
             if (L.Titantron != null) _titantron = Layer("Titantron", L.Titantron, pivot, TitantronOrder);
             Layer("RingBack", L.RingBack, pivot, RingBackOrder);
             Layer("RingFront", L.RingFront, pivot, RingFrontOrder);
+            BuildRopes(L);
             Layer("Lights", L.Lights, pivot, LightsOrder);
             if (L.Barricade != null) _barricade = Layer("Barricade", L.Barricade, pivot, BarricadeOrder);
             float ppu = Balance.PixelPPU;
@@ -87,6 +92,68 @@ namespace Ringside.Presentation
             if (c != null) sr.sprite = PixelSprites.ToSprite(c, name, pivot);
             sr.sortingOrder = order;
             return sr;
+        }
+
+        // ------------------------------------------------------------------ ropes (their own small layers: they flex)
+
+        void BuildRopes(PixelArenaLayers L)
+        {
+            _layers = L;
+            PixelArenaPainter.PaintRopes(L, null); // the cached layers may hold a bent frame from the last match
+            _ropeShown = "";
+            float ppu = Balance.PixelPPU;
+            var pos = new Vector3((PixelRopes.OriginX - Balance.PixelRefWidth / 2f) / ppu, (Balance.PixelRefHeight / 2f - PixelRopes.OriginY) / ppu, 0f);
+            _ropesBackTex = RopeLayer("RopesBack", L.RopesBack, pos, RingBackOrder + 1);
+            _ropesFrontTex = RopeLayer("RopesFront", L.RopesFront, pos, RingFrontOrder - 1);
+        }
+
+        Texture2D RopeLayer(string name, PixelCanvas c, Vector3 pos, int order)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = pos;
+            var sr = go.AddComponent<SpriteRenderer>();
+            // Kept readable (unlike the static layers) so a flex can repaint it in place.
+            var tex = new Texture2D(c.Width, c.Height, TextureFormat.RGBA32, false)
+            {
+                name = name, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, anisoLevel = 0,
+            };
+            Upload(tex, c);
+            sr.sprite = Sprite.Create(tex, new Rect(0, 0, c.Width, c.Height), new Vector2(0f, 1f), Balance.PixelPPU, 0, SpriteMeshType.FullRect);
+            sr.sortingOrder = order;
+            return tex;
+        }
+
+        /// <summary>
+        /// Bend the ropes for this frame's contacts (rolling under, stepping through, rebounds, dives, corners).
+        /// Repaints only when the bend changes, whole pixels; an empty list straightens them.
+        /// </summary>
+        public void SetRopes(List<RopeFlex> flex)
+        {
+            if (_layers == null) return;
+            _ropeKey.Clear();
+            if (flex != null)
+                foreach (var f in flex)
+                    _ropeKey.Append((int)f.Touch.Side).Append(f.Touch.Corner).Append(':').Append(Mathf.RoundToInt(f.At)).Append(':').Append(Mathf.RoundToInt(f.Amount * 12f)).Append(';');
+            string key = _ropeKey.ToString();
+            if (key == _ropeShown) return;
+            _ropeShown = key;
+            PixelArenaPainter.PaintRopes(_layers, flex);
+            Upload(_ropesBackTex, _layers.RopesBack);
+            Upload(_ropesFrontTex, _layers.RopesFront);
+        }
+
+        static void Upload(Texture2D tex, PixelCanvas c)
+        {
+            if (tex == null) return;
+            var px = new Color32[c.Width * c.Height];
+            for (int y = 0; y < c.Height; y++)
+            {
+                int src = y * c.Width, dst = (c.Height - 1 - y) * c.Width;
+                for (int x = 0; x < c.Width; x++) { var p = c.Pixels[src + x]; px[dst + x] = new Color32(p.R, p.G, p.B, p.A); }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
         }
 
         /// <summary>Big arena: show the entering wrestler's colours on the titantron.</summary>

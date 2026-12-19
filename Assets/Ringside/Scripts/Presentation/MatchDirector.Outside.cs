@@ -58,6 +58,8 @@ namespace Ringside.Presentation
             a.LiftPx = s.Lift;
             a.ShowShadow = true;
             a.SpriteOverride = s.Done ? null : s.Sprite;
+            a.Depth = s.Depth;
+            if (s.Rope != null && !s.Done) _ropeFlex.Add(new RopeFlex(s.Rope, s.Rope.Side == RopeSide.Front || s.Rope.Side == RopeSide.Back ? s.X : s.Y, s.RopeAmount));
             a.SetSortingBase(SortFor(a, v.Team == 0 ? 120 : 140));
             if (s.Done) { v.Path = null; a.LiftPx = 0; SetBounds(v); }
         }
@@ -252,8 +254,7 @@ namespace Ringside.Presentation
                 var v = list[k];
                 if (v.Loc == RingLocation.Apron) continue;
                 float tx = OutsideChoreo.ClampApronX(mid + (k - (list.Length - 1) * 0.5f) * gap);
-                var path = new PixelPath(Sx(v.Anim), Sy(v.Anim), k * 6).To(tx, Balance.PixelApronFeetY, Balance.PixelApronClimbFrames, PixelPoseMap.Hop, Balance.PixelHopArcPx + 4);
-                StartPath(v, path, idlePose: true);
+                StartPath(v, OutsideChoreo.ToApron(Sx(v.Anim), Sy(v.Anim), tx, k * 6), idlePose: true);
                 v.Loc = RingLocation.Apron; v.InRing = false;
             }
             yield return WaitPaths(list);

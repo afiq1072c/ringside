@@ -21,6 +21,11 @@ namespace Ringside.Animation.Pixel
         public PixelCanvas Titantron;
         /// <summary>The front guard rail on its own layer (it shakes when someone is whipped into it). Null in the backyard.</summary>
         public PixelCanvas Barricade;
+        /// <summary>Ring ropes on their own small layers (they flex): back ropes behind the wrestlers, side + front ropes in
+        /// front. Top-left at screen px (<see cref="PixelRopes.OriginX"/>, <see cref="PixelRopes.OriginY"/>). Repaint with
+        /// <see cref="PixelArenaPainter.PaintRopes"/>.</summary>
+        public PixelCanvas RopesBack, RopesFront;
+        public Rgba RopeColor, RopeShade;
         /// <summary>Clear color around the art (camera background).</summary>
         public Rgba Sky;
         public int Width => Background.Width;
@@ -105,10 +110,18 @@ namespace Ringside.Animation.Pixel
             if (tier == 0) Backyard(L.Background, L.Crowd, seed);
             else CrowdLayer(L.Crowd, st, tier, seed);
             Ring(L.RingBack, L.RingFront, st, tier);
+            L.RopeColor = st.Rope; L.RopeShade = st.RopeShade;
+            L.RopesBack = new PixelCanvas(PixelRopes.Width, PixelRopes.Height);
+            L.RopesFront = new PixelCanvas(PixelRopes.Width, PixelRopes.Height);
+            PaintRopes(L, null);
             Dress(L, st, tier, seed);
             if (tier > 0) { L.Barricade = new PixelCanvas(w, h); FrontBarricade(L.Barricade, st); }
             return L;
         }
+
+        /// <summary>Repaint the rope layers bent by <paramref name="flex"/> (null or empty = straight).</summary>
+        public static void PaintRopes(PixelArenaLayers L, IList<RopeFlex> flex) =>
+            PixelRopes.Paint(L.RopesBack, L.RopesFront, L.RopeColor, L.RopeShade, flex);
 
         // ------------------------------------------------------------------ per-tier identity (production value escalates)
 
@@ -673,14 +686,6 @@ namespace Ringside.Animation.Pixel
             var ropeH = Balance.PixelRopeHeights;
             int[] px = new int[4], py = new int[4];
             for (int i = 0; i < 4; i++) PixelLayout.PostBase(i, out px[i], out py[i]);
-            void Rope(PixelCanvas c, int a, int b)
-            {
-                foreach (int rh in ropeH)
-                {
-                    Ln(c, px[a], py[a] - rh, px[b], py[b] - rh, st.Rope);
-                    Ln(c, px[a], py[a] - rh + 1, px[b], py[b] - rh + 1, st.RopeShade);
-                }
-            }
             void Post(PixelCanvas c, int i)
             {
                 int ph = Balance.PixelPostHeight;
@@ -694,9 +699,8 @@ namespace Ringside.Animation.Pixel
                     Px(c, px[i] - 2, py[i] - rh - 1, st.Pad.Lighten(0.3f));
                 }
             }
-            Rope(back, 0, 1);
+            // The ropes themselves are their own layers (PixelRopes): they flex when bodies hit them.
             Post(back, 0); Post(back, 1);
-            Rope(front, 0, 2); Rope(front, 1, 3); Rope(front, 2, 3);
             Post(front, 2); Post(front, 3);
             // Ring steps at the front-left corner (floor level).
             Rect(back, (int)fl - 12, (int)fy + sk - 12, 12, 12, Ink);

@@ -235,11 +235,22 @@ namespace Ringside.Animation.Pixel
             bool back = s.View == PixelView.Back;
             var lb = new Layer(); LegFacing(lb, w.HipB, w.KnB, w.AnB, b, look.Tights, back); Composite(dst, lb, false);
             var lf = new Layer(); LegFacing(lf, w.HipF, w.KnF, w.AnF, b, look.Tights, back); Composite(dst, lf, false);
-            var body = new Layer(); Torso(body, w, b); Composite(dst, body, false);
+            var body = new Layer(); TorsoFacing(body, w, b); Composite(dst, body, false);
             var head = new Layer(); HeadFacing(head, w, b, look, back); Composite(dst, head, false);
             var ab = new Layer(); Arm(ab, w.ShB, w.ElB, w.HaB, b); Composite(dst, ab, false);
             var af = new Layer(); Arm(af, w.ShF, w.ElF, w.HaF, b); Composite(dst, af, false);
             if (!back) FaceFront(dst, w, b, look);
+        }
+
+        /// <summary>Front/back torso: a V from the shoulders to a narrower waist, trunks as a short band over both hips.</summary>
+        static void TorsoFacing(Layer L, PixelSkeleton s, PixelBuild b)
+        {
+            Capsule(L, s.Neck, s.Head, 1.7f, 1.7f, Skin);
+            var up = (s.Neck - s.Pelvis).Normalized;
+            var chest = s.Neck - up * 3f;
+            Capsule(L, chest, s.Pelvis + up * 2f, b.Chest * 0.95f, b.Waist * 0.85f, Skin);
+            float r = Math.Max(2.2f, b.Waist * 0.55f);
+            Capsule(L, s.HipB + up * 1f, s.HipF + up * 1f, r, r, Trunk);
         }
 
         static void LegFacing(Layer L, Pt hip, Pt kn, Pt an, PixelBuild b, bool tights, bool back)

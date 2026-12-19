@@ -26,6 +26,8 @@ namespace PixelPreview
             public PixelPath Path; public int PathFrame;
             /// <summary>Waiting tag partner on the apron: 0 = hand on the rope, 1 = reaching for the tag, 2 = clapping.</summary>
             public bool Partner; public int Mood;
+            /// <summary>Facing in depth (front / back view).</summary>
+            public PixelDepth Depth;
             public float FeetPx => HomePx + Core.RootX * Facing * Balance.PixelMotionScale * Balance.PixelPPU;
         }
 
@@ -42,6 +44,10 @@ namespace PixelPreview
         int _nudge, _shakePx, _crowdFrame, _barShake; long _frame;
         W _lockAtk, _lockDef; bool _lockEngaged; string _lockMove; bool _lockLanded;
         public int RefCount;
+        /// <summary>Rope contacts this frame (paths add theirs; scripts may add more before a Step).</summary>
+        public readonly List<RopeFlex> Ropes = new List<RopeFlex>();
+        /// <summary>Extra rope contacts held by a script (kept across frames until cleared).</summary>
+        public readonly List<RopeFlex> ExtraRopes = new List<RopeFlex>();
         readonly Random _rng = new Random(5);
 
         public W Add(PixelLook look, float x, int facing)
@@ -85,6 +91,8 @@ namespace PixelPreview
                 w.KnockFrames = 0; w.Core.RootX = 0;
                 w.HomePx = s.X; w.FeetY = s.Y; w.Lift = s.Lift; w.Shadow = true;
                 w.Override = s.Done ? null : s.Sprite;
+                w.Depth = s.Depth;
+                if (s.Rope != null && !s.Done) Ropes.Add(new RopeFlex(s.Rope, s.Rope.Side == RopeSide.Front || s.Rope.Side == RopeSide.Back ? s.X : s.Y, s.RopeAmount));
                 if (s.Done) { w.Path = null; w.Lift = 0; }
             }
         }
@@ -156,6 +164,7 @@ namespace PixelPreview
                     for (int k = _fx.Count - 1; k >= 0; k--) { _fx[k].Age++; if (_fx[k].Age / _fx[k].Hold >= _fx[k].Frames.Length) _fx.RemoveAt(k); }
                 }
                 UpdateLock();
+                Ropes.Clear();
                 ApplyPaths();
                 if (_frame % 20 == 0) _crowdFrame++;
                 if (_frame % every == 0) Frames.Add(Render());
@@ -214,13 +223,15 @@ namespace PixelPreview
             Cam.Update(fx, fy, 1f / 60f);
             int bdy = _barShake > 0 ? ((_barShake / 2) % 2 == 0 ? (_barShake > Balance.PixelBarricadeShakeFrames / 2 ? Balance.PixelBarricadeShakePx : 1) : -1) : 0;
             var sc = new Scene { Arena = Arena, CrowdFrame = _crowdFrame, TitantronTint = Titan, BarricadeDy = bdy, RefCount = RefCount };
+            sc.Ropes = new List<RopeFlex>(Ropes); sc.Ropes.AddRange(ExtraRopes);
             sc.CamX = Cam.X + (_shakePx > 0 ? _rng.Next(-_shakePx, _shakePx + 1) : 0);
             sc.CamY = Cam.Y + _nudge;
             sc.CamX = Math.Max(-Balance.PixelArenaMarginX, Math.Min(Balance.PixelArenaMarginX, sc.CamX));
             sc.CamY = Math.Max(-Balance.PixelArenaMarginY, Math.Min(Balance.PixelArenaMarginY, sc.CamY));
             foreach (var w in Ws.FindAll(x => x.Visible))
             {
-                string spr = SpriteOf(w);
+                string spr = PixelDirections.Directional(SpriteOf(w), w.Depth);
+                if (!w.Sprites.ContainsKey(spr)) spr = SpriteOf(w);
                 var canvas = w.Sprites[spr];
                 if (w.FlashLeft > 0) { if (!w.Flash.TryGetValue(spr, out var f)) w.Flash[spr] = f = PixelWrestlerPainter.WhiteSilhouette(canvas); canvas = f; }
                 int shake = (int)Math.Max(-3, Math.Min(3, Math.Round(w.Core.ShakeOffset * Balance.PixelDefenderShakePxPerUnit)));

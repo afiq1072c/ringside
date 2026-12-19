@@ -15,6 +15,12 @@ namespace Ringside.Animation.Pixel
         public string Sprite;
         /// <summary>Ease out (fast start, soft landing) instead of linear travel.</summary>
         public bool EaseOut;
+        /// <summary>Facing in depth for this leg; null = from the leg's travel (walk / run / hop legs), else profile.</summary>
+        public PixelDepth? Depth;
+        /// <summary>Body lift (px) at the start and end of the leg (standing on the ropes, flying off the top), added to the arc.</summary>
+        public int Lift0, Lift1;
+        /// <summary>What the body does to the ropes during this leg (null = nothing).</summary>
+        public RopeTouch Rope;
     }
 
     /// <summary>A sample of a path at one frame (whole pixels).</summary>
@@ -23,6 +29,11 @@ namespace Ringside.Animation.Pixel
         public bool Active, Done;
         public int X, Y, Lift;
         public string Sprite;
+        /// <summary>Facing in depth for this frame.</summary>
+        public PixelDepth Depth;
+        /// <summary>Rope contact this frame (null = none); <see cref="RopeAmount"/> is its strength 0..1.</summary>
+        public RopeTouch Rope;
+        public float RopeAmount;
     }
 
     /// <summary>
@@ -47,6 +58,27 @@ namespace Ringside.Animation.Pixel
             return this;
         }
 
+        /// <summary>Set the facing in depth of the last leg.</summary>
+        public PixelPath Facing(PixelDepth depth)
+        {
+            if (Legs.Count > 0) { var l = Legs[Legs.Count - 1]; l.Depth = depth; Legs[Legs.Count - 1] = l; }
+            return this;
+        }
+
+        /// <summary>Lift the body over the last leg from <paramref name="from"/> to <paramref name="to"/> px (on the ropes, off the top).</summary>
+        public PixelPath Lifted(int from, int to)
+        {
+            if (Legs.Count > 0) { var l = Legs[Legs.Count - 1]; l.Lift0 = from; l.Lift1 = to; Legs[Legs.Count - 1] = l; }
+            return this;
+        }
+
+        /// <summary>The last leg pushes the ropes (see <see cref="RopeTouch"/>).</summary>
+        public PixelPath Ropes(RopeTouch touch)
+        {
+            if (Legs.Count > 0) { var l = Legs[Legs.Count - 1]; l.Rope = touch; Legs[Legs.Count - 1] = l; }
+            return this;
+        }
+
         /// <summary>Stay put for <paramref name="frames"/> showing <paramref name="sprite"/>.</summary>
         public PixelPath Hold(int frames, string sprite = null)
         {
@@ -67,22 +99,26 @@ namespace Ringside.Animation.Pixel
             if (frame < Delay) return new PathSample { Active = false, X = R(StartX), Y = R(StartY) };
             int f = frame - Delay;
             float px = StartX, py = StartY;
+            int lastLift = 0; PixelDepth? lastDepth = null;
             foreach (var l in Legs)
             {
                 if (f < l.Frames)
                 {
                     float t = (f + 1) / (float)l.Frames;
                     float e = l.EaseOut ? 1f - (1f - t) * (1f - t) : t;
-                    int lift = l.Arc > 0 ? (int)Math.Round(Math.Sin(t * Math.PI) * l.Arc) : 0;
+                    int lift = (l.Arc > 0 ? (int)Math.Round(Math.Sin(t * Math.PI) * l.Arc) : 0) + (int)Math.Round(l.Lift0 + (l.Lift1 - l.Lift0) * e);
+                    bool travel = l.Sprite == Walk || l.Sprite == PixelPosesExtra.RunToken || l.Sprite == PixelPoseMap.Hop;
                     return new PathSample
                     {
                         Active = true, X = R(px + (l.X - px) * e), Y = R(py + (l.Y - py) * e), Lift = lift,
-                        Sprite = l.Sprite == Walk ? PixelPoseMap.WalkFrame(frame) : l.Sprite,
+                        Sprite = l.Sprite == Walk ? PixelPoseMap.WalkFrame(frame) : l.Sprite == PixelPosesExtra.RunToken ? PixelPosesExtra.RunFrame(frame) : l.Sprite,
+                        Depth = l.Depth ?? (travel ? PixelDirections.FromDirection(l.X - px, l.Y - py, PixelDepth.Side) : PixelDepth.Side),
+                        Rope = l.Rope, RopeAmount = l.Rope == null ? 0f : l.Rope.Profile(t),
                     };
                 }
-                f -= l.Frames; px = l.X; py = l.Y;
+                f -= l.Frames; px = l.X; py = l.Y; lastLift = Legs.Count > 0 ? l.Lift1 : 0; lastDepth = l.Depth;
             }
-            return new PathSample { Active = true, Done = true, X = R(px), Y = R(py) };
+            return new PathSample { Active = true, Done = true, X = R(px), Y = R(py), Depth = lastDepth ?? PixelDepth.Side };
         }
 
         static int R(float v) => (int)Math.Round(v);
@@ -109,29 +145,53 @@ namespace Ringside.Animation.Pixel
             return Math.Max(Balance.PixelRingCenterX - half, Math.Min(Balance.PixelRingCenterX + half, x));
         }
 
-        /// <summary>Roll under the bottom rope, drop to the floor, lie there a moment.</summary>
+        /// <summary>Feet line where a body passes under / through the front ropes.</summary>
+        public static float FrontRopeY => Balance.PixelRingFrontY - Balance.PixelApronInset / 2f;
+        /// <summary>Feet line on the floor just in front of the ring skirt (climbing up, rolling in).</summary>
+        public static float SkirtFloorY => Balance.PixelRingFrontY + Balance.PixelRingSkirt + Balance.PixelSkirtGapPx;
+
+        /// <summary>
+        /// Roll out: a log roll toward the camera (lying face up, on the side, face down...), under the bottom rope
+        /// (it lifts as the body passes), a moment sitting on the apron edge, the drop to the floor onto all fours,
+        /// then up to a knee and to the feet.
+        /// </summary>
         public static PixelPath RollOut(float x, float y)
         {
-            float ax = ClampApronX(x);
+            float ax = ClampApronX(x), ry = FrontRopeY;
+            int step = Balance.PixelRollStepFrames;
+            float d = (ry - 4 - y) / 4f;
             return new PixelPath(x, y)
-                .To(ax, ApronY, Balance.PixelRollSlideFrames, PoseNames.Down)
-                .To(ax, FloorY, Balance.PixelRollDropFrames, PoseNames.Down, arc: 3)
-                .Hold(Balance.PixelRollRecoverFrames, PoseNames.Down)
+                .To(x, y, 2, PoseNames.Down)
+                .To(x + (ax - x) * 0.25f, y + d, step, PixelPosesExtra.Roll)
+                .To(x + (ax - x) * 0.5f, y + d * 2, step, PixelPosesExtra.Prone)
+                .To(x + (ax - x) * 0.75f, y + d * 3, step, PixelPosesExtra.Roll)
+                .To(ax, ry - 4, step, PoseNames.Down)
+                .To(ax, ApronY + 1, Balance.PixelRollUnderFrames, PixelPosesExtra.Roll).Ropes(RopeTouch.RollUnder())
+                .To(ax, ApronY + 1, Balance.PixelApronSitFrames, PixelPosesExtra.Seated)
+                .To(ax, FloorY, Balance.PixelRollDropFrames, PixelPosesExtra.AllFours, arc: 3)
+                .Hold(Balance.PixelRollRecoverFrames, PixelPosesExtra.AllFours)
+                .Hold(Balance.PixelKneelFrames, PixelPosesExtra.Kneel)
                 .Hold(Balance.PixelSlideInGetUpFrames, PoseNames.GetUp);
         }
 
-        /// <summary>Walk to the ropes and hop down to the floor beside <paramref name="landX"/>.</summary>
+        /// <summary>
+        /// Leave the ring on your feet: walk to the front ropes, step through them facing the camera (middle rope up,
+        /// bottom rope down), stand on the apron a beat, hop down to the floor beside <paramref name="landX"/>.
+        /// </summary>
         public static PixelPath ClimbOut(float x, float y, float landX)
         {
-            float ax = ClampApronX(x);
+            float ax = ClampApronX(x), ry = FrontRopeY;
             return new PixelPath(x, y)
-                .To(ax, ApronY - 4, Balance.PixelClimbOutWalkFrames, PixelPath.Walk)
-                .To(ClampFloorX(landX), FloorY, Balance.PixelClimbOutHopFrames, PixelPoseMap.Hop, Balance.PixelHopArcPx);
+                .To(ax, ry - 8, Balance.PixelClimbOutWalkFrames, PixelPath.Walk)
+                .To(ax, ApronY, Balance.PixelRopeStepFrames, PixelPosesExtra.RopeStep).Facing(PixelDepth.Down).Ropes(RopeTouch.StepThrough())
+                .To(ax, ApronY, Balance.PixelApronStandFrames, PoseNames.Ready).Facing(PixelDepth.Down)
+                .To(ClampFloorX(landX), FloorY, Balance.PixelClimbOutHopFrames, PixelPoseMap.Hop, Balance.PixelHopArcPx).Facing(PixelDepth.Down)
+                .To(ClampFloorX(landX), FloorY, 4, PoseNames.Ready).Facing(PixelDepth.Down);
         }
 
         /// <summary>
-        /// Plancha: run to the front ropes, take off, fly over the top rope and land on (or next to) the
-        /// target at the hit frame. The flight ends exactly at <paramref name="hitFrame"/>.
+        /// Plancha: run to the front ropes, take off (hands press the top rope down, the ropes shake), fly over the
+        /// top rope and land on (or next to) the target at the hit frame. The flight ends exactly at <paramref name="hitFrame"/>.
         /// </summary>
         public static PixelPath Dive(float x, float y, float landX, int hitFrame)
         {
@@ -141,7 +201,7 @@ namespace Ringside.Animation.Pixel
             return new PixelPath(x, y)
                 .To(tx, Balance.PixelDiveTakeoffY, run, PixelPath.Walk)
                 .Hold(jump, PoseNames.Jump)
-                .To(ClampFloorX(landX), FloorY - 2, fly, PoseNames.Aerial, Balance.PixelDiveArcPx)
+                .To(ClampFloorX(landX), FloorY - 2, fly, PoseNames.Aerial, Balance.PixelDiveArcPx).Ropes(RopeTouch.DiveOver())
                 .To(ClampFloorX(landX), FloorY, 2, PoseNames.Down);
         }
 
@@ -149,24 +209,43 @@ namespace Ringside.Animation.Pixel
         public static PixelPath Dodge(float x, float y, int dir, int delay) =>
             new PixelPath(x, y, delay).To(ClampFloorX(x + dir * Balance.PixelDiveDodgePx), y, 12, PixelPath.Walk, easeOut: true);
 
-        /// <summary>Floor to the front apron (climb up), keeping x.</summary>
-        public static PixelPath ToApron(float x, float y)
+        /// <summary>
+        /// Floor up onto the front apron: walk to the skirt, then climb (back to the camera, hands on the ropes,
+        /// a knee up onto the apron), stand, and turn to <paramref name="toX"/> along the apron.
+        /// </summary>
+        public static PixelPath ToApron(float x, float y, float? toX = null, int delay = 0)
         {
-            float ax = ClampApronX(x);
-            return new PixelPath(x, y).To(ax, ApronY, Balance.PixelApronClimbFrames, PixelPoseMap.Hop, Balance.PixelHopArcPx + 4);
+            float ax = ClampApronX(x), tx = ClampApronX(toX ?? x), sy = SkirtFloorY;
+            int c = Balance.PixelApronClimbFrames / 2;
+            return new PixelPath(x, y, delay)
+                .To(ax, sy, Math.Max(4, (int)(Math.Abs(y - sy) / Balance.PixelWalkPxPerFrame)), PixelPath.Walk)
+                .To(ax, (sy + ApronY) / 2f, c, PixelPosesExtra.RopeClimb).Ropes(RopeTouch.RollUnder())
+                .To(ax, ApronY, c, PixelPosesExtra.RopeClimbB)
+                .To(tx, ApronY, Math.Max(4, (int)(Math.Abs(tx - ax) / Balance.PixelWalkPxPerFrame)), PixelPath.Walk);
         }
 
-        /// <summary>Back into the ring: from the floor slide under the bottom rope; from the apron step through the ropes.</summary>
+        /// <summary>
+        /// Back into the ring. From the apron: step through the ropes with the back to the camera (middle rope up,
+        /// bottom rope down) and walk in. From the floor: walk to the skirt, slide onto the apron and log-roll in under
+        /// the bottom rope (it lifts), then get up on the mat and walk to <paramref name="ringX"/>.
+        /// </summary>
         public static PixelPath Return(float x, float y, bool fromApron, float ringX, int delay = 0)
         {
-            float ax = ClampApronX(x);
+            float ax = ClampApronX(x), ry = FrontRopeY;
             var p = new PixelPath(x, y, delay);
             if (fromApron)
-                return p.To(ax, ApronY - 6, 4, PoseNames.Ready)
-                        .To(ringX, RingY, Balance.PixelClimbInFrames, PixelPoseMap.Hop, 5);
-            return p.To(ax, ApronY + 4, Balance.PixelSlideInHopFrames, PixelPoseMap.Hop, Balance.PixelHopArcPx)
-                    .To(ringX, RingY + 6, Balance.PixelSlideInFrames, PoseNames.Down, easeOut: true)
-                    .To(ringX, RingY, Balance.PixelSlideInGetUpFrames, PoseNames.GetUp);
+                return p.To(ax, ApronY, 4, PoseNames.Ready).Facing(PixelDepth.Up)
+                        .To(ax, ry - 8, Balance.PixelRopeStepFrames, PixelPosesExtra.RopeStep).Facing(PixelDepth.Up).Ropes(RopeTouch.StepThrough())
+                        .To(ringX, RingY, Balance.PixelClimbInFrames, PixelPath.Walk);
+            float sy = SkirtFloorY;
+            float midY = (ry - 10 + RingY) / 2f;
+            return p.To(ax, sy, Math.Max(4, (int)(Math.Abs(y - sy) / Balance.PixelWalkPxPerFrame)), PixelPath.Walk)
+                    .To(ax, ApronY + 2, Balance.PixelSlideInHopFrames, PixelPosesExtra.Prone)
+                    .To(ax, ry - 6, Balance.PixelRollInFrames, PixelPosesExtra.Roll).Ropes(RopeTouch.RollUnder())
+                    .To(ax + (ringX - ax) * 0.5f, midY, Balance.PixelRollStepFrames, PoseNames.Down)
+                    .Hold(Balance.PixelKneelFrames, PixelPosesExtra.Kneel)
+                    .Hold(Balance.PixelSlideInGetUpFrames, PoseNames.GetUp)
+                    .To(ringX, RingY, Math.Max(4, (int)(Math.Abs(ringX - ax) * 0.5f / Balance.PixelWalkPxPerFrame)), PixelPath.Walk);
         }
 
         /// <summary>Barricade whip victim: held by the attacker until the throw, then sent into the rail at the hit frame.</summary>

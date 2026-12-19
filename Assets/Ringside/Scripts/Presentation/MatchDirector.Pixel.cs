@@ -248,6 +248,7 @@ namespace Ringside.Presentation
         {
             Vector2? focus = null;
             int focusStart = -1;
+            _entranceRopes.Clear();
             for (int slot = 0; slot < 4; slot++)
             {
                 var v = _views[slot];
@@ -257,6 +258,8 @@ namespace Ringside.Presentation
                 a.Visible = s.Visible;
                 a.SpriteOverride = s.Sprite;
                 a.Facing = s.Facing;
+                a.Depth = s.Depth;
+                if (s.Rope != null) _entranceRopes.Add(new RopeFlex(s.Rope, s.RopeAt, s.RopeAmount));
                 a.HomeX = PixelLayout.WorldX(s.Sx); a.BaseY = PixelLayout.WorldY(s.Sy);
                 a.Core.RootX = 0f;
                 a.MinX = float.NegativeInfinity; a.MaxX = float.PositiveInfinity;
@@ -269,6 +272,7 @@ namespace Ringside.Presentation
                     focus = new Vector2(s.Sx, s.Sy - Balance.PixelCameraFeetBias);
                 }
             }
+            _pixArena?.SetRopes(_entranceRopes);
             if (_pixel) _cam.FocusPx = focus ?? new Vector2(Balance.PixelRingCenterX, Balance.PixelFeetY - Balance.PixelCameraFeetBias);
         }
 

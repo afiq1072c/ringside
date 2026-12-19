@@ -11,6 +11,8 @@ namespace PixelPreview
         public PixelArenaLayers Arena;
         public int CrowdFrame, CamX, CamY, BarricadeDy, RefCount;
         public Rgba? TitantronTint;
+        /// <summary>Rope contacts this frame (null = leave the ropes as painted).</summary>
+        public List<RopeFlex> Ropes;
         public readonly List<Actor> Actors = new List<Actor>();
         public readonly List<Actor> Fx = new List<Actor>();
         static readonly PixelCanvas ShadowSprite = PixelWrestlerPainter.Shadow();
@@ -35,6 +37,9 @@ namespace PixelPreview
             if (Arena.Titantron != null) c.Draw(Tint(Arena.Titantron, TitantronTint ?? Rgba.Hex(0x9C1420)), 0, 0);
             c.Draw(Arena.Crowd[CrowdFrame % Arena.Crowd.Length], 0, 0);
             c.Draw(Arena.RingBack, 0, 0);
+            if (Ropes != null) PixelArenaPainter.PaintRopes(Arena, Ropes);
+            int rx = PixelRopes.OriginX + mx, ry = PixelRopes.OriginY + my;
+            c.Draw(Arena.RopesBack, rx, ry);
             foreach (var a in Actors) if (a.Shadow) c.Draw(ShadowSprite, (int)a.Sx - 11 + mx, (int)(a.ShadowY == 0 ? a.Sy : a.ShadowY) - 3 + my);
             var sorted = new List<Actor>(Actors); sorted.Sort((p, q) => p.Order.CompareTo(q.Order));
             void DrawActors(bool front)
@@ -48,6 +53,7 @@ namespace PixelPreview
                 }
             }
             DrawActors(false);
+            c.Draw(Arena.RopesFront, rx, ry);
             c.Draw(Arena.RingFront, 0, 0);
             DrawActors(true); // outside the front ropes (floor, apron, mid-dive)
             if (Arena.Barricade != null) c.Draw(Arena.Barricade, 0, -BarricadeDy);

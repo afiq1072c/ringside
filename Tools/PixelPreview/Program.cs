@@ -12,6 +12,23 @@ namespace PixelPreview
             string outDir = args.Length > 0 ? args[0] : "output";
             Directory.CreateDirectory(outDir);
             if (args.Length > 1 && args[1] == "blender") return BlenderMix(outDir, args.Length > 2 ? args[2] : null);
+            if (args.Length > 1 && args[1] == "anims")
+            {
+                string media = args.Length > 2 ? args[2] : null;
+                string only = args.Length > 3 ? args[3] : null;
+                MovesPreview.UseMotionAssets();
+                string G(string n) => media == null ? null : Path.Combine(media, n + ".gif");
+                if (only == null || only == "directions") MovesPreview.SaveGif(MovesPreview.Directions(Looks), Path.Combine(outDir, "directions"), G("anim_directions"));
+                if (only == null || only == "exit") MovesPreview.SaveGif(MovesPreview.RingExit(Looks), Path.Combine(outDir, "exit"), G("anim_ring_exit"));
+                return 0;
+            }
+            if (args.Length > 1 && args[1] == "extras")
+            {
+                var names = new System.Collections.Generic.List<string>();
+                for (int i = 40; i < PixelPoseMap.SpriteNames.Length; i++) names.Add(PixelPoseMap.SpriteNames[i]);
+                for (int i = 0; i < Looks.Length; i++) MovesPreview.Sheet(Path.Combine(outDir, "extras" + i + ".png"), names, Looks[i]);
+                return 0;
+            }
             Sheet(Path.Combine(outDir, "sprites.png"));
             if (args.Length > 1 && args[1] == "sheet-only") return 0;
             Tiers(outDir);

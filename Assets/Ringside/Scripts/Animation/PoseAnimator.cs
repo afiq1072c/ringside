@@ -37,6 +37,8 @@ namespace Ringside.Animation
         public int LiftPx;
         /// <summary>Pixel mode: show the ground shadow (a carried body shares the carrier's).</summary>
         public bool ShowShadow = true;
+        /// <summary>Pixel mode: facing in the ring's depth axis. Down/Up show the front/back view of sprites that have one.</summary>
+        public PixelDepth Depth = PixelDepth.Side;
         public bool Visible = true;
 
         readonly Pose _final = new Pose("final");
@@ -163,6 +165,7 @@ namespace Ringside.Animation
                 if (b != _lastBase) { _lastBase = b; _heldFrames = 0; }
                 sprite = b == null ? PixelPoseMap.WalkFrame(_walkFrames) : PixelPoseMap.Animate(PixelPoseMap.SpriteFor(b), _heldFrames);
             }
+            sprite = PixelDirections.Directional(sprite, Depth);
             Pixel.SetVisible(Visible);
             if (Visible) Pixel.Show(sprite, Facing, LiftPx, shake, ShowShadow);
         }
