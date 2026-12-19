@@ -1,0 +1,485 @@
+using System;
+using System.Collections.Generic;
+using Ringside.Sim;
+using Ringside.World;
+
+namespace Ringside.Career
+{
+    public sealed partial class CareerManager
+    {
+        // ------------------------------------------------------------------ weekly clocks (age + wear are the only two career clocks)
+
+        void WeeklyClocks(Random rng)
+        {
+            var p = _s.Player;
+            if (p.Injury.WeeksRemaining > 0)
+            {
+                p.Injury.WeeksRemaining--;
+                if (p.Injury.WeeksRemaining == 0)
+                {
+                    _s.PostInjuryReturn = true;
+                    Log("RECOVERED", "Cleared to wrestle" + (p.Injury.StatPenalty > 0 ? " (rehab to clear the -" + p.Injury.StatPenalty + " penalty)" : ""));
+                }
+            }
+            if (p.SurgeryProtectWeeks > 0) p.SurgeryProtectWeeks--;
+
+            p.AgeWeeks++;
+            if (p.AgeWeeks >= Balance.WeeksPerYear)
+            {
+                p.AgeWeeks = 0;
+                p.Age++;
+                if (p.Age > Balance.AgeDeclineStart)
+                {
+                    int pts = p.Age > Balance.AgeDeclineFastStart ? Balance.AgeDeclineFastPerYear : Balance.AgeDeclinePerYear;
+                    pts = (int)Math.Round(pts * (1 + p.StubbornLevel * Balance.StubbornAgeDeclinePerLevel));
+                    for (int i = 0; i < pts; i++)
+                    {
+                        var st = (StatType)rng.Next(5);
+                        if (p.Stat(st) > Balance.AgeDeclineStatFloor) p.SetStat(st, p.Stat(st) - 1);
+                    }
+                    Log("AGE", "Turned " + p.Age + ": -" + pts + " stat points");
+                }
+            }
+
+            var mm = _s.MarkedMan;
+            if (mm.Active && _s.Week - mm.StartWeek >= Balance.MarkedManWeeks) ClearMarkedMan(Balance.MarkedManWeeks + " weeks passed");
+
+            var pt = _s.Partner;
+            if (pt.Active && pt.InjuredWeeks > 0)
+            {
+                pt.InjuredWeeks--;
+                if (pt.InjuredWeeks == 0 && pt.CarryArc)
+                {
+                    pt.CarryArc = false;
+                    pt.Trust = Math.Min(100, pt.Trust + Balance.PartnerCarryReturnTrust);
+                    Log("PARTNER", pt.Name + " is back. You carried the team; trust " + pt.Trust);
+                }
+            }
+
+            if (_s.Protege.Active) GrowProtege(Balance.ProtegeGrowthPerWeek);
+            if (_s.FinalRun.Active && _s.FinalRun.WeeksRemaining > 0) _s.FinalRun.WeeksRemaining--;
+            _s.Cooldowns.RemoveAll(c => c.UntilWeek <= _s.Week);
+        }
+
+        // ------------------------------------------------------------------ events
+
+        static EventOption Opt(string label, string preview) => new EventOption { Label = label, ConsequencePreview = preview };
+
+        CareerEvent AddEvent(CareerEventKind kind, string title, string text, EventOption[] options, int safe, string subject)
+        {
+            var e = new CareerEvent
+            {
+                Id = NextId("event"), Kind = kind, Title = title, Text = text, SafeOptionIndex = safe, CreatedWeek = _s.Week,
+                ExpiresWeek = _s.Week + Balance.EventExpiryWeeks, SubjectId = subject ?? "",
+            };
+            e.Options.AddRange(options);
+            _s.Events.Add(e);
+            Log("EVENT", title + ": " + text);
+            return e;
+        }
+
+        void GenerateEvents(Random rng)
+        {
+            // Expired choice events resolve with their safe option (never a trap).
+            for (int i = _s.Events.Count - 1; i >= 0; i--)
+            {
+                var e = _s.Events[i];
+                if (e.ExpiresWeek > _s.Week) continue;
+                Missed("event", e.Title + ": " + e.Options[e.SafeOptionIndex].Label + " (auto)");
+                ApplyEventOption(e, e.SafeOptionIndex, true);
+            }
+            if (_s.Events.Count >= Balance.MaxPendingEvents) return;
+            var p = _s.Player;
+            double roll = rng.NextDouble();
+            if (roll < Balance.FlavorEventChance)
+            {
+                int k = rng.Next(FlavorBank.FlavorKeys.Length);
+                string text = Flavor.Compose(FlavorBank.FlavorKeys[k], CareerSlots());
+                AddEvent(k == 1 ? CareerEventKind.PromoterDinner : CareerEventKind.Flavor, FlavorBank.FlavorTitles[k], text, new[] { Opt("Nice.", "Just a moment in the life.") }, 0, "");
+            }
+            else if (p.Tier == 2 && roll < Balance.FlavorEventChance + Balance.SponsorEventChance)
+            {
+                AddEvent(CareerEventKind.Sponsor, "Sponsor Deal", "A sponsor wants their logo on your gear. The network is watching how you handle it.",
+                    new[] { Opt("Take the money", "+" + Balance.SponsorMoney + " money, -" + Balance.SponsorScrutinyConfidence + " confidence (scrutiny)."), Opt("Pass", "Nothing changes.") }, 1, "");
+            }
+            else if (p.Tier == 3 && roll < Balance.FlavorEventChance + Balance.MediaEventChance)
+            {
+                AddEvent(CareerEventKind.Media, "Press Conference", "The media wants a headline. The office wants you on message.",
+                    new[] { Opt("Talk big", "+" + Balance.MediaPopularity + " popularity, more heat with " + _s.Rival.Name + "."), Opt("Stay humble", "+" + Balance.MediaConfidence + " confidence.") }, 1, "");
+            }
+            // Comeback-only: veteran traits.
+            if (ComebackUnlocked && _s.VeteranTraitOffered < p.FallsThisWrestler && !HasEventOfKind(CareerEventKind.VeteranTrait))
+            {
+                var opts = new List<EventOption>();
+                var names = new List<string>();
+                foreach (var t in new[] { Trait.OldLion, Trait.RingGeneral })
+                {
+                    if (p.Has(t)) continue;
+                    names.Add(t.ToString());
+                    opts.Add(Opt(t == Trait.OldLion ? "Old Lion" : "Ring General", t == Trait.OldLion ? "+10% momentum gains when below 20 momentum." : "Opponents land finishers less often."));
+                }
+                _s.VeteranTraitOffered = p.FallsThisWrestler;
+                if (opts.Count > 0)
+                {
+                    opts.Add(Opt("Not now", "Keep your current traits."));
+                    AddEvent(CareerEventKind.VeteranTrait, "The Old Dog Learns", "The fall taught you something the rookies don't know yet.", opts.ToArray(), 0, string.Join(",", names));
+                }
+            }
+        }
+
+        bool HasEventOfKind(CareerEventKind k)
+        {
+            foreach (var e in _s.Events) if (e.Kind == k) return true;
+            return false;
+        }
+
+        void ApplyEventOption(CareerEvent e, int idx, bool auto)
+        {
+            _s.Events.Remove(e);
+            var p = _s.Player;
+            switch (e.Kind)
+            {
+                case CareerEventKind.RivalHandshake:
+                    if (idx == 0) { var r = Rivalry(e.SubjectId); if (r != null) { AddRivalry(r, -Balance.RivalryHandshake); Log("RIVALRY", "Clean handshake with " + r.OpponentName + " (meter " + r.Meter + ")"); } }
+                    break;
+                case CareerEventKind.RivalManagerTaunt:
+                case CareerEventKind.Media:
+                    if (idx == 0)
+                    {
+                        var rnpc = _s.World.Npc(_s.Rival.NpcId);
+                        if (rnpc != null) { var r = GetOrCreateRivalry(rnpc.Id, rnpc.Name); AddRivalry(r, Balance.PromoCalloutRivalry); }
+                        AddPopularity(e.Kind == CareerEventKind.Media ? Balance.MediaPopularity : 1);
+                    }
+                    else if (e.Kind == CareerEventKind.Media) AddConfidence(Balance.MediaConfidence);
+                    break;
+                case CareerEventKind.Sponsor:
+                    if (idx == 0) { p.Money += Balance.SponsorMoney; AddConfidence(-Balance.SponsorScrutinyConfidence); }
+                    break;
+                case CareerEventKind.VeteranTrait:
+                    var names = e.SubjectId.Split(',');
+                    if (idx < names.Length && Enum.TryParse(names[idx], out Trait t) && !p.Has(t))
+                    {
+                        p.Traits.Add(t);
+                        Log("TRAIT", "Veteran trait unlocked: " + t);
+                    }
+                    break;
+                case CareerEventKind.FinalMatchDecision:
+                    if (idx == 0) RetireToMentor("hung up the boots after the Final Match");
+                    else Log("FINAL_RUN", "\"Not done yet.\" The boots stay on.");
+                    break;
+            }
+            if (!auto) Log("EVENT_CHOICE", e.Title + ": " + e.Options[idx].Label);
+        }
+
+        // ------------------------------------------------------------------ the Fall cycle
+
+        static FallCycleType TypeForCycle(int fallsSoFar)
+        {
+            if (fallsSoFar <= 0) return FallCycleType.Injury;
+            if (fallsSoFar == 1) return FallCycleType.Scandal;
+            return FallCycleType.TorchPass;
+        }
+
+        void FallClock(Random rng)
+        {
+            var f = _s.Fall;
+            var p = _s.Player;
+            if (f.DelayedDropActive && _s.Week >= f.DelayedDropWeek)
+            {
+                f.DelayedDropActive = false;
+                if (f.DelayedDropType == FallCycleType.Injury) Injure(Balance.FallFightThroughInjuryWeeks, Balance.InjuryStatPenalty, "The knee finally gives out");
+                else Log("FALL", "The story breaks. " + p.Name + " is out of " + (PresetWrestlers.Promotion(_s.HomePromotionId)?.Name ?? "the promotion") + ".");
+                FallDrop("the drop you chose to delay");
+                return;
+            }
+            if (f.Stage != FallStage.None || f.DelayedDropActive || _s.FinalRun.Active) return;
+            bool atPeak = p.Tier >= Balance.FallMinTier && p.Tier == p.HighestTier;
+            if (!atPeak) return;
+            f.WeeksAtPeak++;
+            if (_s.Week - f.LastFallWeek < Balance.FallMinSpacingWeeks) return;
+            if (f.WeeksAtPeak < Balance.FallMinWeeksAtPeak) return;
+            double diff = Balance.DifficultyFallChance[(int)_s.Difficulty];
+            double chance = Balance.FallChancePerWeek * diff * (1 + p.Wear / 100.0 * Balance.FallWearChanceScale);
+            int maxWeeks = (int)Math.Round(Balance.FallMaxWeeksAtPeak / diff);
+            if (rng.NextDouble() < chance || f.WeeksAtPeak >= maxWeeks) Foreshadow(TypeForCycle(p.FallsThisWrestler));
+        }
+
+        void Foreshadow(FallCycleType type)
+        {
+            var f = _s.Fall;
+            f.Stage = FallStage.Foreshadowed;
+            f.PendingType = type;
+            f.DueWeek = _s.Week + Balance.FallForeshadowWeeks;
+            switch (type)
+            {
+                case FallCycleType.Injury: f.ForeshadowLine = "Your knee has been clicking on every bump. The trainer keeps looking at it a beat too long."; break;
+                case FallCycleType.Scandal: f.ForeshadowLine = "Rumors are moving backstage. A reporter keeps calling your phone."; break;
+                default: f.ForeshadowLine = "The young guys in the locker room call you \"sir\" now. You've noticed."; break;
+            }
+            Log("FALL_WARNING", "Telegraph: " + f.ForeshadowLine + " (decision in " + Balance.FallForeshadowWeeks + " weeks)");
+            Missed("fall", f.ForeshadowLine);
+        }
+
+        void PresentFall()
+        {
+            var f = _s.Fall;
+            var p = _s.Player;
+            int t = p.Tier, down = Math.Max(0, t - 1);
+            var fe = new FallEvent
+            {
+                Id = NextId("fall"), Type = f.PendingType, Cycle = p.FallsThisWrestler + 1, WeekPresented = _s.Week, FromTier = t,
+                IsFirstFall = _s.FallCycleCount == 0, RequiresConfirmation = true,
+                FramingLine = "This is where legends are made. " + PresetWrestlers.FramingLine(_s.Framing),
+            };
+            if (fe.IsFirstFall)
+                fe.FirstFallLine = "Every career falls. This one is the point, not a punishment: the climb back is faster, different, and yours. Nothing you've built is lost.";
+            switch (f.PendingType)
+            {
+                case FallCycleType.Injury:
+                    fe.Title = "THE KNEE";
+                    fe.Prose = "It went on a routine bump. You heard it before you felt it. The doctor's face says the rest: you can't keep working like this at the top of the card.";
+                    fe.Options.Add(Opt("Rest", "Rest: lose " + Balance.FallRestWeeks + " weeks, keep stats. Drop to Tier " + down + "."));
+                    fe.Options.Add(Opt("Surgery", "Surgery: out " + Balance.FallSurgeryWeeks + " weeks, wear fully healed, fewer injuries for " + Balance.FallSurgeryProtectWeeks + " weeks. Drop to Tier " + down + "."));
+                    fe.Options.Add(Opt("Fight through it", "Fight: stay at Tier " + t + " for now. +" + Balance.FallFightThroughWear + " wear; in " + Balance.FallFightThroughWeeks + " weeks the knee gives out (worse injury) and you drop anyway."));
+                    fe.SafeOptionIndex = 0;
+                    break;
+                case FallCycleType.Scandal:
+                    fe.Title = "THE HEADLINE";
+                    fe.Prose = "A photo, a quote out of context, and a promoter who needs someone to blame. The office wants you gone from the top of the card by Monday.";
+                    fe.Options.Add(Opt("Own it", "Own it: drop to Tier " + down + ". -" + Balance.FallScandalConfidenceHit + " confidence, but fans respect it: +" + Balance.FallScandalPopularityBonus + " popularity there."));
+                    fe.Options.Add(Opt("Lay low", "Lay low: suspended " + Balance.FallScandalSuspensionWeeks + " weeks, then drop to Tier " + down + "."));
+                    fe.Options.Add(Opt("Deny everything", "Deny: stay at Tier " + t + " for now, -" + Balance.FallScandalPrestigeHit + " prestige. The story breaks in " + Balance.FallScandalDenyWeeks + " weeks and you drop anyway."));
+                    fe.SafeOptionIndex = 0;
+                    break;
+                default:
+                    fe.Title = "THE TORCH";
+                    fe.Prose = "There's a kid in the back who moves the way you used to. Everyone sees it. The question is whether you hand them the torch or make them take it.";
+                    fe.Options.Add(Opt("Pass the torch", "Retire into the Hall of Fame. " + (_s.Protege.Active ? _s.Protege.Name : "A new rookie") + " carries your legacy: a stat floor, a trait, a popularity head start."));
+                    fe.Options.Add(Opt("Not yet", "Decline: drop to Tier " + down + " as a stubborn veteran. Age and wear hit harder every time you refuse."));
+                    fe.Options.Add(Opt("One last run", "Stay at Tier " + t + " for a " + Balance.FinalRunWeeks + "-week farewell run and a Final Match. Then decide."));
+                    fe.SafeOptionIndex = 1;
+                    break;
+            }
+            f.Stage = FallStage.Presented;
+            f.Presented.Add(fe);
+            Log("FALL_WARNING", fe.Title + " (cycle " + fe.Cycle + ", " + fe.Type + "): choose " + string.Join(" / ", OptionLabels(fe)));
+        }
+
+        static List<string> OptionLabels(FallEvent fe)
+        {
+            var l = new List<string>();
+            foreach (var o in fe.Options) l.Add(o.Label);
+            return l;
+        }
+
+        void ResolveFall(FallEvent fe, int idx)
+        {
+            var f = _s.Fall;
+            var p = _s.Player;
+            f.Stage = FallStage.None;
+            f.LastFallWeek = _s.Week;
+            f.WeeksAtPeak = 0;
+            f.CycleHistory.Add(fe.Type);
+            _s.FallCycleCount++;
+            p.FallsThisWrestler++;
+            p.Legacy += Balance.LegacyPerFall;
+            AddNotable("fall:" + _s.FallCycleCount);
+            Log("FALL_CHOICE", fe.Title + ": chose \"" + fe.Options[idx].Label + "\" | " + fe.Options[idx].ConsequencePreview);
+
+            switch (fe.Type)
+            {
+                case FallCycleType.Injury:
+                    if (idx == 0)
+                    {
+                        p.Wear = (int)Math.Round(p.Wear * Balance.FallRestWearKeep);
+                        SetOut(Balance.FallRestWeeks, "Resting the knee");
+                        FallDrop("THE KNEE: rest");
+                    }
+                    else if (idx == 1)
+                    {
+                        p.Wear = 0;
+                        p.SurgeryProtectWeeks = Balance.FallSurgeryProtectWeeks;
+                        SetOut(Balance.FallSurgeryWeeks, "Surgery and rehab");
+                        FallDrop("THE KNEE: surgery");
+                    }
+                    else
+                    {
+                        p.Wear = Math.Min(Balance.WearMax, p.Wear + Balance.FallFightThroughWear);
+                        Delay(FallCycleType.Injury, Balance.FallFightThroughWeeks);
+                    }
+                    break;
+                case FallCycleType.Scandal:
+                    if (idx == 0)
+                    {
+                        AddConfidence(-Balance.FallScandalConfidenceHit);
+                        FallDrop("THE HEADLINE: owned it");
+                        AddPopularity(Balance.FallScandalPopularityBonus);
+                    }
+                    else if (idx == 1)
+                    {
+                        SetOut(Balance.FallScandalSuspensionWeeks, "Suspended");
+                        FallDrop("THE HEADLINE: laid low");
+                    }
+                    else
+                    {
+                        AddPrestige(-Balance.FallScandalPrestigeHit);
+                        Delay(FallCycleType.Scandal, Balance.FallScandalDenyWeeks);
+                    }
+                    break;
+                default:
+                    if (idx == 0) RetireToMentor("passed the torch");
+                    else if (idx == 1)
+                    {
+                        p.StubbornLevel++;
+                        Log("FALL", "Stubborn veteran (level " + p.StubbornLevel + "): \"I'll leave when I'm ready.\"");
+                        FallDrop("THE TORCH: not yet");
+                    }
+                    else BeginFinalRun();
+                    break;
+            }
+        }
+
+        void SetOut(int weeks, string why)
+        {
+            var p = _s.Player;
+            p.Injury.WeeksRemaining = Math.Max(p.Injury.WeeksRemaining, weeks);
+            p.Injury.Description = why;
+            if (_s.Tournament.Active) _s.Tournament.Active = false;
+        }
+
+        void Delay(FallCycleType type, int weeks)
+        {
+            var f = _s.Fall;
+            f.DelayedDropActive = true;
+            f.DelayedDropType = type;
+            f.DelayedDropWeek = _s.Week + weeks;
+            Log("FALL", "Delayed: the drop arrives in week " + f.DelayedDropWeek);
+        }
+
+        /// <summary>Soft floor: max one tier drop; stats, name and legacy are kept.</summary>
+        void FallDrop(string why)
+        {
+            var p = _s.Player;
+            _s.IsComebackClimb = true;
+            _s.ComebackTargetTier = p.HighestTier;
+            var slots = CareerSlots();
+            Log("FALL", Flavor.Compose("career.fall", slots));
+            _s.World.AddNews(new NewsItem { Week = _s.Week, Tier = p.Tier, Kind = "player_fall", Headline = News.Compose("news.player_fall", slots) });
+            if (p.Tier > 0) ChangeTier(p.Tier - 1, why);
+        }
+
+        // ------------------------------------------------------------------ comeback: protégé, final run
+
+        void DoTakeProtege(Random rng)
+        {
+            var t = PresetWrestlers.Generate(rng, 0);
+            _s.Protege = new ProtegeState
+            {
+                Active = true, Name = PresetWrestlers.RookieName(rng), Archetype = t.Archetype, StartWeek = _s.Week, Hometown = t.Hometown,
+                Power = Balance.ProtegeStatStart, Speed = Balance.ProtegeStatStart, Toughness = Balance.ProtegeStatStart, Charisma = Balance.ProtegeStatStart, Stamina = Balance.ProtegeStatStart,
+            };
+            if (!_s.Player.Has(Trait.Mentor)) _s.Player.Traits.Add(Trait.Mentor);
+            Log("MENTOR", "Took " + _s.Protege.Name + " from " + _s.Protege.Hometown + " under your wing");
+        }
+
+        void GrowProtege(double perStat)
+        {
+            var pr = _s.Protege;
+            double cap = Balance.ProtegeMaxStat;
+            pr.Power = Math.Min(cap, pr.Power + perStat); pr.Speed = Math.Min(cap, pr.Speed + perStat); pr.Toughness = Math.Min(cap, pr.Toughness + perStat);
+            pr.Charisma = Math.Min(cap, pr.Charisma + perStat); pr.Stamina = Math.Min(cap, pr.Stamina + perStat);
+        }
+
+        void BeginFinalRun()
+        {
+            _s.FinalRun.Active = true;
+            _s.FinalRun.WeeksRemaining = Balance.FinalRunWeeks;
+            _s.FinalRun.TimesStarted++;
+            Log("FINAL_RUN", "The farewell run begins: " + Balance.FinalRunWeeks + " weeks, then the Final Match" + (_s.FinalRun.TimesStarted > 1 ? " (again)" : ""));
+        }
+
+        void AfterFinalMatch(bool won)
+        {
+            _s.FinalRun.Active = false;
+            Log("FINAL_MATCH", (won ? "Won" : "Lost") + " the Final Match. The building is on its feet either way.");
+            AddEvent(CareerEventKind.FinalMatchDecision, "After the Final Match", "The music hits. Do you leave the boots in the ring?",
+                new[] { Opt("Hang up the boots", "Retire into the Hall of Fame; your protégé or a rookie carries your legacy."), Opt("Not done yet", "Keep wrestling. The farewell run can be started again later.") }, 1, "");
+        }
+
+        // ------------------------------------------------------------------ mentor / legacy mode
+
+        /// <summary>Retire the wrestler (Hall of Fame + legend NPC) and start a new rookie with a LEGACY BONUS.</summary>
+        void RetireToMentor(string why)
+        {
+            var old = _s.Player;
+            var rng = CareerRng.For(_s.Seed, _s.Week, CareerRng.StreamFall, 3);
+            VacatePlayerTitles("retired");
+            var home = PresetWrestlers.Promotion(_s.HomePromotionId);
+            var legend = new NpcWrestler
+            {
+                Id = "legend" + _s.Generation, Name = old.Name, Archetype = old.Archetype, Power = old.Power, Speed = old.Speed, Toughness = old.Toughness,
+                Charisma = old.Charisma, Stamina = old.Stamina, Age = old.Age, Traits = new List<Trait>(old.Traits), Finisher = old.FinisherName, FinisherType = old.FinisherType,
+                Hometown = old.Hometown, Dream = old.Dream, Fear = old.Fear, Taunt = old.Taunt, Chemistry = old.Chemistry, Tier = old.Tier,
+                PromotionId = home != null ? home.Id : "backyard", Popularity = old.TierPopularity[old.Tier], IsLegend = true, Legacy = old.Legacy,
+            };
+            _s.World.Roster.Add(legend);
+            var hof = new HallOfFameEntry
+            {
+                Name = old.Name, NpcId = legend.Id, Archetype = old.Archetype, Generation = _s.Generation, RetiredWeek = _s.Week, Age = old.Age, PeakTier = old.HighestTier,
+                Legacy = old.Legacy, Matches = old.Matches, Wins = old.Wins, Titles = old.TitlesWon, BestStars = old.BestStars,
+                NotableHistory = new List<string>(_s.NotableHistory), Traits = new List<Trait>(old.Traits),
+            };
+            _s.HallOfFame.Add(hof);
+            Log("RETIRE", old.Name + " " + why + ". Hall of Fame: " + old.Wins + "-" + old.Losses + ", " + old.TitlesWon + " titles, legacy " + old.Legacy + ".");
+
+            // Legacy bonus: a trait, a stat floor, a popularity head start.
+            int floor = Math.Min(Balance.LegacyStatFloorMax, (int)Math.Round(Balance.LegacyStatFloorBase + old.Legacy * Balance.LegacyStatFloorPerLegacy));
+            Trait legacyTrait = Trait.ComebackKid;
+            foreach (var t in old.Traits) if (t != Trait.OldLion && t != Trait.RingGeneral && t != Trait.Mentor) { legacyTrait = t; break; }
+            var pr = _s.Protege;
+            string name = pr.Active ? pr.Name : "";
+            var arch = pr.Active ? pr.Archetype : old.Archetype;
+            var rookie = MakeRookie(rng, name, arch, pr.Active ? pr.Hometown : old.Hometown, "live up to " + old.Name, "never stepping out of the shadow", "points to the rafters for " + old.Name, "", floor, new List<Trait> { legacyTrait });
+            if (pr.Active)
+            {
+                rookie.Power = Math.Max(rookie.Power, (int)pr.Power); rookie.Speed = Math.Max(rookie.Speed, (int)pr.Speed); rookie.Toughness = Math.Max(rookie.Toughness, (int)pr.Toughness);
+                rookie.Charisma = Math.Max(rookie.Charisma, (int)pr.Charisma); rookie.Stamina = Math.Max(rookie.Stamina, (int)pr.Stamina);
+            }
+            rookie.TierPopularity[0] = Math.Min(Balance.LegacyPopularityHeadStartMax, (int)Math.Round(old.Legacy * Balance.LegacyPopularityPerLegacy));
+            rookie.LookVariant = old.LookVariant;
+            rookie.Id = "player" + (_s.Generation + 1);
+            rookie.WeekEnteredTier = _s.Week;
+            _s.Generation++;
+            _s.Player = rookie;
+
+            _s.Contract = new Contract();
+            _s.HomePromotionId = "backyard";
+            _s.Offers.Clear();
+            _s.Events.Clear();
+            _s.Tournament = new TournamentState();
+            _s.FinalRun = new FinalRunState { TimesStarted = 0 };
+            _s.MarkedMan = new MarkedManState();
+            _s.Partner = new TagPartnerState();
+            _s.Protege = new ProtegeState();
+            _s.Rivalries.Clear();
+            _s.NotableHistory.Clear();
+            _s.IsComebackClimb = false;
+            _s.VeteranTraitOffered = 0;
+            _s.Fall = new FallState { LastFallWeek = _s.Week };
+            _s.CurrentTitleId = ""; _s.CurrentTagTitleId = "";
+
+            // A new generation gets a new rival (Silas Crane always finds another Golden Boy).
+            var oldRival = _s.World.Npc(_s.Rival.NpcId);
+            if (oldRival != null) oldRival.IsRival = false;
+            var tmpl = PresetWrestlers.Generate(rng, 0);
+            var rnpc = WorldState.FromTemplate(tmpl, 0, "backyard", false);
+            rnpc.Id = "rival" + _s.Generation; rnpc.IsRival = true;
+            _s.World.Roster.Add(rnpc);
+            _s.Rival = new RivalState { NpcId = rnpc.Id, Name = rnpc.Name, ManagerName = PresetWrestlers.RivalManagerName, Tier = 0 };
+            _s.Rival.TierHistory.Add(0);
+
+            Log("MENTOR", "Legacy mode: " + rookie.Name + " begins in the backyard (stat floor " + floor + ", trait " + legacyTrait + ", popularity head start " + rookie.TierPopularity[0] + "). "
+                + old.Name + " is now a trainer. New rival: " + rnpc.Name + ".");
+        }
+    }
+}

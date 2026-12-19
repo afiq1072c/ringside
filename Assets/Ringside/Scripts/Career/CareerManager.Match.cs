@@ -1,0 +1,798 @@
+using System;
+using System.Collections.Generic;
+using Ringside.Quality;
+using Ringside.Sim;
+using Ringside.World;
+
+namespace Ringside.Career
+{
+    public sealed partial class CareerManager
+    {
+        // ------------------------------------------------------------------ world output
+
+        void HandleWorldOutput(WorldTickOutput o)
+        {
+            foreach (var n in o.News) Missed("news", n.Headline);
+            foreach (var line in o.RivalNews) { Log("RIVAL_NEWS", line); Missed("rival", line); }
+            if (o.RivalTaunt && _s.Events.Count < Balance.MaxPendingEvents)
+                AddEvent(CareerEventKind.RivalManagerTaunt, _s.Rival.ManagerName + " Runs His Mouth",
+                    _s.Rival.ManagerName + " says " + _s.Rival.Name + " is already where you're trying to go.",
+                    new[] { Opt("Fire back on the mic", "+" + Balance.PromoCalloutRivalry + " rivalry with " + _s.Rival.Name + ", a little popularity."), Opt("Ignore him", "Nothing happens.") }, 1, _s.Rival.NpcId);
+
+            var m = o.Marquee;
+            if (m.CrossesIntoCareer && m.Kind == MarqueeKind.ChampionInjured)
+            {
+                var t = _s.World.Title(m.TitleId);
+                if (t != null && _s.Offers.Count < Balance.MaxConcurrentOffers && !HasOfferFrom(t.PromotionId, BookingKind.TitleShot))
+                {
+                    Log("MARQUEE", m.Headline + " A title shot opens up.");
+                    MakeTitleShotOffer(t, BookingKind.TitleShot, "Title shot: the " + t.Name + " is vacant");
+                }
+            }
+            else if (m.CrossesIntoCareer && m.Kind == MarqueeKind.TournamentSlotOpens)
+            {
+                var pd = PresetWrestlers.Promotion(m.PromotionId);
+                if (pd != null && _s.Offers.Count < Balance.MaxConcurrentOffers && !HasOfferFrom(pd.Id, BookingKind.TournamentSlot))
+                {
+                    Log("MARQUEE", m.Headline + " A tournament slot opens up.");
+                    AddOffer(new Offer
+                    {
+                        Kind = OfferKind.Booking, Booking = BookingKind.TournamentSlot, PromotionId = pd.Id, PromotionName = pd.Name, Tier = pd.Tier,
+                        DifficultyTier = pd.Tier, Headline = "Tournament slot: " + m.TitleId, Description = "Sign up for the " + m.TitleId + ". Matches start when the tournament does.",
+                    }, CareerRng.For(_s.Seed, _s.Week, CareerRng.StreamOffers, 77));
+                }
+            }
+            else if (!string.IsNullOrEmpty(m.Headline)) Missed("marquee", m.Headline);
+        }
+
+        // ------------------------------------------------------------------ booking a match
+
+        /// <summary>Test hook: the regular weekly match is always against this NPC.</summary>
+        internal string ForcedOpponentId;
+        /// <summary>Test hook: no in-ring injuries (keeps scripted scenarios deterministic).</summary>
+        internal bool DisableInjuries;
+
+        PendingMatch PlanMatch()
+        {
+            var p = _s.Player;
+            var rng = CareerRng.For(_s.Seed, _s.Week, CareerRng.StreamMatch);
+            var pd = PresetWrestlers.Promotion(_s.HomePromotionId);
+
+            // Calendar (recurring forever)
+            foreach (var e in Calendar.EventsOn(pd, _s.Week))
+            {
+                switch (e.Kind)
+                {
+                    case CalendarKind.BigShow: _ctx.BigShow = true; _ctx.BigShowName = e.Name; break;
+                    case CalendarKind.RoadToTitle: _ctx.RoadToTitle = true; break;
+                    default:
+                        if (!_s.Tournament.Active && (p.TierPopularity[p.Tier] >= Balance.ContenderPopularity[p.Tier] || _s.TournamentInvite == pd.Id) && !IsInjured)
+                        {
+                            _s.Tournament = new TournamentState { Active = true, Name = e.Name, PromotionId = pd.Id, Tier = pd.Tier, RoundRobin = e.Kind == CalendarKind.RoundRobinTournament };
+                            _s.TournamentInvite = "";
+                            Log("TOURNAMENT", "Entered the " + e.Name);
+                        }
+                        break;
+                }
+            }
+
+            if (!_ctx.CanWrestle) return null;
+
+            if (!_s.TutorialDone && Balance.TutorialFirstMatch) return PlanTutorial(rng, pd);
+
+            var b = _ctx.Booking;
+            if (b != null && b.Kind == OfferKind.Booking && b.Booking != BookingKind.TournamentSlot) return PlanBooking(b, rng);
+
+            if (!string.IsNullOrEmpty(ForcedOpponentId))
+            {
+                var forced = _s.World.Npc(ForcedOpponentId);
+                if (forced != null) return PlanSingles(rng, pd, forced, Stakes.Standard, MatchKind.Singles, "");
+            }
+
+            if (_s.FinalRun.Active && _s.FinalRun.WeeksRemaining <= 0) return PlanFinalMatch(rng, pd);
+
+            if (_s.Tournament.Active && _s.Tournament.PromotionId == pd.Id) return PlanTournamentMatch(rng, pd);
+
+            if (!string.IsNullOrEmpty(_s.CurrentTitleId))
+            {
+                var t = _s.World.Title(_s.CurrentTitleId);
+                if (t != null && t.ChampionIsPlayer && _s.Week - t.LastTitleMatchWeek >= Balance.TitleDefenseIntervalWeeks)
+                    return PlanTitleMatch(t, rng, true, "Title defense");
+            }
+            if (_ctx.RoadToTitle && IsContender())
+            {
+                var t = _s.World.TopTitle(pd.Id);
+                if (t != null && !t.ChampionIsPlayer) return PlanTitleMatch(t, rng, false, "Road to the Title");
+            }
+
+            if (p.Tier >= 1 && rng.NextDouble() < Balance.TagMatchChance[p.Tier])
+            {
+                var tag = PlanTagMatch(rng, pd, null);
+                if (tag != null) return tag;
+            }
+            return PlanSingles(rng, pd, PickOpponent(rng, pd.Id), Stakes.Standard, MatchKind.Singles, _s.FinalRun.Active ? "Farewell tour" : "");
+        }
+
+        PendingMatch PlanTutorial(Random rng, PromotionDef pd)
+        {
+            NpcWrestler weakest = null;
+            foreach (var n in _s.World.Available(pd.Id))
+                if (!n.IsRival && (weakest == null || n.StatAverage() < weakest.StatAverage())) weakest = n;
+            var pm = PlanSingles(rng, pd, weakest ?? PickOpponent(rng, pd.Id), Stakes.Standard, MatchKind.Singles, "Tutorial");
+            pm.IsTutorialMatch = true;
+            return pm;
+        }
+
+        PendingMatch PlanBooking(Offer b, Random rng)
+        {
+            var pd = PresetWrestlers.Promotion(b.PromotionId);
+            switch (b.Booking)
+            {
+                case BookingKind.TitleShot:
+                case BookingKind.ProveItTitleShot:
+                {
+                    var t = _s.World.TopTitle(b.PromotionId);
+                    if (t != null && !t.ChampionIsPlayer)
+                    {
+                        var pm = PlanTitleMatch(t, rng, false, b.Booking == BookingKind.ProveItTitleShot ? "Prove-it title shot" : "Title shot");
+                        if (pm != null) { pm.OfferId = b.Id; pm.Booking = b.Booking; return pm; }
+                    }
+                    break;
+                }
+                case BookingKind.TagTitleShot:
+                {
+                    var t = _s.World.TagTitle(b.PromotionId);
+                    if (t != null && !t.ChampionIsPlayer)
+                    {
+                        var pm = PlanTagMatch(rng, pd, t);
+                        if (pm != null) { pm.OfferId = b.Id; pm.Booking = b.Booking; return pm; }
+                    }
+                    break;
+                }
+                case BookingKind.Grudge:
+                case BookingKind.OldRivalRematch:
+                {
+                    var opp = _s.World.Npc(b.OpponentId);
+                    if (opp != null)
+                    {
+                        var pm = PlanSingles(rng, pd, opp, Stakes.Grudge, MatchKind.Grudge, b.Booking == BookingKind.Grudge ? "Grudge Match" : "Old rival rematch");
+                        pm.Tier = b.Tier; pm.Config.Tier = b.Tier;
+                        pm.OfferId = b.Id; pm.Booking = b.Booking; pm.IsGrudge = true;
+                        if (b.Booking == BookingKind.OldRivalRematch) SetMoment(pm, "Rival returns");
+                        return pm;
+                    }
+                    break;
+                }
+                case BookingKind.LegendReturns:
+                {
+                    var legend = _s.World.Npc(b.OpponentId);
+                    if (legend != null)
+                    {
+                        var pm = PlanSingles(rng, pd, legend, Stakes.Standard, MatchKind.Singles, "The legend returns");
+                        pm.OfferId = b.Id; pm.Booking = b.Booking; pm.LegendMatch = true;
+                        SetMoment(pm, "Rival returns");
+                        return pm;
+                    }
+                    break;
+                }
+            }
+            // Indie spot (safety net) and any fallback: one-off singles at the offer's tier.
+            var opp2 = PickOpponent(rng, b.PromotionId);
+            var spm = PlanSingles(rng, pd, opp2, Stakes.Standard, MatchKind.Singles, b.IsSafetyNet ? "Indie spot show" : "Booking");
+            spm.OfferId = b.Id; spm.Booking = b.Booking;
+            return spm;
+        }
+
+        PendingMatch PlanFinalMatch(Random rng, PromotionDef pd)
+        {
+            NpcWrestler opp = null;
+            var rnpc = _s.World.Npc(_s.Rival.NpcId);
+            if (rnpc != null && rnpc.Tier == _s.Player.Tier) opp = rnpc;
+            var t = _s.World.TopTitle(pd.Id);
+            PendingMatch pm;
+            if (t != null && !t.ChampionIsPlayer && opp == null) pm = PlanTitleMatch(t, rng, false, "The Final Match");
+            else pm = PlanSingles(rng, pd, opp ?? PickOpponent(rng, pd.Id), Stakes.Standard, MatchKind.Singles, "The Final Match");
+            if (pm == null) pm = PlanSingles(rng, pd, PickOpponent(rng, pd.Id), Stakes.Standard, MatchKind.Singles, "The Final Match");
+            pm.IsFinalMatch = true;
+            SetMoment(pm, "Final match");
+            return pm;
+        }
+
+        PendingMatch PlanTournamentMatch(Random rng, PromotionDef pd)
+        {
+            var ts = _s.Tournament;
+            bool late = ts.RoundRobin ? ts.InFinal : ts.Round >= 1;
+            string label = ts.Name + (ts.RoundRobin ? (ts.InFinal ? " Final" : " block match " + (ts.MatchesPlayed + 1)) : (ts.Round == 0 ? " quarterfinal" : ts.Round == 1 ? " semifinal" : " final"));
+            var pm = PlanSingles(rng, pd, PickOpponent(rng, pd.Id), late ? Stakes.TournamentLate : Stakes.TournamentEarly, MatchKind.Tournament, label);
+            pm.IsTournament = true;
+            return pm;
+        }
+
+        PendingMatch PlanTitleMatch(TitleState t, Random rng, bool defense, string label)
+        {
+            var pd = PresetWrestlers.Promotion(t.PromotionId);
+            NpcWrestler opp;
+            if (defense)
+            {
+                _s.World.RefreshContenders(t);
+                opp = t.Contenders.Count > 0 ? _s.World.Npc(t.Contenders[0]) : PickOpponent(rng, pd.Id);
+                // The rival in the same promotion always wants the belt.
+                var r = _s.World.Npc(_s.Rival.NpcId);
+                if (r != null && r.PromotionId == pd.Id && r.InjuredWeeks <= 0 && rng.NextDouble() < Balance.RivalTitleChallengeChance) opp = r;
+            }
+            else
+            {
+                if (t.Vacant) { _s.World.RefreshContenders(t); opp = t.Contenders.Count > 0 ? _s.World.Npc(t.Contenders[0]) : PickOpponent(rng, pd.Id); }
+                else opp = _s.World.Npc(t.ChampionId) ?? PickOpponent(rng, pd.Id);
+                if (opp != null && opp.InjuredWeeks > 0) opp = PickOpponent(rng, pd.Id);
+            }
+            if (opp == null) return null;
+            var pm = PlanSingles(rng, pd, opp, Stakes.Title, MatchKind.Title, label + ": " + t.Name);
+            pm.IsTitleMatch = true;
+            pm.TitleId = t.Id;
+            pm.PlayerIsChampion = defense;
+            t.LastTitleMatchWeek = _s.Week;
+            if (!defense) _s.LastTitleShotWeek = _s.Week;
+            if (!defense && _s.TitleReigns.Count == 0 && !_s.FirstTitleShotTaken) { _s.FirstTitleShotTaken = true; SetMoment(pm, "First title shot"); }
+            return pm;
+        }
+
+        PendingMatch PlanTagMatch(Random rng, PromotionDef pd, TitleState tagTitle)
+        {
+            var partnerNpc = EnsurePartner(pd);
+            if (partnerNpc == null || _s.Partner.InjuredWeeks > 0) return null;
+            var avail = _s.World.Available(pd.Id);
+            avail.RemoveAll(n => n.Id == partnerNpc.Id || n.IsRival);
+            if (avail.Count < 2) return null;
+            NpcWrestler o1, o2;
+            if (tagTitle != null && !tagTitle.Vacant && _s.World.Npc(tagTitle.ChampionId) != null)
+            {
+                o1 = _s.World.Npc(tagTitle.ChampionId);
+                avail.Remove(o1);
+                o2 = avail[rng.Next(avail.Count)];
+            }
+            else
+            {
+                int i = rng.Next(avail.Count); o1 = avail[i]; avail.RemoveAt(i);
+                o2 = avail[rng.Next(avail.Count)];
+            }
+            var me = PlayerSnapshot();
+            var cfg = MatchConfig.Tag(me, partnerNpc.ToSnapshot(), OpponentSnapshot(o1, false), OpponentSnapshot(o2, false), _s.Player.Tier, MatchSeed());
+            cfg.ArenaName = ArenaName(pd);
+            var pm = NewPending(cfg, pd, o1, MatchKind.Tag, tagTitle != null ? "Tag title shot: " + tagTitle.Name : "Tag match with " + partnerNpc.Name);
+            pm.IsTag = true;
+            pm.PartnerName = partnerNpc.Name;
+            pm.OpponentName = o1.Name + " & " + o2.Name;
+            if (tagTitle != null)
+            {
+                cfg.Stakes = Stakes.Title; pm.Stakes = Stakes.Title; pm.IsTitleMatch = true; pm.TitleId = tagTitle.Id;
+            }
+            FinishPending(pm);
+            return pm;
+        }
+
+        PendingMatch PlanSingles(Random rng, PromotionDef pd, NpcWrestler opp, Stakes stakes, MatchKind kind, string label)
+        {
+            var mm = _s.MarkedMan;
+            bool marked = mm.Active && mm.MatchesRemaining > 0 && stakes != Stakes.Grudge;
+            var oppSnap = OpponentSnapshot(opp, marked);
+            var cfg = MatchConfig.Singles(PlayerSnapshot(), oppSnap, _s.Player.Tier, MatchSeed(), stakes);
+            cfg.ArenaName = ArenaName(pd);
+            var pm = NewPending(cfg, pd, opp, kind, string.IsNullOrEmpty(label) ? (_ctx.BigShow ? _ctx.BigShowName : "Weekly show") : label);
+            pm.IsMarkedManMatch = marked;
+            pm.IsGrudge = stakes == Stakes.Grudge;
+            var r = Rivalry(opp.Id);
+            if (r != null)
+            {
+                cfg.RivalryMeter = r.Meter;
+                cfg.HasHistory = r.HasHistory || r.Meetings > 0;
+                if (stakes == Stakes.Grudge) cfg.RivalryMeter = Math.Max(cfg.RivalryMeter, Balance.RivalryGrudgeAt);
+            }
+            if (opp.IsRival && r != null && _s.Week - r.LastWeek > Balance.RivalReturnGapWeeks) SetMoment(pm, "Rival returns");
+            FinishPending(pm);
+            return pm;
+        }
+
+        PendingMatch NewPending(MatchConfig cfg, PromotionDef pd, NpcWrestler opp, MatchKind kind, string label)
+        {
+            return new PendingMatch
+            {
+                Config = cfg, Week = _s.Week, Tier = cfg.Tier, PromotionId = pd.Id, ArenaName = cfg.ArenaName,
+                OpponentId = opp.Id, OpponentName = opp.Name, OpponentPopularity = opp.Popularity,
+                Kind = kind, Stakes = cfg.Stakes, Label = label, IsBigShow = _ctx.BigShow,
+            };
+        }
+
+        void FinishPending(PendingMatch pm)
+        {
+            // Career moment: only ONE counts. Priority: final match > first title shot > tier debut > post-injury return > rival returns.
+            if (string.IsNullOrEmpty(pm.CareerMomentLabel))
+            {
+                if (_ctx.TierDebut) SetMoment(pm, "Tier debut");
+                else if (_s.PostInjuryReturn) SetMoment(pm, "Post-injury comeback");
+            }
+            if (_s.PostInjuryReturn) _s.PostInjuryReturn = false;
+            pm.Config.CareerMomentFlag = !string.IsNullOrEmpty(pm.CareerMomentLabel);
+            pm.Config.CareerMomentLabel = pm.CareerMomentLabel;
+            pm.AvgPopularity = (_s.Player.TierPopularity[_s.Player.Tier] + pm.OpponentPopularity) / 2.0;
+            pm.Hype = MatchQualityScorer.ComputeHype(pm.Config, pm.AvgPopularity) ?? new HypeReport();
+        }
+
+        static void SetMoment(PendingMatch pm, string label)
+        {
+            if (string.IsNullOrEmpty(pm.CareerMomentLabel) || label == "Final match") pm.CareerMomentLabel = label;
+            pm.Config.CareerMomentFlag = true;
+            pm.Config.CareerMomentLabel = pm.CareerMomentLabel;
+        }
+
+        string ArenaName(PromotionDef pd) => _ctx.BigShow ? _ctx.BigShowName + " at " + pd.Arena : pd.Arena;
+
+        int MatchSeed() => CareerRng.Hash(_s.Seed, _s.Week, CareerRng.StreamMatch, 99);
+
+        NpcWrestler PickOpponent(Random rng, string promotionId)
+        {
+            var avail = _s.World.Available(promotionId);
+            string partnerId = _s.Partner.Active ? _s.Partner.NpcId : "";
+            avail.RemoveAll(n => n.Id == partnerId);
+            if (avail.Count == 0)
+            {
+                // Never a dead end: an implied roster always has someone.
+                var pd = PresetWrestlers.Promotion(promotionId);
+                return _s.World.AddNpc(WorldState.FromTemplate(PresetWrestlers.Generate(rng, pd.Tier), pd.Tier, pd.Id, false), rng);
+            }
+            var rnpc = _s.World.Npc(_s.Rival.NpcId);
+            if (rnpc != null && avail.Contains(rnpc) && rng.NextDouble() < Balance.RivalMeetChance) return rnpc;
+            if (rng.NextDouble() < Balance.RivalryOpponentBias)
+            {
+                var hot = new List<NpcWrestler>();
+                foreach (var r in _s.Rivalries)
+                {
+                    if (r.GrudgeAvailable || r.Meter <= 0) continue;
+                    var n = _s.World.Npc(r.OpponentId);
+                    if (n != null && avail.Contains(n)) hot.Add(n);
+                }
+                if (hot.Count > 0) return hot[rng.Next(hot.Count)];
+            }
+            avail.Remove(rnpc);
+            if (avail.Count == 0) return rnpc;
+            return avail[rng.Next(avail.Count)];
+        }
+
+        NpcWrestler EnsurePartner(PromotionDef pd)
+        {
+            if (_s.Partner.Active)
+            {
+                var n = _s.World.Npc(_s.Partner.NpcId);
+                if (n != null && !n.Retired) return n;
+                _s.Partner.Active = false;
+            }
+            NpcWrestler best = null;
+            foreach (var n in _s.World.Available(pd.Id))
+            {
+                if (n.IsRival || Rivalry(n.Id) != null && Rivalry(n.Id).FromBetrayal) continue;
+                if (best == null || n.Chemistry > best.Chemistry) best = n;
+            }
+            if (best == null) return null;
+            _s.Partner = new TagPartnerState { Active = true, NpcId = best.Id, Name = best.Name, Trust = Balance.PartnerTrustStart, Betrayals = _s.Partner.Betrayals };
+            Log("PARTNER", "Teaming with " + best.Name);
+            return best;
+        }
+
+        public WrestlerSnapshot PlayerSnapshot()
+        {
+            var p = _s.Player;
+            int mod = (int)Math.Round((p.Confidence - 50) / 10.0 * Balance.ConfidenceStatPer10) - p.Injury.StatPenalty;
+            int S(int v) => Math.Max(Balance.StatMin, Math.Min(Balance.StatMax, v + mod));
+            return new WrestlerSnapshot
+            {
+                Name = p.Name, Archetype = p.Archetype, Power = S(p.Power), Speed = S(p.Speed), Toughness = S(p.Toughness), Charisma = S(p.Charisma), Stamina = S(p.Stamina),
+                Traits = new List<Trait>(p.Traits), FinisherName = p.FinisherName, FinisherType = p.FinisherType, Popularity = p.TierPopularity[p.Tier],
+                Chemistry = p.Chemistry, Hometown = p.Hometown, Dream = p.Dream, Taunt = p.Taunt,
+            };
+        }
+
+        /// <summary>Opponent snapshot with Marked Man (+1 tier difficulty) and the career streak-breaker (softer opponents after a losing run).</summary>
+        WrestlerSnapshot OpponentSnapshot(NpcWrestler n, bool marked)
+        {
+            var s = n.ToSnapshot();
+            int shift = 0;
+            if (marked)
+            {
+                int target = _s.Player.Tier + Balance.MarkedManTierBonus <= Balance.MaxTier
+                    ? Balance.OpponentStatBase[_s.Player.Tier + Balance.MarkedManTierBonus]
+                    : Balance.OpponentStatBase[Balance.MaxTier] + Balance.MarkedManTopTierStatBonus;
+                shift += Math.Max(0, target - (int)Math.Round(n.StatAverage()));
+            }
+            int streak = _s.Player.LosingStreak;
+            if (streak >= Balance.CareerStreakBreakerAt)
+                shift -= Math.Min(Balance.CareerStreakBreakerMaxDrop, (streak - Balance.CareerStreakBreakerAt + 1) * Balance.CareerStreakBreakerStatDrop);
+            if (shift != 0)
+            {
+                int Adj(int v) => Math.Max(Balance.StatMin, Math.Min(Balance.StatMax, v + shift));
+                s.Power = Adj(s.Power); s.Speed = Adj(s.Speed); s.Toughness = Adj(s.Toughness); s.Charisma = Adj(s.Charisma); s.Stamina = Adj(s.Stamina);
+            }
+            return s;
+        }
+
+        // ------------------------------------------------------------------ resolving a match
+
+        void ResolveMatch(PendingMatch pm, MatchResult result)
+        {
+            var p = _s.Player;
+            bool won = result.WinningTeam == 0;
+            var q = _o.QualityOverride != null ? _o.QualityOverride(pm.Config, result) : MatchQualityScorer.Score(pm.Config, result, pm.AvgPopularity);
+            q = q ?? new QualityReport { Stars = Balance.StarsPivot, DisplayStars = Balance.StarsPivot };
+            double stars = q.Stars;
+            var rec = new MatchRecord
+            {
+                Index = _s.MatchHistory.Count, Week = _s.Week, Tier = pm.Tier, PromotionId = pm.PromotionId, OpponentName = pm.OpponentName, OpponentId = pm.OpponentId,
+                Kind = pm.Kind, Stakes = pm.Stakes, Label = pm.Label, Won = won, Stars = stars, DisplayStars = q.DisplayStars, Seed = pm.Config.Seed,
+                Finish = result.FinishType, Ticks = result.Ticks, Config = pm.Config, Tutorial = pm.IsTutorialMatch, PlayerName = p.Name,
+            };
+            if (result.Events != null && result.Events.Count > 0)
+            {
+                var hl = HighlightSelector.Select(result, Balance.HighlightCount);
+                if (hl != null) rec.Highlights.AddRange(hl);
+            }
+            foreach (var e in result.Events)
+                if (e.Type == MatchEventType.Intervention)
+                    rec.Interventions.Add(new InterventionRecord { Tick = e.Tick, Team = MatchSimulator.TeamOf(e.Actor), Kind = e.Detail, Arg = (int)e.Value });
+            _s.MatchHistory.Add(rec);
+            _ctx.Match = rec;
+            if (pm.IsTutorialMatch) _s.TutorialDone = true;
+            if (!string.IsNullOrEmpty(pm.OfferId)) { var o = FindOffer(pm.OfferId); if (o != null) _s.Offers.Remove(o); }
+
+            // Record
+            p.Matches++;
+            if (won) { p.Wins++; p.WinStreak++; p.LosingStreak = 0; p.TierWinStreak++; if (_s.Contract.Active) _s.Contract.WinsUnderContract++; }
+            else { p.Losses++; p.LosingStreak++; p.WinStreak = 0; p.TierWinStreak = 0; }
+            if (stars > p.BestStars) p.BestStars = stars;
+            var opp = _s.World.Npc(pm.OpponentId);
+            if (opp != null && !pm.IsTag)
+            {
+                if (won) { opp.Losses++; opp.Popularity = Math.Max(Balance.PopularityFloor, opp.Popularity - Balance.NpcPopularityLoss); }
+                else { opp.Wins++; opp.Popularity = Math.Min(Balance.PopularityMax, opp.Popularity + Balance.NpcPopularityWin); }
+            }
+
+            // Popularity / prestige / confidence
+            double mult = GainMultiplier() * (pm.IsBigShow ? Balance.BigShowMultiplier : 1.0);
+            double starBonus = (stars - Balance.StarsPivot) * Balance.PopPerStar;
+            double pop;
+            bool streakCapped = p.LosingStreak > Balance.LosingStreakPenaltyCap;
+            if (won) pop = Balance.PopWin + starBonus;
+            else pop = Balance.PopLoss + Math.Max(0, starBonus) - (streakCapped ? 0 : Balance.PopLossPenalty[p.Tier] + (ComebackUnlocked ? Balance.VeteranExpectationLossPenalty : 0));
+            if (p.Tier == 2)
+            {
+                // Tier 2: sponsors and scrutiny: TV ratings matter.
+                var ps = _s.World.Promotion(pm.PromotionId);
+                if (stars <= Balance.TvRatingsBadStars) { if (!streakCapped) pop -= Balance.TvRatingsPopSwing; if (ps != null) ps.Rating = Math.Max(0, ps.Rating - Balance.TvRatingStep); }
+                else if (stars >= Balance.TvRatingsGoodStars) { pop += Balance.TvRatingsPopSwing; if (ps != null) ps.Rating = Math.Min(100, ps.Rating + Balance.TvRatingStep); }
+            }
+            if (won && _s.Partner.CarryArc && !pm.IsTag) pop += Balance.CarryArcPopularityBonus;
+            AddPopularity(pop > 0 ? pop * mult : pop);
+            double prest = (won ? Balance.PrestigeWin[pm.Tier] : Balance.PrestigeLoss[pm.Tier]) + Math.Max(0, stars - Balance.StarsPivot) * Balance.PrestigePerStar;
+            AddPrestige(prest * mult);
+            if (won) AddConfidence(Balance.ConfidenceWin);
+            else if (!streakCapped) AddConfidence(-Balance.ConfidenceLoss);
+            int pay = Balance.TierPay[pm.Tier];
+            if (ComebackUnlocked && _s.NotableHistory.Count > 0) pay = (int)(pay * Balance.VeteranPayMultiplier);
+            p.Money += pay;
+
+            Log("MATCH", (won ? "W" : "L") + " vs " + pm.OpponentName + (pm.IsTag ? " (tag w/ " + pm.PartnerName + ")" : "") + " | " + pm.Label + " | " + StarText(stars)
+                + (string.IsNullOrEmpty(pm.CareerMomentLabel) ? "" : " | moment: " + pm.CareerMomentLabel) + (pm.IsMarkedManMatch ? " | marked man" : ""));
+
+            if (!pm.IsTag && opp != null) UpdateRivalry(opp, pm, rec, won, stars);
+            if (pm.IsTitleMatch) ResolveTitle(pm, rec, won, stars);
+            WearAndInjury(pm);
+            if (pm.IsTournament) ResolveTournament(pm, won);
+            if (pm.IsTag) ResolvePartner(pm, result, won);
+            MarkedManAfterMatch(pm, won);
+            if (pm.LegendMatch) _milestones.TryAward(MilestoneType.ComebackFromRetirement, pm.OpponentName + " came out of retirement to face " + p.Name);
+            if (pm.IsFinalMatch) AfterFinalMatch(won);
+            _milestones.OnMatch(rec, p.Matches);
+            if (won && pm.Kind == MatchKind.Grudge) { /* resolution handled in UpdateRivalry */ }
+        }
+
+        static string StarText(double stars) => stars.ToString("0.0") + "★";
+
+        void WearAndInjury(PendingMatch pm)
+        {
+            var p = _s.Player;
+            bool hard = pm.IsTitleMatch || pm.IsGrudge || pm.IsTournament || pm.IsFinalMatch;
+            double w = Balance.WearPerMatch + (hard ? Balance.WearPerHardMatch : 0);
+            w *= 1 + p.StubbornLevel * Balance.StubbornWearPerLevel;
+            p.Wear = Math.Min(Balance.WearMax, p.Wear + (int)Math.Round(w));
+            var rng = CareerRng.For(_s.Seed, _s.Week, CareerRng.StreamMatch, 5);
+            double chance = (Balance.InjuryBaseChance + p.Wear * Balance.InjuryPerWear) * Balance.DifficultyInjury[(int)_s.Difficulty];
+            if (pm.Tier == 0) chance *= Balance.InjuryLawlessMultiplier;
+            if (p.SurgeryProtectWeeks > 0) chance *= Balance.FallSurgeryInjuryMultiplier;
+            if (!DisableInjuries && rng.NextDouble() < chance)
+            {
+                if (_s.BadRollStreak >= Balance.CareerRngBadRollBreaker) { _s.BadRollStreak = 0; return; } // career streak-breaker
+                _s.BadRollStreak++;
+                int weeks = rng.Next(Balance.InjuryWeeksMin, Balance.InjuryWeeksMax + 1);
+                Injure(weeks, Balance.InjuryStatPenalty, "Injured in the ring");
+            }
+            else _s.BadRollStreak = 0;
+        }
+
+        void Injure(int weeks, int statPenalty, string desc)
+        {
+            var p = _s.Player;
+            p.Injury.WeeksRemaining = Math.Max(p.Injury.WeeksRemaining, weeks);
+            p.Injury.StatPenalty = Math.Max(p.Injury.StatPenalty, statPenalty);
+            p.Injury.Description = desc;
+            Log("INJURY", desc + ": out " + weeks + " weeks" + (statPenalty > 0 ? ", -" + statPenalty + " stats until rehab" : ""));
+            // Injured champions vacate (the world moves on).
+            VacatePlayerTitles("injury");
+            if (_s.Tournament.Active) { _s.Tournament.Active = false; Log("TOURNAMENT", "Withdrew from the " + _s.Tournament.Name + " (injury)"); }
+        }
+
+        // ------------------------------------------------------------------ rivalries
+
+        internal RivalryRecord GetOrCreateRivalry(string id, string name)
+        {
+            var r = Rivalry(id);
+            if (r != null) return r;
+            r = new RivalryRecord { OpponentId = id, OpponentName = name };
+            _s.Rivalries.Add(r);
+            return r;
+        }
+
+        internal void AddRivalry(RivalryRecord r, int amount)
+        {
+            int before = r.Meter;
+            r.Meter = Math.Max(0, Math.Min(Balance.RivalryMax, r.Meter + amount));
+            if (r.Meter >= Balance.RivalryGrudgeAt && !r.GrudgeAvailable && r.GrudgesResolved == 0)
+            {
+                r.GrudgeAvailable = true;
+                r.HasHistory = true;
+                Log("GRUDGE", "Rivalry with " + r.OpponentName + " hits 100: a one-time GRUDGE MATCH is available");
+            }
+        }
+
+        void UpdateRivalry(NpcWrestler opp, PendingMatch pm, MatchRecord rec, bool won, double stars)
+        {
+            var r = GetOrCreateRivalry(opp.Id, opp.Name);
+            r.Meetings++;
+            if (won) r.PlayerWins++; else r.PlayerLosses++;
+            r.History.Add(new HeadToHeadEntry { Week = _s.Week, MatchIndex = rec.Index, PlayerWon = won, Stars = stars, Stakes = pm.Stakes });
+            if (stars > r.BestStars || r.BestMatchIndex < 0) { r.BestStars = stars; r.BestMatchIndex = rec.Index; }
+            r.LastMatchIndex = rec.Index;
+            r.LastWeek = _s.Week;
+            if (r.Meetings >= Balance.RivalryHistoryMeetings) r.HasHistory = true;
+
+            if (pm.IsGrudge && (pm.Booking == BookingKind.Grudge || r.GrudgeAvailable))
+            {
+                // One-time blow-off: permanent resolution, meter resets, history flag.
+                r.GrudgeAvailable = false;
+                r.GrudgesResolved++;
+                r.Meter = 0;
+                r.HasHistory = true;
+                AddNotable("grudge:" + opp.Id);
+                _s.Player.Legacy += Balance.LegacyPerGrudge;
+                Log("GRUDGE", "Grudge Match " + (won ? "won" : "lost") + " vs " + opp.Name + " (" + StarText(stars) + "). The rivalry is settled.");
+                return;
+            }
+            int add = Balance.RivalryPerMeeting + (pm.IsTitleMatch ? Balance.RivalryTitleBonus : 0);
+            int before = r.Meter;
+            AddRivalry(r, add);
+            bool crossed = before / Balance.RivalryLogStep != r.Meter / Balance.RivalryLogStep;
+            if ((r.Meetings == 2 || crossed) && r.Meter < Balance.RivalryGrudgeAt)
+                Log("RIVALRY", Flavor.Compose("career.rivalry", new Dictionary<string, string> { ["name"] = _s.Player.Name, ["opponent"] = opp.Name }) + " (meter " + r.Meter + ")");
+            AddNotable("rivalry:" + opp.Id);
+
+            var rng = CareerRng.For(_s.Seed, _s.Week, CareerRng.StreamEvents, 31);
+            if (r.Meter >= Balance.HandshakeEventMinMeter && !r.GrudgeAvailable && rng.NextDouble() < Balance.HandshakeEventChance && _s.Events.Count < Balance.MaxPendingEvents)
+                AddEvent(CareerEventKind.RivalHandshake, "A Hand Extended", opp.Name + " offers a handshake after the bell.",
+                    new[] { Opt("Shake it", "-" + Balance.RivalryHandshake + " rivalry. Respect earned."), Opt("Walk away", "The heat stays.") }, 1, opp.Id);
+        }
+
+        // ------------------------------------------------------------------ titles
+
+        void ResolveTitle(PendingMatch pm, MatchRecord rec, bool won, double stars)
+        {
+            var t = _s.World.Title(pm.TitleId);
+            if (t == null) return;
+            var p = _s.Player;
+            if (pm.PlayerIsChampion)
+            {
+                var reign = CurrentReign(t.Id);
+                if (won)
+                {
+                    int delta = TitleLogic.ApplyDefense(t, stars, pm.OpponentPopularity);
+                    if (reign != null) { reign.Defenses++; reign.PeakPrestige = Math.Max(reign.PeakPrestige, t.Prestige); }
+                    AddPrestige(Balance.PrestigeTitleDefense);
+                    Log("TITLE_DEFENSE", "Retained the " + t.Name + " vs " + pm.OpponentName + " (" + StarText(stars) + ") | title prestige " + t.Prestige + " (" + (delta >= 0 ? "+" : "") + delta + ")");
+                }
+                else
+                {
+                    if (reign != null) reign.EndWeek = _s.Week;
+                    rec.TitleChanged = true;
+                    if (t.IsTag) _s.LastTagTitleShotWeek = _s.Week; else _s.LastTitleShotWeek = _s.Week; // no instant rematch
+                    t.ChampionIsPlayer = false;
+                    t.Vacated = true; // losing sets the vacated flag: the next reign starts lower
+                    if (t.IsTag) { _s.CurrentTagTitleId = ""; } else _s.CurrentTitleId = "";
+                    var opp = _s.World.Npc(pm.OpponentId);
+                    if (opp != null) _s.World.CrownNpc(t, _s.Week, opp.Id); else _s.World.VacateTitle(t);
+                    Log("TITLE_LOSS", "Lost the " + t.Name + " to " + pm.OpponentName + " (" + StarText(stars) + ")");
+                }
+                return;
+            }
+            if (!won) { Log("TITLE_SHOT", "Fell short against " + pm.OpponentName + " for the " + t.Name + " (" + StarText(stars) + ")"); return; }
+
+            // New champion
+            if (!t.Vacant && !t.ChampionIsPlayer) t.Vacated = false;
+            TitleLogic.CrownPlayer(t, t.IsTag ? p.Name + " & " + _s.Partner.Name : p.Name, _s.Week);
+            rec.TitleChanged = true;
+            if (t.IsTag) _s.CurrentTagTitleId = t.Id; else _s.CurrentTitleId = t.Id;
+            _s.TitleReigns.Add(new TitleReign { TitleId = t.Id, TitleName = t.Name, Tier = t.Tier, StartWeek = _s.Week, StartPrestige = t.Prestige, PeakPrestige = t.Prestige, IsTag = t.IsTag });
+            p.TitlesWon++;
+            p.Legacy += Balance.LegacyPerTitle;
+            AddPopularity(Balance.TitleWinPopularity);
+            AddPrestige(Balance.PrestigeTitleWin);
+            AddNotable("champion:T" + t.Tier + ":" + t.Id);
+            var slots = CareerSlots(); slots["title"] = t.Name;
+            Log("TITLE_WIN", "Won the " + t.Name + " vs " + pm.OpponentName + " (" + StarText(stars) + ") | " + Flavor.Compose("career.title_win", slots));
+            _s.World.AddNews(new NewsItem { Week = _s.Week, Tier = t.Tier, Kind = "player_title", Headline = News.Compose("news.player_title", slots) });
+            _milestones.TryAward(MilestoneType.FirstTitle, t.Name);
+        }
+
+        TitleReign CurrentReign(string titleId)
+        {
+            for (int i = _s.TitleReigns.Count - 1; i >= 0; i--)
+                if (_s.TitleReigns[i].TitleId == titleId && _s.TitleReigns[i].EndWeek < 0) return _s.TitleReigns[i];
+            return null;
+        }
+
+        /// <summary>Relinquish all player-held titles (tier change, injury, fall, retirement). Sets the vacated flag.</summary>
+        void VacatePlayerTitles(string why)
+        {
+            foreach (var id in new[] { _s.CurrentTitleId, _s.CurrentTagTitleId })
+            {
+                if (string.IsNullOrEmpty(id)) continue;
+                var t = _s.World.Title(id);
+                if (t != null && t.ChampionIsPlayer)
+                {
+                    _s.World.VacateTitle(t);
+                    var reign = CurrentReign(id);
+                    if (reign != null) reign.EndWeek = _s.Week;
+                    Log("TITLE_VACATED", t.Name + " vacated (" + why + ")");
+                }
+            }
+            _s.CurrentTitleId = ""; _s.CurrentTagTitleId = "";
+        }
+
+        // ------------------------------------------------------------------ tournaments
+
+        void ResolveTournament(PendingMatch pm, bool won)
+        {
+            var ts = _s.Tournament;
+            ts.MatchesPlayed++;
+            bool champion = false, out_ = false;
+            if (ts.RoundRobin)
+            {
+                if (ts.InFinal) { if (won) champion = true; else out_ = true; }
+                else
+                {
+                    if (won) ts.Wins++; else ts.Losses++;
+                    if (ts.MatchesPlayed >= Balance.RoundRobinBlockMatches)
+                    {
+                        if (ts.Wins >= Balance.RoundRobinFinalWins) { ts.InFinal = true; Log("TOURNAMENT", "Won the block in the " + ts.Name + " (" + ts.Wins + "-" + ts.Losses + "): on to the final"); }
+                        else out_ = true;
+                    }
+                }
+            }
+            else
+            {
+                if (!won) out_ = true;
+                else { ts.Round++; if (ts.Round >= Balance.BracketRounds) champion = true; }
+            }
+            if (out_)
+            {
+                ts.Active = false;
+                Log("TOURNAMENT", "Eliminated from the " + ts.Name + " by " + pm.OpponentName);
+            }
+            if (champion)
+            {
+                ts.Active = false;
+                var p = _s.Player;
+                AddNotable("tournament:T" + ts.Tier + ":" + ts.Name);
+                AddPrestige(Balance.PrestigeTournamentWin);
+                AddPopularity(Balance.TournamentWinPopularity);
+                p.Legacy += Balance.LegacyPerTournament;
+                var promo = _s.World.Promotion(ts.PromotionId);
+                if (promo != null) promo.LastTournamentWinner = p.Name;
+                Log("TOURNAMENT_WIN", "Won the " + ts.Name + "! Final vs " + pm.OpponentName);
+                var t = _s.World.TopTitle(ts.PromotionId);
+                if (t != null && !t.ChampionIsPlayer && _s.Offers.Count < Balance.MaxConcurrentOffers)
+                    MakeTitleShotOffer(t, BookingKind.TitleShot, "Tournament winner's title shot: " + t.Name);
+            }
+        }
+
+        // ------------------------------------------------------------------ tag partner
+
+        void ResolvePartner(PendingMatch pm, MatchResult result, bool won)
+        {
+            var pt = _s.Partner;
+            if (!pt.Active) return;
+            bool taggedIn = false;
+            foreach (var e in result.Events)
+                if ((e.Type == MatchEventType.Tag || e.Type == MatchEventType.HotTag) && e.Actor == 0) { taggedIn = true; break; }
+            if (won) { pt.Trust = Math.Min(100, pt.Trust + Balance.PartnerTrustWin); pt.SharedWins++; }
+            else { pt.Trust = Math.Max(0, pt.Trust - (taggedIn ? Balance.PartnerTrustLoss : Balance.PartnerTrustLossNoTag)); pt.SharedLosses++; }
+
+            if (pt.Trust <= Balance.PartnerBetrayalTrust)
+            {
+                // Betrayal becomes a rivalry.
+                var npc = _s.World.Npc(pt.NpcId);
+                Log("BETRAYAL", pt.Name + " turns on you after the bell! A new rivalry begins.");
+                if (npc != null)
+                {
+                    var r = GetOrCreateRivalry(npc.Id, npc.Name);
+                    r.FromBetrayal = true; r.HasHistory = true;
+                    AddRivalry(r, Balance.BetrayalRivalryHeat);
+                }
+                AddEvent(CareerEventKind.PartnerBetrayal, "Betrayed", pt.Name + " left you laying in the ring.", new[] { Opt("Make it personal", "The rivalry is on.") }, 0, pt.NpcId);
+                int b = pt.Betrayals + 1;
+                _s.Partner = new TagPartnerState { Betrayals = b };
+                return;
+            }
+            if (pt.Trust >= Balance.PartnerLoyalTrust && !pt.LoyalRunOffered)
+            {
+                pt.LoyalRunOffered = true;
+                Log("PARTNER", pt.Name + " is all in: a tag-title run is on the table");
+            }
+            var rng = CareerRng.For(_s.Seed, _s.Week, CareerRng.StreamMatch, 17);
+            if (rng.NextDouble() < Balance.PartnerInjuryChance)
+            {
+                pt.InjuredWeeks = Balance.PartnerInjuryWeeks;
+                pt.CarryArc = true;
+                Log("PARTNER", pt.Name + " is injured: time to carry the team (" + Balance.PartnerInjuryWeeks + " weeks)");
+            }
+            if (pm.IsTitleMatch) { _s.LastTagTitleShotWeek = _s.Week; if (!won) pt.LoyalRunOffered = false; }
+        }
+
+        // ------------------------------------------------------------------ marked man
+
+        void MarkedManAfterMatch(PendingMatch pm, bool won)
+        {
+            var mm = _s.MarkedMan;
+            var p = _s.Player;
+            if (pm.IsMarkedManMatch && mm.MatchesRemaining > 0) mm.MatchesRemaining--;
+            if (!won)
+            {
+                if (mm.Active) { ClearMarkedMan("lost a match"); }
+                return;
+            }
+            if (!mm.Active && !mm.TriggeredThisStint && p.TierWinStreak >= Balance.MarkedManStreak && pm.Tier == p.Tier)
+            {
+                mm.Active = true;
+                mm.TriggeredThisStint = true;
+                mm.Tier = p.Tier;
+                mm.StartWeek = _s.Week;
+                mm.MatchesRemaining = Balance.MarkedManMatches;
+                mm.OfferBlocksRemaining = Balance.MarkedManOfferBlocks;
+                Log("MARKED_MAN", Balance.MarkedManStreak + " straight wins at Tier " + p.Tier + ": you're a marked man. Tougher opponents for " + Balance.MarkedManMatches + " matches.");
+            }
+        }
+
+        void ClearMarkedMan(string why)
+        {
+            var mm = _s.MarkedMan;
+            mm.Active = false;
+            mm.MatchesRemaining = 0;
+            mm.OfferBlocksRemaining = 0;
+            Log("MARKED_MAN", "No longer a marked man (" + why + ")");
+        }
+
+        /// <summary>Rebuild a match for Career History replay: same config + seed + recorded interventions.</summary>
+        public MatchSimulator BuildReplay(int matchIndex)
+        {
+            var rec = _s.MatchHistory[matchIndex];
+            var sim = new MatchSimulator(rec.Config);
+            foreach (var iv in rec.Interventions) sim.ScheduleIntervention(iv.Tick, iv.Team, iv.Kind, iv.Arg);
+            return sim;
+        }
+    }
+}
