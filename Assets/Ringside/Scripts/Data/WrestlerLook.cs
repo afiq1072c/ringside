@@ -4,7 +4,10 @@ using UnityEngine;
 
 namespace Ringside.Data
 {
-    public enum HeadVariant { Bald, ShortHair, Mohawk, LongHair, Mask }
+    public enum HeadVariant { Bald, ShortHair, Mohawk, LongHair, Mask, Pompadour }
+
+    /// <summary>Cartoon silhouette. Auto = from the wrestler's archetype (set by <see cref="WrestlerLook.ForArchetype"/>).</summary>
+    public enum BodyType { Auto = -1, Powerhouse = 0, Technician = 1, HighFlyer = 2, Showman = 3 }
 
     /// <summary>
     /// Placeholder look for a wrestler rig: flat colors + a head variant.
@@ -20,6 +23,25 @@ namespace Ringside.Data
         public Color Secondary = new Color(0.98f, 0.85f, 0.20f);
         public Color Hair = new Color(0.20f, 0.13f, 0.08f);
         public HeadVariant Head = HeadVariant.ShortHair;
+        /// <summary>Silhouette for the procedural cartoon art (Auto = archetype).</summary>
+        public BodyType Body = BodyType.Auto;
+
+        /// <summary>Body used for drawing: Auto falls back to Technician (balanced) when no archetype was applied.</summary>
+        public BodyType ResolvedBody => Body == BodyType.Auto ? BodyType.Technician : Body;
+
+        public WrestlerLook Clone() => (WrestlerLook)MemberwiseClone();
+
+        /// <summary>
+        /// Copy with the archetype silhouette applied (if Body is Auto) and the archetype's flair:
+        /// High-Flyers lean masked, Showmen get the big hair. Never mutates this look.
+        /// </summary>
+        public WrestlerLook ForArchetype(Archetype archetype)
+        {
+            var l = Clone();
+            if (l.Body == BodyType.Auto) l.Body = (BodyType)(int)archetype;
+            if (archetype == Archetype.Showman && l.Head == HeadVariant.ShortHair) l.Head = HeadVariant.Pompadour;
+            return l;
+        }
 
         static readonly Color[] Skins =
         {
@@ -55,6 +77,8 @@ namespace Ringside.Data
             if (look.Secondary == look.Primary) look.Secondary = Gear[(Array.IndexOf(Gear, look.Primary) + 3) % Gear.Length];
             if (archetype == Archetype.HighFlyer && look.Head == HeadVariant.Bald) look.Head = HeadVariant.Mask;
             if (archetype == Archetype.Powerhouse && look.Head == HeadVariant.Mask) look.Head = HeadVariant.Bald;
+            if (archetype == Archetype.Showman && look.Head == HeadVariant.ShortHair) look.Head = HeadVariant.Pompadour;
+            look.Body = (BodyType)(int)archetype;
             return look;
         }
 

@@ -23,7 +23,16 @@ namespace Ringside.Animation
         readonly List<(SpriteRenderer sr, int offset)> _renderers = new List<(SpriteRenderer, int)>();
         int _sortingBase;
 
+        /// <summary>
+        /// Optional art provider (the procedural cartoon art registers itself here). Called after the six joints
+        /// exist; it parents its renderers under the joints via <see cref="AddPartRenderer"/>. Returning false
+        /// (or throwing) falls back to the placeholder rects below.
+        /// </summary>
+        public static System.Func<WrestlerRig, WrestlerLook, bool> ArtProvider;
+
         public WrestlerLook Look { get; private set; }
+        /// <summary>True when the art came from <see cref="ArtProvider"/> instead of placeholder rects.</summary>
+        public bool UsesProvidedArt { get; private set; }
         public Transform Joint(PartId id) => _joints[(int)id];
         public int SortingBase => _sortingBase;
 
@@ -45,6 +54,15 @@ namespace Ringside.Animation
                 var j = new GameObject(RigLayout.PartNames[i]).transform;
                 j.SetParent(transform, false);
                 _joints[i] = j;
+            }
+
+            if (ArtProvider != null)
+            {
+                bool ok = false;
+                try { ok = ArtProvider(this, look); }
+                catch (System.Exception e) { Debug.LogException(e); }
+                if (ok) { UsesProvidedArt = true; return; }
+                ClearRenderers();
             }
 
             // SPRITE SWAP POINT: replace each Box(...) group below with one SpriteRenderer per part
@@ -79,6 +97,7 @@ namespace Ringside.Animation
             switch (look.Head)
             {
                 case HeadVariant.ShortHair:
+                case HeadVariant.Pompadour:
                     Detail(PartId.Head, "hair", new Vector2(hc.x - 0.04f, top - 0.12f), new Vector2(RigLayout.HeadWidth + 0.06f, 0.28f), look.Hair, 3);
                     break;
                 case HeadVariant.Mohawk:
@@ -112,6 +131,21 @@ namespace Ringside.Animation
         void Detail(PartId part, string name, Vector2 center, Vector2 size, Color color, int k)
         {
             Add(PrimitiveSprites.Make(_joints[(int)part], name, center, size, color, 0), Layer(part) + k);
+        }
+
+        /// <summary>Register an art renderer on a part (sub-order k within the part's draw layer, 0..OrdersPerLayer-1).</summary>
+        public void AddPartRenderer(PartId part, SpriteRenderer sr, int k = 0) =>
+            Add(sr, Layer(part) + Mathf.Clamp(k, 0, OrdersPerLayer - 1));
+
+        void ClearRenderers()
+        {
+            foreach (var (sr, _) in _renderers)
+                if (sr != null)
+                {
+                    if (Application.isPlaying) Destroy(sr.gameObject);
+                    else DestroyImmediate(sr.gameObject);
+                }
+            _renderers.Clear();
         }
 
         void Add(SpriteRenderer sr, int offset)

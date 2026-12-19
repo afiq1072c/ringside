@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Ringside.Animation;
 using Ringside.Data;
+using Ringside.Presentation.Art;
 using Ringside.Quality;
 using Ringside.Sim;
 using UnityEngine;
@@ -213,6 +214,7 @@ namespace Ringside.Presentation
             _fx = new GameObject("ImpactFx").AddComponent<ImpactFx>();
             _fx.transform.SetParent(_world, false);
 
+            CartoonRigArt.Register();
             _stage = new AnimationStage();
             _stage.OnImpact += HandleImpact;
 
@@ -227,6 +229,7 @@ namespace Ringside.Presentation
                 var w = _sim.Wrestler(slot);
                 if (w == null) continue;
                 var look = opts.Looks != null && slot < opts.Looks.Length && opts.Looks[slot] != null ? opts.Looks[slot] : WrestlerLook.FromName(w.Name, w.Archetype);
+                look = look.ForArchetype(w.Archetype);
                 var go = new GameObject("Wrestler " + slot + " " + w.Name);
                 go.transform.SetParent(_world, false);
                 var anim = go.AddComponent<PoseAnimator>();
@@ -578,6 +581,7 @@ namespace Ringside.Presentation
             bool taunt = info.Move != null && info.Move.Kind == MoveKind.Taunt;
             if (taunt)
             {
+                Face(info.Atk)?.Show(Expression.Cheer, Balance.ArtFaceCheerSeconds);
                 _arena.Pop(0.6f);
                 _audio.Pop(0.6f);
                 _cam.PunchZoom(Balance.PunchZoomLight);
@@ -592,8 +596,29 @@ namespace Ringside.Presentation
             _hud.Flash((info.Finisher ? Balance.ImpactFlashAlphaFinisher : Balance.ImpactFlashAlpha) * Mathf.Min(1f, juice), Balance.ImpactFlashSeconds + (info.Finisher ? 0.1f : 0f));
             _fx.SpeedLines(info.Def.Anim.ChestPosition, (heavy ? 1.2f : 0.8f) * juice, info.Finisher ? UiKit.Gold : new Color(1f, 0.5f, 0.3f));
             info.Def.Anim.Knockback(dir * KnockbackFor(info.SellName));
+            Face(info.Atk)?.Show(Expression.Angry, Balance.ArtFaceStrainSeconds);
+            Face(info.Def)?.Show(Expression.Hurt, Balance.ArtFaceHitSeconds);
+            _fx.Sweat(HeadPosition(info.Def), dir, heavy ? 1.4f : 0.9f);
+            bool bump = info.Finisher || info.SellName == SellNames.Knockdown || info.SellName == SellNames.Heavy ||
+                        (info.Move != null && (info.Move.Kind == MoveKind.Slam || info.Move.Kind == MoveKind.Aerial));
+            if (bump) Dust(info.Def, info.Finisher ? 1.3f : 1f);
             _audio.Impact(heavy);
             if (heavy) _arena.Pop(info.Finisher ? 1f : 0.5f);
+        }
+
+        static CartoonFace Face(WrestlerView v) => v?.Anim != null ? CartoonRigArt.Face(v.Anim.Rig) : null;
+
+        static Vector3 HeadPosition(WrestlerView v)
+        {
+            var head = v.Anim.Rig != null ? v.Anim.Rig.Joint(PartId.Head) : null;
+            return head != null ? head.position + new Vector3(0f, 0.55f * v.Anim.Scale, 0f) : v.Anim.ChestPosition + new Vector3(0f, 0.8f, 0f);
+        }
+
+        /// <summary>Dust puff at a wrestler's feet (slams, bumps, covers).</summary>
+        void Dust(WrestlerView v, float strength)
+        {
+            if (v == null || _fx == null) return;
+            _fx.Dust(v.Anim.FeetPosition, strength, _arena != null ? _arena.DustColor : Color.white);
         }
 
         static float KnockbackFor(string sell)
@@ -636,6 +661,7 @@ namespace Ringside.Presentation
             atk.Anim.Facing = -side;
             atk.Anim.Rebase();
             atk.Core.Play(Db.Moves.Move("Cover"));
+            Dust(def, 0.6f);
         }
 
         IEnumerator NearFallSequence(MatchEvent nf, MatchEvent kickout)
@@ -655,6 +681,8 @@ namespace Ringside.Presentation
             _cam.Shake(Balance.ShakeMedium * Juice());
             _arena.Pop(1f);
             _audio.Pop(1f);
+            Dust(atk, 0.8f);
+            Face(def)?.Show(Expression.Angry, Balance.ArtFaceStrainSeconds * 2f);
             // Defender kicks out: attacker is pushed off, defender gets up.
             atk.Anim.Rebase(); def.Anim.Rebase();
             atk.Core.Play(Db.Moves.Sell(SellNames.Light));
@@ -692,6 +720,8 @@ namespace Ringside.Presentation
             _audio.Pop(1f);
             _cam.Shake(Balance.ShakeMedium);
             _hud.Banner("WINNER!", TeamName(winner.Team), UiKit.Gold, Real(Balance.PinHoldSeconds));
+            for (int i = 0; i < 4; i++)
+                if (_views[i] != null) Face(_views[i])?.Show(_views[i].Team == winner.Team ? Expression.Cheer : Expression.Hurt, Balance.ArtFaceCheerSeconds * 2f);
             winner.Anim.Rebase();
             winner.Core.Play(Db.Moves.Move("Celebrate"));
             for (int i = 0; i < 4; i++)
@@ -731,6 +761,7 @@ namespace Ringside.Presentation
                 _cam.PunchZoom(Balance.PunchZoomHeavy * Juice());
                 _arena.Pop(1f);
                 _audio.Pop(1f);
+                Face(incoming)?.Show(Expression.Angry, Balance.ArtFaceCheerSeconds);
                 incoming.Core.Play(Db.Moves.Move("Taunt"));
             }
             _scripted = false;

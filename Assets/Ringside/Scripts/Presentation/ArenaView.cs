@@ -1,24 +1,35 @@
 using System.Collections.Generic;
 using Ringside.Animation;
+using Ringside.Presentation.Art;
 using UnityEngine;
 
 namespace Ringside.Presentation
 {
     /// <summary>
-    /// Tier-themed stage built from primitives, plus the crowd. Tier 0 backyard (grass, fence, kiddie-pool
-    /// ring), Tier 1 small gym, Tier 2 TV arena with lights, Tier 3 big dome. Crowd blobs bob at a speed
-    /// that follows the sim's crowd intensity channel (read, never recomputed).
-    /// SPRITE SWAP POINT: every Rect/Ellipse call here becomes a background sprite later.
+    /// Tier-themed stage plus the crowd. Cartoon path (default): <see cref="StagePainter"/> lays out a stage drawn in
+    /// code (Tier 0 sunset backyard, Tier 1 small gym, Tier 2 TV arena, Tier 3 dome) and this view animates it:
+    /// cartoon fans bob and throw their arms up with the crowd channel (read, never recomputed), camera flashes,
+    /// lasers, flickering lights, swaying beams, pulsing screens and pyro on big pops.
+    /// Legacy path (cartoon art off or failed): the original flat primitives.
+    /// SPRITE SWAP POINT: every PropArt recipe / Rect/Ellipse call here becomes a background sprite later.
     /// </summary>
     public sealed class ArenaView : MonoBehaviour
     {
-        sealed class Blob { public Transform T; public float BaseY, Phase, Excite; }
+        sealed class Blob { public Transform T; public float BaseY, Phase, Excite; public SpriteRenderer Sr; public int Variant; public bool Cheering; }
+        sealed class Animated { public SpriteRenderer Sr; public Placement P; public Color Base; public float BaseY, BaseRot, Timer; }
 
         // Sorting bands
         const int BgOrder = -1000, CrowdOrder = -600, BackRingOrder = -60, MatOrder = -40, FrontOrder = 400;
 
         public int Tier { get; private set; }
         public Color SkyColor { get; private set; }
+        /// <summary>Tint for dust puffs kicked up from this floor.</summary>
+        public Color DustColor { get; private set; } = new Color(0.9f, 0.85f, 0.75f);
+        /// <summary>True when the stage was drawn by the cartoon StagePainter.</summary>
+        public bool IsCartoon { get; private set; }
+        public int RendererCount => GetComponentsInChildren<SpriteRenderer>(true).Length;
+
+        readonly List<Animated> _animated = new List<Animated>();
 
         readonly List<Blob> _crowd = new List<Blob>();
         readonly List<Transform> _lasers = new List<Transform>();
@@ -33,6 +44,16 @@ namespace Ringside.Presentation
             var a = go.AddComponent<ArenaView>();
             a.Tier = Mathf.Clamp(tier, 0, 3);
             a._rng = new System.Random(seed);
+            if (SpriteFactory.Enabled)
+            {
+                try { a.BuildCartoon(seed); return a; }
+                catch (System.Exception e)
+                {
+                    Debug.LogException(e);
+                    a.ClearAll();
+                    a._rng = new System.Random(seed);
+                }
+            }
             switch (a.Tier)
             {
                 case 0: a.BuildBackyard(); break;
@@ -46,8 +67,129 @@ namespace Ringside.Presentation
         /// <summary>0..100 from the crowd channel.</summary>
         public void SetIntensity(float crowd) => _intensity = Mathf.Clamp(crowd, 0f, 100f) / 100f;
 
-        /// <summary>A big moment: the crowd jumps.</summary>
-        public void Pop(float strength = 1f) => _pop = Mathf.Max(_pop, strength);
+        /// <summary>A big moment: the crowd jumps (and the pyro fires on the biggest ones).</summary>
+        public void Pop(float strength = 1f)
+        {
+            _pop = Mathf.Max(_pop, strength);
+            if (strength >= Balance.ArtPyroPopThreshold)
+                foreach (var an in _animated)
+                    if (an.P.Role == PropRole.Pyro) an.Timer = Balance.ArtPyroSeconds;
+        }
+
+        // ------------------------------------------------------------------ cartoon stage
+
+        void BuildCartoon(int seed)
+        {
+            var layout = StagePainter.Build(Tier, seed);
+            SkyColor = SpriteFactory.ToColor(layout.Sky);
+            DustColor = SpriteFactory.ToColor(layout.Dust);
+            bool cheer0 = false;
+            foreach (var p in layout.Items)
+            {
+                Sprite sprite = p.Role == PropRole.Fan ? SpriteFactory.Fan(p.Variant, cheer0) : SpriteFactory.Stage(p.Art);
+                var sr = SpriteFactory.Renderer(transform, p.Name, sprite, SpriteFactory.ToColor(p.Tint), p.Order);
+                var tr = sr.transform;
+                tr.localPosition = new Vector3(p.X, p.Y, 0f);
+                tr.localRotation = Quaternion.Euler(0f, 0f, p.Rot);
+                tr.localScale = new Vector3(p.SX, p.SY, 1f);
+                switch (p.Role)
+                {
+                    case PropRole.Fan:
+                        _crowd.Add(new Blob { T = tr, Sr = sr, BaseY = p.Y, Phase = p.Param, Excite = 0.6f + (p.Variant % 7) * 0.1f, Variant = p.Variant });
+                        break;
+                    case PropRole.Flash:
+                        _flashes.Add(sr);
+                        break;
+                    case PropRole.Laser:
+                        _lasers.Add(tr);
+                        break;
+                    case PropRole.Static:
+                        break;
+                    default:
+                        if (p.Role == PropRole.Pyro) tr.localScale = new Vector3(p.SX, 0.01f, 1f);
+                        _animated.Add(new Animated { Sr = sr, P = p, Base = sr.color, BaseY = p.Y, BaseRot = p.Rot });
+                        break;
+                }
+            }
+            IsCartoon = true;
+        }
+
+        void ClearAll()
+        {
+            for (int i = transform.childCount - 1; i >= 0; i--) Destroy(transform.GetChild(i).gameObject);
+            _crowd.Clear(); _lasers.Clear(); _flashes.Clear(); _animated.Clear();
+            IsCartoon = false;
+        }
+
+        void UpdateCartoon(float dt)
+        {
+            float cheerLevel = _intensity + _pop * 0.8f;
+            for (int i = 0; i < _crowd.Count; i++)
+            {
+                var b = _crowd[i];
+                if (b.Sr == null) continue;
+                bool cheer = cheerLevel * b.Excite > Balance.ArtCrowdCheerThreshold || _pop * b.Excite > Balance.ArtCrowdCheerPop;
+                if (cheer != b.Cheering)
+                {
+                    b.Cheering = cheer;
+                    b.Sr.sprite = SpriteFactory.Fan(b.Variant, cheer);
+                }
+            }
+            float hz = Mathf.Lerp(Balance.CrowdBobMinHz, Balance.CrowdBobMaxHz, _intensity);
+            for (int i = 0; i < _animated.Count; i++)
+            {
+                var an = _animated[i];
+                if (an.Sr == null) continue;
+                var tr = an.Sr.transform;
+                switch (an.P.Role)
+                {
+                    case PropRole.FarCrowd:
+                    {
+                        float s = Mathf.Abs(Mathf.Sin(_time * hz * Mathf.PI));
+                        var p = tr.localPosition; p.y = an.BaseY + s * Balance.ArtFarCrowdBobAmplitude * (0.3f + _intensity + _pop * 2f);
+                        tr.localPosition = p;
+                        break;
+                    }
+                    case PropRole.Flicker:
+                    {
+                        // Fluorescents buzz and drop out now and then; string lights twinkle.
+                        if (an.Timer > 0f) an.Timer -= dt;
+                        else if (_rng.NextDouble() < Balance.ArtFluorescentFlickerChance * dt * 10f) an.Timer = 0.06f + (float)_rng.NextDouble() * 0.12f;
+                        float k = an.Timer > 0f ? 0.45f : 0.85f + 0.15f * Mathf.Sin(_time * 3f + an.P.Param);
+                        var c = an.Base; c.r *= k; c.g *= k; c.b *= k;
+                        an.Sr.color = c;
+                        break;
+                    }
+                    case PropRole.Beam:
+                    {
+                        tr.localRotation = Quaternion.Euler(0, 0, an.BaseRot + Mathf.Sin(_time * (0.5f + _intensity) + an.P.Param) * (4f + 10f * _intensity));
+                        var c = an.Base; c.a = an.Base.a * (0.6f + 0.6f * _intensity + _pop);
+                        an.Sr.color = c;
+                        break;
+                    }
+                    case PropRole.Screen:
+                    {
+                        float k = 0.8f + 0.12f * Mathf.Sin(_time * (1.5f + _intensity * 4f)) + 0.2f * _pop;
+                        var c = an.Base; c.r = Mathf.Min(1f, c.r * k); c.g = Mathf.Min(1f, c.g * k); c.b = Mathf.Min(1f, c.b * k);
+                        an.Sr.color = c;
+                        break;
+                    }
+                    case PropRole.Pyro:
+                    {
+                        if (an.Timer > 0f)
+                        {
+                            an.Timer -= dt;
+                            float t = 1f - Mathf.Clamp01(an.Timer / Balance.ArtPyroSeconds);
+                            float h = t < 0.2f ? t / 0.2f : 1f + Mathf.Sin(_time * 40f) * 0.06f;
+                            tr.localScale = new Vector3(an.P.SX * (0.85f + 0.15f * Mathf.Sin(_time * 33f)), Mathf.Max(0.01f, h), 1f);
+                            an.Sr.color = new Color(1f, 1f, 1f, t < 0.75f ? 1f : 1f - (t - 0.75f) / 0.25f);
+                        }
+                        else an.Sr.color = new Color(1f, 1f, 1f, 0f);
+                        break;
+                    }
+                }
+            }
+        }
 
         // ------------------------------------------------------------------ builders
 
@@ -217,6 +359,7 @@ namespace Ringside.Presentation
             float dt = Time.deltaTime;
             _time += dt;
             _pop = Mathf.MoveTowards(_pop, 0f, dt * 0.8f);
+            if (IsCartoon) UpdateCartoon(dt);
             float hz = Mathf.Lerp(Balance.CrowdBobMinHz, Balance.CrowdBobMaxHz, _intensity);
             float amp = Balance.CrowdBobAmplitude * (0.25f + _intensity + _pop * 2f);
             for (int i = 0; i < _crowd.Count; i++)

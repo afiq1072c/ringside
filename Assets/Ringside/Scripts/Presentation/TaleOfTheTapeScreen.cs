@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Ringside.Data;
+using Ringside.Presentation.Art;
 using Ringside.Quality;
 using Ringside.Sim;
 using UnityEngine;
@@ -84,7 +85,7 @@ namespace Ringside.Presentation
             for (int i = 0; i < team.Count; i++)
             {
                 var look = looks != null && slotBase + i < looks.Length && looks[slotBase + i] != null ? looks[slotBase + i] : WrestlerLook.FromName(team[i].Name, team[i].Archetype);
-                portraits.Add(Portrait(look, color, i == 0 ? 1f : 0.75f));
+                portraits.Add(Portrait(look.ForArchetype(team[i].Archetype), color, i == 0 ? 1f : 0.75f, faceLeft: slotBase >= 2));
             }
             col.Add(portraits);
 
@@ -130,8 +131,36 @@ namespace Ringside.Presentation
             parent.Add(row);
         }
 
-        /// <summary>Colored placeholder portrait (head + torso). SPRITE SWAP POINT: WrestlerData.Portrait goes here.</summary>
-        static VisualElement Portrait(WrestlerLook look, Color frame, float scale)
+        /// <summary>
+        /// Cartoon head-and-shoulders portrait painted by the same sprite factory as the rig, shown as the box's
+        /// background image; the right-hand side is mirrored so both wrestlers stare each other down.
+        /// SPRITE SWAP POINT: WrestlerData.Portrait goes here.
+        /// </summary>
+        static VisualElement Portrait(WrestlerLook look, Color frame, float scale, bool faceLeft)
+        {
+            Texture2D tex = null;
+            if (SpriteFactory.Enabled)
+            {
+                try { tex = SpriteFactory.Portrait(look, PrimitiveDarken(frame), Expression.Angry); }
+                catch (Exception e) { Debug.LogException(e); }
+            }
+            if (tex == null) return PlaceholderPortrait(look, frame, scale);
+            float s = 170 * scale;
+            var box = new VisualElement();
+            box.style.width = s; box.style.height = s; box.style.marginLeft = 6; box.style.marginRight = 6;
+            UiKit.Border(box, 4, UiKit.Ink); UiKit.Radius(box, 14);
+            box.style.overflow = Overflow.Hidden;
+            var art = new VisualElement();
+            art.style.position = Position.Absolute;
+            art.style.left = 0; art.style.top = 0; art.style.right = 0; art.style.bottom = 0;
+            art.style.backgroundImage = new StyleBackground(tex);
+            if (faceLeft) art.style.scale = new StyleScale(new Scale(new Vector2(-1f, 1f)));
+            box.Add(art);
+            return box;
+        }
+
+        /// <summary>Colored placeholder portrait (head + torso), used when cartoon art is off.</summary>
+        static VisualElement PlaceholderPortrait(WrestlerLook look, Color frame, float scale)
         {
             float s = 170 * scale;
             var box = new VisualElement();
@@ -147,7 +176,7 @@ namespace Ringside.Presentation
             head.style.backgroundColor = look.Head == HeadVariant.Mask ? look.Secondary : look.Skin;
             UiKit.Border(head, 4, UiKit.Ink); UiKit.Radius(head, 8);
             head.style.marginBottom = -4;
-            if (look.Head == HeadVariant.ShortHair || look.Head == HeadVariant.LongHair || look.Head == HeadVariant.Mohawk)
+            if (look.Head == HeadVariant.ShortHair || look.Head == HeadVariant.Pompadour || look.Head == HeadVariant.LongHair || look.Head == HeadVariant.Mohawk)
             {
                 var hair = new VisualElement();
                 hair.style.height = look.Head == HeadVariant.Mohawk ? s * 0.08f : s * 0.12f;
