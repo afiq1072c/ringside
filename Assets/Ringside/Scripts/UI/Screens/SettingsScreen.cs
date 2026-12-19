@@ -11,6 +11,8 @@ namespace Ringside.UI
         readonly Action _back;
         public SettingsScreen(Action back) { _back = back; }
 
+        public override bool OnBack() { App.SaveSettings(); _back?.Invoke(); return true; }
+
         protected override void Build(VisualElement root)
         {
             UiKit.Pad(root, 28);
@@ -20,7 +22,9 @@ namespace Ringside.UI
             var top = UiKit.Row();
             top.Add(UiKit.Headline("SETTINGS", 56));
             top.Add(UiKit.Grow());
-            top.Add(UiKit.Button("Done", () => { App.SaveSettings(); _back?.Invoke(); }, UiKit.Yellow, null, 22));
+            var done = UiKit.Button("Done", () => { App.SaveSettings(); _back?.Invoke(); }, UiKit.Yellow, null, 22);
+            done.tooltip = "Esc";
+            top.Add(done);
             root.Add(top);
 
             var scroll = UiKit.Scroll();
@@ -87,6 +91,26 @@ namespace Ringside.UI
             vc.Add(VolumeRow("Master", s.MasterVolume, v => { s.MasterVolume = v; App.SaveSettings(); Refresh(); }));
             vc.Add(VolumeRow("Crowd", s.CrowdVolume, v => { s.CrowdVolume = v; App.SaveSettings(); Refresh(); }));
             vc.Add(UiKit.Text("Crowd volume applies from the next match.", 13, UiKit.Muted));
+
+            // Motion & sound
+            var ac = UiKit.Card(UiKit.Paper, 18);
+            col.Add(ac);
+            ac.Add(UiKit.Section("Motion and interface sound"));
+            var aRow = UiKit.Row();
+            aRow.Add(UiKit.Button("Reduce motion: " + (s.ReduceMotion ? "ON" : "OFF"), () =>
+            {
+                s.ReduceMotion = !s.ReduceMotion;
+                App.SaveSettings();
+                Refresh();
+            }, s.ReduceMotion ? UiKit.Green : UiKit.PaperDim));
+            aRow.Add(UiKit.Button("Menu sounds: " + (s.UiSounds ? "ON" : "OFF"), () =>
+            {
+                s.UiSounds = !s.UiSounds;
+                App.SaveSettings();
+                Refresh();
+            }, s.UiSounds ? UiKit.Green : UiKit.PaperDim));
+            ac.Add(aRow);
+            ac.Add(UiKit.Text("Reduce motion makes screen transitions, pop-ups, confetti, shakes and counting numbers instant. Matches are not affected.", 14, UiKit.Muted));
 
             // Paths
             if (App.Saves != null)

@@ -8,6 +8,8 @@ namespace Ringside.UI
     /// <summary>Hall of Fame across every save (retired wrestlers, legacy, titles).</summary>
     public sealed class HallOfFameScreen : UiScreen
     {
+        public override bool OnBack() { App.ShowTitle(); return true; }
+
         protected override void Build(VisualElement root)
         {
             UiKit.Pad(root, 28);

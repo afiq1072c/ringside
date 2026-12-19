@@ -23,6 +23,16 @@ namespace Ringside.UI
 
         protected abstract void Build(VisualElement root);
 
+        /// <summary>Called right after the router shows this screen (entry animations). Default: the first list's cards stagger in.</summary>
+        public virtual void OnShown()
+        {
+            var list = Root?.Q<ScrollView>();
+            if (list != null) Motion.Stagger(list.contentContainer);
+        }
+
+        /// <summary>Esc: the screen's "back" (return true if handled).</summary>
+        public virtual bool OnBack() => false;
+
         /// <summary>Rebuild in place (after a week, a setting change...).</summary>
         public void Refresh()
         {
@@ -34,14 +44,21 @@ namespace Ringside.UI
 
     /// <summary>
     /// Swaps full-screen pages and stacks modal cards above them, all inside the manager UIDocument.
+    /// Every change is animated (Balance.UiScreen* / UiModal*): the old page fades and slides out, the new one
+    /// slides in; modals pop in over a fading backdrop and shrink away. Interrupted transitions jump to their end
+    /// state, so a page or modal is never left invisible or unpickable. Also hosts runtime tooltips (any element's
+    /// .tooltip, shown on hover) and the floater layer used by feedback effects.
     /// The whole layer is hidden while a match (or the Tale of the Tape / highlights) is on screen.
     /// </summary>
     public sealed class ScreenRouter
     {
         readonly GameRoot _app;
-        readonly VisualElement _screenLayer, _bannerLayer, _modalLayer, _root;
+        readonly VisualElement _screenLayer, _bannerLayer, _modalLayer, _fxLayer, _tipLayer, _root;
         readonly List<VisualElement> _modals = new List<VisualElement>();
         public UiScreen Current { get; private set; }
+
+        Tween _inTween;
+        readonly List<Tween> _outTweens = new List<Tween>();
 
         public ScreenRouter(GameRoot app, VisualElement documentRoot)
         {
@@ -49,27 +66,66 @@ namespace Ringside.UI
             _root = documentRoot;
             _root.pickingMode = PickingMode.Ignore;
             _screenLayer = UiKit.Fill(new VisualElement { name = "Screens" });
+            _screenLayer.style.backgroundColor = UiKit.Backdrop;
             _bannerLayer = UiKit.Fill(new VisualElement { name = "Banners" });
             _bannerLayer.pickingMode = PickingMode.Ignore;
             _modalLayer = UiKit.Fill(new VisualElement { name = "Modals" });
             _modalLayer.pickingMode = PickingMode.Ignore;
+            _fxLayer = UiKit.Fill(new VisualElement { name = "Fx" });
+            _fxLayer.pickingMode = PickingMode.Ignore;
+            _tipLayer = UiKit.Fill(new VisualElement { name = "Tooltips" });
+            _tipLayer.pickingMode = PickingMode.Ignore;
             _root.Add(_screenLayer);
             _root.Add(_bannerLayer);
             _root.Add(_modalLayer);
+            _root.Add(_fxLayer);
+            _root.Add(_tipLayer);
+            InstallTooltips();
         }
 
         public T Show<T>(T screen) where T : UiScreen
         {
             CloseAllModals();
-            _screenLayer.Clear();
+            HideTip();
+            // Finish whatever was still animating: nothing is left half-faded.
+            _inTween?.Complete();
+            foreach (var t in _outTweens) t.Complete();
+            _outTweens.Clear();
+
+            var old = new List<VisualElement>(_screenLayer.Children());
+            foreach (var o in old)
+            {
+                var el = o;
+                el.pickingMode = PickingMode.Ignore;
+                el.SetEnabled(false);
+                var tw = Motion.Run(el, Balance.UiScreenOutMs, t =>
+                {
+                    el.style.opacity = 1f - t;
+                    Motion.SetTranslate(el, -Balance.UiScreenSlidePx * 0.5f * t, 0);
+                }, () => el.RemoveFromHierarchy(), Motion.InCubic);
+                if (!tw.Done) _outTweens.Add(tw);
+            }
+
             screen.Attach(_app);
             Current = screen;
-            try { _screenLayer.Add(screen.BuildRoot()); }
+            VisualElement root;
+            try { root = screen.BuildRoot(); }
             catch (Exception e)
             {
                 Debug.LogException(e);
-                _screenLayer.Add(UiKit.Text("Screen failed to build: " + e.Message, 20, UiKit.Red, true));
+                root = UiKit.Fill(new VisualElement());
+                root.style.backgroundColor = UiKit.Backdrop;
+                root.Add(UiKit.Text("Screen failed to build: " + e.Message, 20, UiKit.Red, true));
             }
+            _screenLayer.Add(root);
+            Motion.LockInput(Balance.UiInputLockMs);
+            if (old.Count > 0) UiSound.Play(UiSfx.Whoosh, 0.6f);
+            _inTween = Motion.Run(root, Balance.UiScreenInMs, t =>
+            {
+                root.style.opacity = t;
+                Motion.SetTranslate(root, Balance.UiScreenSlidePx * (1f - t), 0);
+            }, () => { root.style.opacity = 1f; Motion.SetTranslate(root, 0, 0); }, Motion.OutCubic, old.Count > 0 ? Balance.UiScreenOutMs * 0.5f : 0f);
+            try { screen.OnShown(); } catch (Exception e) { Debug.LogException(e); }
             return screen;
         }
 
@@ -79,25 +135,142 @@ namespace Ringside.UI
             catch (Exception e) { Debug.LogException(e); }
         }
 
-        /// <summary>Show a modal (from UiKit.Modal). Returns it so callers can close it.</summary>
+        /// <summary>Show a modal (from UiKit.Modal). Pops in; returns it so callers can close it.</summary>
         public VisualElement PushModal(VisualElement modal)
         {
+            HideTip();
             _modals.Add(modal);
             _modalLayer.Add(modal);
+            var card = modal.Q(className: UiKit.ModalCardClass);
+            UiSound.Play(UiSfx.Open, 0.7f);
+            Motion.LockInput(Balance.UiInputLockMs);
+            Motion.Run(modal, Balance.UiModalInMs, t =>
+            {
+                modal.style.opacity = Mathf.Clamp01(t * 1.6f);
+                if (card != null)
+                {
+                    Motion.SetScale(card, Mathf.LerpUnclamped(Balance.UiModalStartScale, 1f, t));
+                    Motion.SetTranslate(card, 0, 18f * (1f - t));
+                }
+            }, () =>
+            {
+                modal.style.opacity = 1f;
+                if (card != null) { Motion.SetScale(card, 1f); Motion.SetTranslate(card, 0, 0); }
+            }, Motion.OutBack);
             return modal;
         }
 
+        /// <summary>Close a modal: it stops taking input at once (a blocker covers it) and shrinks away.</summary>
         public void CloseModal(VisualElement modal)
         {
             if (modal == null) return;
-            _modals.Remove(modal);
-            modal.RemoveFromHierarchy();
+            bool wasOpen = _modals.Remove(modal);
+            _dismiss.Remove(modal);
+            if (!wasOpen || modal.panel == null) { modal.RemoveFromHierarchy(); return; }
+            HideTip();
+            var blocker = UiKit.Fill(new VisualElement { name = "ClosingBlocker" });
+            blocker.pickingMode = PickingMode.Position;
+            modal.Add(blocker);
+            modal.SetEnabled(false);
+            var card = modal.Q(className: UiKit.ModalCardClass);
+            UiSound.Play(UiSfx.Close, 0.5f);
+            Motion.Run(modal, Balance.UiModalOutMs, t =>
+            {
+                modal.style.opacity = 1f - t;
+                if (card != null) Motion.SetScale(card, Mathf.Lerp(1f, 0.95f, t));
+            }, () => modal.RemoveFromHierarchy(), Motion.InCubic);
         }
 
         public void CloseAllModals()
         {
             foreach (var m in _modals) m.RemoveFromHierarchy();
             _modals.Clear();
+            _dismiss.Clear();
+        }
+
+        readonly Dictionary<VisualElement, Action> _dismiss = new Dictionary<VisualElement, Action>();
+
+        /// <summary>What Esc does on this modal (usually: close it, same as its "Go back" button).</summary>
+        public void SetDismiss(VisualElement modal, Action onEsc) { if (modal != null) _dismiss[modal] = onEsc; }
+
+        /// <summary>Esc: dismiss the top modal if it allows it, otherwise the screen's back action.</summary>
+        public bool HandleBack()
+        {
+            if (Motion.InputLocked) return false;
+            var top = TopModal;
+            if (top != null)
+            {
+                if (_dismiss.TryGetValue(top, out var a)) { a?.Invoke(); return true; }
+                return false;
+            }
+            try { return Current != null && Current.OnBack(); }
+            catch (Exception e) { Debug.LogException(e); return false; }
+        }
+
+        /// <summary>The top modal, or null.</summary>
+        public VisualElement TopModal => _modals.Count > 0 ? _modals[_modals.Count - 1] : null;
+
+        /// <summary>Layer above modals for floaters, bursts and confetti (never pickable).</summary>
+        public VisualElement FxLayer => _fxLayer;
+
+        // ------------------------------------------------------------------ runtime tooltips
+
+        Label _tip;
+        VisualElement _tipOwner;
+        IVisualElementScheduledItem _tipShow;
+
+        void InstallTooltips()
+        {
+            _root.RegisterCallback<PointerOverEvent>(e =>
+            {
+                var owner = FindTooltipOwner(e.target as VisualElement);
+                if (owner == _tipOwner) return;
+                HideTip();
+                if (owner == null) return;
+                _tipOwner = owner;
+                var pos = e.position;
+                _tipShow = _tipLayer.schedule.Execute(() => ShowTip(owner, pos)).StartingIn(380);
+            }, TrickleDown.TrickleDown);
+            _root.RegisterCallback<PointerDownEvent>(_ => HideTip(), TrickleDown.TrickleDown);
+            _root.RegisterCallback<PointerLeaveEvent>(_ => HideTip());
+        }
+
+        static VisualElement FindTooltipOwner(VisualElement e)
+        {
+            for (var p = e; p != null; p = p.parent)
+                if (!string.IsNullOrEmpty(p.tooltip)) return p;
+            return null;
+        }
+
+        void ShowTip(VisualElement owner, Vector2 pointer)
+        {
+            if (owner.panel == null || _tipOwner != owner) return;
+            if (_tip == null)
+            {
+                _tip = UiKit.Text("", 15, UiKit.Paper);
+                _tip.pickingMode = PickingMode.Ignore;
+                _tip.style.position = Position.Absolute;
+                _tip.style.maxWidth = 380;
+                _tip.style.backgroundColor = new Color(UiKit.Ink.r, UiKit.Ink.g, UiKit.Ink.b, 0.95f);
+                UiKit.Border(_tip, 2, UiKit.Yellow);
+                UiKit.Radius(_tip, 8);
+                UiKit.Pad(_tip, 10);
+            }
+            _tip.text = owner.tooltip;
+            var local = _tipLayer.WorldToLocal(new Vector2(owner.worldBound.xMin, owner.worldBound.yMax));
+            float w = _tipLayer.layout.width;
+            _tip.style.left = Mathf.Clamp(local.x, 8, Mathf.Max(8, w - 390));
+            _tip.style.top = local.y + 6;
+            if (_tip.parent != _tipLayer) _tipLayer.Add(_tip);
+            Motion.FadeSlideIn(_tip, 0, -6, 140f);
+        }
+
+        void HideTip()
+        {
+            _tipShow?.Pause();
+            _tipShow = null;
+            _tipOwner = null;
+            _tip?.RemoveFromHierarchy();
         }
 
         public bool HasModal => _modals.Count > 0;
@@ -111,23 +284,29 @@ namespace Ringside.UI
         {
             Visible = visible;
             _root.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!visible) HideTip();
         }
 
         /// <summary>Simple message box with buttons. Each button closes the box, then runs its action.</summary>
         public VisualElement Message(string title, string body, params (string label, Action action, Color color)[] buttons)
         {
             var modal = UiKit.Modal(out var card, 680);
-            card.Add(UiKit.Title(title, 36));
+            card.Add(UiKit.Title(title, 38));
             if (!string.IsNullOrEmpty(body)) card.Add(UiKit.Text(body, 18));
             var row = UiKit.Row(); row.style.marginTop = 14;
             if (buttons == null || buttons.Length == 0) buttons = new[] { ("OK", (Action)null, UiKit.Yellow) };
+            Action cancel = null;
             foreach (var (label, action, color) in buttons)
             {
                 var a = action;
-                row.Add(UiKit.Button(label, () => { CloseModal(modal); a?.Invoke(); }, color));
+                Action click = () => { CloseModal(modal); a?.Invoke(); };
+                if (a == null) cancel = click;
+                row.Add(UiKit.Button(label, click, color));
             }
             card.Add(row);
-            return PushModal(modal);
+            PushModal(modal);
+            if (cancel != null) SetDismiss(modal, cancel);
+            return modal;
         }
 
         /// <summary>"Are you sure?" confirmation.</summary>
