@@ -4,14 +4,15 @@ using System.Collections.Generic;
 namespace Ringside.Sim
 {
     /// <summary>
-    /// Highlights Reel cut: rank finishers (incl. the Pin/Submission) > near-falls/kickouts > hot tags >
+    /// Highlights Reel cut: rank finishers (incl. the Pin/Submission) > near-falls/kickouts (2.9s first) > hot tags >
+    /// structure drama (finisher teases, fighting spirit, fire-ups, strike exchanges, the first cut-off) >
     /// big outside spots (dives, barricade whips, apron spots) > big momentum swings (largest single-tick momentum changes) > opening, take the top N by priority,
     /// then sort chronologically. At most one highlight per tick (the moment, not every event in it).
     /// Returns event indices into MatchResult.Events. Pure C#, deterministic.
     /// </summary>
     public static class HighlightSelector
     {
-        public enum Category { Finisher = 0, NearFall = 1, HotTag = 2, OutsideSpot = 3, Swing = 4, Opening = 5 }
+        public enum Category { Finisher = 0, NearFall = 1, HotTag = 2, Drama = 3, OutsideSpot = 4, Swing = 5, Opening = 6 }
 
         public struct Candidate
         {
@@ -43,6 +44,7 @@ namespace Ringside.Sim
             for (int s = 0; s < 4; s++) last[s] = Balance.MomentumStart;
             var swingThisTick = new Dictionary<int, (int idx, double mag)>();
             int firstMove = -1;
+            bool firstCutOff = false;
             var moveOfTick = new Dictionary<int, int>();
 
             foreach (var e in events)
@@ -57,7 +59,9 @@ namespace Ringside.Sim
                         Offer(byTick, e, Category.Finisher, 2.0);
                         break;
                     case MatchEventType.NearFall:
-                        Offer(byTick, e, Category.NearFall, e.Value >= 1 ? 2.0 : 1.0); // finisher kickouts first
+                        // Finisher kickouts first, then the 2.9s, clear twos, roll-up one-counts.
+                        Offer(byTick, e, Category.NearFall, e.Value >= 1 ? 2.0 : e.Detail == Balance.CountClose ? Balance.HighlightNearFallCloseWeight
+                              : e.Detail == Balance.CountOne ? Balance.HighlightNearFallOneWeight : Balance.HighlightNearFallTwoWeight);
                         break;
                     case MatchEventType.Kickout:
                         Offer(byTick, e, Category.NearFall, 0.5);
@@ -74,6 +78,21 @@ namespace Ringside.Sim
                         break;
                     case MatchEventType.ApronSpot:
                         if (e.Hit) Offer(byTick, e, Category.OutsideSpot, Balance.HighlightApronWeight);
+                        break;
+                    case MatchEventType.FinisherTease:
+                        Offer(byTick, e, Category.Drama, Balance.HighlightTeaseWeight);
+                        break;
+                    case MatchEventType.FightingSpirit:
+                        Offer(byTick, e, Category.Drama, Balance.HighlightFightingSpiritWeight);
+                        break;
+                    case MatchEventType.FireUp:
+                        Offer(byTick, e, Category.Drama, Balance.HighlightFireUpWeight);
+                        break;
+                    case MatchEventType.StrikeExchange:
+                        if (e.Detail == "won") Offer(byTick, e, Category.Drama, Balance.HighlightStrikeExchangeWeight);
+                        break;
+                    case MatchEventType.CutOff:
+                        if (!firstCutOff) { firstCutOff = true; Offer(byTick, e, Category.Drama, Balance.HighlightFirstCutOffWeight); }
                         break;
                     case MatchEventType.MomentumChange:
                         if (e.Actor >= 0 && e.Actor < 4)

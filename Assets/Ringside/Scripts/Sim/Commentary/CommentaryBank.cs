@@ -464,8 +464,8 @@ namespace Ringside.Sim.Commentary
         string ChainLine(MoveDef mv, MatchEvent e, MatchCommentaryContext ctx)
         {
             if (mv == MoveCatalog.LockUp) return e.Tick <= 1 || Chance(Balance.CommentaryChainChance) ? Say("chain.lockup", e, ctx) : "";
-            if (mv == MoveCatalog.Standoff) return Say("chain.standoff", e, ctx);
-            if (mv == MoveCatalog.CleanBreak) return Chance(0.6) ? Say("chain.break", e, ctx) : "";
+            if (mv == MoveCatalog.Standoff) return Chance(Balance.CommentaryChainEndChance) ? Say("chain.standoff", e, ctx) : "";
+            if (mv == MoveCatalog.CleanBreak) return Chance(Balance.CommentaryChainEndChance) ? Say("chain.break", e, ctx) : "";
             if (!Chance(Balance.CommentaryChainChance)) return "";
             return Say(mv == MoveCatalog.SideHeadlock || mv == MoveCatalog.Wristlock ? "chain.hold" : "chain.takedown", e, ctx);
         }

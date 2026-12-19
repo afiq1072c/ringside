@@ -271,7 +271,9 @@ namespace Ringside
         /// <summary>Near-fall weights inside the NearFall category, by count (finisher kickouts stay at 2.0).</summary>
         public const double HighlightNearFallCloseWeight = 1.6, HighlightNearFallTwoWeight = 1.0, HighlightNearFallOneWeight = 0.6;
         /// <summary>Chance a routine chain link (hold, takedown) gets its own line; reversals are called more often.</summary>
-        public const double CommentaryChainChance = 0.3;
+        public const double CommentaryChainChance = 0.15;
+        /// <summary>Chance a Clean Break or Standoff gets its own line.</summary>
+        public const double CommentaryChainEndChance = 0.5;
         public const double CommentaryChainReversalChance = 0.55;
         /// <summary>Chance each forearm in a strike exchange gets a line (the start and the drop always do).</summary>
         public const double CommentaryForearmChance = 0.35;
