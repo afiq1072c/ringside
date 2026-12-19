@@ -181,7 +181,7 @@ namespace Ringside.UI
                 Tutorial = pm.IsTutorialMatch,
                 AvgPopularity = pm.AvgPopularity,
                 IsTitle = pm.IsTitleMatch,
-                Speed = pm.IsTutorialMatch ? Balance.SpeedSlow : Settings.SpeedOverride,
+                Speed = Settings.SpeedOverride,
                 PlayerTeam = 0,
                 AllowInterventions = true,
                 ShowResultsPanel = true,
@@ -356,6 +356,36 @@ namespace Ringside.UI
                 Router.SetVisible(true);
                 Router.Message("Highlights failed", e.Message, ("OK", onDone, UiKit.Yellow));
             }
+        }
+
+        // ------------------------------------------------------------------ watchdog
+
+        float _stuckFor;
+
+        /// <summary>
+        /// If the match layer ever stops without calling back (an exception inside a coroutine), the manager UI
+        /// would stay hidden. After a short grace period: finish the pending match headlessly and carry on.
+        /// </summary>
+        void UpdateWatchdog()
+        {
+            var d = MatchDirector.Instance;
+            bool matchLayerIdle = d == null || (!d.IsPlaying && !TaleOfTheTapeScreen.IsOpen && !ResultsPanel.IsOpen);
+            if (!Busy || Router == null || Router.Visible || !matchLayerIdle) { _stuckFor = 0; return; }
+            _stuckFor += Time.unscaledDeltaTime;
+            if (_stuckFor < Balance.UiStuckWatchdogSeconds) return;
+            _stuckFor = 0;
+            Debug.LogWarning("[Ringside] Match layer stopped without finishing; recovering.");
+            EndTutorialHint();
+            _tutorialActive = false;
+            try { d?.Teardown(); } catch (Exception e) { Debug.LogException(e); }
+            Router.SetVisible(true);
+            if (Career != null && Career.PendingMatch != null)
+            {
+                WeekReport r = null;
+                try { r = Career.SimulatePendingMatch(); } catch (Exception e) { Debug.LogException(e); }
+                RunInterstitials(r, WeekKind.Normal, false);
+            }
+            else { Busy = false; RefreshHub(); }
         }
 
         // ------------------------------------------------------------------ tutorial: "Try the pep talk now"

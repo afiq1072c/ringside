@@ -213,6 +213,7 @@ namespace Ringside.UI
         void Update()
         {
             UpdateTutorialHint();
+            UpdateWatchdog();
         }
     }
 }

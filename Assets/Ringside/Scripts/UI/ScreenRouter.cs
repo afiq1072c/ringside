@@ -105,8 +105,11 @@ namespace Ringside.UI
         public VisualElement BannerLayer => _bannerLayer;
 
         /// <summary>Hide everything (a match is on screen) or show it again.</summary>
+        public bool Visible { get; private set; } = true;
+
         public void SetVisible(bool visible)
         {
+            Visible = visible;
             _root.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
         }
 

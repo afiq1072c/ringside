@@ -33,6 +33,8 @@ namespace Ringside
         /// <summary>Default master / crowd volume for a fresh install.</summary>
         public const float UiDefaultMasterVolume = 0.9f;
         public const float UiDefaultCrowdVolume = 1.0f;
+        /// <summary>Seconds the manager UI waits for a stalled match layer before finishing the match headlessly.</summary>
+        public const float UiStuckWatchdogSeconds = 3f;
         /// <summary>Mouse-wheel scroll distance (px) in lists.</summary>
         public const float UiWheelScroll = 60f;
     }
