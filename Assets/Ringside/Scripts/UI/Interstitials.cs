@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using Ringside.Career;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Ringside.UI
+{
+    /// <summary>One-card moments between weeks: headless match result, WHAT DID I MISS, tier intro.</summary>
+    public static class Interstitials
+    {
+        // ------------------------------------------------------------------ match result (simple mode / quick week)
+
+        public static VisualElement MatchResult(GameRoot app, MatchRecord rec, Action next)
+        {
+            var modal = UiKit.Modal(out var card, 720);
+            card.style.alignItems = Align.Center;
+            var head = UiKit.Headline(rec.Won ? "WIN!" : "LOSS", 72, rec.Won ? UiKit.Yellow : UiKit.Red);
+            head.style.unityTextAlign = TextAnchor.MiddleCenter;
+            card.Add(head);
+            card.Add(Centered(rec.PlayerName + "  vs  " + rec.OpponentName, 24, UiKit.Ink, true));
+            string sub = (string.IsNullOrEmpty(rec.Label) ? UiFormat.StakesName(rec.Stakes) : rec.Label) + " · " + UiFormat.TierName(rec.Tier) + " · " + UiFormat.Week(rec.Week);
+            card.Add(Centered(sub, 16, UiKit.Muted, false));
+            card.Add(UiKit.Spacer(10));
+            var stars = UiKit.StarRow(rec.DisplayStars, 30);
+            stars.style.alignSelf = Align.Center;
+            card.Add(stars);
+            card.Add(Centered("Match quality: " + UiKit.Stars(rec.DisplayStars), 18, UiKit.Ink, true));
+            card.Add(Centered("Finish: " + rec.Finish + " · " + Minutes(rec.Ticks), 15, UiKit.Muted, false));
+            if (rec.TitleChanged) card.Add(Centered(rec.Won ? "AND NEW CHAMPION!" : "The title changes hands.", 22, UiKit.Red, true));
+            var row = UiKit.Row(); row.style.marginTop = 14; row.style.justifyContent = Justify.Center;
+            row.Add(UiKit.Button("Watch highlights", () =>
+            {
+                app.Router.CloseModal(modal);
+                app.WatchHighlights(rec, () => app.Router.PushModal(MatchResult(app, rec, next)));
+            }, UiKit.Blue, UiKit.Paper));
+            row.Add(UiKit.Button("Continue", () => { app.Router.CloseModal(modal); next?.Invoke(); }, UiKit.Yellow));
+            card.Add(row);
+            return modal;
+        }
+
+        static string Minutes(int ticks)
+        {
+            double mins = ticks * Balance.SecondsPerTick / 60.0;
+            return mins.ToString("0.0") + " min";
+        }
+
+        // ------------------------------------------------------------------ WHAT DID I MISS
+
+        public static VisualElement WhatDidIMiss(GameRoot app, List<MissedEvent> missed, WeekReport report, WeekKind kind, Action next)
+        {
+            var modal = UiKit.Modal(out var card, 980);
+            card.style.height = Length.Percent(86);
+            card.Add(UiKit.Headline("WHAT DID I MISS", 54));
+            int from = int.MaxValue, to = int.MinValue;
+            foreach (var m in missed) { from = Math.Min(from, m.Week); to = Math.Max(to, m.Week); }
+            string span = from == int.MaxValue ? "" : from == to ? UiFormat.Week(from) : UiFormat.Week(from) + " to " + to;
+            card.Add(UiKit.Text((kind == WeekKind.Skip ? "Time off. " : "Quick week. ") + span, 18, UiKit.Muted, true));
+
+            var scroll = UiKit.Scroll();
+            card.Add(scroll);
+
+            var career = app.Career;
+            if (report != null && report.Match != null)
+            {
+                var m = report.Match;
+                var c = UiKit.Card(m.Won ? UiKit.Yellow : UiKit.PaperDim, 12);
+                c.Add(UiKit.Text((m.Won ? "WON" : "LOST") + " vs " + m.OpponentName + " · " + UiKit.Stars(m.DisplayStars), 20, null, true));
+                var rec = m;
+                c.Add(UiKit.Button("Watch highlights", () =>
+                {
+                    app.Router.CloseModal(modal);
+                    app.WatchHighlights(rec, () => app.Router.PushModal(WhatDidIMiss(app, missed, report, kind, next)));
+                }, UiKit.Blue, UiKit.Paper, 15));
+                scroll.Add(c);
+            }
+
+            Group(scroll, "Offers that expired", missed, "offer", UiKit.Orange);
+            Group(scroll, "Handled for you", missed, "event", UiKit.Teal);
+            Group(scroll, "Warning signs", missed, "fall", UiKit.Red);
+            Group(scroll, "The rival", missed, "rival", UiKit.Purple);
+            Group(scroll, "Big news", missed, "marquee", UiKit.Red);
+            Group(scroll, "Around the world", missed, "news", UiKit.Blue);
+            var known = new HashSet<string> { "offer", "event", "fall", "rival", "marquee", "news" };
+            var other = missed.FindAll(x => !known.Contains(x.Kind));
+            if (other.Count > 0) Group(scroll, "Also", other, null, UiKit.Muted);
+
+            if (career != null)
+            {
+                var rv = career.Rival;
+                var rc = UiKit.Card(UiKit.PaperDim, 12);
+                rc.Add(UiKit.Section("Rival progress", UiKit.Purple));
+                rc.Add(UiKit.Text(rv.Name + " is at " + UiFormat.TierLabel(rv.Tier) + " (" + Mathf.RoundToInt(UiFormat.RivalFraction(rv) * 100) + "% to the next tier), " +
+                                  rv.Titles + " title" + (rv.Titles == 1 ? "" : "s") + ". Manager: " + rv.ManagerName + ".", 16));
+                scroll.Add(rc);
+            }
+
+            var row = UiKit.Row(); row.style.marginTop = 10;
+            row.Add(UiKit.Button("Back to work", () => { app.Router.CloseModal(modal); next?.Invoke(); }, UiKit.Yellow, null, 20));
+            card.Add(row);
+            return modal;
+        }
+
+        static void Group(VisualElement parent, string title, List<MissedEvent> all, string kind, Color color)
+        {
+            var items = kind == null ? all : all.FindAll(m => m.Kind == kind);
+            if (items.Count == 0) return;
+            var c = UiKit.Card(UiKit.Paper, 12);
+            c.Add(UiKit.Section(title + " (" + items.Count + ")", color));
+            foreach (var m in items)
+            {
+                var r = UiKit.Row(); r.style.flexWrap = Wrap.NoWrap; r.style.alignItems = Align.FlexStart;
+                var w = UiKit.Text(UiFormat.Week(m.Week), 14, UiKit.Muted, true); w.style.width = 80; w.style.flexShrink = 0;
+                r.Add(w);
+                var t = UiKit.Text(m.Text, 15); t.style.flexShrink = 1;
+                r.Add(t);
+                c.Add(r);
+            }
+            parent.Add(c);
+        }
+
+        // ------------------------------------------------------------------ TIER INTRO
+
+        public static VisualElement TierIntro(GameRoot app, TierIntroCard intro, Action ack)
+        {
+            var modal = UiKit.Modal(out var card, 900, UiKit.Paper);
+            UiKit.Border(card, 6, UiKit.Ink);
+            var band = new VisualElement();
+            band.style.backgroundColor = UiFormat.TierColor(intro.Tier);
+            UiKit.Border(band, 3, UiKit.Ink);
+            UiKit.Radius(band, 8);
+            UiKit.Pad(band, 12);
+            band.Add(UiKit.Text(("Tier " + intro.Tier + " · " + UiFormat.TierName(intro.Tier)).ToUpperInvariant(), 20, UiKit.Ink, true));
+            card.Add(band);
+            card.Add(UiKit.Spacer(8));
+            card.Add(UiKit.Headline((intro.PromotionName ?? "").ToUpperInvariant(), 52));
+            card.Add(UiKit.Text(intro.Vibe ?? "", 22, UiKit.Ink));
+            card.Add(UiKit.Spacer(10));
+            if (!string.IsNullOrEmpty(intro.Champion)) card.Add(UiKit.KeyValue("Champion", intro.Champion, UiKit.Red, 20));
+            card.Add(UiKit.Section("Why it matters"));
+            card.Add(UiKit.Text(intro.WhyItMatters ?? "", 19));
+            var row = UiKit.Row(); row.style.marginTop = 16;
+            row.Add(UiKit.Button("Let's go", () => { app.Router.CloseModal(modal); ack?.Invoke(); }, UiKit.Red, UiKit.Paper, 22));
+            card.Add(row);
+            return modal;
+        }
+
+        static Label Centered(string text, int size, Color color, bool bold)
+        {
+            var l = UiKit.Text(text, size, color, bold);
+            l.style.unityTextAlign = TextAnchor.MiddleCenter;
+            return l;
+        }
+    }
+}
