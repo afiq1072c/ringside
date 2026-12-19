@@ -138,6 +138,8 @@ namespace Ringside.Tools
                 if (e.Type == MatchEventType.Move) Console.WriteLine($"t{e.Tick:000} {N(e.Actor)}: {(e.MoveName == MoveCatalog.FinisherMoveId ? e.Detail : e.MoveName)}{(e.Hit ? "" : " -> reversed")}");
                 else if (!skip.Contains(e.Type)) Console.WriteLine($"t{e.Tick:000}     {e.Type} {N(e.Actor)}{(string.IsNullOrEmpty(e.MoveName) || e.Type == MatchEventType.Counter ? "" : " " + e.MoveName)}{(string.IsNullOrEmpty(e.Detail) ? "" : " (" + e.Detail + ")")}{(e.BodyPart != BodyPart.None ? " [" + e.BodyPart + "]" : "")}");
             }
+            Console.WriteLine("Beats: " + string.Join(", ", r.Events.Where(e => MatchEventTypes.IsStructure(e.Type) || e.Type == MatchEventType.NearFall)
+                .Select(e => $"t{e.Tick} {e.Type}{(e.Type == MatchEventType.NearFall ? "(" + e.Detail + ")" : "")} {N(e.Actor)}{(string.IsNullOrEmpty(e.Detail) || e.Type == MatchEventType.NearFall ? "" : " " + e.Detail)}{(e.BodyPart != BodyPart.None ? " [" + e.BodyPart + "]" : "")}")));
             Console.WriteLine($"Winner {(r.WinningTeam == 0 ? a.Name : b.Name)} by {r.FinishType} at t{r.Ticks}; near-falls {r.Events.Count(e => e.Type == MatchEventType.NearFall)}, hope spots {r.HopeSpots}, teases {r.FinisherTeases}");
         }
 

@@ -65,7 +65,7 @@ namespace Ringside
         /// </summary>
         public const double TickEdgeScale = 0.10;
         /// <summary>Per-tier multiplier on TickEdgeScale (the emergent win rate isn't perfectly linear in the cap). Index = tier.</summary>
-        public static readonly double[] TierTickEdgeMultiplier = { 1.6, 1.48, 1.5, 1.45 };
+        public static readonly double[] TierTickEdgeMultiplier = { 1.6, 1.58, 1.62, 1.45 };
         /// <summary>Weight of Speed difference in the initiative roll (who attacks this tick).</summary>
         public const double InitiativeSpeedWeight = 0.5;
 

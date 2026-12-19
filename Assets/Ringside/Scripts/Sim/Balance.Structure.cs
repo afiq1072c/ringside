@@ -123,7 +123,7 @@ namespace Ringside
         public static readonly MoveMix[] PhaseMoveMix =
         {
             new MoveMix(0.15, 1.0, 0.0, 0.0, 0.3, 1.0, 0.0),  // feeling out: chains only; strikes come from TierStyle.EarlyStrikeMultiplier
-            new MoveMix(0.60, 0.6, 1.0, 1.2, 0.6, 2.0, 0.6),  // shine: arm drags, hip tosses, a dropkick, a first slam
+            new MoveMix(0.60, 0.6, 0.6, 1.2, 0.6, 2.0, 0.4),  // shine: arm drags, hip tosses, a dropkick, a first slam
             new MoveMix(1.00, 1.5, 1.0, 0.6, 0.8, 0.6, 0.8),  // heat: methodical holds and body-part work
             new MoveMix(2.00, 0.0, 1.2, 1.2, 0.5, 0.0, 1.5),  // comeback: strike combos, clotheslines, signature; NO holds
             new MoveMix(0.80, 0.3, 1.3, 1.3, 0.4, 0.0, 1.6),  // near-fall stretch: big moves trade back and forth
@@ -239,7 +239,7 @@ namespace Ringside
         /// <summary>The second exchange starts this many ticks into the near-fall stretch.</summary>
         public const int StrikeExchangeStretchDelay = 3;
         /// <summary>FightingSpirit: a big move on a wrestler below this momentum, after the near-fall stretch starts...</summary>
-        public const double FightingSpiritMomentum = 42.0;
+        public const double FightingSpiritMomentum = 50.0;
         public const double FightingSpiritChance = 0.5;
         /// <summary>...is absorbed: they rise with this much momentum back (once per wrestler per match).</summary>
         public const double FightingSpiritSurge = 12.0;
