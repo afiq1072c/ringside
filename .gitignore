@@ -21,3 +21,4 @@ Tools/**/obj/
 Tools/**/TestResults/
 Tools/CareerLogHarness/output/
 .unity-refs/
+.claude/
