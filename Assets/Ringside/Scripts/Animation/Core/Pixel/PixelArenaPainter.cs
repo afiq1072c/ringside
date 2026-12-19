@@ -116,7 +116,7 @@ namespace Ringside.Animation.Pixel
         {
             var rng = new Random(seed * 7 + 11);
             var bg = L.Background; var lights = L.Lights;
-            int right = Balance.PixelRefWidth + Mx, fb = Balance.PixelFrontBarricadeY;
+            int right = Balance.PixelRefWidth + Mx;
             switch (tier)
             {
                 case 0:
