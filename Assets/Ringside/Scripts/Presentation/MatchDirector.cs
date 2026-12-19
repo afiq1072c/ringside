@@ -1,0 +1,822 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using Ringside.Animation;
+using Ringside.Data;
+using Ringside.Quality;
+using Ringside.Sim;
+using UnityEngine;
+
+namespace Ringside.Presentation
+{
+    /// <summary>
+    /// Presents a match: owns a <see cref="MatchSimulator"/>, steps it on a timer (Balance.SecondsPerTick / speed),
+    /// buffers each tick's events and turns them into pose-to-pose animation (attacker move, defender sells on
+    /// the hit frame), juice (hit-stop, flash, speed lines, shake, punch-zoom scaled by crowd), commentary,
+    /// momentum bars, clock, crowd, audio, tags. The sim never knows it is being watched.
+    ///
+    /// Entry: <see cref="Play"/>. Skip to result is first-class (RunToEnd, then results/highlights).
+    /// </summary>
+    public sealed class MatchDirector : MonoBehaviour
+    {
+        // ================================================================== public API
+
+        public static MatchDirector Instance { get; private set; }
+        /// <summary>The last finished match (config incl. seed, result, quality, highlight indices, interventions). Save this.</summary>
+        public static MatchSummary LastSummary { get; private set; }
+        /// <summary>Fires when a match finishes (before the results panel), live or skipped.</summary>
+        public static event Action<MatchSummary> MatchPresented;
+
+        public static MatchDirector Ensure()
+        {
+            if (Instance == null)
+            {
+                Instance = FindAnyObjectByType<MatchDirector>();
+                if (Instance == null) Instance = new GameObject("MatchDirector").AddComponent<MatchDirector>();
+            }
+            return Instance;
+        }
+
+        /// <summary>Build the stage and play the match. <paramref name="onFinished"/> runs after Continue on the results panel (or at the end if ShowResultsPanel is false).</summary>
+        public static void Play(MatchConfig cfg, MatchPresentationOptions opts, Action<MatchResult> onFinished) =>
+            Ensure().PlayInternal(cfg, opts ?? new MatchPresentationOptions(), onFinished);
+
+        public bool IsPlaying => _running;
+        public bool IsHighlights => _highlightMode;
+        public float Speed => _speed;
+        public MatchSimulator Simulator => _sim;
+
+        public void SetSpeed(float speed)
+        {
+            _speed = Mathf.Clamp(speed, Balance.SpeedSlow, Balance.SpeedFast);
+            _hud?.SetSpeed(_speed);
+        }
+
+        /// <summary>Skip: run the sim to the end instantly and go to the result (in highlights: end the reel).</summary>
+        public void SkipToResult() { if (_running) _skipRequested = true; }
+
+        public bool InterventionsEnabled => _running && !_highlightMode && _opts != null && _opts.AllowInterventions && _opts.ReplayInterventions == null && !_sim.IsOver;
+
+        public void PepTalk()
+        {
+            if (!InterventionsEnabled) return;
+            int team = _opts.PlayerTeam;
+            if (_sim.PepTalksLeft(team) <= 0) return;
+            _sim.PepTalk(team);
+            Record("PepTalk", 0);
+            _hud.AddCommentary("You shout encouragement from the corner!", UiKit.Gold);
+        }
+
+        public void CallFinish()
+        {
+            if (!InterventionsEnabled) return;
+            int team = _opts.PlayerTeam;
+            if (!_sim.CanCallFinish(team)) return;
+            _sim.CallTheFinish(team);
+            Record("CallFinish", 0);
+            _hud.AddCommentary("You call for the finish!", UiKit.Gold);
+        }
+
+        public void CycleTactics()
+        {
+            if (!InterventionsEnabled) return;
+            _tactics = (Tactics)(((int)_tactics + 1) % 3);
+            _sim.SetTactics(_opts.PlayerTeam, _tactics);
+            Record("Tactics", (int)_tactics);
+            _hud.AddCommentary("Tactics: " + _tactics + ".", UiKit.Gold);
+        }
+
+        /// <summary>Re-run the last match: same config + seed + recorded interventions.</summary>
+        public void Replay()
+        {
+            var s = LastSummary;
+            if (s == null || s.Config == null) return;
+            ResultsPanel.Hide();
+            PlayInternal(s.Config, (s.Options ?? new MatchPresentationOptions()).CloneForReplay(s.Interventions), _onFinished);
+        }
+
+        /// <summary>Highlights of the last match.</summary>
+        public void WatchHighlights(Action onDone = null)
+        {
+            var s = LastSummary;
+            if (s == null || s.Config == null) return;
+            ResultsPanel.Hide();
+            PlayHighlights(s.Config, s.HighlightIndices, s.Quality, s.Interventions, onDone ?? ShowResults);
+        }
+
+        /// <summary>Remove the match world and HUD (camera stays).</summary>
+        public void Teardown()
+        {
+            StopAllCoroutines();
+            _running = false;
+            _highlightMode = false;
+            _audio?.StopAll();
+            _hud?.Destroy(); _hud = null;
+            if (_world != null) Destroy(_world.gameObject);
+            _world = null; _stage = null; _sim = null;
+            for (int i = 0; i < 4; i++) _views[i] = null;
+        }
+
+        // ================================================================== state
+
+        sealed class WrestlerView
+        {
+            public int Slot, Team;
+            public WrestlerSnapshot W;
+            public PoseAnimator Anim;
+            public PoseAnimatorCore Core => Anim.Core;
+            public bool InRing;
+        }
+
+        sealed class ImpactInfo
+        {
+            public WrestlerView Atk, Def;
+            public MoveDef Move;
+            public bool Finisher;
+            public MatchEvent Counter;
+            public string SellName;
+        }
+
+        readonly WrestlerView[] _views = new WrestlerView[4];
+        readonly List<MatchEvent> _buffer = new List<MatchEvent>();
+        readonly int[] _legal = { 0, 2 };
+        Transform _world;
+        CameraRig _cam;
+        ArenaView _arena;
+        MatchAudio _audio;
+        ImpactFx _fx;
+        MatchHud _hud;
+        AnimationStage _stage;
+        MatchSimulator _sim;
+        MatchConfig _cfg;
+        MatchPresentationOptions _opts;
+        Action<MatchResult> _onFinished;
+        MatchCommentator _commentator;
+        List<RecordedIntervention> _recorded = new List<RecordedIntervention>();
+        Tactics _tactics;
+        float _speed = Balance.SpeedNormal, _frameAccum;
+        bool _running, _skipRequested, _highlightMode, _scripted;
+
+        AnimationDatabase Db => AnimationDataLoader.Database;
+
+        void Awake()
+        {
+            if (Instance == null) Instance = this;
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        // ================================================================== setup
+
+        void PlayInternal(MatchConfig cfg, MatchPresentationOptions opts, Action<MatchResult> onFinished)
+        {
+            ResultsPanel.Hide();
+            BuildStage(cfg, opts);
+            _onFinished = onFinished;
+            _recorded = new List<RecordedIntervention>();
+            if (opts.ReplayInterventions != null)
+            {
+                foreach (var iv in opts.ReplayInterventions)
+                {
+                    _sim.ScheduleIntervention(iv.Tick, iv.Team, iv.Kind, iv.Arg);
+                    _recorded.Add(iv);
+                }
+            }
+            _hud.SetMode(opts.ReplayInterventions != null ? "REPLAY" : "");
+            _hud.ShowControls(true, opts.AllowInterventions);
+            SetSpeed(opts.ResolveSpeed(cfg));
+            _running = true;
+            StartCoroutine(LiveLoop());
+        }
+
+        void BuildStage(MatchConfig cfg, MatchPresentationOptions opts)
+        {
+            Teardown();
+            _cfg = cfg;
+            _opts = opts;
+            _skipRequested = false;
+            _scripted = false;
+            _tactics = Tactics.Balanced;
+            _frameAccum = 0;
+
+            _world = new GameObject("MatchWorld").transform;
+            _world.SetParent(transform, false);
+            _cam = CameraRig.Ensure();
+            _cam.SnapTo(0f);
+            EnsureLight();
+            _arena = ArenaView.Build(_world, cfg.Tier, cfg.Seed);
+            _cam.SetBackground(_arena.SkyColor);
+            _audio = MatchAudio.Ensure(transform);
+            _fx = new GameObject("ImpactFx").AddComponent<ImpactFx>();
+            _fx.transform.SetParent(_world, false);
+
+            _stage = new AnimationStage();
+            _stage.OnImpact += HandleImpact;
+
+            _sim = new MatchSimulator(cfg);
+            _sim.OnEvent += e => _buffer.Add(e);
+            _buffer.Clear();
+            _commentator = new MatchCommentator(cfg, opts);
+            _legal[0] = 0; _legal[1] = 2;
+
+            for (int slot = 0; slot < 4; slot++)
+            {
+                var w = _sim.Wrestler(slot);
+                if (w == null) continue;
+                var look = opts.Looks != null && slot < opts.Looks.Length && opts.Looks[slot] != null ? opts.Looks[slot] : WrestlerLook.FromName(w.Name, w.Archetype);
+                var go = new GameObject("Wrestler " + slot + " " + w.Name);
+                go.transform.SetParent(_world, false);
+                var anim = go.AddComponent<PoseAnimator>();
+                var rig = WrestlerRig.Build(go.transform, w.Name, look, 0);
+                anim.Init(Db.For(w.Archetype), rig, w.Name);
+                _stage.Add(anim.Core);
+                _views[slot] = new WrestlerView { Slot = slot, Team = MatchSimulator.TeamOf(slot), W = w, Anim = anim };
+            }
+            PlaceAll(spread: true);
+
+            _hud = new MatchHud
+            {
+                OnSpeed = SetSpeed, OnSkip = SkipToResult, OnPepTalk = PepTalk, OnCallFinish = CallFinish, OnTactics = CycleTactics,
+            };
+            _hud.SetNames(TeamName(0), TeamName(1));
+            _hud.SetTitle(TitleText());
+            _hud.SetClock(0);
+            _audio.StartCrowd((float)Balance.BaseCrowd[Mathf.Clamp(cfg.Tier, 0, 3)] / 100f * 0.5f);
+        }
+
+        static void EnsureLight()
+        {
+            // URP 2D: sprites use the unlit material, but a global light keeps any default (lit) sprite visible too.
+            if (FindAnyObjectByType<UnityEngine.Rendering.Universal.Light2D>() != null) return;
+            var go = new GameObject("Global Light 2D");
+            var light = go.AddComponent<UnityEngine.Rendering.Universal.Light2D>();
+            light.lightType = UnityEngine.Rendering.Universal.Light2D.LightType.Global;
+            light.intensity = 1f;
+        }
+
+        string TeamName(int team)
+        {
+            var list = team == 0 ? _cfg.TeamA : _cfg.TeamB;
+            return list.Count == 2 ? list[0].Name + " & " + list[1].Name : list[0].Name;
+        }
+
+        string TitleText()
+        {
+            if (!string.IsNullOrEmpty(_opts.MatchTitle)) return _opts.MatchTitle;
+            string stakes = _opts.ResolveIsTitle(_cfg) ? "TITLE MATCH" : _cfg.Stakes == Stakes.Grudge ? "GRUDGE MATCH" :
+                _cfg.Stakes == Stakes.TournamentLate || _cfg.Stakes == Stakes.TournamentEarly ? "TOURNAMENT" : _cfg.IsTag ? "TAG TEAM MATCH" : "SINGLES MATCH";
+            string[] tiers = { "BACKYARD", "INDIES", "TV", "THE DOME" };
+            return tiers[Mathf.Clamp(_cfg.Tier, 0, 3)] + "  |  " + stakes;
+        }
+
+        /// <summary>Put legal wrestlers in the ring and partners on the apron. Spread = opening positions.</summary>
+        void PlaceAll(bool spread)
+        {
+            for (int team = 0; team < 2; team++)
+            {
+                int side = team == 0 ? -1 : 1;
+                for (int i = 0; i < 2; i++)
+                {
+                    int slot = team * 2 + i;
+                    var v = _views[slot];
+                    if (v == null) continue;
+                    if (slot == _legal[team]) PutInRing(v, side * (spread ? Balance.ExchangeSpacing : Balance.ExchangeSpacing / 2f));
+                    else PutOnApron(v);
+                    v.Core.SetPose(PoseNames.Idle);
+                    v.Core.RootX = 0;
+                    v.Anim.Facing = -side;
+                    v.Anim.Apply();
+                }
+            }
+        }
+
+        void PutInRing(WrestlerView v, float x)
+        {
+            v.InRing = true;
+            v.Anim.MinX = -Balance.RingHalfWidth; v.Anim.MaxX = Balance.RingHalfWidth;
+            v.Anim.Scale = Balance.WrestlerScale;
+            v.Anim.Snap(Mathf.Clamp(x, -Balance.RingHalfWidth, Balance.RingHalfWidth), Balance.RingFloorY);
+            v.Anim.Rig.SetSortingBase(v.Team == 0 ? 100 : 160);
+        }
+
+        void PutOnApron(WrestlerView v)
+        {
+            v.InRing = false;
+            float x = (v.Team == 0 ? -1 : 1) * Balance.ApronOffsetX;
+            v.Anim.MinX = x; v.Anim.MaxX = x;
+            v.Anim.Scale = Balance.ApronScale;
+            v.Anim.Snap(x, Balance.RingFloorY + Balance.ApronOffsetY);
+            v.Anim.Facing = v.Team == 0 ? 1 : -1;
+            v.Anim.Rig.SetSortingBase(v.Team == 0 ? -200 : -170); // behind the ropes
+        }
+
+        WrestlerView View(int slot) => slot >= 0 && slot < 4 ? _views[slot] : null;
+        WrestlerView Legal(int team) => _views[_legal[team]];
+
+        // ================================================================== frame loop
+
+        void Update()
+        {
+            if (_stage == null) return;
+            _frameAccum += Time.deltaTime * Balance.AnimFramesPerSecond * _speed;
+            int steps = 0;
+            while (_frameAccum >= 1f && steps < 32)
+            {
+                _frameAccum -= 1f; steps++;
+                if (_stage.Step())
+                    for (int i = 0; i < 4; i++) _views[i]?.Anim.FrameTick();
+            }
+            if (_frameAccum > 1f) _frameAccum = 1f;
+
+            UpdateBlocking();
+            for (int i = 0; i < 4; i++) _views[i]?.Anim.Apply();
+
+            var a = Legal(0); var b = Legal(1);
+            if (a != null && b != null) _cam.TargetX = Mathf.Clamp((a.Anim.HomeX + b.Anim.HomeX) * 0.5f, -2f, 2f);
+
+            if (_sim != null)
+            {
+                double crowd = _sim.CurrentCrowd;
+                _arena?.SetIntensity((float)crowd);
+                _audio?.SetCrowd(crowd);
+                if (_hud != null)
+                {
+                    _hud.SetCrowd(crowd);
+                    _hud.SetMomentum(_sim.Momentum(_sim.LegalSlot(0)), _sim.Momentum(_sim.LegalSlot(1)));
+                    _hud.SetClock(_sim.CurrentTick * Balance.SecondsPerTick);
+                    if (_opts != null && !_highlightMode)
+                        _hud.SetInterventions(_sim.PepTalksLeft(_opts.PlayerTeam), _sim.CanCallFinish(_opts.PlayerTeam), _tactics, InterventionsEnabled);
+                    _hud.Tick();
+                }
+            }
+        }
+
+        /// <summary>Legal wrestlers face each other and drift back to exchange spacing when idle.</summary>
+        void UpdateBlocking()
+        {
+            var a = Legal(0); var b = Legal(1);
+            if (a == null || b == null) return;
+            if (!a.Core.IsPlaying) a.Anim.Facing = b.Anim.HomeX >= a.Anim.HomeX ? 1 : -1;
+            if (!b.Core.IsPlaying) b.Anim.Facing = a.Anim.HomeX > b.Anim.HomeX ? 1 : -1;
+            if (_scripted) return;
+            float center = (a.Anim.HomeX + b.Anim.HomeX) * 0.5f * 0.97f;
+            float half = Balance.ExchangeSpacing * 0.5f;
+            center = Mathf.Clamp(center, -Balance.RingHalfWidth + half, Balance.RingHalfWidth - half);
+            bool aLeft = a.Anim.HomeX <= b.Anim.HomeX;
+            a.Anim.WalkTarget = center + (aLeft ? -half : half);
+            b.Anim.WalkTarget = center + (aLeft ? half : -half);
+        }
+
+        IEnumerator WaitScaled(float seconds1x)
+        {
+            float t = 0f;
+            while (t < seconds1x && !_skipRequested)
+            {
+                t += Time.deltaTime * _speed;
+                yield return null;
+            }
+        }
+
+        IEnumerator WaitUntilIdle(PoseAnimatorCore core, float maxSeconds1x)
+        {
+            float t = 0f;
+            while (core.IsPlaying && t < maxSeconds1x && !_skipRequested) { t += Time.deltaTime * _speed; yield return null; }
+        }
+
+        float Real(float seconds1x) => seconds1x / Mathf.Max(0.01f, _speed);
+
+        // ================================================================== live match
+
+        IEnumerator LiveLoop()
+        {
+            _hud.Banner(_cfg.IsTag ? "TAG TEAM!" : "FIGHT!", TeamName(0) + "  vs  " + TeamName(1), Color.white, Real(1.6f));
+            _audio.RingBell();
+            if (_opts.ResolveIsTitle(_cfg)) _audio.Fanfare();
+            _hud.AddCommentary(OpeningLine(), UiKit.Gold);
+            yield return WaitScaled(1.4f);
+
+            while (!_sim.IsOver)
+            {
+                if (_skipRequested) break;
+                _buffer.Clear();
+                _sim.Step();
+                var events = new List<MatchEvent>(_buffer);
+                yield return PresentTick(events);
+                if (_sim.IsOver) break;
+                yield return WaitScaled((float)Balance.SecondsPerTick);
+            }
+            if (!_sim.IsOver || _skipRequested) SkipToEnd();
+            Finish();
+        }
+
+        string OpeningLine()
+        {
+            string arena = !string.IsNullOrEmpty(_opts.ArenaName) ? _opts.ArenaName : !string.IsNullOrEmpty(_cfg.ArenaName) ? _cfg.ArenaName : "";
+            return "The bell rings" + (arena.Length > 0 ? " at " + arena : "") + "! " + TeamName(0) + " vs " + TeamName(1) + ".";
+        }
+
+        void SkipToEnd()
+        {
+            _buffer.Clear();
+            if (!_sim.IsOver) _sim.RunToEnd();
+            var r = _sim.Result;
+            _hud.HideBanner();
+            _stage.ClearHitStop();
+            // Snap to the final picture.
+            _legal[0] = _sim.LegalSlot(0); _legal[1] = _sim.LegalSlot(1);
+            PlaceAll(spread: false);
+            var winner = View(r.WinnerSlot); var loser = View(r.LoserSlot);
+            loser?.Core.SetPose(PoseNames.Down);
+            winner?.Core.Play(Db.Moves.Move("Celebrate"));
+            var lines = _commentator.LinesFor(LastEvents(r, 4), _sim.CurrentCrowd, 1);
+            foreach (var l in lines) _hud.AddCommentary(l);
+            _audio.RingBell();
+            _arena.Pop(1f);
+        }
+
+        static List<MatchEvent> LastEvents(MatchResult r, int n)
+        {
+            var list = new List<MatchEvent>();
+            for (int i = Math.Max(0, r.Events.Count - n); i < r.Events.Count; i++) list.Add(r.Events[i]);
+            return list;
+        }
+
+        void Finish()
+        {
+            _running = false;
+            _skipRequested = false;
+            var result = _sim.Result;
+            QualityReport quality;
+            try { quality = MatchQualityScorer.Score(_cfg, result, _opts.AvgPopularity); }
+            catch (Exception e) { Debug.LogException(e); quality = new QualityReport { Stars = 1, DisplayStars = 1 }; }
+            List<int> highlights;
+            try { highlights = HighlightSelector.Select(result) ?? new List<int>(); }
+            catch (Exception e) { Debug.LogException(e); highlights = new List<int>(); }
+
+            LastSummary = new MatchSummary
+            {
+                Config = _cfg, Result = result, Quality = quality, HighlightIndices = highlights,
+                Interventions = new List<RecordedIntervention>(_recorded), Options = _opts,
+            };
+            _hud.ShowControls(false, false);
+            _hud.SetSkipLabel("Match over");
+            try { MatchPresented?.Invoke(LastSummary); } catch (Exception e) { Debug.LogException(e); }
+
+            if (_opts.ShowResultsPanel) ShowResults();
+            else _onFinished?.Invoke(result);
+        }
+
+        void ShowResults()
+        {
+            var s = LastSummary;
+            if (s == null) return;
+            ResultsPanel.Show(s,
+                onHighlights: () => WatchHighlights(),
+                onReplay: Replay,
+                onContinue: () =>
+                {
+                    ResultsPanel.Hide();
+                    var cb = _onFinished;
+                    Teardown();
+                    cb?.Invoke(s.Result);
+                });
+        }
+
+        void Record(string kind, int arg) =>
+            _recorded.Add(new RecordedIntervention { Tick = _sim.CurrentTick + 1, Team = _opts.PlayerTeam, Kind = kind, Arg = arg });
+
+        // ================================================================== one tick on screen
+
+        IEnumerator PresentTick(List<MatchEvent> events)
+        {
+            foreach (var line in _commentator.LinesFor(events, _sim.CurrentCrowd))
+                _hud.AddCommentary(line);
+
+            MatchEvent main = null, counter = null, nearFall = null, kickout = null, end = null, hotTag = null;
+            foreach (var e in events)
+            {
+                switch (e.Type)
+                {
+                    case MatchEventType.Interaction: if (main == null) main = e; break;
+                    case MatchEventType.Counter: case MatchEventType.Reversal: if (counter == null) counter = e; break;
+                    case MatchEventType.NearFall: if (nearFall == null) nearFall = e; break;
+                    case MatchEventType.Kickout: if (kickout == null) kickout = e; break;
+                    case MatchEventType.Pin: case MatchEventType.Submission: end = e; break;
+                    case MatchEventType.HotTag: hotTag = e; break;
+                    case MatchEventType.Intervention:
+                        _hud.Banner(e.Detail == "PepTalk" ? "PEP TALK!" : e.Detail == "CallFinish" ? "FINISH HIM!" : "NEW TACTICS", _commentator.Context.NameOf(e.Actor), UiKit.Gold, Real(0.9f));
+                        if (e.Detail == "PepTalk") View(e.Actor)?.Core.Play(Db.Moves.Move("Taunt"));
+                        break;
+                    case MatchEventType.Signature:
+                        _hud.Banner("SIGNATURE!", _commentator.Context.NameOf(e.Actor), new Color(1f, 0.6f, 0.2f), Real(0.8f));
+                        break;
+                }
+            }
+
+            foreach (var e in events)
+                if (e.Type == MatchEventType.Tag)
+                    yield return TagSequence(e, hotTag != null);
+
+            if (main != null)
+            {
+                bool finisher = main.MoveName == MoveCatalog.FinisherMoveId;
+                if (finisher)
+                {
+                    var w = View(main.Actor)?.W;
+                    _hud.Banner((w?.FinisherName ?? "FINISHER").ToUpperInvariant() + "!", w?.Name ?? "", UiKit.Gold, Real(1.3f));
+                    _audio.Sting();
+                    _arena.Pop(1f);
+                    _cam.PunchZoom(Balance.PunchZoomHeavy * Juice());
+                }
+                StartExchange(main, counter);
+                if (finisher) yield return WaitScaled(Balance.FinisherHoldSeconds);
+            }
+
+            if (end != null) { yield return PinSequence(end, nearFall != null); yield break; }
+            if (nearFall != null) yield return NearFallSequence(nearFall, kickout);
+        }
+
+        float Juice() => Mathf.Lerp(Balance.CrowdJuiceMin, Balance.CrowdJuiceMax, (float)(_sim?.CurrentCrowd ?? 50) / 100f);
+
+        void StartExchange(MatchEvent main, MatchEvent counter)
+        {
+            var atk = View(main.Actor); var def = View(main.Target);
+            if (atk == null || def == null || !atk.InRing) return;
+            var seq = Db.Moves.Move(main.MoveName);
+            var move = MoveCatalog.ByName(main.MoveName);
+            bool finisher = main.MoveName == MoveCatalog.FinisherMoveId;
+            string sellName = seq.Sell;
+            int hitStop = finisher || (move != null && move.Value >= Balance.HeavyHitValue) ? Balance.HitStopFramesHeavy
+                        : move != null && move.Value <= 2 ? Balance.HitStopFramesLight : Balance.HitStopFrames;
+            Begin(atk, def);
+            var ex = _stage.PlayExchange(atk.Core, def.Core, seq, main.Hit ? Db.Moves.Sell(sellName) : null, main.Hit, hitStop);
+            ex.Tag = new ImpactInfo { Atk = atk, Def = def, Move = move, Finisher = finisher, Counter = main.Hit ? null : counter, SellName = sellName };
+        }
+
+        void Begin(WrestlerView atk, WrestlerView def)
+        {
+            atk.Anim.Rebase(); def.Anim.Rebase();
+            atk.Anim.Facing = def.Anim.HomeX >= atk.Anim.HomeX ? 1 : -1;
+            if (!def.Core.IsPlaying) def.Anim.Facing = -atk.Anim.Facing;
+            atk.Anim.Rig.SetSortingBase(160);
+            def.Anim.Rig.SetSortingBase(100);
+        }
+
+        void HandleImpact(Exchange ex)
+        {
+            if (!(ex.Tag is ImpactInfo info) || _sim == null) return;
+            int dir = info.Atk.Anim.Facing;
+            if (!ex.Landed)
+            {
+                info.Atk.Anim.Knockback(dir * Balance.WhiffStumble);
+                if (info.Counter != null) StartCoroutine(CounterAfterWhiff(info));
+                return;
+            }
+            bool taunt = info.Move != null && info.Move.Kind == MoveKind.Taunt;
+            if (taunt)
+            {
+                _arena.Pop(0.6f);
+                _audio.Pop(0.6f);
+                _cam.PunchZoom(Balance.PunchZoomLight);
+                return;
+            }
+            float juice = Juice();
+            bool heavy = info.Finisher || (info.Move != null && info.Move.Value >= Balance.HeavyHitValue);
+            float shake = info.Finisher ? Balance.ShakeFinisher : heavy ? Balance.ShakeHeavy : (info.Move != null && info.Move.Value >= 3 ? Balance.ShakeMedium : Balance.ShakeLight);
+            float zoom = info.Finisher ? Balance.PunchZoomFinisher : heavy ? Balance.PunchZoomHeavy : Balance.PunchZoomLight;
+            _cam.Shake(shake * juice);
+            _cam.PunchZoom(zoom * juice);
+            _hud.Flash((info.Finisher ? Balance.ImpactFlashAlphaFinisher : Balance.ImpactFlashAlpha) * Mathf.Min(1f, juice), Balance.ImpactFlashSeconds + (info.Finisher ? 0.1f : 0f));
+            _fx.SpeedLines(info.Def.Anim.ChestPosition, (heavy ? 1.2f : 0.8f) * juice, info.Finisher ? UiKit.Gold : new Color(1f, 0.5f, 0.3f));
+            info.Def.Anim.Knockback(dir * KnockbackFor(info.SellName));
+            _audio.Impact(heavy);
+            if (heavy) _arena.Pop(info.Finisher ? 1f : 0.5f);
+        }
+
+        static float KnockbackFor(string sell)
+        {
+            switch (sell)
+            {
+                case SellNames.Knockdown: return Balance.KnockbackFinisher;
+                case SellNames.Heavy: return Balance.KnockbackHeavy;
+                case SellNames.Medium: return Balance.KnockbackMedium;
+                case SellNames.Light: return Balance.KnockbackLight;
+                default: return 0f;
+            }
+        }
+
+        IEnumerator CounterAfterWhiff(ImpactInfo info)
+        {
+            yield return WaitScaled(0.12f);
+            if (_stage == null || _skipRequested) yield break;
+            bool reversal = info.Counter.Type == MatchEventType.Reversal;
+            var counterMove = reversal ? MoveCatalog.Clothesline : MoveCatalog.Punch;
+            var seq = Db.Moves.Move(counterMove.Name);
+            Begin(info.Def, info.Atk);
+            var ex = _stage.PlayExchange(info.Def.Core, info.Atk.Core, seq, Db.Moves.Sell(seq.Sell), true, reversal ? Balance.HitStopFrames : Balance.HitStopFramesLight);
+            ex.Tag = new ImpactInfo { Atk = info.Def, Def = info.Atk, Move = counterMove, SellName = seq.Sell };
+        }
+
+        // ================================================================== big moments
+
+        IEnumerator CoverSequence(WrestlerView atk, WrestlerView def)
+        {
+            _scripted = true;
+            yield return WaitScaled(0.35f);
+            def.Core.BlendTo(PoseNames.Down, 8, EaseType.EaseIn);
+            atk.Anim.Rebase();
+            int side = atk.Anim.HomeX <= def.Anim.HomeX ? -1 : 1;
+            atk.Anim.WalkTarget = def.Anim.HomeX + side * 1.1f;
+            atk.Core.BlendTo(PoseNames.Idle, 6);
+            float t = 0;
+            while (Mathf.Abs(atk.Anim.HomeX - atk.Anim.WalkTarget.Value) > 0.05f && t < 0.8f && !_skipRequested) { t += Time.deltaTime * _speed; yield return null; }
+            atk.Anim.Facing = -side;
+            atk.Anim.Rebase();
+            atk.Core.Play(Db.Moves.Move("Cover"));
+        }
+
+        IEnumerator NearFallSequence(MatchEvent nf, MatchEvent kickout)
+        {
+            var atk = View(nf.Actor); var def = View(nf.Target);
+            if (atk == null || def == null) yield break;
+            yield return CoverSequence(atk, def);
+            _audio.Gasp();
+            _arena.Pop(0.5f);
+            float step = Balance.PinCountStepSeconds;
+            _hud.Banner("1", "", Color.white, Real(step));
+            yield return WaitScaled(step);
+            _hud.Banner("2 ...", "", Color.white, Real(step));
+            yield return WaitScaled(step * 0.8f);
+            bool finisherKickout = nf.Value >= 1;
+            _hud.Banner("KICKOUT!", finisherKickout ? "OUT OF THE FINISHER!" : def.W.Name, new Color(1f, 0.45f, 0.3f), Real(1.1f));
+            _cam.Shake(Balance.ShakeMedium * Juice());
+            _arena.Pop(1f);
+            _audio.Pop(1f);
+            // Defender kicks out: attacker is pushed off, defender gets up.
+            atk.Anim.Rebase(); def.Anim.Rebase();
+            atk.Core.Play(Db.Moves.Sell(SellNames.Light));
+            atk.Anim.Knockback(-atk.Anim.Facing * Balance.KnockbackMedium);
+            def.Core.Play(new MoveSequence { Name = "kickout" }.Add(PoseNames.HitReact, 4, EaseType.EaseOut).Add(PoseNames.GetUp, 10, EaseType.EaseOut).Add(PoseNames.Idle, 12, EaseType.EaseInOut));
+            _scripted = false;
+            yield return WaitScaled(Mathf.Max(0.3f, Balance.NearFallHoldSeconds - step * 1.8f - 0.35f));
+        }
+
+        IEnumerator PinSequence(MatchEvent end, bool afterNearFall)
+        {
+            var winner = View(end.Actor); var loser = View(end.Target);
+            if (winner == null || loser == null) yield break;
+            bool submission = end.Type == MatchEventType.Submission;
+            if (submission)
+            {
+                _scripted = true;
+                yield return WaitScaled(0.35f);
+                loser.Core.BlendTo(PoseNames.Down, 8);
+                winner.Core.Play(new MoveSequence { Name = "hold" }.Add(PoseNames.GrappleStart, 8, EaseType.EaseOut).Add(PoseNames.GrappleHold, 40));
+                _hud.Banner("HE TAPS!", loser.W.Name + " submits", new Color(1f, 0.45f, 0.3f), Real(1.2f));
+                yield return WaitScaled(1.0f);
+            }
+            else
+            {
+                yield return CoverSequence(winner, loser);
+                _audio.Gasp();
+                float step = Balance.PinCountStepSeconds;
+                _hud.Banner("1", "", Color.white, Real(step)); yield return WaitScaled(step);
+                _hud.Banner("2", "", Color.white, Real(step)); yield return WaitScaled(step);
+                _hud.Banner("3!", "", UiKit.Gold, Real(step)); yield return WaitScaled(step * 0.6f);
+            }
+            _audio.RingBell();
+            _arena.Pop(1f);
+            _audio.Pop(1f);
+            _cam.Shake(Balance.ShakeMedium);
+            _hud.Banner("WINNER!", TeamName(winner.Team), UiKit.Gold, Real(Balance.PinHoldSeconds));
+            winner.Anim.Rebase();
+            winner.Core.Play(Db.Moves.Move("Celebrate"));
+            for (int i = 0; i < 4; i++)
+                if (_views[i] != null && _views[i] != winner && _views[i].Team == winner.Team) _views[i].Core.Play(Db.Moves.Move("Celebrate"));
+            loser.Core.SetPose(PoseNames.Down);
+            _scripted = true;
+            yield return WaitScaled(Balance.PinHoldSeconds);
+            _scripted = false;
+        }
+
+        IEnumerator TagSequence(MatchEvent tag, bool hot)
+        {
+            var old = View(tag.Actor); var incoming = View(tag.Target);
+            if (old == null || incoming == null) yield break;
+            int team = old.Team;
+            int side = team == 0 ? -1 : 1;
+            _scripted = true;
+            old.Anim.Rebase();
+            old.Anim.WalkTarget = side * (Balance.RingHalfWidth - 0.2f);
+            old.Core.BlendTo(PoseNames.Idle, 4);
+            float t = 0;
+            while (Mathf.Abs(old.Anim.HomeX - old.Anim.WalkTarget.Value) > 0.05f && t < 1.0f && !_skipRequested) { t += Time.deltaTime * _speed; yield return null; }
+            old.Anim.Facing = side; // face the corner for the hand slap
+            old.Core.Play(Db.Moves.Move("Tag"));
+            incoming.Core.Play(Db.Moves.Move("Tag"));
+            yield return WaitScaled(0.25f);
+
+            _legal[team] = tag.Target;
+            PutOnApron(old);
+            PutInRing(incoming, side * (Balance.RingHalfWidth - 0.4f));
+            incoming.Anim.Facing = -side;
+            old.Core.SetPose(PoseNames.Idle);
+            if (hot)
+            {
+                _hud.Banner("HOT TAG!", incoming.W.Name, new Color(1f, 0.45f, 0.2f), Real(1.1f));
+                _cam.Shake(Balance.ShakeMedium * Juice());
+                _cam.PunchZoom(Balance.PunchZoomHeavy * Juice());
+                _arena.Pop(1f);
+                _audio.Pop(1f);
+                incoming.Core.Play(Db.Moves.Move("Taunt"));
+            }
+            _scripted = false;
+            yield return WaitScaled(hot ? Balance.HotTagHoldSeconds : Balance.TagHoldSeconds);
+        }
+
+        // ================================================================== highlights reel
+
+        /// <summary>Re-run the sim deterministically and show only the highlight moments (~30 s), then the stars.</summary>
+        public void PlayHighlights(MatchConfig cfg, List<int> eventIndices, QualityReport report, List<RecordedIntervention> interventions, Action onDone)
+        {
+            ResultsPanel.Hide();
+            var opts = new MatchPresentationOptions { ShowResultsPanel = false, AllowInterventions = false, Speed = Balance.HighlightPlaybackSpeed };
+            if (_opts != null && _cfg == cfg) { opts.CommentarySlots = _opts.CommentarySlots; opts.Looks = _opts.Looks; opts.ArenaName = _opts.ArenaName; }
+            BuildStage(cfg, opts);
+            if (interventions != null) foreach (var iv in interventions) _sim.ScheduleIntervention(iv.Tick, iv.Team, iv.Kind, iv.Arg);
+            _highlightMode = true;
+            _hud.SetMode("HIGHLIGHTS");
+            _hud.ShowControls(false, false);
+            _hud.SetSkipLabel("Skip highlights");
+            SetSpeed(Balance.HighlightPlaybackSpeed);
+            _running = true;
+            StartCoroutine(ReelLoop(cfg, eventIndices, report, interventions, onDone));
+        }
+
+        static List<int> HighlightTicks(MatchConfig cfg, List<int> indices, List<RecordedIntervention> interventions)
+        {
+            var probe = new MatchSimulator(cfg);
+            if (interventions != null) foreach (var iv in interventions) probe.ScheduleIntervention(iv.Tick, iv.Team, iv.Kind, iv.Arg);
+            var r = probe.RunToEnd();
+            var ticks = new SortedSet<int>();
+            if (indices != null) foreach (int i in indices) if (i >= 0 && i < r.Events.Count) ticks.Add(r.Events[i].Tick);
+            if (ticks.Count == 0)
+            {
+                // Selector unavailable: finishers, near-falls, hot tags, then the finish.
+                foreach (var e in r.Events)
+                    if (e.Type == MatchEventType.Finisher || e.Type == MatchEventType.NearFall || e.Type == MatchEventType.HotTag) ticks.Add(e.Tick);
+                while (ticks.Count > 7) ticks.Remove(ticks.Min);
+                ticks.Add(r.Ticks);
+            }
+            return new List<int>(ticks);
+        }
+
+        IEnumerator ReelLoop(MatchConfig cfg, List<int> indices, QualityReport report, List<RecordedIntervention> interventions, Action onDone)
+        {
+            var ticks = HighlightTicks(cfg, indices, interventions);
+            float perMoment = Mathf.Clamp(Balance.HighlightTargetSeconds / Mathf.Max(1, ticks.Count), 2.5f, 6f);
+            _hud.Banner("HIGHLIGHTS", TeamName(0) + "  vs  " + TeamName(1), UiKit.Gold, Balance.HighlightCardSeconds * 1.5f);
+            yield return WaitScaled(Balance.HighlightCardSeconds * 1.5f);
+
+            for (int k = 0; k < ticks.Count && !_skipRequested; k++)
+            {
+                int target = ticks[k];
+                int start = Mathf.Max(1, target - Balance.HighlightLeadInTicks);
+                if (_sim.CurrentTick >= start) continue; // overlapping moments
+                while (_sim.CurrentTick < start - 1 && !_sim.IsOver) { _buffer.Clear(); _sim.Step(); }
+                _buffer.Clear();
+                _legal[0] = _sim.LegalSlot(0); _legal[1] = _sim.LegalSlot(1);
+                _stage.ClearHitStop();
+                PlaceAll(spread: false);
+                _hud.ClearCommentary();
+                _hud.Banner("REPLAY " + (k + 1) + "/" + ticks.Count, "", new Color(0.7f, 0.85f, 1f), Balance.HighlightCardSeconds);
+                yield return WaitScaled(Balance.HighlightCardSeconds);
+
+                float spent = 0f;
+                while (_sim.CurrentTick < target && !_sim.IsOver && !_skipRequested)
+                {
+                    _buffer.Clear();
+                    _sim.Step();
+                    float before = Time.time;
+                    yield return PresentTick(new List<MatchEvent>(_buffer));
+                    float rest = _sim.CurrentTick < target ? (float)Balance.SecondsPerTick * 0.6f : Mathf.Max(0.8f, perMoment - spent - Balance.HighlightCardSeconds);
+                    yield return WaitScaled(rest);
+                    spent += (Time.time - before) * _speed;
+                }
+            }
+
+            _skipRequested = false;
+            _hud.HideBanner();
+            var stars = report != null ? report.DisplayStars : 0;
+            var overlay = ResultsPanel.StarsCard(stars, "MATCH QUALITY");
+            yield return new WaitForSeconds(Balance.HighlightOutroSeconds);
+            overlay.RemoveFromHierarchy();
+            _running = false;
+            _highlightMode = false;
+            onDone?.Invoke();
+        }
+    }
+}
