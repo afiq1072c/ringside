@@ -1,0 +1,109 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace Ringside.Sim.Commentary
+{
+    /// <summary>
+    /// Procedural composition engine shared by match commentary, news feed and flavor events.
+    /// Templates contain {slot} placeholders. A slot value may itself be a list of variants
+    /// (SetVariants) so the same template never reads identically twice.
+    /// No-repeat-recently: a template is not reused until Balance.CommentaryNoRepeatWindow other
+    /// templates of that key have been used (or the pool is exhausted).
+    /// Unknown slots render as empty and collapse surrounding whitespace, so templates can carry
+    /// optional slots like {traitLine} or {formerChampionLine}.
+    /// Deterministic: seeded System.Random.
+    /// </summary>
+    public sealed class TemplateComposer
+    {
+        readonly Dictionary<string, List<string>> _templates = new Dictionary<string, List<string>>();
+        readonly Dictionary<string, List<int>> _recent = new Dictionary<string, List<int>>();
+        readonly Dictionary<string, string[]> _variants = new Dictionary<string, string[]>();
+        readonly Dictionary<string, int> _lastVariant = new Dictionary<string, int>();
+        readonly Random _rng;
+
+        public TemplateComposer(int seed = 12345) { _rng = new Random(seed); }
+
+        public void Register(string key, params string[] templates)
+        {
+            if (!_templates.TryGetValue(key, out var list)) _templates[key] = list = new List<string>();
+            list.AddRange(templates);
+        }
+
+        public bool Has(string key) => _templates.ContainsKey(key);
+        public int Count(string key) => _templates.TryGetValue(key, out var l) ? l.Count : 0;
+        public IEnumerable<string> Keys => _templates.Keys;
+
+        /// <summary>Global slot variants, e.g. crowdNoun = ["crowd","fans","faithful"]. Per-call slots override these.</summary>
+        public void SetVariants(string slot, params string[] values) => _variants[slot] = values;
+
+        public string Compose(string key, IDictionary<string, string> slots = null)
+        {
+            if (!_templates.TryGetValue(key, out var list) || list.Count == 0) return "";
+            if (!_recent.TryGetValue(key, out var recent)) _recent[key] = recent = new List<int>();
+            int window = Math.Min(Balance.CommentaryNoRepeatWindow, list.Count - 1);
+            var candidates = new List<int>();
+            for (int i = 0; i < list.Count; i++) if (!recent.Contains(i)) candidates.Add(i);
+            if (candidates.Count == 0) { recent.Clear(); for (int i = 0; i < list.Count; i++) candidates.Add(i); }
+            int pick = candidates[_rng.Next(candidates.Count)];
+            recent.Add(pick);
+            while (recent.Count > window) recent.RemoveAt(0);
+            return Fill(list[pick], slots);
+        }
+
+        public string Fill(string template, IDictionary<string, string> slots)
+        {
+            var sb = new StringBuilder(template.Length + 32);
+            int i = 0;
+            while (i < template.Length)
+            {
+                char c = template[i];
+                if (c == '{')
+                {
+                    int end = template.IndexOf('}', i + 1);
+                    if (end > i)
+                    {
+                        string name = template.Substring(i + 1, end - i - 1);
+                        sb.Append(Resolve(name, slots));
+                        i = end + 1;
+                        continue;
+                    }
+                }
+                sb.Append(c);
+                i++;
+            }
+            return Tidy(sb.ToString());
+        }
+
+        string Resolve(string name, IDictionary<string, string> slots)
+        {
+            if (slots != null && slots.TryGetValue(name, out var v) && v != null)
+                return v.IndexOf('|') >= 0 ? PickVariant(name, v.Split('|')) : v;
+            if (_variants.TryGetValue(name, out var arr) && arr.Length > 0) return PickVariant(name, arr);
+            return "";
+        }
+
+        string PickVariant(string slot, string[] arr)
+        {
+            if (arr.Length == 1) return arr[0];
+            _lastVariant.TryGetValue(slot, out int last);
+            int idx = _rng.Next(arr.Length - 1);
+            if (idx >= last) idx++; // never the same variant twice in a row
+            _lastVariant[slot] = idx;
+            return arr[idx];
+        }
+
+        static string Tidy(string s)
+        {
+            var sb = new StringBuilder(s.Length);
+            bool space = false;
+            foreach (char ch in s)
+            {
+                if (ch == ' ') { if (!space && sb.Length > 0) sb.Append(' '); space = true; continue; }
+                if ((ch == '!' || ch == '.' || ch == ',' || ch == '?') && sb.Length > 0 && sb[sb.Length - 1] == ' ') sb.Length--;
+                sb.Append(ch); space = false;
+            }
+            return sb.ToString().Trim();
+        }
+    }
+}

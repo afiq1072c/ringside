@@ -20,3 +20,4 @@ Tools/**/bin/
 Tools/**/obj/
 Tools/**/TestResults/
 Tools/CareerLogHarness/output/
+.unity-refs/

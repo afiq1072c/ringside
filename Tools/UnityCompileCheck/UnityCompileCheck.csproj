@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Compile-checks the Unity-side scripts (Runtime + Editor) against the real Unity engine DLLs,
+    without opening Unity. Not part of Ringside.Headless.sln (needs the DLLs).
+    Put the DLLs in ../../.unity-refs (UnityEngine/ folder from <Editor>/Data/Managed, UnityEditor.dll,
+    and Unity.InputSystem.dll etc. from Library/ScriptAssemblies), then:
+      dotnet build Tools/UnityCompileCheck
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <UnityRefs>$(MSBuildThisFileDirectory)../../.unity-refs</UnityRefs>
+    <DefineConstants>$(DefineConstants);UNITY_EDITOR;UNITY_6000_0_OR_NEWER;UNITY_2021_2_OR_NEWER</DefineConstants>
+    <NoWarn>$(NoWarn);CS0649;CS0414;CS0169</NoWarn>
+    <AssemblyName>Ringside.UnityCheck</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Ringside/Scripts/Animation/**/*.cs" Exclude="../../Assets/Ringside/Scripts/Animation/Core/**/*.cs" />
+    <Compile Include="../../Assets/Ringside/Scripts/Presentation/**/*.cs" />
+    <Compile Include="../../Assets/Ringside/Scripts/Data/**/*.cs" />
+    <Compile Include="../../Assets/Ringside/Scripts/UI/**/*.cs" />
+    <Compile Include="../../Assets/Ringside/Scripts/Editor/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="$(UnityRefs)/UnityEngine/*.dll" Private="false" />
+    <Reference Include="$(UnityRefs)/Unity.InputSystem.dll" Private="false" />
+    <Reference Include="$(UnityRefs)/Unity.RenderPipelines.Core.Runtime.dll" Private="false" />
+    <Reference Include="$(UnityRefs)/Unity.RenderPipelines.Universal.Runtime.dll" Private="false" />
+    <Reference Include="$(UnityRefs)/Unity.RenderPipelines.Universal.2D.Runtime.dll" Private="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Ringside.Core/Ringside.Core.csproj" />
+  </ItemGroup>
+</Project>

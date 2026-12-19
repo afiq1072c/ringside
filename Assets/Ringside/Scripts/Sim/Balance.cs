@@ -1,30 +1,262 @@
 // Balance.cs: THE single home for every tuning constant in Ringside.
 //
-// Process rule: "Tuning happens via logs, not vibes." Every balance number
-// (tick rate, momentum decay, near-fall thresholds, tier caps, streak-breaker
-// N/M, fall frequency, comeback bonus, offer rates, title prestige deltas,
-// marked-man durations, rivalry deltas, pose/move durations, hit-stop length)
-// lives here as a named const, grouped by system. Logic files never hardcode
-// a tuning number.
+// Process rule: "Tuning happens via logs, not vibes." Every balance number lives
+// here as a named const, grouped by system. Logic files never hardcode a tuning
+// number. Change a value, run `dotnet test Tools/Ringside.Headless.sln` and
+// `dotnet run --project Tools/MatchLogHarness`, read the output.
 //
-// Milestone 0: skeleton only. Sections are filled in at the milestone that
-// introduces each system.
-//
-// This file is part of the Ringside.Core assembly (noEngineReferences = true),
-// so it must never reference UnityEngine.
+// Part of Ringside.Core (noEngineReferences = true): never reference UnityEngine.
 
 namespace Ringside
 {
-    public static class Balance
+    public static partial class Balance
     {
-        /// <summary>Bumped whenever constants change meaningfully, so logs record which tuning produced them.</summary>
-        public const int Version = 0;
+        /// <summary>Bump when constants change meaningfully so logs record which tuning produced them.</summary>
+        public const int Version = 1;
 
-        // ---- Match simulation (Milestone 1) ----
-        // ---- Match Quality / 5-Star Formula (Milestone 1) ----
-        // ---- Crowd intensity channel (Milestone 1) ----
-        // ---- Career clocks, Fall cycle, offers, contracts (Milestone 2) ----
-        // ---- Rivalries, title reigns, marked man (Milestone 2) ----
-        // ---- Pose animation, hit-stop (Milestone 3) ----
+        // =====================================================================
+        // MATCH CLOCK
+        // =====================================================================
+        /// <summary>Real seconds per tick at 1x speed.</summary>
+        public const double SecondsPerTick = 2.0;
+        /// <summary>Earliest tick a match may end (150 ticks * 2s = 5:00).</summary>
+        public const int MinMatchTicks = 150;
+        /// <summary>Hard ceiling (210 ticks * 2s = 7:00). A finish is forced by here; there are no draws.</summary>
+        public const int MaxMatchTicks = 210;
+        /// <summary>Each match rolls a target length in [TargetTicksMin, TargetTicksMax]; finish pressure builds after it.</summary>
+        public const int TargetTicksMin = 160;
+        public const int TargetTicksMax = 195;
+
+        // Phase boundaries as fractions of the match's target length.
+        public const double OpeningEndFraction = 0.15;
+        public const double FinishWindowStartFraction = 0.80;
+
+        // =====================================================================
+        // MOMENTUM
+        // =====================================================================
+        public const double MomentumStart = 50.0;
+        public const double MomentumMin = 0.0;
+        public const double MomentumMax = 100.0;
+        /// <summary>Points per tick that momentum decays toward 50. Paused during near-fall windows.</summary>
+        public const double MomentumDecayPerTick = 0.5;
+        /// <summary>Per-interaction momentum gain range (spec: small, 1 to 8).</summary>
+        public const int MomentumShiftMin = 1;
+        public const int MomentumShiftMax = 8;
+        /// <summary>Defender loses this fraction of what the attacker gains on a hit.</summary>
+        public const double DefenderLossFraction = 0.8;
+        /// <summary>On a whiff/counter, the defender gains this fraction of the move's value.</summary>
+        public const double CounterGainFraction = 0.6;
+        /// <summary>Rubber band: extra gain per point the attacker trails by (keeps matches close).</summary>
+        public const double RubberBandPerPointBehind = 0.04;
+        /// <summary>Momentum lead that counts as "control" for phase detection.</summary>
+        public const double ControlLeadThreshold = 15.0;
+
+        // =====================================================================
+        // STAT CAP MATH (hard rule): winProb = base + clamp(statDiff * k, -cap, +cap)
+        // =====================================================================
+        public const double WinProbBase = 0.5;
+        /// <summary>k = cap / this, per tier: a 50-point stat gap saturates the tier's cap.</summary>
+        public const double StatGapForFullCap = 50.0;
+        /// <summary>Tier-scaled caps on how much stats can shift a match. Index = tier.</summary>
+        public static readonly double[] TierStatCap = { 0.30, 0.25, 0.20, 0.15 };
+        /// <summary>
+        /// How much of the match-level edge each individual tick roll receives. Calibrated so that
+        /// the REALIZED match win rate (emergent from ~180 small rolls + rubber banding) lands on the
+        /// formula's winProb. Tune with the TierWinRate tests, which print realized vs formula.
+        /// </summary>
+        public const double TickEdgeScale = 0.10;
+        /// <summary>Weight of Speed difference in the initiative roll (who attacks this tick).</summary>
+        public const double InitiativeSpeedWeight = 0.5;
+
+        // =====================================================================
+        // RNG SMOOTHING: streak breaker (hard rule)
+        // =====================================================================
+        /// <summary>N: breaker engages after this many  ticks won by one side.</summary>
+        public const int StreakBreakerEngageAt = 6;
+        /// <summary>M: breaker persists until the other side has won this many ticks.</summary>
+        public const int StreakBreakerReleaseAfter = 3;
+        /// <summary>Bias toward the trailing side while engaged (added to its tick win chance).</summary>
+        public const double StreakBreakerBias = 0.22;
+        /// <summary>Extra bias per tick the streak continues past N.</summary>
+        public const double StreakBreakerEscalation = 0.15;
+        /// <summary>Absolute guarantee: a side can never win more  ticks than this.</summary>
+        public const int MaxConsecutiveTicks = 8;
+
+        // =====================================================================
+        // NEAR-FALLS AND FINISHERS
+        // =====================================================================
+        public const double NearFallMomentumThreshold = 65.0;
+        public const double NearFallChance = 0.09;
+        public const int NearFallCooldownTicks = 20;
+        /// <summary>Ticks a near-fall window lasts (momentum decay paused inside it).</summary>
+        public const int NearFallWindowTicks = 4;
+        /// <summary>Defender momentum drop on a near-fall (the big move that set it up).</summary>
+        public const double NearFallDefenderDrop = 10.0;
+        /// <summary>Defender momentum gain on the kickout itself (the crowd lifts them).</summary>
+        public const double KickoutMomentumGain = 6.0;
+
+        public const double FinisherMomentumThreshold = 70.0;
+        /// <summary>Per-tick finisher attempt chance once above the threshold, by phase.</summary>
+        public const double FinisherChanceEarly = 0.04;
+        public const double FinisherChanceFinishWindow = 0.22;
+        /// <summary>Chance a finisher attempt gets countered, before the stat edge.</summary>
+        public const double FinisherCounterBase = 0.22;
+        /// <summary>Defender momentum drop when a finisher lands.</summary>
+        public const double FinisherDefenderDrop = 22.0;
+        /// <summary>Finisher pins only if defender momentum (after the drop) is below this.</summary>
+        public const double PinThreshold = 30.0;
+        /// <summary>Before MinMatchTicks a finisher can never pin (they kick out: drama, not a 3-minute match).</summary>
+        public const bool NoPinsBeforeMinTicks = true;
+        /// <summary>From the finish window on, the pin threshold rises by this much per tick (fatigue).</summary>
+        public const double PinThresholdFatiguePerTick = 1.0;
+        /// <summary>After the target length, finisher chance rises by this much per tick.</summary>
+        public const double FinisherChanceFatiguePerTick = 0.10;
+        /// <summary>Attacker momentum lost after the opponent kicks out of the finisher (frustration).</summary>
+        public const double KickoutAttackerDrop = 10.0;
+        /// <summary>Momentum surge for the defender on a finisher counter (reversal).</summary>
+        public const double FinisherCounterSwing = 8.0;
+        /// <summary>A missed big move is labelled a REVERSAL (vs a plain counter) with this chance.</summary>
+        public const double ReversalChanceOnBigMiss = 0.25;
+        /// <summary>Signature moves need this momentum and this gap since the wrestler's last one.</summary>
+        public const double SignatureMomentum = 70.0;
+        public const int SignatureCooldownTicks = 25;
+
+        // =====================================================================
+        // SELLING DEBT (feeds Match Quality "internal logic")
+        // =====================================================================
+        public const double RestHoldDebtRelief = 6.0;
+        public const double DebtDecayPerQuietTick = 0.4;
+        /// <summary>Debt at the finish that zeroes the internal-logic base score.</summary>
+        public const double DebtNormalizer = 40.0;
+
+        // =====================================================================
+        // TRAITS (effects stay small: traits differentiate, they don't decide)
+        // =====================================================================
+        public const double ComebackKidThreshold = 30.0;
+        public const double ComebackKidGainMultiplier = 1.35;
+        public const double GlassCannonDealMultiplier = 1.3;
+        public const double GlassCannonTakeMultiplier = 1.3;
+        /// <summary>Glass Cannon "should have paid off" if the match is at least this long with no payoff.</summary>
+        public const int GlassCannonExpectedPayoffTicks = 170;
+        public const double CrowdFavoriteCrowdThreshold = 60.0;
+        public const double CrowdFavoriteGainBonus = 1.0;
+        public const double IronWillPinThresholdReduction = 8.0;
+        public const double ShowmanTauntMultiplier = 1.6;
+        public const double VeteranDebtMultiplier = 0.7;
+        public const double MentorChemistryBonus = 10.0;
+        // Veteran-only pool (unlocked on a comeback climb; used from Milestone 2)
+        public const double OldLionThreshold = 20.0;
+        public const double OldLionGainMultiplier = 1.10;
+        public const double RingGeneralFinisherChanceReduction = 0.25;
+
+        // =====================================================================
+        // TAG MATCHES
+        // =====================================================================
+        /// <summary>Legal wrestler looks for a tag below this momentum.</summary>
+        public const double TagSeekMomentum = 46.0;
+        /// <summary>Base per-tick chance to reach the corner while seeking a tag; chemistry adds to it.</summary>
+        public const double TagChanceBase = 0.16;
+        public const double TagChancePerChemistry = 0.0025;
+        /// <summary>"Save the hot tag" strategy delays tagging until momentum is lower.</summary>
+        public const double SaveHotTagSeekMomentum = 34.0;
+        public const double StartStrongTagChanceBonus = 0.08;
+        /// <summary>A tag is HOT if the outgoing wrestler spent at least this many ticks of their stint below HotTagLowMomentum.</summary>
+        public const int HotTagMinLowTicks = 3;
+        public const double HotTagLowMomentum = 38.0;
+        public const double HotTagSurge = 18.0;
+        /// <summary>Resting partners recover toward this momentum per tick.</summary>
+        public const double ApronRecoveryTarget = 58.0;
+        public const double ApronRecoveryPerTick = 0.6;
+        public const double DoubleTeamBaseChance = 0.45;
+        public const double DoubleTeamChancePerChemistry = 0.004;
+        public const double DoubleTeamPinBonus = 8.0;
+        public const int MinTicksBetweenTags = 8;
+
+        // =====================================================================
+        // INTERVENTIONS (optional, never required)
+        // =====================================================================
+        public const int PepTalkUses = 2;
+        public const double PepTalkMomentum = 6.0;
+        public const int CallFinishDurationTicks = 6;
+        public const double CallFinishChanceBonus = 0.15;
+
+        // =====================================================================
+        // CROWD INTENSITY CHANNEL (one channel, four consumers)
+        // crowd = baseCrowd(tier) * (0.4 + 0.3*volatility + 0.2*nearFallProximity + 0.1*rivalryHeat) * tierMultiplier
+        // =====================================================================
+        public static readonly double[] BaseCrowd = { 22.0, 55.0, 80.0, 100.0 };
+        public static readonly double[] CrowdTierMultiplier = { 0.85, 0.95, 1.0, 1.05 };
+        public const double CrowdWeightBase = 0.4;
+        public const double CrowdWeightVolatility = 0.3;
+        public const double CrowdWeightNearFall = 0.2;
+        public const double CrowdWeightRivalry = 0.1;
+        /// <summary>Ticks of momentum history used for volatility.</summary>
+        public const int CrowdVolatilityWindow = 10;
+        /// <summary>Average |momentum change| per tick that counts as fully volatile (1.0).</summary>
+        public const double CrowdVolatilityFull = 5.0;
+        /// <summary>Near-fall proximity fades to 0 over this many ticks after a near-fall/kickout/hot tag.</summary>
+        public const int CrowdNearFallFadeTicks = 10;
+
+        // =====================================================================
+        // MATCH QUALITY: THE 5-STAR FORMULA
+        // MatchQuality = clamp(PreMatchHype + InMatchPerformance, 1.0, 5.0)
+        // =====================================================================
+        public const double QualityMin = 1.0;
+        public const double QualityMax = 5.0;
+        // Pre-match hype (0 to 2.0)
+        public const double HypeMax = 2.0;
+        public const double HypeRivalryWeight = 0.6;
+        public const double HypeStakesTitle = 0.5;
+        public const double HypeStakesGrudge = 0.5;
+        public const double HypeStakesTournamentLate = 0.4;
+        public const double HypeStakesTournamentEarly = 0.2;
+        public const double HypeStakesStandard = 0.0;
+        public const double HypeCrowdWeight = 0.5;
+        public const double HypeCareerMoment = 0.4;
+        // In-match performance (0 to 3.0)
+        public const double PerformanceMax = 3.0;
+        public const double InternalLogicMax = 0.6;
+        public const double InternalLogicDebtWeight = 0.4;
+        public const double CallbackBonus = 0.2;
+        public const double TraitIgnoredPenalty = 0.2;
+        public const double ShapeMax = 0.8;
+        public const double ShapeSlopeWeight = 0.35;
+        /// <summary>Volatility rise (finish minus opening, in momentum points/tick) that earns the full slope score.</summary>
+        public const double ShapeSlopeFull = 2.0;
+        /// <summary>Slope score multiplier when the middle phase isn't between opening and finish.</summary>
+        public const double ShapeNonMonotonicFactor = 0.6;
+        public const double NearFallValue = 0.15;
+        public const int NearFallFullValueCount = 3;
+        /// <summary>Each near-fall beyond the 4th subtracts this (kickout spam).</summary>
+        public const double NearFallSpamPenalty = 0.05;
+        public const int NearFallCap = 4;
+        public const double CrowdInvestmentMax = 0.5;
+        public const double CrowdInvestmentMeanWeight = 0.6;
+        public const double CrowdInvestmentPeakWeight = 0.4;
+        public const double FinishPayoffMax = 0.7;
+        public const double FinishFinisherBonus = 0.3;
+        public const double FinishFromNearFallBonus = 0.2;
+        /// <summary>A near-fall/kickout within this many ticks before the finish makes it "out of a near-fall exchange".</summary>
+        public const int FinishNearFallLookback = 15;
+        public const double FinishComebackBonus = 0.2;
+        public const int FinishComebackLookback = 10;
+        public const double FinishCallbackBonus = 0.2;
+        public const double FinishSquashPenalty = 0.3;
+        public const double NoveltyMax = 0.4;
+        public const double NoveltyDistinctTypesForFull = 8.0;
+        public const double ChemistryBonus = 0.1;
+
+        // =====================================================================
+        // MONTE CARLO ODDS (Tale of the Tape)
+        // =====================================================================
+        public const int OddsSimulations = 200;
+
+        // =====================================================================
+        // COMMENTARY
+        // =====================================================================
+        /// <summary>A template is not reused until this many other templates of its type have been used.</summary>
+        public const int CommentaryNoRepeatWindow = 4;
+        public const double CrowdHotThreshold = 70.0;
+        public const double CrowdWarmThreshold = 40.0;
     }
 }

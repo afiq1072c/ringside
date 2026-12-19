@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Compiles the SAME pure-C# source files Unity compiles as Ringside.Core
-       (Assets/Ringside/Scripts/{Sim,Quality,Career,World}). No copies, no UnityEngine. -->
+       (Assets/Ringside/Scripts/{Sim,Quality,Career,World,Animation/Core}). No copies, no UnityEngine. -->
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <LangVersion>9.0</LangVersion>
@@ -14,5 +14,6 @@
     <Compile Include="../../Assets/Ringside/Scripts/Quality/**/*.cs" />
     <Compile Include="../../Assets/Ringside/Scripts/Career/**/*.cs" />
     <Compile Include="../../Assets/Ringside/Scripts/World/**/*.cs" />
+    <Compile Include="../../Assets/Ringside/Scripts/Animation/Core/**/*.cs" />
   </ItemGroup>
 </Project>

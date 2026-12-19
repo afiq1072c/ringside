@@ -49,6 +49,11 @@ namespace Ringside.EditorTools
 
         static void SetupUrp2D()
         {
+            if (GraphicsSettings.defaultRenderPipeline != null)
+            {
+                Debug.Log("[Ringside] A render pipeline is already assigned; leaving it as is.");
+                return;
+            }
             try
             {
                 Directory.CreateDirectory(SettingsDir);
