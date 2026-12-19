@@ -23,6 +23,13 @@ namespace Ringside.Sim
 
     public enum Phase { Opening, Control, Comeback, NearFallWindow, FinishWindow }
 
+    /// <summary>
+    /// Where a wrestler is standing (Fire Pro-style outside action). Legal wrestlers start InRing;
+    /// tag partners waiting in their corner are on the Apron. Pins and submissions only happen with
+    /// both wrestlers InRing.
+    /// </summary>
+    public enum RingLocation { InRing = 0, Apron = 1, Floor = 2 }
+
     /// <summary>Immutable per-match view of a wrestler. Built from a WrestlerData template + career state.</summary>
     [Serializable]
     public sealed class WrestlerSnapshot
@@ -109,6 +116,36 @@ namespace Ringside.Sim
         Tick, Interaction, MomentumChange, NearFall, Finisher, Kickout, Tag, HotTag, Pin, Submission,
         MatchEnd, CrowdIntensity, Move, Counter, Reversal, Comeback, Signature, TraitFired, DoubleTeam,
         PhaseChange, Intervention, StreakBreaker,
+        // ---- outside-the-ring action (see MatchSimulator outside section / Balance.Outside.cs)
+        /// <summary>A wrestler's RingLocation changed. Actor = slot, Value = (int)RingLocation, Detail = why
+        /// ("rollout", "follow", "dive", "apron", "return", "tag").</summary>
+        LocationChange,
+        /// <summary>Actor (just hit by Target's big move) rolls out to the Floor to recover. Starts an outside sequence.</summary>
+        RollOut,
+        /// <summary>Plancha/tope onto the floor. Actor dives from InRing onto Target (Floor). Hit = connected; a miss is a crash.</summary>
+        Dive,
+        /// <summary>Strikes on the floor. Hit = Actor won the exchange; miss = Target blocked and fired back.</summary>
+        FloorBrawl,
+        /// <summary>Actor whips Target into the barricade (fence/guard rail). Hit = landed; miss = reversed.</summary>
+        BarricadeWhip,
+        /// <summary>Big move on the ring apron (both on the Apron). Hit = landed; miss = reversed.</summary>
+        ApronSpot,
+        /// <summary>Actor slides back into the ring. Value = the ref's count when they made it.</summary>
+        ReturnToRing,
+        /// <summary>The referee's count while a legal wrestler is outside. Value = count (1..Balance.OutsideCountMax).
+        /// Emitted once per outside tick, before that tick's spot. It never reaches Balance.CountOutLimit.</summary>
+        RefCount,
+    }
+
+    public static class MatchEventTypes
+    {
+        /// <summary>True for the outside-the-ring exchange events (the ones with a Move before them and a tick winner).</summary>
+        public static bool IsOutsideSpot(MatchEventType t) =>
+            t == MatchEventType.Dive || t == MatchEventType.FloorBrawl || t == MatchEventType.BarricadeWhip || t == MatchEventType.ApronSpot;
+
+        /// <summary>True for any outside-the-ring event (spots, roll-outs, returns, the count, location changes).</summary>
+        public static bool IsOutside(MatchEventType t) =>
+            IsOutsideSpot(t) || t == MatchEventType.RollOut || t == MatchEventType.ReturnToRing || t == MatchEventType.RefCount || t == MatchEventType.LocationChange;
     }
 
     /// <summary>
@@ -129,6 +166,12 @@ namespace Ringside.Sim
         public int HitFrame;
         public bool Hit;
         public string Detail = "";
+        /// <summary>Where Actor / Target stood when this event was emitted (InRing if no actor/target).
+        /// LocationChange/RollOut/ReturnToRing are stamped AFTER the move (the new location).</summary>
+        public RingLocation ActorLocation;
+        public RingLocation TargetLocation;
+        /// <summary>The referee's outside count when this event was emitted (0 = everyone legal is in the ring).</summary>
+        public int RefCount;
 
         public override string ToString() =>
             $"[{Index}] t{Tick} {Type} a{Actor} t{Target} v{Value:0.##} {MoveName}{(HitFrame > 0 ? "@" + HitFrame : "")} {Detail}".TrimEnd();
@@ -150,6 +193,10 @@ namespace Ringside.Sim
         public double FinalSellingDebt;
         public int Seed;
         public int MaxConsecutiveTicksBySide;
+        /// <summary>Outside-the-ring sequences this match (each starts with a RollOut, ends when both legal wrestlers are back in).</summary>
+        public int OutsideSequences;
+        /// <summary>Highest referee count reached (never above Balance.OutsideCountMax).</summary>
+        public int MaxRefCount;
         public List<MatchEvent> Events = new List<MatchEvent>();
         public List<double> CrowdSeries = new List<double>();
         public List<double>[] MomentumSeries = { new List<double>(), new List<double>(), new List<double>(), new List<double>() };

@@ -189,7 +189,9 @@ namespace Ringside.Career
                 f.DelayedDropActive = false;
                 if (f.DelayedDropType == FallCycleType.Injury) Injure(Balance.FallFightThroughInjuryWeeks, Balance.InjuryStatPenalty, "The knee finally gives out");
                 else Log("FALL", "The story breaks. " + p.Name + " is out of " + (PresetWrestlers.Promotion(_s.HomePromotionId)?.Name ?? "the promotion") + ".");
-                FallDrop("the drop you chose to delay");
+                // Max one tier drop per fall: if a release already knocked the player off the peak tier
+                // while the drop was delayed, that release WAS this fall's drop.
+                FallDrop("the drop you chose to delay", dropTier: p.Tier >= p.HighestTier);
                 return;
             }
             if (f.Stage != FallStage.None || f.DelayedDropActive || _s.FinalRun.Active) return;
@@ -357,7 +359,7 @@ namespace Ringside.Career
         }
 
         /// <summary>Soft floor: max one tier drop; stats, name and legacy are kept.</summary>
-        void FallDrop(string why)
+        void FallDrop(string why, bool dropTier = true)
         {
             var p = _s.Player;
             _s.IsComebackClimb = true;
@@ -365,7 +367,7 @@ namespace Ringside.Career
             var slots = CareerSlots();
             Log("FALL", Flavor.Compose("career.fall", slots));
             _s.World.AddNews(new NewsItem { Week = _s.Week, Tier = p.Tier, Kind = "player_fall", Headline = News.Compose("news.player_fall", slots) });
-            if (p.Tier > 0) ChangeTier(p.Tier - 1, why);
+            if (dropTier && p.Tier > 0) ChangeTier(p.Tier - 1, why);
         }
 
         // ------------------------------------------------------------------ comeback: protégé, final run

@@ -5,13 +5,13 @@ namespace Ringside.Sim
 {
     /// <summary>
     /// Highlights Reel cut: rank finishers (incl. the Pin/Submission) > near-falls/kickouts > hot tags >
-    /// big momentum swings (largest single-tick momentum changes) > opening, take the top N by priority,
+    /// big outside spots (dives, barricade whips, apron spots) > big momentum swings (largest single-tick momentum changes) > opening, take the top N by priority,
     /// then sort chronologically. At most one highlight per tick (the moment, not every event in it).
     /// Returns event indices into MatchResult.Events. Pure C#, deterministic.
     /// </summary>
     public static class HighlightSelector
     {
-        public enum Category { Finisher = 0, NearFall = 1, HotTag = 2, Swing = 3, Opening = 4 }
+        public enum Category { Finisher = 0, NearFall = 1, HotTag = 2, OutsideSpot = 3, Swing = 4, Opening = 5 }
 
         public struct Candidate
         {
@@ -64,6 +64,16 @@ namespace Ringside.Sim
                         break;
                     case MatchEventType.HotTag:
                         Offer(byTick, e, Category.HotTag, e.Value);
+                        break;
+                    case MatchEventType.Dive:
+                        // Dives make the reel even when they miss (the crash is the highlight).
+                        Offer(byTick, e, Category.OutsideSpot, e.Hit ? Balance.HighlightDiveWeight : Balance.HighlightDiveMissWeight);
+                        break;
+                    case MatchEventType.BarricadeWhip:
+                        if (e.Hit) Offer(byTick, e, Category.OutsideSpot, Balance.HighlightBarricadeWeight);
+                        break;
+                    case MatchEventType.ApronSpot:
+                        if (e.Hit) Offer(byTick, e, Category.OutsideSpot, Balance.HighlightApronWeight);
                         break;
                     case MatchEventType.MomentumChange:
                         if (e.Actor >= 0 && e.Actor < 4)

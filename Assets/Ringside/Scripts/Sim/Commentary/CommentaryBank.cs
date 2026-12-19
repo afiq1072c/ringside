@@ -54,6 +54,8 @@ namespace Ringside.Sim.Commentary
         bool _saidNearFallHelp, _saidFinisherHelp, _saidComebackHelp;
         int _lastComebackSlot = -1, _lastComebackTick = -999;
         string _pendingTag;
+        bool _matchOver;
+        int _lastReturnLineTick = -999;
 
         public CommentaryBank(int seed = 1)
         {
@@ -72,6 +74,8 @@ namespace Ringside.Sim.Commentary
             "finisher", "pin", "pin.callback", "submission", "tag", "hottag", "comeback", "signature", "trait",
             "phase.finish", "crowd.hot", "doubleteam", "intervention.PepTalk", "intervention.CallFinish", "intervention.Tactics",
             "color.control", "color.even", "color.crowd", "color.rivalry", "color.narrative", "color.late",
+            "outside.rollout", "outside.dive", "outside.dive.miss", "outside.brawl", "outside.barricade", "outside.apron",
+            "outside.reversal", "outside.count", "outside.return", "outside.beatcount",
         };
 
         public static readonly string[] TutorialKeys =
@@ -91,6 +95,8 @@ namespace Ringside.Sim.Commentary
         public string ForEvent(MatchEvent e, MatchCommentaryContext ctx)
         {
             if (e == null || ctx == null) return "";
+            // Location bookkeeping is silent and must not flush a held tag line (tags move partners to/from the apron).
+            if (e.Type == MatchEventType.LocationChange) return "";
             bool tutorial = ctx.Tutorial || (ctx.Config != null && ctx.Config.Tutorial);
             string line = "";
             switch (e.Type)
@@ -140,6 +146,7 @@ namespace Ringside.Sim.Commentary
                 case MatchEventType.Submission:
                 {
                     bool callback = e.Detail == "callback" || _finisherKickouts.Contains(e.Actor * 10L + e.Target);
+                    _matchOver = true;
                     string key = e.Type == MatchEventType.Submission ? "submission" : callback ? "pin.callback" : "pin";
                     line = Say(key, e, ctx);
                     if (tutorial) line += " " + Say("tutorial.finish", e, ctx);
@@ -182,12 +189,44 @@ namespace Ringside.Sim.Commentary
                     if (_composer.Has("intervention." + e.Detail)) line = Say("intervention." + e.Detail, e, ctx);
                     break;
 
+                // ---- outside the ring
+                case MatchEventType.RollOut:
+                    line = Say("outside.rollout", e, ctx);
+                    break;
+
+                case MatchEventType.Dive:
+                    line = Say(e.Hit ? "outside.dive" : "outside.dive.miss", e, ctx);
+                    break;
+
+                case MatchEventType.FloorBrawl:
+                    if (e.Hit && Chance(Balance.CommentaryFloorBrawlChance)) line = Say("outside.brawl", e, ctx);
+                    break;
+
+                case MatchEventType.BarricadeWhip:
+                    line = Say(e.Hit ? "outside.barricade" : "outside.reversal", e, ctx);
+                    break;
+
+                case MatchEventType.ApronSpot:
+                    line = Say(e.Hit ? "outside.apron" : "outside.reversal", e, ctx);
+                    break;
+
+                case MatchEventType.RefCount:
+                    if ((int)e.Value == Balance.CommentaryCountCallFirst || (int)e.Value == Balance.CommentaryCountCallSecond) line = Say("outside.count", e, ctx);
+                    break;
+
+                case MatchEventType.ReturnToRing:
+                    // Both slide in on the same tick: one line for the pair.
+                    if (e.Tick == _lastReturnLineTick) break;
+                    _lastReturnLineTick = e.Tick;
+                    line = Say((int)e.Value >= Balance.CommentaryBeatCountFrom ? "outside.beatcount" : "outside.return", e, ctx);
+                    break;
+
                 case MatchEventType.CrowdIntensity:
                 {
                     double crowd = ctx.Crowd > 0 ? Math.Max(ctx.Crowd, e.Value) : e.Value;
                     bool crossed = crowd >= Balance.CrowdHotThreshold && _lastCrowd < Balance.CrowdHotThreshold;
                     _lastCrowd = crowd;
-                    if (crossed && e.Tick - _lastCrowdLineTick >= Balance.CommentaryCrowdCooldownTicks)
+                    if (crossed && !_matchOver && e.Tick - _lastCrowdLineTick >= Balance.CommentaryCrowdCooldownTicks)
                     {
                         _lastCrowdLineTick = e.Tick;
                         line = Say("crowd.hot", e, ctx, crowd);
@@ -278,6 +317,7 @@ namespace Ringside.Sim.Commentary
             if (e.Type == MatchEventType.Comeback) slots["deficit"] = ((int)Math.Round(e.Value)).ToString();
             if (e.Type == MatchEventType.Intervention && e.Detail == "Tactics") slots["tactic"] = ((Tactics)(int)e.Value).ToString().ToLowerInvariant();
             slots["kickouts"] = target >= 0 ? _kickouts[target].ToString() : "0";
+            if (e.Type == MatchEventType.RefCount || e.Type == MatchEventType.ReturnToRing) slots["count"] = CountWord((int)e.Value);
             return _composer.Compose(key, slots);
         }
 
@@ -306,6 +346,7 @@ namespace Ringside.Sim.Commentary
             slots["crowdNoun"] = CrowdNouns[tier];
             slots["crowdReaction"] = crowd >= Balance.CrowdHotThreshold ? CrowdReactionHot : crowd >= Balance.CrowdWarmThreshold ? CrowdReactionWarm : CrowdReactionCold;
             slots["tierName"] = TierNames[tier];
+            slots["barricade"] = Barricades[tier];
             slots["arena"] = ctx.Config != null && !string.IsNullOrEmpty(ctx.Config.ArenaName) ? ctx.Config.ArenaName : TierArenas[tier];
             slots["rivalryLine"] = ctx.Config != null && ctx.Config.RivalryMeter > 0 ? RivalryLines(ctx.Config.RivalryMeter) : "";
             slots["stakesLine"] = ctx.Config != null ? StakesLine(ctx.Config.Stakes) : "";
@@ -346,6 +387,10 @@ namespace Ringside.Sim.Commentary
                 case "Slam": return "a big slam|a body slam|a scoop slam|a spinebuster";
                 case "Dropkick": return "a dropkick|a flying dropkick|a missile dropkick|a running dropkick";
                 case "Taunt": return "a taunt|some showboating|a pose for the crowd";
+                case "Plancha": return "a plancha|a tope suicida|a flying body press to the floor|a dive through the ropes";
+                case "Floor Strike": return "a forearm on the floor|a chop on the floor|a right hand at ringside|a headbutt on the floor";
+                case "Barricade Whip": return "an Irish whip into the barricade|a whip into the rail";
+                case "Apron Suplex": return "a suplex on the apron|a piledriver on the apron|a DDT on the apron";
                 default: return string.IsNullOrEmpty(move) ? "a move" : move;
             }
         }
@@ -389,6 +434,20 @@ namespace Ringside.Sim.Commentary
             "VFW hall|regulars|couple hundred fans|bingo-hall crowd|indie faithful",
             "TV crowd|fans|sold-out arena|crowd|people at home",
             "Dome|forty thousand fans|packed house|crowd|fans in the Dome",
+        };
+        static string CountWord(int n)
+        {
+            string[] words = { "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten" };
+            return n >= 0 && n < words.Length ? words[n] : n.ToString();
+        }
+
+        /// <summary>What you get thrown into outside, by tier (a backyard has no guard rail).</summary>
+        static readonly string[] Barricades =
+        {
+            "the fence|the lawn chairs|the picnic table|the garden shed|the kiddie pool",
+            "the guard rail|the folding chairs|the front row|the bingo tables",
+            "the steel barricade|the guard rail|the announce desk|the ring steps",
+            "the steel barricade|the guard rail|the ring steps|the timekeeper's table",
         };
         static readonly string[] TierNames = { "the backyard", "the indies", "television", "the big leagues" };
         static readonly string[] TierArenas = { "this backyard", "this hall", "this arena", "this dome" };
@@ -614,6 +673,75 @@ namespace Ringside.Sim.Commentary
                 "Somebody has to break soon.",
                 "Every second counts now. {stakesLine}",
                 "{leader} smells blood.");
+
+            // Outside the ring (Fire Pro-style roll-outs, dives, floor brawls; the count is drama, never a finish).
+            c.Register("outside.rollout",
+                "{a} rolls out to the floor to catch a breath!",
+                "{a} bails out of the ring! He needs a moment after that.",
+                "{a} slides under the bottom rope to regroup.",
+                "{a} spills out to ringside! The {crowdNoun} {crowdReaction}!",
+                "{a} has had enough of that and rolls to the outside!",
+                "Out goes {a}! {d} stalks him from the ring.");
+            c.Register("outside.dive",
+                "{a} FLIES through the ropes with {move} onto {d}! The {crowdNoun} {crowdReaction}!",
+                "OH MY! {a} with {move} to the outside!",
+                "{a} takes to the air and wipes out {d} on the floor!",
+                "Suicide dive! {a} crashes into {d}! The {crowdNoun} {crowdReaction}!",
+                "{a} throws his body over the top rope! {move}, and both men are down!",
+                "Here comes {a}... {move}! What a dive!");
+            c.Register("outside.dive.miss",
+                "{a} dives... and {d} MOVES! {a} crashes to the floor!",
+                "Nobody home! {a} eats the floor on that dive!",
+                "{a} went for {move} and hit nothing but ringside! That's a disaster!",
+                "{d} sidesteps the dive and {a} crashes hard! The {crowdNoun} {crowdReaction}!",
+                "High risk, no reward: {a} misses the dive completely!");
+            c.Register("outside.brawl",
+                "They're brawling on the floor! {a} with {move}!",
+                "{a} lights up {d} at ringside!",
+                "This fight has spilled to the outside! {a} fires away!",
+                "{a} and {d} trading shots on the floor!",
+                "{move} from {a}, right in front of the {crowdNoun}!",
+                "{a} won't let {d} back in! {move}!");
+            c.Register("outside.barricade",
+                "{a} sends {d} crashing into {barricade}!",
+                "Irish whip from {a}, and {d} goes spine-first into {barricade}!",
+                "{d} hits {barricade} HARD! The {crowdNoun} {crowdReaction}!",
+                "Ouch! {a} whips {d} into {barricade}!",
+                "{a} throws {d} into {barricade}! That's going to leave a mark!",
+                "Into {barricade} goes {d}! {a} is taking this personally! {rivalryLine}");
+            c.Register("outside.apron",
+                "{a} with {move}! The hardest part of the ring! The {crowdNoun} {crowdReaction}!",
+                "ON THE APRON! {a} drops {d} on the hardest part of the ring!",
+                "{a} plants {d} on the apron! That might be the turning point!",
+                "{move}! {a} goes for broke on the ring apron!",
+                "Not the apron! {a} with {move}, and {d} is folded in half!",
+                "{a} brings the fight up to the apron, and {d} pays for it!");
+            c.Register("outside.reversal",
+                "{d} reverses it on the outside! {a} pays for it!",
+                "Reversed! {d} turns it around at ringside!",
+                "{a} goes for {move}, but {d} blocks it on the outside!",
+                "{d} sees it coming and fires back on the floor!",
+                "Turned around! {a} goes for it, and {d} has the answer!");
+            c.Register("outside.count",
+                "The referee's count is at {count}!",
+                "{count}! The referee is counting, and they're both still outside!",
+                "We're at a count of {count}! Get back in there!",
+                "The count reaches {count}! The {crowdNoun} {crowdReaction}!",
+                "{count}... they need to get back in the ring!",
+                "The ref is up to {count}. This is getting dangerous.");
+            c.Register("outside.return",
+                "{a} slides back in at {count}, and {d} follows.",
+                "Back in the ring at {count}: {a} first, then {d}.",
+                "{a} rolls in before the count, {d} right behind him.",
+                "They're both back inside at {count}.",
+                "{a} breaks it up and heads back in. {d} follows him at {count}.");
+            c.Register("outside.beatcount",
+                "{a} and {d} beat the count at {count}! Barely!",
+                "At {count}! They both slide in at {count}! The {crowdNoun} {crowdReaction}!",
+                "That was close! Back in at {count}!",
+                "{d} dives in at {count}! He beat the count!",
+                "{count}! {a} and {d} make it back just in time!",
+                "In at {count}! Nobody wants to lose like that!");
 
             // Tutorial explanation beats (first match only).
             c.Register("tutorial.momentum",

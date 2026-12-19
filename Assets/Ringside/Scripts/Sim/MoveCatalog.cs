@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Ringside.Sim
 {
-    public enum MoveKind { Strike, RestHold, Slam, Aerial, Taunt, Finisher }
+    public enum MoveKind { Strike, RestHold, Slam, Aerial, Taunt, Finisher, Outside }
     public enum MoveStat { Power, Speed, Toughness, Charisma, Stamina }
 
     /// <summary>
@@ -69,6 +69,28 @@ namespace Ringside.Sim
                 case Archetype.HighFlyer:  return Dropkick;
                 default:                   return Clothesline;
             }
+        }
+    }
+
+    /// <summary>
+    /// Outside-the-ring moves. Kept OUT of MoveCatalog.All on purpose: the in-ring pose library and
+    /// selling-debt rebuild only cover in-ring moves. Their Move events carry these names and hit frames,
+    /// so the renderer can key pose sequences on them (falling back to a generic strike if missing).
+    /// Outside spots add no selling debt (Match Quality's debt model is in-ring only).
+    /// </summary>
+    public static class OutsideCatalog
+    {
+        public static readonly MoveDef Plancha       = new MoveDef { Name = "Plancha",       Kind = MoveKind.Outside, HitFrame = 24, Stat = MoveStat.Speed, Value = 8, Debt = 0 };
+        public static readonly MoveDef FloorStrike   = new MoveDef { Name = "Floor Strike",  Kind = MoveKind.Outside, HitFrame = 8,  Stat = MoveStat.Power, Value = 3, Debt = 0 };
+        public static readonly MoveDef BarricadeWhip = new MoveDef { Name = "Barricade Whip", Kind = MoveKind.Outside, HitFrame = 20, Stat = MoveStat.Power, Value = 6, Debt = 0 };
+        public static readonly MoveDef ApronSuplex   = new MoveDef { Name = "Apron Suplex",  Kind = MoveKind.Outside, HitFrame = 30, Stat = MoveStat.Power, Value = 7, Debt = 0 };
+
+        public static readonly MoveDef[] All = { Plancha, FloorStrike, BarricadeWhip, ApronSuplex };
+
+        public static MoveDef ByName(string name)
+        {
+            foreach (var m in All) if (m.Name == name) return m;
+            return null;
         }
     }
 }
