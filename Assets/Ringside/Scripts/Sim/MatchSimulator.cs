@@ -298,8 +298,11 @@ namespace Ringside.Sim
             return Clamp(Math.Round(g), Balance.MomentumShiftMin, Balance.MomentumShiftMax);
         }
 
+        int _picks;
+
         MoveDef PickMove(int atk, int team)
         {
+            _picks++;
             var weights = MoveCatalog.Weights(_w[atk].Archetype);
             var w = new double[weights.Length];
             for (int i = 0; i < w.Length; i++)
@@ -307,7 +310,8 @@ namespace Ringside.Sim
                 var mv = MoveCatalog.Regular[i];
                 double x = weights[i];
                 if (_phase == Phase.Opening && mv.IsBig) x *= 0.35;        // build slowly
-                if (_phase == Phase.Opening && mv.Kind == MoveKind.RestHold) x *= 1.5;
+                if (_phase == Phase.Opening && mv.Kind == MoveKind.RestHold) x *= Balance.OpeningGrappleWeight;   // feel each other out
+                if (_phase == Phase.Opening && mv.Kind == MoveKind.Strike) x *= Balance.OpeningStrikeWeight;      // not a slugfest from the bell
                 if (_phase == Phase.FinishWindow && mv.IsBig) x *= 1.6;     // escalate late
                 if (_debt > Balance.DebtRestHoldTrigger && mv.Kind == MoveKind.RestHold) x *= Balance.DebtRestHoldWeightMultiplier; // sell the damage
                 if (_tactics[team] == Tactics.Aggressive && mv.IsBig) x *= 1.5;
@@ -316,6 +320,8 @@ namespace Ringside.Sim
             }
             double total = 0; foreach (var x in w) total += x;
             double r = Roll() * total;
+            // Real matches open with a collar-and-elbow tie-up, not punches.
+            if (_picks <= Balance.OpeningLockupExchanges) return MoveCatalog.Grapple;
             for (int i = 0; i < w.Length; i++) { r -= w[i]; if (r <= 0) return MoveCatalog.Regular[i]; }
             return MoveCatalog.Regular[w.Length - 1];
         }

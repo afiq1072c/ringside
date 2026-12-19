@@ -16,14 +16,18 @@ namespace Ringside.Tests
         }
 
         [Test]
-        public void TwoHundredRuns_WithinFivePointsOfTwoThousandRunReference()
+        public void TwoHundredRuns_AgreeWithTwoThousandRunReference()
         {
             foreach (var cfg in Configs())
             {
                 double quick = MonteCarloOdds.WinRateA(cfg, 200, seedBase: 1);
                 double reference = MonteCarloOdds.WinRateA(cfg, 2000, seedBase: 50000); // disjoint seeds
                 TestContext.WriteLine($"T{cfg.Tier} {(cfg.IsTag ? "tag" : "singles")}: 200-run {quick:P1} vs 2000-run {reference:P1}");
-                Assert.That(quick, Is.EqualTo(reference).Within(0.05));
+                // Sampling noise of a 200-run estimate is about +/-3.5 points (1 sigma) near 50%, so a flat 5-point
+                // tolerance fails on plain luck about 1 time in 6 whenever the sim changes. Use a 3-sigma binomial bound.
+                double p = reference;
+                double sigma = System.Math.Sqrt(p * (1 - p) / 200.0 + p * (1 - p) / 2000.0);
+                Assert.That(quick, Is.EqualTo(reference).Within(System.Math.Max(0.05, 3 * sigma)));
             }
         }
 

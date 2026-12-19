@@ -29,6 +29,11 @@ namespace Ringside
 
         // Phase boundaries as fractions of the match's target length.
         public const double OpeningEndFraction = 0.15;
+        /// <summary>The first N exchanges of every match are lock-ups (Grapple), like a real match's opening tie-up.</summary>
+        public const int OpeningLockupExchanges = 2;
+        /// <summary>Opening phase: grapples/holds weighted up, strikes weighted down.</summary>
+        public const double OpeningGrappleWeight = 2.5;
+        public const double OpeningStrikeWeight = 0.45;
         public const double FinishWindowStartFraction = 0.80;
 
         // =====================================================================
