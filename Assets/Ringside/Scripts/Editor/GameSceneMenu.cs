@@ -49,6 +49,7 @@ namespace Ringside.EditorTools
             var scenes = EditorBuildSettings.scenes.Where(s => s.path != ScenePath).ToList();
             scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
             EditorBuildSettings.scenes = scenes.ToArray();
+            AutoplayMenu.SetPlayMaximized();
         }
 
         [MenuItem("Ringside/Open Game Scene", priority = 1)]

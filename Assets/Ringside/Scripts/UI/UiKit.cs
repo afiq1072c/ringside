@@ -56,6 +56,7 @@ namespace Ringside.UI
                 _panelSettings.match = 0.5f;
                 _panelSettings.sortingOrder = 0;
                 _panelSettings.clearColor = false;
+                _panelSettings.themeStyleSheet = Resources.Load<ThemeStyleSheet>("Ringside/RingsideTheme");
             }
             // Add the document while the host is inactive so it enables once, already wired to the panel settings.
             bool wasActive = host.activeSelf;

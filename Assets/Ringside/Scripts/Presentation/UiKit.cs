@@ -53,6 +53,7 @@ namespace Ringside.Presentation
             ps.match = 0.5f;
             ps.sortingOrder = 100;
             ps.clearColor = false;
+            ps.themeStyleSheet = Resources.Load<ThemeStyleSheet>("Ringside/RingsideTheme");
             _doc = go.AddComponent<UIDocument>();
             _doc.panelSettings = ps;
             go.SetActive(true);

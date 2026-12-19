@@ -1,0 +1,210 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Ringside.UI
+{
+    /// <summary>
+    /// Self-play QA bot. Started by the editor menu "Ringside/Autoplay Test" (PlayerPrefs flag), it clicks through the
+    /// real game UI like a player: title → new career → tutorial → hub weeks → matches → falls, and writes a log
+    /// (every screen's text and buttons, every warning/error/exception) plus screenshots to Temp/ringside-autoplay/.
+    /// Never ships behaviour: it only runs when that flag is set.
+    /// </summary>
+    public sealed class Autoplayer : MonoBehaviour
+    {
+        public const string FlagKey = "Ringside.Autoplay";
+        public const string StepsKey = "Ringside.AutoplaySteps";
+
+        static readonly string[] Avoid =
+        {
+            "quit", "menu", "settings", "load", "hall of fame", "delete", "restore", "go back", "back", "reroll",
+            "look around first", "older", "newer", "timeline", "save", "replay", "highlights", "watch highlights",
+            "all options", "tier +1", "new tag match", "new singles", "simple mode", "try backups", "skip 8", "8w", "4w",
+            "decline", "<", ">", "-", "+",
+        };
+
+        static readonly string[] Priority =
+        {
+            "new career", "step into the ring", "yes, this is the story", "let's go", "got it", "warm up and wrestle",
+            "ring the bell", "face it (full screen)", "face it", "continue", "back to work", "done",
+        };
+
+        string _dir, _logPath;
+        readonly StringBuilder _log = new StringBuilder();
+        int _errors, _warnings, _shots, _clicks;
+        System.Random _rng = new System.Random(7);
+        string _lastSig = "";
+        int _sameSig;
+        readonly Dictionary<string, int> _clickCounts = new Dictionary<string, int>();
+        float _startTime;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            if (PlayerPrefs.GetInt(FlagKey, 0) != 1) return;
+            PlayerPrefs.DeleteKey(FlagKey);
+            PlayerPrefs.Save();
+            var go = new GameObject("Autoplayer");
+            DontDestroyOnLoad(go);
+            go.AddComponent<Autoplayer>();
+        }
+
+        void Awake()
+        {
+            _dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Temp", "ringside-autoplay"));
+            try
+            {
+                if (Directory.Exists(_dir)) foreach (var f in Directory.GetFiles(_dir)) File.Delete(f);
+                Directory.CreateDirectory(_dir);
+            }
+            catch (Exception e) { Debug.LogWarning("[Autoplay] " + e.Message); }
+            _logPath = Path.Combine(_dir, "log.txt");
+            Application.logMessageReceived += OnLog;
+            _startTime = Time.realtimeSinceStartup;
+            Write("AUTOPLAY START " + DateTime.Now.ToString("HH:mm:ss") + " screen " + Screen.width + "x" + Screen.height);
+        }
+
+        void OnDestroy()
+        {
+            Application.logMessageReceived -= OnLog;
+            Time.timeScale = 1f;
+            Flush();
+        }
+
+        void OnLog(string msg, string stack, LogType type)
+        {
+            if (msg.StartsWith("[Autoplay]")) return;
+            if (type == LogType.Warning) { _warnings++; Write("WARNING: " + msg); return; }
+            if (type == LogType.Log) { Write("log: " + msg); return; }
+            _errors++;
+            Write(type.ToString().ToUpperInvariant() + ": " + msg + "\n" + Trim(stack, 1200));
+        }
+
+        void Write(string s) { _log.Append('[').Append((Time.realtimeSinceStartup - _startTime).ToString("0.0")).Append("s] ").AppendLine(s); }
+        void Flush() { try { File.WriteAllText(_logPath, _log.ToString()); } catch (Exception) { } }
+        static string Trim(string s, int n) => s == null ? "" : s.Length <= n ? s : s.Substring(0, n) + "…";
+
+        IEnumerator Start()
+        {
+            int steps = Mathf.Clamp(PlayerPrefs.GetInt(StepsKey, 160), 10, 2000);
+            yield return new WaitForSecondsRealtime(1.5f);
+            for (int step = 0; step < steps; step++)
+            {
+                Time.timeScale = 3f; // matches play 3x so a run covers several weeks
+                var buttons = new List<Button>();
+                var texts = new List<string>();
+                Collect(buttons, texts);
+                string sig = string.Join("|", texts.Take(6)) + "#" + string.Join("|", buttons.Select(b => b.text));
+                bool changed = sig != _lastSig;
+                if (changed)
+                {
+                    _sameSig = 0;
+                    Write("---- step " + step + " SCREEN: " + Trim(string.Join(" / ", texts.Distinct().Take(40)), 1500));
+                    Write("     buttons: " + string.Join(" | ", buttons.Select(b => "[" + b.text + "]")));
+                    if (_shots < 80) { Shot("s" + step.ToString("000")); }
+                }
+                else _sameSig++;
+                _lastSig = sig;
+
+                var pick = Choose(buttons);
+                if (pick != null && (_sameSig == 0 || _sameSig % 3 == 0 || buttons.Count > 0))
+                {
+                    Write("     click [" + pick.text + "]");
+                    Click(pick);
+                    _clicks++;
+                    _clickCounts[pick.text] = _clickCounts.TryGetValue(pick.text, out var n) ? n + 1 : 1;
+                }
+                else if (buttons.Count == 0) Write("     (no buttons: waiting)");
+                Flush();
+                yield return new WaitForSecondsRealtime(pick != null ? 0.9f : 1.5f);
+            }
+            Shot("zz_final");
+            Write("AUTOPLAY END: steps " + steps + ", clicks " + _clicks + ", errors " + _errors + ", warnings " + _warnings);
+            Write("clicks by button: " + string.Join(", ", _clickCounts.OrderByDescending(k => k.Value).Select(k => k.Key + "=" + k.Value)));
+            if (GameRoot.Instance != null && GameRoot.Instance.Career != null)
+            {
+                try { Write("career: " + GameRoot.Instance.Career.Save.Player.Name + " week " + GameRoot.Instance.Career.Save.Week); } catch (Exception e) { Write("career read failed: " + e.Message); }
+            }
+            Flush();
+            Time.timeScale = 1f;
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#endif
+        }
+
+        void Shot(string name)
+        {
+            _shots++;
+            try { ScreenCapture.CaptureScreenshot(Path.Combine(_dir, name + ".png")); } catch (Exception e) { Write("shot failed " + e.Message); }
+        }
+
+        void Collect(List<Button> buttons, List<string> texts)
+        {
+            var docs = FindObjectsByType<UIDocument>(FindObjectsSortMode.None).OrderByDescending(d => d.panelSettings != null ? d.panelSettings.sortingOrder * 1000 + d.sortingOrder : d.sortingOrder);
+            foreach (var d in docs)
+            {
+                var root = d.rootVisualElement;
+                if (root == null) continue;
+                root.Query<VisualElement>().ForEach(e =>
+                {
+                    if (!Visible(e)) return;
+                    if (e is Button b) { if (b.enabledInHierarchy && !string.IsNullOrWhiteSpace(b.text)) buttons.Add(b); return; }
+                    if (e is TextElement t && !(e.parent is Button) && !string.IsNullOrWhiteSpace(t.text)) texts.Add(t.text.Replace("\n", " "));
+                });
+            }
+        }
+
+        static bool Visible(VisualElement e)
+        {
+            for (var p = e; p != null; p = p.parent)
+            {
+                if (p.resolvedStyle.display == DisplayStyle.None || p.resolvedStyle.visibility == Visibility.Hidden || p.resolvedStyle.opacity < 0.05f) return false;
+            }
+            var r = e.worldBound;
+            return r.width > 1 && r.height > 1 && !float.IsNaN(r.x);
+        }
+
+        Button Choose(List<Button> buttons)
+        {
+            var ok = buttons.Where(b => !Avoid.Any(a => Matches(b.text, a))).ToList();
+            foreach (var p in Priority)
+            {
+                var hit = buttons.FirstOrDefault(b => b.text.Trim().ToLowerInvariant().StartsWith(p));
+                if (hit != null && (_sameSig < 4 || _rng.Next(2) == 0)) return hit;
+            }
+            if (ok.Count == 0) return null;
+            // Hub: mostly advance the week; sometimes browse a tab or take a week action.
+            var quick = ok.FirstOrDefault(b => b.text.ToLowerInvariant().Contains("quick week") || b.text.ToLowerInvariant().Contains("play week"));
+            if (quick != null && _rng.NextDouble() < 0.45) return quick;
+            // Prefer least-clicked buttons so the run explores.
+            int min = ok.Min(b => _clickCounts.TryGetValue(b.text, out var n) ? n : 0);
+            var least = ok.Where(b => (_clickCounts.TryGetValue(b.text, out var n) ? n : 0) <= min + 1).ToList();
+            return least[_rng.Next(least.Count)];
+        }
+
+        static bool Matches(string text, string avoid)
+        {
+            var t = (text ?? "").Trim().ToLowerInvariant();
+            if (avoid.Length <= 2) return t == avoid;
+            return t == avoid || t.StartsWith(avoid + " (") || t.StartsWith(avoid + ":") || t.StartsWith(avoid + " now") || t.StartsWith(avoid + "  [");
+        }
+
+        static void Click(Button b)
+        {
+            try
+            {
+                using (var e = NavigationSubmitEvent.GetPooled())
+                {
+                    e.target = b;
+                    b.SendEvent(e);
+                }
+            }
+            catch (Exception ex) { Debug.LogException(ex); }
+        }
+    }
+}
