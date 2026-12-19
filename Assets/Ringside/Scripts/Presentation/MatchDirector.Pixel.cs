@@ -74,6 +74,7 @@ namespace Ringside.Presentation
                 if (info.SellName == SellNames.Heavy || info.SellName == SellNames.Knockdown) StartCoroutine(DustWhenDown(info.Def));
             }
             if (heavy && def.Pixel != null) def.Pixel.FlashWhite(Balance.PixelWhiteFlashFrames);
+            if (heavy || info.Finisher) _cheer[info.Atk.Team] = Balance.PixelPartnerClapFrames;
             if (info.Finisher) _hud.Flash(Balance.ImpactFlashAlpha * 0.6f, 2f / Balance.AnimFramesPerSecond);
             _audio.Impact(heavy);
             if (heavy) _arena.Pop(info.Finisher ? 1f : 0.5f);
@@ -259,7 +260,8 @@ namespace Ringside.Presentation
                 a.HomeX = PixelLayout.WorldX(s.Sx); a.BaseY = PixelLayout.WorldY(s.Sy);
                 a.Core.RootX = 0f;
                 a.MinX = float.NegativeInfinity; a.MaxX = float.PositiveInfinity;
-                a.SetSortingBase(s.Sy > Balance.PixelRingFrontY ? 700 : 120 + slot * 10);
+                bool onApron = slot % 2 == 1 && (s.Step == EntranceStep.StepOut || s.Step == EntranceStep.CornerPose || s.Done);
+                a.SetSortingBase(onApron ? Balance.PixelPartnerOrder : s.Sy > Balance.PixelRingFrontY ? 700 : 120 + slot * 10);
                 // Follow whoever entered most recently and is still walking.
                 if (s.Visible && !s.Done && tl.TeamStart[v.Team] >= focusStart)
                 {

@@ -73,13 +73,18 @@ namespace Ringside.Presentation
                     v.InRing = false;
                     break;
                 case RingLocation.Apron:
-                    a.MinX = PixelLayout.WorldX(OutsideChoreo.ClampApronX(-9999)); a.MaxX = PixelLayout.WorldX(OutsideChoreo.ClampApronX(9999));
+                    if (v.Slot != _legal[v.Team]) { a.MinX = a.HomeX; a.MaxX = a.HomeX; } // a waiting tag partner stays on his spot
+                    else { a.MinX = PixelLayout.WorldX(OutsideChoreo.ClampApronX(-9999)); a.MaxX = PixelLayout.WorldX(OutsideChoreo.ClampApronX(9999)); }
                     v.InRing = false;
                     break;
                 default:
-                    a.MinX = -RingHalf; a.MaxX = RingHalf;
+                {
+                    // Inside the ropes: the usual fighting width, or the mat's width at this depth (the tag corner).
+                    float half = Mathf.Max(RingHalf, (PixelLayout.MatHalfAt(Sy(a)) - 12f) / Balance.PixelPPU);
+                    a.MinX = -half; a.MaxX = half;
                     v.InRing = true;
                     break;
+                }
             }
             a.HomeX = Mathf.Clamp(a.HomeX, a.MinX, a.MaxX);
         }
