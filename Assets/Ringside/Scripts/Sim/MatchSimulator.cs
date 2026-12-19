@@ -30,6 +30,10 @@ namespace Ringside.Sim
         public event Action<MatchResult> OnMatchEnd;
         public event Action<double> OnCrowdIntensity;
         public event Action<string, int> OnMove;            // moveName, hitFrame
+        // Outside-the-ring action (Fire Pro style). Also visible as MatchEvents through OnEvent.
+        public event Action<int, RingLocation> OnLocationChange; // slot, new location (every change, incl. tags)
+        public event Action<int> OnRefCount;                // the ref's count, once per outside tick (1..OutsideCountMax)
+        public event Action<MatchEvent> OnOutsideSpot;      // RollOut, Dive, FloorBrawl, BarricadeWhip, ApronSpot, ReturnToRing
 
         // ------------------------------------------------------------------ state
         readonly MatchConfig _cfg;
@@ -52,6 +56,7 @@ namespace Ringside.Sim
         readonly Queue<double> _volWindow = new Queue<double>();
         readonly List<(int tick, int team, string kind, int arg)> _scheduled = new List<(int, int, string, int)>();
         readonly MatchResult _result = new MatchResult();
+        readonly RingLocation[] _loc = new RingLocation[4];
 
         int _tick;
         int _streakSide = -1, _streakLen, _maxStreak;
@@ -61,6 +66,8 @@ namespace Ringside.Sim
         Phase _phase = Phase.Opening;
         int _lastLeader = -1; double _maxDeficitSinceLeadChange;
         bool _over;
+        // Outside sequence state: _outsider rolled out, _chaser hit them; the count runs while _outside.
+        bool _outside; int _count, _outsider = -1, _chaser = -1, _outsideSeqs, _lastOutsideEnd = -999;
 
         public bool IsOver => _over;
         public int CurrentTick => _tick;
@@ -73,6 +80,12 @@ namespace Ringside.Sim
         public double CurrentCrowd { get; private set; }
         public MatchConfig Config => _cfg;
         public MatchResult Result => _result;
+        /// <summary>Where the wrestler in <paramref name="slot"/> is right now. Waiting tag partners are on the Apron.</summary>
+        public RingLocation Location(int slot) => _loc[slot];
+        /// <summary>The referee's outside count (0 when both legal wrestlers are in the ring). Never above Balance.OutsideCountMax.</summary>
+        public int RefCount => _count;
+        /// <summary>True while an outside sequence is running (from the RollOut to the last ReturnToRing).</summary>
+        public bool OutsideActive => _outside;
 
         public MatchSimulator(MatchConfig cfg)
         {
@@ -80,7 +93,7 @@ namespace Ringside.Sim
             _cfg = cfg;
             _rng = new Random(cfg.Seed);
             _w[0] = cfg.TeamA[0]; _w[2] = cfg.TeamB[0];
-            if (cfg.IsTag) { _w[1] = cfg.TeamA[1]; _w[3] = cfg.TeamB[1]; }
+            if (cfg.IsTag) { _w[1] = cfg.TeamA[1]; _w[3] = cfg.TeamB[1]; _loc[1] = RingLocation.Apron; _loc[3] = RingLocation.Apron; }
             for (int i = 0; i < 4; i++) _m[i] = Balance.MomentumStart;
             _cap = Balance.TierStatCap[cfg.Tier];
             _edgeScale = Balance.TickEdgeScale * Balance.TierTickEdgeMultiplier[cfg.Tier];
@@ -140,6 +153,7 @@ namespace Ringside.Sim
             if (_cfg.Tutorial && _tick == Balance.TutorialFinishTick && CanWinTick(0)) TutorialFinish();
             else if (_cfg.Tutorial && _tick == Balance.TutorialNearFallTick) TutorialNearFall();
             else if (_cfg.Tutorial && _tick > Balance.TutorialFinishTick && !_over) TutorialFinish();
+            else if (_outside) ResolveOutsideTick();
             else if (_cfg.IsTag && TryTag()) { /* the tag was this tick's interaction */ }
             else ResolveInteraction();
 
@@ -176,7 +190,8 @@ namespace Ringside.Sim
             double edge = CapEdge(Stat(_w[atk], move.Stat) - _w[def].Toughness, _cap);
             double pHit = 0.62 + _edgeScale * edge * 2.0 + BreakerBias(atkTeam) + TutorialBias(atkTeam);
             if (_tactics[atkTeam] == Tactics.Aggressive && move.IsBig) pHit -= 0.04;
-            bool hit = forced || Roll() < pHit;
+            double hitRoll = forced ? -1 : Roll();
+            bool hit = forced || hitRoll < pHit;
 
             Emit(new MatchEvent { Type = MatchEventType.Move, Actor = atk, Target = def, MoveName = move.Name, HitFrame = move.HitFrame, Hit = hit });
             OnMove?.Invoke(move.Name, move.HitFrame);
@@ -200,6 +215,9 @@ namespace Ringside.Sim
                 }
 
                 TryNearFall(atk, def, move);
+                // The hit roll, rescaled, is a fresh uniform given "hit": the roll-out decision reuses it, so
+                // matches without an outside sequence keep exactly the RNG stream (and replays) they had before.
+                if (!forced) TryRollOut(atk, def, move, hitRoll / Math.Min(1.0, pHit));
             }
             else
             {
@@ -340,6 +358,7 @@ namespace Ringside.Sim
 
         void ExecuteFinisher(int atkTeam, int atk, int def, bool forced, bool scripted = false)
         {
+            if (_outside) ReturnAll(); // pins and submissions only ever happen in the ring
             var w = _w[atk];
             Emit(new MatchEvent { Type = MatchEventType.Move, Actor = atk, Target = def, MoveName = MoveCatalog.FinisherMoveId, HitFrame = MoveCatalog.Finisher.HitFrame, Hit = true, Detail = w.FinisherName });
 
@@ -410,6 +429,7 @@ namespace Ringside.Sim
             // 7:00 ceiling: no draws. Whoever has more momentum hits the finisher.
             int a = _legal[0], b = _legal[1];
             int team = _m[a] > _m[b] ? 0 : _m[b] > _m[a] ? 1 : (Roll() < 0.5 ? 0 : 1);
+            if (_outside) ReturnAll();
             ExecuteFinisher(team, _legal[team], _legal[Other(team)], forced: true);
         }
 
@@ -448,6 +468,8 @@ namespace Ringside.Sim
                 _legal[team] = partner; _lastTagTick[team] = _tick; _lowTicks[legal] = 0;
                 Emit(new MatchEvent { Type = MatchEventType.Tag, Actor = legal, Target = partner });
                 OnMove?.Invoke("Tag", 0);
+                SetLocation(legal, RingLocation.Apron, "tag");
+                SetLocation(partner, RingLocation.InRing, "tag");
                 if (hot)
                 {
                     Shift(partner, Balance.HotTagSurge);
@@ -468,6 +490,163 @@ namespace Ringside.Sim
             double c = (a[0].Chemistry + a[1].Chemistry) / 2.0;
             if (a[0].Has(Trait.Mentor) || a[1].Has(Trait.Mentor)) c += Balance.MentorChemistryBonus;
             return Math.Min(100, c);
+        }
+
+        // ------------------------------------------------------------------ outside the ring (Fire Pro style)
+        //
+        // A sequence starts when a clean big hit sends the defender rolling out (TryRollOut). Each following
+        // tick: the ref's count goes up (RefCount), then exactly one outside exchange resolves with a tick
+        // winner (a Dive from the ring, FloorBrawl strikes, a BarricadeWhip, or an ApronSpot on the way back
+        // in), using the same capped stat edge and streak breaker as in-ring moves. Both wrestlers slide
+        // back in together, weighted to counts 7-9 and forced at Balance.OutsideCountMax: the count is drama
+        // only (SPEC rule 14 cut count-outs). No finishers, near-falls, pins or tags happen while outside.
+
+        /// <param name="u">A uniform [0,1) draw for the decision (the rescaled hit roll; no extra RNG draw).</param>
+        void TryRollOut(int atk, int def, MoveDef move, double u)
+        {
+            if (!move.IsBig || _cfg.Tutorial || _outside || _over) return;
+            if (_phase == Phase.Opening || _nearFallWindow > 0 || _lastNearFallTick == _tick) return;
+            if (_tick >= FinishWindowStart || _tick > Balance.MaxMatchTicks - Balance.OutsideNoStartBeforeCeilingTicks) return;
+            if (_outsideSeqs >= Balance.OutsideMaxSequencesPerMatch || _tick - _lastOutsideEnd < Balance.OutsideCooldownTicks) return;
+
+            double p = Balance.OutsideRollOutChance * Balance.OutsideTierMultiplier[_cfg.Tier];
+            if (_m[def] < Balance.OutsideLowMomentum) p *= Balance.OutsideLowMomentumMultiplier;
+            if (_w[def].Stamina < Balance.OutsideLowStamina) p *= Balance.OutsideLowStaminaMultiplier;
+            var style = _w[atk].Archetype;
+            if (style == Archetype.Powerhouse || style == Archetype.Showman) p *= Balance.OutsideBrawlerMultiplier;
+            else if (style == Archetype.Technician) p *= Balance.OutsideTechnicianMultiplier;
+            if (_cfg.Stakes == Stakes.Grudge) p *= Balance.OutsideGrudgeMultiplier;
+            if (_cfg.RivalryMeter >= Balance.OutsideHotRivalryMeter) p *= Balance.OutsideHotRivalryMultiplier;
+            if (u >= p) return;
+
+            _outside = true; _count = 0; _outsider = def; _chaser = atk;
+            _result.OutsideSequences = ++_outsideSeqs;
+            Shift(def, Balance.OutsideRollOutRecovery);
+            _loc[def] = RingLocation.Floor;
+            OutsideEvent(new MatchEvent { Type = MatchEventType.RollOut, Actor = def, Target = atk, Value = _m[def] });
+            LocationChanged(def, "rollout");
+        }
+
+        void ResolveOutsideTick()
+        {
+            _count = Math.Min(_count + 1, Balance.OutsideCountMax);
+            if (_count > _result.MaxRefCount) _result.MaxRefCount = _count;
+            Emit(new MatchEvent { Type = MatchEventType.RefCount, Value = _count });
+            OnRefCount?.Invoke(_count);
+
+            var table = Balance.OutsideReturnChanceByCount;
+            bool returning = _count >= Balance.OutsideCountMax || Roll() < table[Math.Min(_count, table.Length - 1)];
+            int o = _outsider, c = _chaser;
+            bool forced = _streakLen >= Balance.MaxConsecutiveTicks;
+
+            if (_loc[c] == RingLocation.InRing)
+            {
+                // The opponent is still in the ring: fly (high-flyers with momentum) or follow them out.
+                bool canDive = (_w[c].Archetype == Archetype.HighFlyer || _w[c].Speed >= Balance.OutsideDiveMinSpeed)
+                               && _m[c] >= Balance.OutsideDiveMinMomentum && !forced; // a forced tick is the other side's
+                double diveChance = _w[c].Archetype == Archetype.HighFlyer ? Balance.OutsideDiveChanceHighFlyer : Balance.OutsideDiveChanceOther;
+                if (canDive && Roll() < diveChance)
+                {
+                    ResolveSpot(TeamOf(c), c, o, OutsideCatalog.Plancha, MatchEventType.Dive, Balance.OutsideDiveHitBase, forced: false);
+                    if (returning) ReturnAll();
+                    return;
+                }
+                _loc[c] = RingLocation.Floor;
+                LocationChanged(c, "follow");
+            }
+
+            if (returning && Roll() < Balance.OutsideApronChanceByTier[_cfg.Tier])
+            {
+                for (int t = 0; t < 2; t++) { _loc[_legal[t]] = RingLocation.Apron; LocationChanged(_legal[t], "apron"); }
+                int team = OutsideInitiative(forced);
+                ResolveSpot(team, _legal[team], _legal[Other(team)], OutsideCatalog.ApronSuplex, MatchEventType.ApronSpot, Balance.OutsideApronHitBase, forced);
+            }
+            else
+            {
+                int team = OutsideInitiative(forced);
+                int atk = _legal[team];
+                var move = OutsideCatalog.FloorStrike; var type = MatchEventType.FloorBrawl; double hitBase = Balance.OutsideBrawlHitBase;
+                if (_count >= 2)
+                {
+                    double pb = Balance.OutsideBarricadeChance * (_w[atk].Archetype == Archetype.Powerhouse ? Balance.OutsideBarricadePowerhouseMultiplier : 1.0);
+                    if (Roll() < pb) { move = OutsideCatalog.BarricadeWhip; type = MatchEventType.BarricadeWhip; hitBase = Balance.OutsideBarricadeHitBase; }
+                }
+                ResolveSpot(team, atk, _legal[Other(team)], move, type, hitBase, forced);
+            }
+            if (returning) ReturnAll();
+        }
+
+        /// <summary>Who takes the initiative outside: the same Speed-weighted roll as in the ring (forced = streak guarantee).</summary>
+        int OutsideInitiative(bool forced)
+        {
+            if (forced) return Other(_streakSide);
+            int a = _legal[0], b = _legal[1];
+            double pA = 0.5 + _edgeScale * Balance.InitiativeSpeedWeight * CapEdge(_w[a].Speed - _w[b].Speed, _cap) + BreakerBias(0);
+            return Roll() < pA ? 0 : 1;
+        }
+
+        /// <summary>One outside exchange: Move event, (dive: diver lands on the floor), spot event, tick winner.</summary>
+        void ResolveSpot(int atkTeam, int atk, int def, MoveDef move, MatchEventType type, double hitBase, bool forced)
+        {
+            double edge = CapEdge(Stat(_w[atk], move.Stat) - _w[def].Toughness, _cap);
+            double pHit = hitBase + _edgeScale * edge * 2.0 + BreakerBias(atkTeam);
+            bool hit = forced || Roll() < pHit;
+            Emit(new MatchEvent { Type = MatchEventType.Move, Actor = atk, Target = def, MoveName = move.Name, HitFrame = move.HitFrame, Hit = hit });
+            OnMove?.Invoke(move.Name, move.HitFrame);
+
+            double value;
+            if (hit)
+            {
+                value = MomentumGain(atk, def, move);
+                double loss = value * Balance.DefenderLossFraction * (_w[def].Has(Trait.GlassCannon) ? Balance.GlassCannonTakeMultiplier : 1.0);
+                Shift(atk, value); Shift(def, -loss);
+            }
+            else
+            {
+                value = Clamp(Math.Round(move.Value * Balance.CounterGainFraction), Balance.MomentumShiftMin, Balance.MomentumShiftMax);
+                Shift(def, value); Shift(atk, -value * 0.5);
+                if (type == MatchEventType.Dive) Shift(atk, -Balance.OutsideDiveMissSelfDamage);
+            }
+            if (type == MatchEventType.Dive) { _loc[atk] = RingLocation.Floor; LocationChanged(atk, "dive"); }
+            OutsideEvent(new MatchEvent { Type = type, Actor = atk, Target = def, MoveName = move.Name, HitFrame = move.HitFrame, Hit = hit, Value = value });
+            if (Balance.OutsideBigSpotsPopCrowd && type != MatchEventType.FloorBrawl && (hit || type == MatchEventType.Dive)) _lastProximityTick = _tick;
+            RecordTickWinner(hit ? atkTeam : Other(atkTeam));
+        }
+
+        /// <summary>Both legal wrestlers slide back in (the one with more momentum first). Ends the sequence; the count resets.</summary>
+        void ReturnAll()
+        {
+            int a = _legal[0], b = _legal[1];
+            int first = _m[a] >= _m[b] ? a : b, second = first == a ? b : a;
+            foreach (int s in new[] { first, second })
+            {
+                if (_loc[s] == RingLocation.InRing) continue;
+                _loc[s] = RingLocation.InRing;
+                OutsideEvent(new MatchEvent { Type = MatchEventType.ReturnToRing, Actor = s, Target = s == first ? second : first, Value = _count,
+                                              Detail = _count >= Balance.CommentaryBeatCountFrom ? "beat the count" : "" });
+                LocationChanged(s, "return");
+            }
+            _outside = false; _count = 0; _outsider = -1; _chaser = -1; _lastOutsideEnd = _tick;
+        }
+
+        void OutsideEvent(MatchEvent e)
+        {
+            Emit(e);
+            OnOutsideSpot?.Invoke(e);
+        }
+
+        /// <summary>Set the location first, then call this: emits LocationChange (Value = new location) and OnLocationChange.</summary>
+        void LocationChanged(int slot, string why)
+        {
+            Emit(new MatchEvent { Type = MatchEventType.LocationChange, Actor = slot, Value = (int)_loc[slot], Detail = why });
+            OnLocationChange?.Invoke(slot, _loc[slot]);
+        }
+
+        void SetLocation(int slot, RingLocation loc, string why)
+        {
+            if (_loc[slot] == loc) return;
+            _loc[slot] = loc;
+            LocationChanged(slot, why);
         }
 
         // ------------------------------------------------------------------ streak breaker (hard rule)
@@ -635,6 +814,9 @@ namespace Ringside.Sim
         {
             e.Tick = _tick;
             e.Index = _result.Events.Count;
+            e.ActorLocation = e.Actor >= 0 && e.Actor < 4 ? _loc[e.Actor] : RingLocation.InRing;
+            e.TargetLocation = e.Target >= 0 && e.Target < 4 ? _loc[e.Target] : RingLocation.InRing;
+            e.RefCount = _count;
             _result.Events.Add(e);
             OnEvent?.Invoke(e);
             switch (e.Type)

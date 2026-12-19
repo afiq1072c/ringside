@@ -86,9 +86,11 @@ namespace Ringside.Tests
                 var tag = evs.FirstOrDefault(e => e.Type == MatchEventType.Tag);
                 var finisherKickout = evs.FirstOrDefault(e => e.Type == MatchEventType.Kickout && e.Value >= 1);
                 var inter = evs.FirstOrDefault(e => e.Type == MatchEventType.Interaction);
+                var spot = evs.FirstOrDefault(e => MatchEventTypes.IsOutsideSpot(e.Type)); // outside-the-ring exchange
                 if (tag != null) winners[g.Key] = MatchSimulator.TeamOf(tag.Actor);
                 else if (finisherKickout != null) winners[g.Key] = MatchSimulator.TeamOf(finisherKickout.Actor);
                 else if (inter != null) winners[g.Key] = MatchSimulator.TeamOf(inter.Hit ? inter.Actor : inter.Target);
+                else if (spot != null) winners[g.Key] = MatchSimulator.TeamOf(spot.Hit ? spot.Actor : spot.Target);
             }
             return winners;
         }
@@ -315,14 +317,14 @@ namespace Ringside.Tests
                 var moves = r.Events.Where(e => e.Type == MatchEventType.Move).ToList();
                 foreach (var m in moves)
                 {
-                    var def = MoveCatalog.ByName(m.MoveName);
+                    var def = MoveCatalog.ByName(m.MoveName) ?? OutsideCatalog.ByName(m.MoveName);
                     Assert.That(def, Is.Not.Null, m.ToString());
                     Assert.That(m.HitFrame, Is.EqualTo(def.HitFrame), m.ToString());
                 }
                 foreach (var c in calls)
                 {
                     if (c.name == "Tag") { Assert.That(c.frame, Is.EqualTo(0)); continue; } // tags have no strike frame
-                    var def = MoveCatalog.ByName(c.name);
+                    var def = MoveCatalog.ByName(c.name) ?? OutsideCatalog.ByName(c.name);
                     Assert.That(def, Is.Not.Null, c.name);
                     Assert.That(c.frame, Is.EqualTo(def.HitFrame));
                 }
