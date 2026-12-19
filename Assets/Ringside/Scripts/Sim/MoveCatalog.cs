@@ -2,7 +2,8 @@ using System.Collections.Generic;
 
 namespace Ringside.Sim
 {
-    public enum MoveKind { Strike, RestHold, Slam, Aerial, Taunt, Finisher, Outside }
+    /// <summary>Chain = chain wrestling (lock-up, holds, takedowns, breaks): low value, no selling debt, reversible links.</summary>
+    public enum MoveKind { Strike, RestHold, Slam, Aerial, Taunt, Finisher, Outside, Chain }
     public enum MoveStat { Power, Speed, Toughness, Charisma, Stamina }
 
     /// <summary>
@@ -39,12 +40,59 @@ namespace Ringside.Sim
         public static readonly MoveDef Finisher    = new MoveDef { Name = FinisherMoveId, Kind = MoveKind.Finisher, HitFrame = 41, Stat = MoveStat.Power, Value = 8, Debt = 8 };
 
         public static readonly MoveDef[] Regular = { Punch, Kick, Clothesline, Grapple, Slam, Dropkick, Taunt };
+        /// <summary>The moves the pose library (moves.json) covers. Chain moves and the Forearm are NOT in it yet:
+        /// the renderer falls back to an existing sequence for them (see ChainCatalogFallback).</summary>
         public static IEnumerable<MoveDef> All { get { foreach (var m in Regular) yield return m; yield return Finisher; } }
+
+        // ---- chain wrestling (docs/match_structure_research.md). Low value (0-3), no selling debt: never near-falls.
+        // Hit frames match the sequence each one falls back to for now (Grapple 7, Slam 27, Clothesline 11, Taunt 12).
+        public static readonly MoveDef LockUp        = new MoveDef { Name = "Lock-Up",       Kind = MoveKind.Chain, HitFrame = 7,  Stat = MoveStat.Power,    Value = 1, Debt = 0 };
+        public static readonly MoveDef CleanBreak    = new MoveDef { Name = "Clean Break",   Kind = MoveKind.Chain, HitFrame = 12, Stat = MoveStat.Charisma, Value = 1, Debt = 0 };
+        public static readonly MoveDef SideHeadlock  = new MoveDef { Name = "Side Headlock", Kind = MoveKind.Chain, HitFrame = 7,  Stat = MoveStat.Power,    Value = 2, Debt = 0 };
+        public static readonly MoveDef Wristlock     = new MoveDef { Name = "Wristlock",     Kind = MoveKind.Chain, HitFrame = 7,  Stat = MoveStat.Stamina,  Value = 2, Debt = 0 };
+        public static readonly MoveDef ShoulderBlock = new MoveDef { Name = "Shoulder Block", Kind = MoveKind.Chain, HitFrame = 11, Stat = MoveStat.Power,   Value = 2, Debt = 0 };
+        public static readonly MoveDef ArmDrag       = new MoveDef { Name = "Arm Drag",      Kind = MoveKind.Chain, HitFrame = 27, Stat = MoveStat.Speed,    Value = 3, Debt = 0 };
+        public static readonly MoveDef HipToss       = new MoveDef { Name = "Hip Toss",      Kind = MoveKind.Chain, HitFrame = 27, Stat = MoveStat.Speed,    Value = 3, Debt = 0 };
+        public static readonly MoveDef Standoff      = new MoveDef { Name = "Standoff",      Kind = MoveKind.Chain, HitFrame = 12, Stat = MoveStat.Charisma, Value = 0, Debt = 0 };
+        /// <summary>Strong Style forearm (StrikeExchange). Open hand / forearm, not a closed fist.</summary>
+        public static readonly MoveDef Forearm       = new MoveDef { Name = "Forearm",       Kind = MoveKind.Strike, HitFrame = 7, Stat = MoveStat.Toughness, Value = 2, Debt = 0 };
+
+        public static readonly MoveDef[] Chain = { LockUp, CleanBreak, SideHeadlock, Wristlock, ShoulderBlock, ArmDrag, HipToss, Standoff };
+        /// <summary>The chain links a holder can pick (lock-ups, breaks and standoffs are structural).</summary>
+        public static readonly MoveDef[] ChainLinks = { SideHeadlock, Wristlock, ShoulderBlock, ArmDrag, HipToss };
+        /// <summary>Every in-ring move the sim can emit: All + Chain + Forearm.</summary>
+        public static IEnumerable<MoveDef> Everything { get { foreach (var m in All) yield return m; foreach (var m in Chain) yield return m; yield return Forearm; } }
+
+        /// <summary>Which existing pose sequence each new move borrows until it gets its own (the renderer's fallback).</summary>
+        public static string FallbackSequence(string name)
+        {
+            switch (name)
+            {
+                case "Lock-Up": case "Side Headlock": case "Wristlock": return Grapple.Name;
+                case "Arm Drag": case "Hip Toss": return Slam.Name;
+                case "Shoulder Block": return Clothesline.Name;
+                case "Clean Break": case "Standoff": return Taunt.Name;
+                case "Forearm": return Punch.Name;
+                default: return name;
+            }
+        }
 
         public static MoveDef ByName(string name)
         {
-            foreach (var m in All) if (m.Name == name) return m;
+            foreach (var m in Everything) if (m.Name == name) return m;
             return null;
+        }
+
+        /// <summary>Chain-link weights per archetype, in ChainLinks order: Side Headlock, Wristlock, Shoulder Block, Arm Drag, Hip Toss.</summary>
+        public static int[] ChainWeights(Archetype a)
+        {
+            switch (a)
+            {
+                case Archetype.Powerhouse: return new[] { 30, 8, 30, 6, 8 };
+                case Archetype.Technician: return new[] { 18, 34, 14, 14, 14 };
+                case Archetype.HighFlyer:  return new[] { 8, 16, 8, 34, 26 };
+                default:                   return new[] { 22, 8, 20, 18, 16 }; // Showman
+            }
         }
 
         /// <summary>Move selection weights per archetype, in Regular order: Punch, Kick, Clothesline, Grapple, Slam, Dropkick, Taunt.</summary>

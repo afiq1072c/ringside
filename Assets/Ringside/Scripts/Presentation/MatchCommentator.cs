@@ -53,7 +53,7 @@ namespace Ringside.Presentation
                 case MatchEventType.Interaction: return 40;
                 case MatchEventType.PhaseChange: return 30;
                 case MatchEventType.StreakBreaker: return 10;
-                default: return 0;
+                default: return CommentaryBank.Priority(t); // match-structure events (cut-offs, fire-ups, teases...)
             }
         }
 

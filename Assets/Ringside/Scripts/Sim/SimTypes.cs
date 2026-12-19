@@ -24,6 +24,43 @@ namespace Ringside.Sim
     public enum Phase { Opening, Control, Comeback, NearFallWindow, FinishWindow }
 
     /// <summary>
+    /// The beats of a match (docs/match_structure_research.md): feeling out (lock-up chains), shine, heat
+    /// (after the CutOff), comeback (after the FireUp), near-fall stretch (after the comeback's cut-off), finish.
+    /// Phase is the coarser view Match Quality and the UI read: Opening = FeelingOut + Shine, Control = Heat,
+    /// Comeback = Comeback, FinishWindow = NearFall + Finish (NearFallWindow while a near-fall plays out).
+    /// </summary>
+    public enum MatchBeat { FeelingOut, Shine, Heat, Comeback, NearFall, Finish }
+
+    /// <summary>Card position, inferred from the config (MatchBilling.Infer): rations near-falls.</summary>
+    public enum MatchBilling { Opener, Standard, MainEvent }
+
+    /// <summary>The body part the heat controller works (picked at the cut-off).</summary>
+    public enum BodyPart { None = 0, Arm, Leg, Back, Neck }
+
+    public static class MatchBillingRules
+    {
+        /// <summary>
+        /// Title, grudge and late-tournament matches, career moments and hot rivalries are main events; the
+        /// tutorial and plain backyard matches are openers; everything else is a standard undercard match.
+        /// </summary>
+        public static MatchBilling Infer(MatchConfig c)
+        {
+            if (c.Stakes == Stakes.Title || c.Stakes == Stakes.Grudge || c.Stakes == Stakes.TournamentLate
+                || c.CareerMomentFlag || c.RivalryMeter >= Balance.MainEventRivalryMeter) return MatchBilling.MainEvent;
+            if (c.Tutorial || (c.Tier == 0 && c.Stakes == Stakes.Standard)) return MatchBilling.Opener;
+            return MatchBilling.Standard;
+        }
+
+        /// <summary>Near-falls this match may have: the tier's cap (+1 for a main event), clamped by the billing's cap.</summary>
+        public static int NearFallCap(MatchConfig c)
+        {
+            var billing = Infer(c);
+            int tierCap = Balance.TierStyles[c.Tier].NearFallCap + (billing == MatchBilling.MainEvent ? Balance.MainEventNearFallBonus : 0);
+            return Math.Min(tierCap, Balance.BillingNearFallCap[(int)billing]);
+        }
+    }
+
+    /// <summary>
     /// Where a wrestler is standing (Fire Pro-style outside action). Legal wrestlers start InRing;
     /// tag partners waiting in their corner are on the Apron. Pins and submissions only happen with
     /// both wrestlers InRing.
@@ -135,6 +172,21 @@ namespace Ringside.Sim
         /// <summary>The referee's count while a legal wrestler is outside. Value = count (1..Balance.OutsideCountMax).
         /// Emitted once per outside tick, before that tick's spot. It never reaches Balance.CountOutLimit.</summary>
         RefCount,
+        // ---- match structure (docs/match_structure_research.md)
+        /// <summary>Control flips: Actor takes over from Target. Detail = why ("shine", "hope spot", "comeback",
+        /// "strike exchange"); the shine cut-off also carries the chosen BodyPart. The match's turning beats.</summary>
+        CutOff,
+        /// <summary>The heat defender (Actor) gets a brief flash of offense. Value = planned ticks (1-3). A CutOff ends it.</summary>
+        HopeSpot,
+        /// <summary>The heat defender (Actor) fires up: the comeback starts. BodyPart = what they're selling.</summary>
+        FireUp,
+        /// <summary>The first finisher attempt of the match, always blocked or escaped. Actor tried it, Target escaped.
+        /// MoveName = finisher name, Detail = "blocked" / "escaped" / "countered".</summary>
+        FinisherTease,
+        /// <summary>Tier 3 forearm exchange. Detail "start" (Actor starts it) or "won" (Actor won, Target dropped to a knee; Value = forearms traded).</summary>
+        StrikeExchange,
+        /// <summary>Tier 3: Actor absorbs Target's big move and rises (once per wrestler per match). MoveName = the move no-sold.</summary>
+        FightingSpirit,
     }
 
     public static class MatchEventTypes
@@ -146,6 +198,11 @@ namespace Ringside.Sim
         /// <summary>True for any outside-the-ring event (spots, roll-outs, returns, the count, location changes).</summary>
         public static bool IsOutside(MatchEventType t) =>
             IsOutsideSpot(t) || t == MatchEventType.RollOut || t == MatchEventType.ReturnToRing || t == MatchEventType.RefCount || t == MatchEventType.LocationChange;
+
+        /// <summary>True for the match-structure beat events (cut-offs, hope spots, fire-ups, teases, strike exchanges, fighting spirit).</summary>
+        public static bool IsStructure(MatchEventType t) =>
+            t == MatchEventType.CutOff || t == MatchEventType.HopeSpot || t == MatchEventType.FireUp || t == MatchEventType.FinisherTease
+            || t == MatchEventType.StrikeExchange || t == MatchEventType.FightingSpirit;
     }
 
     /// <summary>
@@ -172,9 +229,12 @@ namespace Ringside.Sim
         public RingLocation TargetLocation;
         /// <summary>The referee's outside count when this event was emitted (0 = everyone legal is in the ring).</summary>
         public int RefCount;
+        /// <summary>The body part this event is about (the heat's target: set on the CutOff that picks it, on the
+        /// controller's hits that work it, on the FireUp that sells it and on a submission finish). None otherwise.</summary>
+        public BodyPart BodyPart;
 
         public override string ToString() =>
-            $"[{Index}] t{Tick} {Type} a{Actor} t{Target} v{Value:0.##} {MoveName}{(HitFrame > 0 ? "@" + HitFrame : "")} {Detail}".TrimEnd();
+            $"[{Index}] t{Tick} {Type} a{Actor} t{Target} v{Value:0.##} {MoveName}{(HitFrame > 0 ? "@" + HitFrame : "")} {Detail}{(BodyPart != BodyPart.None ? " [" + BodyPart + "]" : "")}".TrimEnd();
     }
 
     [Serializable]
@@ -197,6 +257,11 @@ namespace Ringside.Sim
         public int OutsideSequences;
         /// <summary>Highest referee count reached (never above Balance.OutsideCountMax).</summary>
         public int MaxRefCount;
+        /// <summary>Card position the sim inferred, and the near-fall cap it implies.</summary>
+        public MatchBilling Billing;
+        public int NearFallCap;
+        /// <summary>Structure counters (for tuning logs).</summary>
+        public int Chains, HopeSpots, FinisherTeases, StrikeExchanges;
         public List<MatchEvent> Events = new List<MatchEvent>();
         public List<double> CrowdSeries = new List<double>();
         public List<double>[] MomentumSeries = { new List<double>(), new List<double>(), new List<double>(), new List<double>() };

@@ -27,6 +27,8 @@ namespace Ringside.Tools
                 case "stats": Stats(); break;
                 case "diag": Diag(); break;
                 case "probe": Probe(); break;
+                case "structure": Structure(); break;
+                case "pbp": PlayByPlay(args.Length > 1 ? int.Parse(args[1]) : 1, args.Length > 2 ? int.Parse(args[2]) : 1); break;
                 case "quality": QualityDist(args.Length > 1 && args[1] == "hot"); break;
                 case "logs": Logs(args.Length > 1 && int.TryParse(args[1], out var n) ? n : 10); break;
                 default: Stats(); Logs(10); break;
@@ -63,6 +65,82 @@ namespace Ringside.Tools
                 for (int i = 0; i < n; i++) { var r = new MatchSimulator(MatchConfig.Singles(WrestlerSnapshot.Uniform("A", 60), WrestlerSnapshot.Uniform("B", 60), tier, 5000 + i)).RunToEnd(); if (r.WinningTeam == 0) a++; }
                 Console.WriteLine($"Tier {tier} even match: A wins {a / 10.0:0.0}%");
             }
+        }
+
+        /// <summary>Match-structure stats per tier over 1000 seeded singles (docs/match_structure_research.md).</summary>
+        static void Structure()
+        {
+            Console.WriteLine($"== structure (Balance v{Balance.Version}) ==");
+            for (int tier = 0; tier < 4; tier++)
+            {
+                int n = 1000, under = 0, forced = 0, capBreaks = 0, firstWins = 0, lockup1 = 0, subs = 0;
+                double early = 0, earlyPunch = 0, nf = 0, ticks = 0, teases = 0, hope = 0, chains = 0, exch = 0, spirit = 0, fire = 0, cut = 0, close = 0;
+                for (int i = 0; i < n; i++)
+                {
+                    var fav = WrestlerSnapshot.Uniform("Fav", 90, (Archetype)(i % 4)); var dog = WrestlerSnapshot.Uniform("Dog", 40, (Archetype)((i / 4) % 4));
+                    bool swap = i % 2 == 1;
+                    var cfg = swap ? MatchConfig.Singles(dog, fav, tier, 1000 + i) : MatchConfig.Singles(fav, dog, tier, 1000 + i);
+                    var r = new MatchSimulator(cfg).RunToEnd();
+                    if (r.WinningTeam == (swap ? 0 : 1)) under++;
+                    if (r.ForcedFinish) forced++;
+                    ticks += r.Ticks;
+                    int nfs = r.Events.Count(e => e.Type == MatchEventType.NearFall);
+                    nf += nfs; if (nfs > r.NearFallCap) capBreaks++;
+                    close += r.Events.Count(e => e.Type == MatchEventType.NearFall && e.Detail == Balance.CountClose);
+                    teases += r.FinisherTeases; hope += r.HopeSpots; chains += r.Chains; exch += r.StrikeExchanges;
+                    spirit += r.Events.Count(e => e.Type == MatchEventType.FightingSpirit);
+                    fire += r.Events.Count(e => e.Type == MatchEventType.FireUp);
+                    cut += r.Events.Count(e => e.Type == MatchEventType.CutOff);
+                    if (r.FinishType == FinishType.Submission) subs++;
+                    var first = r.Events.FirstOrDefault(e => e.Type == MatchEventType.Move && e.Tick == 1);
+                    if (first != null && first.MoveName == MoveCatalog.LockUp.Name) lockup1++;
+                    var firstFin = r.Events.FirstOrDefault(e => e.Type == MatchEventType.Finisher || e.Type == MatchEventType.FinisherTease);
+                    if (firstFin != null && firstFin.Type == MatchEventType.Finisher && r.Events.Any(e => (e.Type == MatchEventType.Pin || e.Type == MatchEventType.Submission) && e.Tick == firstFin.Tick)) firstWins++;
+                    int cutoffTick = (int)(r.Ticks * 0.15);
+                    foreach (var e in r.Events.Where(e => e.Type == MatchEventType.Move && e.Tick <= cutoffTick)) { early++; if (e.MoveName == MoveCatalog.Punch.Name) earlyPunch++; }
+                }
+                double formula = 1 - MatchSimulator.FormulaWinProb(90, 40, tier);
+                Console.WriteLine($"T{tier}: underdog {under * 100.0 / n:0.0}% (formula {formula * 100:0.0}%) | punch first15% {earlyPunch / early * 100:0.0}% | nearFalls {nf / n:0.00} (2.9s {close / n:0.00}) capBreaks {capBreaks} | ticks {ticks / n:0.0} forced {forced} | teases {teases / n:0.00} firstWins {firstWins} | hope {hope / n:0.00} cutoffs {cut / n:0.00} fireups {fire / n:0.00} chains {chains / n:0.00} exch {exch / n:0.00} spirit {spirit / n:0.00} subs {subs} | lockup@1 {lockup1}");
+            }
+        }
+
+        static void PlayByPlay(int tier, int seed)
+        {
+            var a = WrestlerSnapshot.Uniform("Kenji Arata", 62, Archetype.Technician); a.FinisherName = "Rising Sun Driver"; a.Speed = 70;
+            var b = WrestlerSnapshot.Uniform("Big Sal", 58, Archetype.Powerhouse); b.FinisherName = "Sal-Slam"; b.Power = 75;
+            var cfg = MatchConfig.Singles(a, b, tier, seed);
+            var r = new MatchSimulator(cfg).RunToEnd();
+            string N(int s) => s < 0 ? "" : s < 2 ? a.Name : b.Name;
+            var skip = new HashSet<MatchEventType> { MatchEventType.Tick, MatchEventType.MomentumChange, MatchEventType.CrowdIntensity, MatchEventType.Interaction, MatchEventType.Move, MatchEventType.StreakBreaker, MatchEventType.LocationChange };
+            var lines = new List<(int tick, string text)>();
+            foreach (var e in r.Events)
+            {
+                string t;
+                if (e.Type == MatchEventType.Move) t = $"{N(e.Actor)} {(e.MoveName == MoveCatalog.FinisherMoveId ? e.Detail : e.MoveName)}{(e.Hit ? "" : " (reversed/blocked)")}";
+                else if (skip.Contains(e.Type)) continue;
+                else t = $"  {e.Type} {N(e.Actor)}{(e.Target >= 0 ? " -> " + N(e.Target) : "")}{(string.IsNullOrEmpty(e.MoveName) ? "" : " " + e.MoveName)}{(string.IsNullOrEmpty(e.Detail) ? "" : " (" + e.Detail + ")")}{(e.BodyPart != BodyPart.None ? " [" + e.BodyPart + "]" : "")}";
+                lines.Add((e.Tick, t));
+            }
+            var moves = r.Events.Where(e => e.Type == MatchEventType.Move || MatchEventTypes.IsStructure(e.Type) || e.Type == MatchEventType.PhaseChange).ToList();
+            Console.WriteLine($"T{tier} seed {seed}: {a.Name} (Technician) vs {b.Name} (Powerhouse), billing {r.Billing}, near-fall cap {r.NearFallCap}");
+            int shown = 0;
+            foreach (var e in r.Events)
+            {
+                if (shown >= 30) break;
+                if (e.Type == MatchEventType.Move) { Console.WriteLine($"t{e.Tick:000} {N(e.Actor)}: {(e.MoveName == MoveCatalog.FinisherMoveId ? e.Detail : e.MoveName)}{(e.Hit ? "" : " -> reversed")}"); shown++; }
+                else if (MatchEventTypes.IsStructure(e.Type) || e.Type == MatchEventType.Counter || e.Type == MatchEventType.NearFall || e.Type == MatchEventType.Kickout || e.Type == MatchEventType.PhaseChange)
+                { Console.WriteLine($"t{e.Tick:000}     {e.Type} {N(e.Actor)}{(string.IsNullOrEmpty(e.Detail) ? "" : " (" + e.Detail + ")")}{(e.BodyPart != BodyPart.None ? " [" + e.BodyPart + "]" : "")}"); shown++; }
+            }
+            Console.WriteLine("   ...");
+            int from = Math.Max(0, r.Ticks - 12);
+            foreach (var e in r.Events.Where(e => e.Tick > from))
+            {
+                if (e.Type == MatchEventType.Move) Console.WriteLine($"t{e.Tick:000} {N(e.Actor)}: {(e.MoveName == MoveCatalog.FinisherMoveId ? e.Detail : e.MoveName)}{(e.Hit ? "" : " -> reversed")}");
+                else if (!skip.Contains(e.Type)) Console.WriteLine($"t{e.Tick:000}     {e.Type} {N(e.Actor)}{(string.IsNullOrEmpty(e.MoveName) || e.Type == MatchEventType.Counter ? "" : " " + e.MoveName)}{(string.IsNullOrEmpty(e.Detail) ? "" : " (" + e.Detail + ")")}{(e.BodyPart != BodyPart.None ? " [" + e.BodyPart + "]" : "")}");
+            }
+            Console.WriteLine("Beats: " + string.Join(", ", r.Events.Where(e => MatchEventTypes.IsStructure(e.Type) || e.Type == MatchEventType.NearFall)
+                .Select(e => $"t{e.Tick} {e.Type}{(e.Type == MatchEventType.NearFall ? "(" + e.Detail + ")" : "")} {N(e.Actor)}{(string.IsNullOrEmpty(e.Detail) || e.Type == MatchEventType.NearFall ? "" : " " + e.Detail)}{(e.BodyPart != BodyPart.None ? " [" + e.BodyPart + "]" : "")}")));
+            Console.WriteLine($"Winner {(r.WinningTeam == 0 ? a.Name : b.Name)} by {r.FinishType} at t{r.Ticks}; near-falls {r.Events.Count(e => e.Type == MatchEventType.NearFall)}, hope spots {r.HopeSpots}, teases {r.FinisherTeases}");
         }
 
         static void Diag()

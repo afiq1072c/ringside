@@ -76,7 +76,29 @@ namespace Ringside.Sim.Commentary
             "color.control", "color.even", "color.crowd", "color.rivalry", "color.narrative", "color.late",
             "outside.rollout", "outside.dive", "outside.dive.miss", "outside.brawl", "outside.barricade", "outside.apron",
             "outside.reversal", "outside.count", "outside.return", "outside.beatcount",
+            "chain.lockup", "chain.hold", "chain.takedown", "chain.reversal", "chain.break", "chain.standoff",
+            "cutoff", "cutoff.hope", "cutoff.comeback", "hopespot", "fireup", "finisher.tease",
+            "exchange.start", "exchange.forearm", "exchange.won", "fightingspirit",
+            "nearfall.rollup", "kickout.one", "kickout.close",
         };
+
+        /// <summary>
+        /// How much the booth wants to call each event type (higher first; 0 = never on its own). MatchCommentator
+        /// asks this for any event type it doesn't rank itself, so new sim events get a voice without a renderer change.
+        /// </summary>
+        public static int Priority(MatchEventType t)
+        {
+            switch (t)
+            {
+                case MatchEventType.FinisherTease: return 88;
+                case MatchEventType.FightingSpirit: return 78;
+                case MatchEventType.FireUp: return 76;
+                case MatchEventType.StrikeExchange: return 62;
+                case MatchEventType.CutOff: return 58;
+                case MatchEventType.HopeSpot: return 52;
+                default: return 0;
+            }
+        }
 
         public static readonly string[] TutorialKeys =
         {
@@ -110,6 +132,8 @@ namespace Ringside.Sim.Commentary
                     if (!e.Hit || e.MoveName == MoveCatalog.FinisherMoveId) break; // misses are called by Counter/Reversal, finishers by Finisher
                     var mv = MoveCatalog.ByName(e.MoveName);
                     if (mv == null) break;
+                    if (mv.Kind == MoveKind.Chain) { line = ChainLine(mv, e, ctx); break; }
+                    if (mv == MoveCatalog.Forearm) { if (Chance(Balance.CommentaryForearmChance)) line = Say("exchange.forearm", e, ctx); break; }
                     if (mv.IsBig)
                     {
                         if (e.Target >= 0) { _bigHitsTaken[e.Target]++; _lastBigMove[e.Target] = mv.Name; }
@@ -119,7 +143,34 @@ namespace Ringside.Sim.Commentary
                     break;
 
                 case MatchEventType.Counter:
-                    if (Chance(Balance.CommentaryCounterChance)) line = Say("counter", e, ctx);
+                    if (e.Detail == "chain") { if (Chance(Balance.CommentaryChainReversalChance)) line = Say("chain.reversal", e, ctx); }
+                    else if (Chance(Balance.CommentaryCounterChance)) line = Say("counter", e, ctx);
+                    break;
+
+                // ---- match structure: cut-offs, hope spots, the fire-up, the tease, Strong Style beats
+                case MatchEventType.CutOff:
+                    line = Say(e.Detail == "hope spot" ? "cutoff.hope" : e.Detail == "comeback" ? "cutoff.comeback" : "cutoff", e, ctx);
+                    break;
+
+                case MatchEventType.HopeSpot:
+                    line = Say("hopespot", e, ctx);
+                    break;
+
+                case MatchEventType.FireUp:
+                    _lastComebackSlot = e.Actor; _lastComebackTick = e.Tick;
+                    line = Say("fireup", e, ctx);
+                    break;
+
+                case MatchEventType.FinisherTease:
+                    line = Say("finisher.tease", e, ctx);
+                    break;
+
+                case MatchEventType.StrikeExchange:
+                    line = Say(e.Detail == "won" ? "exchange.won" : "exchange.start", e, ctx);
+                    break;
+
+                case MatchEventType.FightingSpirit:
+                    line = Say("fightingspirit", e, ctx);
                     break;
 
                 case MatchEventType.Reversal:
@@ -128,13 +179,13 @@ namespace Ringside.Sim.Commentary
 
                 case MatchEventType.NearFall:
                     if (e.Value >= 1) _finisherKickouts.Add(e.Actor * 10L + e.Target);
-                    line = Say("nearfall", e, ctx);
+                    line = Say(e.Detail == Balance.CountOne ? "nearfall.rollup" : "nearfall", e, ctx);
                     if (tutorial && !_saidNearFallHelp) { _saidNearFallHelp = true; line += " " + Say("tutorial.nearfall", e, ctx); }
                     break;
 
                 case MatchEventType.Kickout:
                     if (e.Actor >= 0) _kickouts[e.Actor]++;
-                    line = Say(e.Value >= 1 ? "kickout.finisher" : "kickout", e, ctx);
+                    line = Say(e.Value >= 1 ? "kickout.finisher" : e.Detail == Balance.CountOne ? "kickout.one" : e.Detail == Balance.CountClose ? "kickout.close" : "kickout", e, ctx);
                     break;
 
                 case MatchEventType.Finisher:
@@ -318,6 +369,11 @@ namespace Ringside.Sim.Commentary
             if (e.Type == MatchEventType.Intervention && e.Detail == "Tactics") slots["tactic"] = ((Tactics)(int)e.Value).ToString().ToLowerInvariant();
             slots["kickouts"] = target >= 0 ? _kickouts[target].ToString() : "0";
             if (e.Type == MatchEventType.RefCount || e.Type == MatchEventType.ReturnToRing) slots["count"] = CountWord((int)e.Value);
+            if (e.Type == MatchEventType.StrikeExchange) slots["count"] = CountWord((int)e.Value);
+            slots["part"] = PartWord(e.BodyPart);
+            slots["cutoffMove"] = CutOffMove(ctx.WrestlerOf(actor));
+            slots["partLine"] = e.BodyPart != BodyPart.None ? PartLine(e.BodyPart) : "";
+            slots["sellLine"] = e.BodyPart != BodyPart.None ? $"Look at him favoring that {PartWord(e.BodyPart)}." + "|" + $"That {PartWord(e.BodyPart)} has taken a beating, and he's fighting through it." : "";
             return _composer.Compose(key, slots);
         }
 
@@ -391,7 +447,53 @@ namespace Ringside.Sim.Commentary
                 case "Floor Strike": return "a forearm on the floor|a chop on the floor|a right hand at ringside|a headbutt on the floor";
                 case "Barricade Whip": return "an Irish whip into the barricade|a whip into the rail";
                 case "Apron Suplex": return "a suplex on the apron|a piledriver on the apron|a DDT on the apron";
+                case "Lock-Up": return "a collar-and-elbow tie-up|a lock-up|a test of strength";
+                case "Side Headlock": return "a side headlock|a headlock takeover|a cranking side headlock";
+                case "Wristlock": return "a wristlock|an armbar|a hammerlock";
+                case "Shoulder Block": return "a shoulder block|a running shoulder tackle";
+                case "Arm Drag": return "an arm drag|a deep arm drag|a leaping arm drag";
+                case "Hip Toss": return "a hip toss|a quick hip toss";
+                case "Clean Break": return "a clean break|a break on the ropes";
+                case "Standoff": return "a standoff|a reset";
+                case "Forearm": return "a forearm|a stiff forearm|a chop|an open-hand slap";
                 default: return string.IsNullOrEmpty(move) ? "a move" : move;
+            }
+        }
+
+        /// <summary>Chain links are mostly left to color; the lock-up that opens the match is always called.</summary>
+        string ChainLine(MoveDef mv, MatchEvent e, MatchCommentaryContext ctx)
+        {
+            if (mv == MoveCatalog.LockUp) return e.Tick <= 1 || Chance(Balance.CommentaryChainChance) ? Say("chain.lockup", e, ctx) : "";
+            if (mv == MoveCatalog.Standoff) return Chance(Balance.CommentaryChainEndChance) ? Say("chain.standoff", e, ctx) : "";
+            if (mv == MoveCatalog.CleanBreak) return Chance(Balance.CommentaryChainEndChance) ? Say("chain.break", e, ctx) : "";
+            if (!Chance(Balance.CommentaryChainChance)) return "";
+            return Say(mv == MoveCatalog.SideHeadlock || mv == MoveCatalog.Wristlock ? "chain.hold" : "chain.takedown", e, ctx);
+        }
+
+        static string PartWord(BodyPart p)
+        {
+            switch (p)
+            {
+                case BodyPart.Arm: return "arm";
+                case BodyPart.Leg: return "knee";
+                case BodyPart.Back: return "lower back";
+                case BodyPart.Neck: return "neck";
+                default: return "body";
+            }
+        }
+
+        static string PartLine(BodyPart p) =>
+            $"He's going after the {PartWord(p)}.|That {PartWord(p)} is the target tonight.|Watch him work that {PartWord(p)}.|Smart: take away the {PartWord(p)}, take away the offense.";
+
+        static string CutOffMove(WrestlerSnapshot w)
+        {
+            if (w == null) return "a cheap shot";
+            switch (w.Archetype)
+            {
+                case Archetype.Powerhouse: return "one big clothesline|a shoulder tackle that nearly folds him in half|a short-arm lariat";
+                case Archetype.Technician: return "a counter out of nowhere|a knee to the gut on the way in|a drop toehold";
+                case Archetype.HighFlyer: return "a springboard counter|a superkick out of nowhere|a jumping knee";
+                default: return "a thumb to the eye|a cheap shot behind the ref's back|a rake of the eyes";
             }
         }
 
@@ -742,6 +844,141 @@ namespace Ringside.Sim.Commentary
                 "{d} dives in at {count}! He beat the count!",
                 "{count}! {a} and {d} make it back just in time!",
                 "In at {count}! Nobody wants to lose like that!");
+
+            // Match structure: chain wrestling, cut-offs, hope spots, the fire-up, teases, Strong Style.
+            c.Register("chain.lockup",
+                "{a} and {d} lock up in the middle of the ring.",
+                "Collar and elbow, and neither man gives an inch!",
+                "Here we go: the lock-up. {a} drives {d} back toward the ropes.",
+                "Test of strength to start. {a} wins the first battle.",
+                "They tie up. The {crowdNoun} {crowdReaction}.",
+                "{a} gets the better of the lock-up and pushes {d} back.");
+            c.Register("chain.hold",
+                "{a} grabs {move}.",
+                "{move} from {a}, wrenching away.",
+                "{a} goes to {move}, controlling the pace early.",
+                "Textbook {move} by {a}.",
+                "{a} cinches in {move}. Pure wrestling.",
+                "{a} takes {d} down to the mat with {move}.");
+            c.Register("chain.takedown",
+                "{a} with {move}! Smooth!",
+                "{move} from {a}, and {d} is back on his feet in a flash.",
+                "{a} answers with {move}!",
+                "Quick {move} from {a}!",
+                "{a} counters into {move}. Beautiful chain wrestling!",
+                "Off the ropes... {move} from {a}!");
+            c.Register("chain.reversal",
+                "{a} reverses it! He's out and has {d} tied up now!",
+                "Counter for counter! {a} turns it around!",
+                "{a} rolls through and reverses the hold!",
+                "Nice reversal by {a}. These two know each other's game.",
+                "Reversed! {a} has an answer for everything so far.",
+                "{a} escapes and takes control of the arm. Chain wrestling at its finest!");
+            c.Register("chain.break",
+                "Ropes! The referee calls for the break.",
+                "{d} gets a foot on the ropes. {a} breaks... clean.",
+                "Break on the ropes. Clean break, and they reset.",
+                "The ref counts, and they separate. A clean break.",
+                "{a} reaches the ropes, and the referee forces the break.",
+                "They break on the ropes. Respect, for now.");
+            c.Register("chain.standoff",
+                "Standoff! They reset in the middle, and the {crowdNoun} applaud.",
+                "Neither man can get the edge. Standoff!",
+                "Back to their feet, eye to eye. The {crowdNoun} {crowdReaction}!",
+                "A stalemate in the middle of the ring. Applause from {arena}!",
+                "They nod at each other. That was a clinic.",
+                "Standoff! {a} and {d} are dead even.");
+            c.Register("cutoff",
+                "{a} cuts {d} off with {cutoffMove}! {partLine}",
+                "And just like that, {a} takes over with {cutoffMove}.",
+                "{cutoffMove}! {a} shuts the door on {d}. {partLine}",
+                "The momentum swings: {a} with {cutoffMove}! The {crowdNoun} {crowdReaction}!",
+                "{d} got greedy and {a} made him pay with {cutoffMove}. {partLine}",
+                "{a} takes control of this match, and you can see the plan. {partLine}");
+            c.Register("cutoff.hope",
+                "And {a} cuts him right off!",
+                "Not so fast! {a} shuts down the rally.",
+                "{a} stops {d} in his tracks!",
+                "Cut off! {d} was so close to turning it around.",
+                "{a} won't let him build any momentum!",
+                "Right back in control: {a} cuts off the comeback attempt.");
+            c.Register("cutoff.comeback",
+                "{a} stops the comeback cold!",
+                "{d} ran out of steam, and {a} capitalizes!",
+                "Cut off! {a} turns it around just when {d} had him reeling!",
+                "{a} catches {d} coming in! Now anything can happen!",
+                "The comeback hits a wall: {a}! We're into the closing stretch.",
+                "{a} counters the charge, and this is anyone's match now!");
+            c.Register("hopespot",
+                "{a} fires back from the knees! The {crowdNoun} {crowdReaction}!",
+                "There's a spark from {a}!",
+                "{a} fights out of it! Can he keep it going?",
+                "{a} with a flurry! The {crowdNoun} are trying to lift him!",
+                "{a} sees an opening... a sliver of hope!",
+                "Out of nowhere, {a} fires off some offense!");
+            c.Register("fireup",
+                "{a} is FIRED UP! The {crowdNoun} {crowdReaction}!",
+                "{a} shrugs it off! Here comes the comeback! {sellLine}",
+                "{a} is on his feet, slapping his chest, and {d} looks worried!",
+                "The fire is lit! {a} is coming back! {beenThereLine}",
+                "{a} won't stay down! He's firing up! {sellLine}",
+                "Listen to {arena}! {a} feeds off the crowd and fires back!");
+            c.Register("finisher.tease",
+                "{a} goes for the {finisher}... NO! {d} escapes!",
+                "{a} looks for the {finisher}, but {d} fights out of it!",
+                "The {finisher}! No! {d} blocks it! The {crowdNoun} {crowdReaction}!",
+                "{d} knew it was coming and wriggles free of the {finisher}!",
+                "{a} sets up the {finisher}... countered! Not yet!",
+                "Not the {finisher}! {d} slips out at the last second!");
+            c.Register("exchange.start",
+                "{a} stands in front of {d} and dares him. Forearm exchange!",
+                "Here we go: {a} and {d} trading forearms in the middle of the ring!",
+                "{a} fires a forearm, and {d} fires one back! Fighting spirit!",
+                "They're just standing there, hitting each other! The {crowdNoun} {crowdReaction}!",
+                "Test of will! {a} and {d} are trading shots!",
+                "Strong Style! {a} invites {d} to hit him as hard as he can!");
+            c.Register("exchange.forearm",
+                "{move} from {a}!",
+                "{a} answers with {move}!",
+                "{a} lights him up with {move}!",
+                "Back and forth! {a} with {move}!",
+                "{a} won't back down: {move}!",
+                "WHACK! {move} from {a}!");
+            c.Register("exchange.won",
+                "{d} drops to a knee! {a} wins the exchange!",
+                "{count} forearms traded, and it's {d} who breaks! {a} wins it!",
+                "{d} finally crumbles! {a} won the war of wills!",
+                "{a} stands tall! {d} is down on one knee! The {crowdNoun} {crowdReaction}!",
+                "That last one did it: {d} drops! {a} wins the test of will!",
+                "{a} outlasts {d} in the strike exchange!");
+            c.Register("fightingspirit",
+                "{a} NO-SELLS IT! He's back on his feet!",
+                "{d} hits {move} and {a} just gets up! Fighting spirit!",
+                "{a} absorbs it and rises! The {crowdNoun} {crowdReaction}!",
+                "How is {a} standing?! Pure fighting spirit!",
+                "{a} roars back to his feet! {d} can't believe it!",
+                "That should have kept him down, but {a} pops right up!");
+            c.Register("nearfall.rollup",
+                "Small package by {a}! One...",
+                "Quick roll-up from {a}! One...",
+                "Sunset flip! {a} hooks him! One...",
+                "{a} rolls him up out of nowhere! One...",
+                "Schoolboy from {a}! One...",
+                "{a} cradles {d}! One...");
+            c.Register("kickout.one",
+                "Kickout at one! {a} is right back up.",
+                "Only one! {a} kicks out immediately.",
+                "One, and {a} powers out!",
+                "{a} isn't going anywhere: kickout at one.",
+                "That's just a one-count. {a} is fine.",
+                "One! {a} shoves him off.");
+            c.Register("kickout.close",
+                "TWO AND NINE-TENTHS! {a} kicked out at the last possible moment!",
+                "{a} KICKS OUT! The {crowdNoun} {crowdReaction}! That was SO close!",
+                "No! A fraction of a second! {a} is still alive!",
+                "That was it! That was... NO! {a} got the shoulder up! {beenThereLine}",
+                "The referee's hand was coming down for three! {a} kicks out!",
+                "How close was that?! {a} kicks out at 2.9! {formerChampionLine}");
 
             // Tutorial explanation beats (first match only).
             c.Register("tutorial.momentum",

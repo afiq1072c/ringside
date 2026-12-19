@@ -12,7 +12,7 @@ namespace Ringside
     public static partial class Balance
     {
         /// <summary>Bump when constants change meaningfully so logs record which tuning produced them.</summary>
-        public const int Version = 1;
+        public const int Version = 2;
 
         // =====================================================================
         // MATCH CLOCK
@@ -23,18 +23,12 @@ namespace Ringside
         public const int MinMatchTicks = 150;
         /// <summary>Hard ceiling (210 ticks * 2s = 7:00). A finish is forced by here; there are no draws.</summary>
         public const int MaxMatchTicks = 210;
-        /// <summary>Each match rolls a target length in [TargetTicksMin, TargetTicksMax]; finish pressure builds after it.</summary>
-        public const int TargetTicksMin = 160;
-        public const int TargetTicksMax = 195;
+        // Each match rolls a target length per tier (TierStyles in Balance.Structure.cs); finish pressure builds after it.
 
-        // Phase boundaries as fractions of the match's target length.
-        public const double OpeningEndFraction = 0.15;
-        /// <summary>The first N exchanges of every match are lock-ups (Grapple), like a real match's opening tie-up.</summary>
-        public const int OpeningLockupExchanges = 2;
-        /// <summary>Opening phase: grapples/holds weighted up, strikes weighted down.</summary>
-        public const double OpeningGrappleWeight = 2.5;
-        public const double OpeningStrikeWeight = 0.45;
-        public const double FinishWindowStartFraction = 0.80;
+        // Phase boundaries as fractions of the match's target length. The Opening phase is the feeling-out
+        // beat plus the shine (beats: Balance.Structure.cs); the finish window is the near-fall stretch.
+        public const double OpeningEndFraction = ShineEndFraction;
+        public const double FinishWindowStartFraction = NearFallStretchFraction;
 
         // =====================================================================
         // MOMENTUM
@@ -71,7 +65,7 @@ namespace Ringside
         /// </summary>
         public const double TickEdgeScale = 0.10;
         /// <summary>Per-tier multiplier on TickEdgeScale (the emergent win rate isn't perfectly linear in the cap). Index = tier.</summary>
-        public static readonly double[] TierTickEdgeMultiplier = { 1.06, 1.0, 0.95, 0.94 };
+        public static readonly double[] TierTickEdgeMultiplier = { 1.6, 1.58, 1.62, 1.45 };
         /// <summary>Weight of Speed difference in the initiative roll (who attacks this tick).</summary>
         public const double InitiativeSpeedWeight = 0.5;
 
