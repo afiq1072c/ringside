@@ -46,6 +46,9 @@ namespace Ringside.UI
 
         void Start()
         {
+            // Cap the frame rate: the game is 2D and turn-based between matches; uncapped it burns a full GPU core.
+            QualitySettings.vSyncCount = 1;
+            Application.targetFrameRate = Balance.UiTargetFrameRate;
             var cam = CameraRig.Ensure();
             cam.SetBackground(UiKit.Backdrop);
             // Touching the presentation UI root creates its UIDocument and the ONE EventSystem
@@ -69,6 +72,18 @@ namespace Ringside.UI
                 Toasts.Show("Saves unavailable", "Could not open the save folder: " + e.Message);
             }
             ShowTitle();
+        }
+
+        /// <summary>Hub keyboard shortcuts (New Input System): Space = Quick week (Play week in simple mode).</summary>
+        void UpdateShortcuts()
+        {
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb == null || Career == null || Busy || Router == null || !Router.Visible || Router.HasModal) return;
+            if (!(Router.Current is HubScreen)) return;
+            if (kb.spaceKey.wasPressedThisFrame)
+            {
+                if (Career.Save.SimpleMode) DoAutoWeek(); else DoQuickWeek();
+            }
         }
 
         // ------------------------------------------------------------------ navigation
@@ -214,6 +229,7 @@ namespace Ringside.UI
         {
             UpdateTutorialHint();
             UpdateWatchdog();
+            UpdateShortcuts();
         }
     }
 }

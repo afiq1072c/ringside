@@ -37,5 +37,9 @@ namespace Ringside
         public const float UiStuckWatchdogSeconds = 3f;
         /// <summary>Mouse-wheel scroll distance (px) in lists.</summary>
         public const float UiWheelScroll = 60f;
+        /// <summary>Manager UI reference resolution: smaller = everything larger on screen.</summary>
+        public const int UiReferenceWidth = 1366, UiReferenceHeight = 768;
+        /// <summary>Frame cap (vsync on as well).</summary>
+        public const int UiTargetFrameRate = 60;
     }
 }

@@ -51,7 +51,7 @@ namespace Ringside.UI
                 _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
                 _panelSettings.name = "RingsideManagerPanel";
                 _panelSettings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-                _panelSettings.referenceResolution = new Vector2Int(1600, 900);
+                _panelSettings.referenceResolution = new Vector2Int(Balance.UiReferenceWidth, Balance.UiReferenceHeight);
                 _panelSettings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
                 _panelSettings.match = 0.5f;
                 _panelSettings.sortingOrder = 0;

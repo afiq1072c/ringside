@@ -88,8 +88,12 @@ namespace Ringside.UI
             bar.style.borderBottomWidth = 5; bar.style.borderBottomColor = UiKit.Yellow;
             bar.style.marginBottom = 10;
 
+            bar.style.alignItems = Align.Center;
             var who = UiKit.Column();
-            who.Add(UiKit.Text(p.Name, 28, UiKit.Yellow, true));
+            who.style.flexShrink = 0;
+            var nameLabel = UiKit.Text(p.Name, 28, UiKit.Yellow, true);
+            nameLabel.style.marginBottom = 4; nameLabel.style.flexShrink = 0;
+            who.Add(nameLabel);
             var sub = UiKit.Row();
             sub.Add(UiKit.Chip(UiFormat.TierLabel(p.Tier), UiFormat.TierColor(p.Tier)));
             sub.Add(UiKit.Chip(UiFormat.Week(C.Week), UiKit.Paper));
@@ -108,7 +112,7 @@ namespace Ringside.UI
             }
             else
             {
-                var q = UiKit.Button("QUICK WEEK", App.DoQuickWeek, UiKit.Yellow, null, 20);
+                var q = UiKit.Button("QUICK WEEK  [Space]", App.DoQuickWeek, UiKit.Yellow, null, 20);
                 bar.Add(q);
             }
             var skip = UiKit.Row();
