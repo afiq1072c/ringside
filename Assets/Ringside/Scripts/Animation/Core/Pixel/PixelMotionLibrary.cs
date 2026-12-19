@@ -1,0 +1,221 @@
+using System;
+using System.Collections.Generic;
+
+namespace Ringside.Animation.Pixel
+{
+    /// <summary>An RGBA image, row 0 = top (the loader converts from whatever its source uses).</summary>
+    public sealed class PixelMotionAtlas
+    {
+        public int Width, Height;
+        /// <summary>RGBA bytes, row 0 = top. R = palette index, G = flags, A = filled.</summary>
+        public byte[] Rgba;
+    }
+
+    /// <summary>
+    /// Baked wrestler frames rendered from 3D (the Blender sprite pipeline, tools outside the repo): palette-index
+    /// atlases + a manifest that maps game sprite names to frames. Pure C#. When <see cref="Active"/> is set (the
+    /// Unity loader sets it when Balance.PixelUseBlenderMotion is on and the assets load), the pixel renderer
+    /// uses these frames for the sprites they cover and the procedural painter for everything else.
+    /// <list type="bullet">
+    /// <item>Pixels hold PixelWrestlerPainter's palette indices, so palette swaps work the same way.</item>
+    /// <item>A sprite can have sub-frames that step over its hold (get-up: all fours, then rising); the shown names
+    /// are "name" then "name~1", "name~2".</item>
+    /// <item>Locked pairs: the attacker frame is a whole body; the defender ("shown name@d") is the part of the
+    /// rendered pair he owns, drawn in front at Dx along the attacker's facing, so the contact points line up.</item>
+    /// <item>Head styles: short and long hair are baked; bald / mohawk / mask and tights recolor flagged pixels.</item>
+    /// </list>
+    /// </summary>
+    public sealed class PixelMotionLibrary
+    {
+        public const byte FlagHead = 1, FlagLeg = 2, FlagEyePatch = 4;
+        public const string DefenderSuffix = "@d", SubFrameMark = "~";
+
+        /// <summary>The library the pixel renderer uses (null = procedural sprites only).</summary>
+        public static PixelMotionLibrary Active { get; set; }
+
+        struct Frame { public int X, Y, W, H, Ox, Oy; }
+        struct Sub { public string Frame; public int Hold; }
+        struct PairInfo { public string Def; public int Dx; public bool Faces, Carried; }
+
+        readonly Dictionary<string, Frame> _frames = new Dictionary<string, Frame>(StringComparer.OrdinalIgnoreCase);
+        readonly Dictionary<string, Sub[]> _sprites = new Dictionary<string, Sub[]>(StringComparer.OrdinalIgnoreCase);
+        readonly Dictionary<string, PairInfo> _pairs = new Dictionary<string, PairInfo>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Shown sprite name -> frame id (sub-frames and defender cuts included).</summary>
+        readonly Dictionary<string, string> _shown = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        PixelMotionAtlas _short, _long;
+
+        /// <summary>Every sprite name this library draws (pass to the painter's sprite set).</summary>
+        public IEnumerable<string> ShownNames => _shown.Keys;
+        public IEnumerable<string> BaseSprites => _sprites.Keys;
+
+        public bool Covers(string spriteName) => spriteName != null && _shown.ContainsKey(spriteName);
+
+        /// <summary>
+        /// Parse a manifest (pixel_motion.json) and its atlases. <paramref name="loadAtlas"/> gets the atlas names from
+        /// the manifest and returns null when one is missing. Returns null when the manifest or the short-hair atlas is
+        /// unusable, so the caller falls back to the procedural sprites.
+        /// </summary>
+        public static PixelMotionLibrary Load(string manifestJson, Func<string, PixelMotionAtlas> loadAtlas, List<string> errors = null)
+        {
+            try
+            {
+                var root = MiniJson.Obj(MiniJson.Parse(manifestJson ?? ""));
+                if (root == null) throw new FormatException("manifest root must be an object");
+                var lib = new PixelMotionLibrary();
+                var atl = MiniJson.Obj(root.TryGetValue("atlases", out var a) ? a : null);
+                if (atl == null) throw new FormatException("no atlases");
+                lib._short = Checked(loadAtlas(MiniJson.Str(atl, "short")));
+                lib._long = Checked(loadAtlas(MiniJson.Str(atl, "long"))) ?? lib._short;
+                if (lib._short == null) throw new FormatException("short-hair atlas missing");
+
+                foreach (var kv in MiniJson.Obj(root["frames"]))
+                {
+                    var r = MiniJson.Arr(kv.Value);
+                    var f = new Frame { X = I(r[0]), Y = I(r[1]), W = I(r[2]), H = I(r[3]), Ox = I(r[4]), Oy = I(r[5]) };
+                    if (f.W <= 0 || f.H <= 0 || f.X < 0 || f.Y < 0 || f.X + f.W > lib._short.Width || f.Y + f.H > lib._short.Height)
+                        throw new FormatException("frame outside the atlas: " + kv.Key);
+                    lib._frames[kv.Key] = f;
+                }
+                if (root.TryGetValue("pairs", out var po))
+                    foreach (var kv in MiniJson.Obj(po))
+                    {
+                        var p = MiniJson.Obj(kv.Value);
+                        lib._pairs[kv.Key] = new PairInfo
+                        {
+                            Def = MiniJson.Str(p, "def"), Dx = (int)Math.Round(MiniJson.Num(p, "dx")),
+                            Faces = MiniJson.Bool(p, "faces"), Carried = MiniJson.Bool(p, "carried"),
+                        };
+                    }
+                foreach (var kv in MiniJson.Obj(root["sprites"]))
+                {
+                    var subs = new List<Sub>();
+                    foreach (var o in MiniJson.Arr(kv.Value))
+                    {
+                        var d = MiniJson.Obj(o);
+                        var id = MiniJson.Str(d, "frame");
+                        if (!lib._frames.ContainsKey(id)) { errors?.Add("sprite " + kv.Key + ": missing frame " + id); subs.Clear(); break; }
+                        subs.Add(new Sub { Frame = id, Hold = (int)MiniJson.Num(d, "hold") });
+                    }
+                    if (subs.Count == 0) continue;
+                    string name = kv.Key.ToLowerInvariant();
+                    lib._sprites[name] = subs.ToArray();
+                    for (int k = 0; k < subs.Count; k++)
+                    {
+                        string shown = k == 0 ? name : name + SubFrameMark + k;
+                        lib._shown[shown] = subs[k].Frame;
+                        if (lib._pairs.TryGetValue(subs[k].Frame, out var pi) && lib._frames.ContainsKey(pi.Def))
+                            lib._shown[shown + DefenderSuffix] = pi.Def;
+                    }
+                }
+                return lib._sprites.Count > 0 ? lib : null;
+            }
+            catch (Exception e)
+            {
+                errors?.Add("pixel motion: " + e.Message);
+                return null;
+            }
+        }
+
+        static int I(object o) => (int)Math.Round(Convert.ToDouble(o));
+
+        static PixelMotionAtlas Checked(PixelMotionAtlas a) =>
+            a != null && a.Rgba != null && a.Width > 0 && a.Height > 0 && a.Rgba.Length >= a.Width * a.Height * 4 ? a : null;
+
+        /// <summary>
+        /// The sub-frame of <paramref name="baseSprite"/> to show after it has been held <paramref name="heldFrames"/>
+        /// frames, or null when this library has no sub-frames for it.
+        /// </summary>
+        public string Animate(string baseSprite, long heldFrames)
+        {
+            if (baseSprite == null || !_sprites.TryGetValue(baseSprite, out var subs) || subs.Length < 2) return null;
+            long t = Math.Max(0, heldFrames);
+            for (int k = 0; k < subs.Length; k++)
+            {
+                if (subs[k].Hold <= 0 || t < subs[k].Hold) return k == 0 ? baseSprite.ToLowerInvariant() : baseSprite.ToLowerInvariant() + SubFrameMark + k;
+                t -= subs[k].Hold;
+            }
+            return baseSprite.ToLowerInvariant() + SubFrameMark + (subs.Length - 1);
+        }
+
+        /// <summary>Locked-pair placement for an attacker showing <paramref name="shownAttackerSprite"/>.</summary>
+        public bool TryGetPair(string shownAttackerSprite, out GrapplePair pair)
+        {
+            pair = default;
+            if (shownAttackerSprite == null || !_shown.TryGetValue(shownAttackerSprite, out var id) || !_pairs.TryGetValue(id, out var p)) return false;
+            if (!_shown.ContainsKey(shownAttackerSprite + DefenderSuffix)) return false;
+            pair = new GrapplePair
+            {
+                Defender = shownAttackerSprite.ToLowerInvariant() + DefenderSuffix, Dx = p.Dx, Lift = 0,
+                FacesAttacker = p.Faces, DefenderInFront = true, Carried = p.Carried,
+            };
+            return true;
+        }
+
+        /// <summary>The base sprite has a locked pair in this library (any sub-frame).</summary>
+        public bool HasPair(string baseSprite)
+        {
+            if (baseSprite == null || !_sprites.TryGetValue(baseSprite, out var subs)) return false;
+            foreach (var s in subs) if (_pairs.ContainsKey(s.Frame)) return true;
+            return false;
+        }
+
+        /// <summary>Paint a shown sprite for one look (null when not covered). Same palette as the procedural painter.</summary>
+        public PixelCanvas Paint(PixelLook look, string shownName)
+        {
+            if (shownName == null || !_shown.TryGetValue(shownName, out var id) || !_frames.TryGetValue(id, out var f)) return null;
+            look = look ?? new PixelLook();
+            var atlas = look.Head == PixelHead.LongHair ? _long : _short;
+            var pal = PixelWrestlerPainter.Palette(look);
+            var c = new PixelCanvas(f.W, f.H) { OriginX = f.Ox, OriginY = f.Oy };
+            int stride = atlas.Width * 4;
+            byte Idx(int x, int y) => x < 0 || y < 0 || x >= f.W || y >= f.H ? (byte)0 : atlas.Rgba[(f.Y + y) * stride + (f.X + x) * 4];
+            for (int y = 0; y < f.H; y++)
+                for (int x = 0; x < f.W; x++)
+                {
+                    int o = (f.Y + y) * stride + (f.X + x) * 4;
+                    if (atlas.Rgba[o + 3] == 0) continue;
+                    byte i = atlas.Rgba[o], fl = atlas.Rgba[o + 1];
+                    if (i == 0 || i >= pal.Length) continue;
+                    i = Restyle(i, fl, look, Idx(x, y - 1));
+                    c.Pixels[y * f.W + x] = pal[i];
+                }
+            return c;
+        }
+
+        // Palette indices (PixelWrestlerPainter).
+        const byte Outline = 1, Skin = 2, SkinShade = 3, SkinLight = 4, Trunk = 5, TrunkShade = 6, Boot = 7, BootShade = 8,
+            Hair = 9, HairShade = 10, White = 11, Pad = 13, TrunkLight = 14;
+
+        /// <summary>Head style and tights on top of the baked short/long-hair frame.</summary>
+        static byte Restyle(byte i, byte flags, PixelLook look, byte above)
+        {
+            if ((flags & FlagHead) != 0)
+            {
+                switch (look.Head)
+                {
+                    case PixelHead.Bald:
+                        if (i == Hair) return Skin;
+                        if (i == HairShade) return SkinShade;
+                        break;
+                    case PixelHead.Mohawk:
+                        // A crest along the top edge of the head; the rest of the scalp is bare.
+                        if ((i == Hair || i == HairShade) && above != 0 && above != Outline) return i == Hair ? Skin : SkinShade;
+                        break;
+                    case PixelHead.Mask:
+                        if ((flags & FlagEyePatch) != 0) return White;
+                        if (i == Skin || i == Hair) return Boot;
+                        if (i == SkinShade || i == HairShade) return BootShade;
+                        if (i == SkinLight) return Pad;
+                        break;
+                }
+            }
+            if ((flags & FlagLeg) != 0 && look.Tights)
+            {
+                if (i == Skin) return Trunk;
+                if (i == SkinShade) return TrunkShade;
+                if (i == SkinLight) return TrunkLight;
+            }
+            return i;
+        }
+    }
+}

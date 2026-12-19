@@ -29,7 +29,7 @@ namespace Ringside.Animation
             {
                 if (spriteName == null || !Canvases.ContainsKey(spriteName)) spriteName = PoseNames.Idle;
                 if (!_flash.TryGetValue(spriteName, out var s))
-                    _flash[spriteName] = s = ToSprite(PixelWrestlerPainter.WhiteSilhouette(Canvases[spriteName]), "flash " + spriteName, FeetPivot);
+                    _flash[spriteName] = s = ToSprite(PixelWrestlerPainter.WhiteSilhouette(Canvases[spriteName]), "flash " + spriteName, PivotOf(Canvases[spriteName]));
                 return s;
             }
         }
@@ -39,6 +39,9 @@ namespace Ringside.Animation
 
         /// <summary>Pivot of a 64x64 wrestler cell: column 32, just under the foot row.</summary>
         public static Vector2 FeetPivot => new Vector2(0.5f, (Balance.PixelCell - Balance.PixelCellFootRow - 1f) / Balance.PixelCell);
+
+        /// <summary>Feet pivot of any wrestler canvas (painted cells: same as <see cref="FeetPivot"/>; baked frames: their origin).</summary>
+        public static Vector2 PivotOf(PixelCanvas c) => new Vector2(c.OriginX / (float)c.Width, (c.Height - c.OriginY - 1f) / c.Height);
 
         public static Texture2D ToTexture(PixelCanvas c, string name)
         {
@@ -74,8 +77,9 @@ namespace Ringside.Animation
         {
             string key = look.Key;
             if (_wrestlers.TryGetValue(key, out var set) && set.Poses.TryGetValue(PoseNames.Idle, out var idle) && idle != null) return set;
+            PixelMotionAssets.EnsureLoaded();
             set = new WrestlerSet { Canvases = PixelWrestlerPainter.PaintAll(look) };
-            foreach (var kv in set.Canvases) set.Poses[kv.Key] = ToSprite(kv.Value, kv.Key, FeetPivot);
+            foreach (var kv in set.Canvases) set.Poses[kv.Key] = ToSprite(kv.Value, kv.Key, PivotOf(kv.Value));
             _wrestlers[key] = set;
             return set;
         }

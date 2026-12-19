@@ -27,6 +27,65 @@ namespace PixelPreview
             var cb = BitConverter.GetBytes(c ^ 0xFFFFFFFFu); Array.Reverse(cb); s.Write(cb, 0, 4);
         }
 
+        /// <summary>Read an 8-bit RGBA (color type 6) or RGB (2) non-interlaced PNG: width, height, RGBA rows top first.</summary>
+        public static byte[] Load(string path, out int width, out int height)
+        {
+            var data = File.ReadAllBytes(path);
+            int p = 8, w = 0, h = 0, ctype = 0;
+            var idat = new MemoryStream();
+            int BE(int o) => (data[o] << 24) | (data[o + 1] << 16) | (data[o + 2] << 8) | data[o + 3];
+            while (p + 8 <= data.Length)
+            {
+                int len = BE(p); string type = System.Text.Encoding.ASCII.GetString(data, p + 4, 4);
+                if (type == "IHDR")
+                {
+                    w = BE(p + 8); h = BE(p + 12); ctype = data[p + 17];
+                    if (data[p + 16] != 8 || (ctype != 6 && ctype != 2) || data[p + 20] != 0) throw new NotSupportedException("PNG must be 8-bit RGB/RGBA, not interlaced: " + path);
+                }
+                else if (type == "IDAT") idat.Write(data, p + 8, len);
+                else if (type == "IEND") break;
+                p += 12 + len;
+            }
+            int bpp = ctype == 6 ? 4 : 3, stride = w * bpp;
+            var raw = new MemoryStream();
+            idat.Position = 0;
+            using (var z = new ZLibStream(idat, CompressionMode.Decompress)) z.CopyTo(raw);
+            var src = raw.ToArray();
+            var cur = new byte[stride]; var prev = new byte[stride];
+            var outp = new byte[w * h * 4];
+            for (int y = 0; y < h; y++)
+            {
+                int f = src[y * (stride + 1)];
+                Array.Copy(src, y * (stride + 1) + 1, cur, 0, stride);
+                for (int i = 0; i < stride; i++)
+                {
+                    int a = i >= bpp ? cur[i - bpp] : 0, b = prev[i], c = i >= bpp ? prev[i - bpp] : 0;
+                    int add = f switch
+                    {
+                        1 => a, 2 => b, 3 => (a + b) / 2,
+                        4 => Paeth(a, b, c),
+                        _ => 0,
+                    };
+                    cur[i] = (byte)(cur[i] + add);
+                }
+                for (int x = 0; x < w; x++)
+                {
+                    int o = (y * w + x) * 4;
+                    outp[o] = cur[x * bpp]; outp[o + 1] = cur[x * bpp + 1]; outp[o + 2] = cur[x * bpp + 2];
+                    outp[o + 3] = bpp == 4 ? cur[x * bpp + 3] : (byte)255;
+                }
+                var t = prev; prev = cur; cur = t;
+            }
+            width = w; height = h;
+            return outp;
+        }
+
+        static int Paeth(int a, int b, int c)
+        {
+            int pp = a + b - c, pa = Math.Abs(pp - a), pb = Math.Abs(pp - b), pc = Math.Abs(pp - c);
+            return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+        }
+
         public static void Save(PixelCanvas c, string path)
         {
             using var f = File.Create(path);

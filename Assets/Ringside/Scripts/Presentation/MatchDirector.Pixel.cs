@@ -127,7 +127,7 @@ namespace Ringside.Presentation
             if (_lock == null) return;
             var atk = _lock.Info.Atk.Anim; var def = _lock.Info.Def.Anim;
             if (atk == null || def == null) { _lock = null; return; }
-            string shown = PixelPoseMap.SpriteFor(atk.Core.DisplayPoseName);
+            string shown = PixelMotionLibrary.Active != null ? atk.PixelSpriteNow : PixelPoseMap.SpriteFor(atk.Core.DisplayPoseName);
             if (!atk.Core.IsPlaying || !PixelGrapplePairs.TryGet(shown, out var pair))
             {
                 if (_lock.Engaged || !atk.Core.IsPlaying) ReleaseGrapple();
@@ -143,7 +143,7 @@ namespace Ringside.Presentation
             def.Facing = defFacing;
             def.SpriteOverride = pair.Defender;
             def.LiftPx = pair.Lift;
-            def.ShowShadow = pair.Lift <= 0; // a carried body shares the carrier's shadow
+            def.ShowShadow = pair.Lift <= 0 && !pair.Carried; // a carried body shares the carrier's shadow
             def.SetSortingBase(SortFor(def, pair.DefenderInFront ? 200 : 100));
             atk.SetSortingBase(SortFor(atk, pair.DefenderInFront ? 150 : 160));
         }

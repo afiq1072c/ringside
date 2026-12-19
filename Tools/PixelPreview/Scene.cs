@@ -42,7 +42,8 @@ namespace PixelPreview
                 foreach (var a in sorted)
                 {
                     if (a.Front != front) continue;
-                    int left = (int)a.Sx - 32, top = (int)a.Sy - (Balance.PixelCellFootRow + 1);
+                    // Feet origin of the canvas (painted cells: column 32, the foot row; baked frames carry their own).
+                    int left = (int)a.Sx - (a.Flip ? a.Sprite.Width - a.Sprite.OriginX : a.Sprite.OriginX), top = (int)a.Sy - (a.Sprite.OriginY + 1);
                     c.Draw(a.Sprite, left + mx, top + my, a.Flip);
                 }
             }

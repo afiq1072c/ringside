@@ -167,7 +167,7 @@ namespace PixelPreview
         void UpdateLock()
         {
             if (_lockAtk == null) return;
-            string shown = PixelPoseMap.SpriteFor(_lockAtk.Core.DisplayPoseName);
+            string shown = PixelMotionLibrary.Active != null ? SpriteOf(_lockAtk) : PixelPoseMap.SpriteFor(_lockAtk.Core.DisplayPoseName);
             if (!_lockAtk.Core.IsPlaying || !PixelGrapplePairs.TryGet(shown, out var pair))
             {
                 if (_lockEngaged || !_lockAtk.Core.IsPlaying)
@@ -188,7 +188,7 @@ namespace PixelPreview
             _lockEngaged = true;
             PixelGrapplePairs.Place(pair, (float)Math.Round(_lockAtk.FeetPx), _lockAtk.Facing, out float dx, out int df);
             _lockDef.KnockFrames = 0; _lockDef.HomePx = dx; _lockDef.Core.RootX = 0; _lockDef.Facing = df;
-            _lockDef.Override = pair.Defender; _lockDef.Lift = pair.Lift; _lockDef.Shadow = pair.Lift <= 0;
+            _lockDef.Override = pair.Defender; _lockDef.Lift = pair.Lift; _lockDef.Shadow = pair.Lift <= 0 && !pair.Carried;
             _lockDef.Order = pair.DefenderInFront ? 2 : 0; _lockAtk.Order = 1;
         }
 

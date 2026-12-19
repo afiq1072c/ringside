@@ -16,6 +16,8 @@ namespace Ringside.Animation.Pixel
         public bool FacesAttacker;
         /// <summary>Draw the defender in front of the attacker.</summary>
         public bool DefenderInFront;
+        /// <summary>Carried off the floor (baked pairs draw the height in the frame): hide the defender's own shadow.</summary>
+        public bool Carried;
     }
 
     /// <summary>
@@ -37,6 +39,8 @@ namespace Ringside.Animation.Pixel
 
         public static bool TryGet(string attackerSprite, out GrapplePair pair)
         {
+            var motion = PixelMotionLibrary.Active;
+            if (motion != null && motion.Covers(attackerSprite)) return motion.TryGetPair(attackerSprite, out pair);
             if (attackerSprite != null && Pairs.TryGetValue(attackerSprite, out pair)) return true;
             pair = default;
             return false;
@@ -56,7 +60,12 @@ namespace Ringside.Animation.Pixel
         public static bool IsGrappleMove(MoveSequence seq)
         {
             if (seq == null) return false;
-            foreach (var k in seq.Keys) if (Pairs.ContainsKey(PixelPoseMap.SpriteFor(k.PoseName))) return true;
+            var motion = PixelMotionLibrary.Active;
+            foreach (var k in seq.Keys)
+            {
+                string s = PixelPoseMap.SpriteFor(k.PoseName);
+                if (Pairs.ContainsKey(s) || (motion != null && motion.HasPair(s))) return true;
+            }
             return false;
         }
     }
