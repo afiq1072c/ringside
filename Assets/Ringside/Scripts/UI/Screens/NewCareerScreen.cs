@@ -11,6 +11,8 @@ namespace Ringside.UI
     /// <summary>New Career: name, look, archetype (stat/trait preview), manager framing, difficulty, simple mode.</summary>
     public sealed class NewCareerScreen : UiScreen
     {
+        public override bool OnBack() { App.ShowTitle(); return true; }
+
         string _name = "";
         string _finisher = "";
         int _look;

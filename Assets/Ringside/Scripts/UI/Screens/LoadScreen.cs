@@ -8,6 +8,8 @@ namespace Ringside.UI
     /// <summary>Save/Load: every slot (versioned JSON) with its 3 rolling backups visible and restorable.</summary>
     public sealed class LoadScreen : UiScreen
     {
+        public override bool OnBack() { if (App.Career != null) App.ShowHub(HubTab.Saves); else App.ShowTitle(); return true; }
+
         protected override void Build(VisualElement root)
         {
             UiKit.Pad(root, 28);

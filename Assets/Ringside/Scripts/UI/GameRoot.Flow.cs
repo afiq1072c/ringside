@@ -58,10 +58,12 @@ namespace Ringside.UI
                 return;
             }
             WeekReport report;
+            BeginWeekFeedback();
             try { report = step(); }
             catch (Exception e)
             {
                 Debug.LogException(e);
+                _weekBefore = null;
                 Router.Message("Can't do that this week", e.Message);
                 return;
             }
@@ -267,6 +269,8 @@ namespace Ringside.UI
             }
             else if (kind != WeekKind.Normal) Career.ClearMissedEvents();
 
+            AddCelebrationSteps(steps);
+
             steps.Add(next =>
             {
                 var intro = Career.PendingTierIntro;
@@ -279,6 +283,7 @@ namespace Ringside.UI
                 Busy = false;
                 if (Hub == null || Router.Current != Hub) ShowHub(Hub != null ? Hub.Tab : HubTab.Career);
                 else Hub.Refresh();
+                PlayWeekFeedback();
                 if (Career.PendingFall != null) OpenFall(Career.PendingFall);
             };
 

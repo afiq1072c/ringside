@@ -65,7 +65,12 @@ namespace Ringside.UI
             var sc = UiKit.Card(UiKit.Paper, 14); sc.style.flexGrow = 1; sc.style.marginRight = 10;
             sc.Add(UiKit.Section("Stats (tier cap " + Balance.TrainStatCap[p.Tier] + ")"));
             foreach (StatType st in Enum.GetValues(typeof(StatType)))
-                sc.Add(UiKit.Bar(UiFormat.StatName(st), p.Stat(st) / 100f, UiFormat.StatColor(st), 260, p.Stat(st).ToString()));
+            {
+                var bar = UiKit.Bar(UiFormat.StatName(st), p.Stat(st) / 100f, UiFormat.StatColor(st), 260, p.Stat(st).ToString());
+                bar.tooltip = UiFormat.StatName(st) + ": " + StatTip(st);
+                _statBars[st] = bar;
+                sc.Add(bar);
+            }
             two.Add(sc);
             var nc = UiKit.Card(UiKit.Paper, 14); nc.style.flexGrow = 1;
             nc.Add(UiKit.Section("Numbers"));
@@ -127,6 +132,19 @@ namespace Ringside.UI
             if (S.Protege.Active) st2.Add(UiKit.KeyValue("Protégé", S.Protege.Name + " (" + UiFormat.ArchetypeName(S.Protege.Archetype) + ")"));
             if (S.FinalRun.Active) st2.Add(UiKit.KeyValue("Farewell run", S.FinalRun.WeeksRemaining + " weeks left", UiKit.Red));
             page.Add(st2);
+        }
+
+        static string StatTip(StatType st)
+        {
+            switch (st)
+            {
+                case StatType.Power: return "strikes and slams: power moves are rolled against the opponent's Toughness.";
+                case StatType.Speed: return "quick moves and high-flying offense.";
+                case StatType.Toughness: return "your defense: every move thrown at you is rolled against it.";
+                case StatType.Charisma: return "taunts and crowd work: the star power that fills buildings.";
+                case StatType.Stamina: return "holds and grappling, and going the distance.";
+                default: return "";
+            }
         }
 
         VisualElement ProgressCard(TierProgress tp)
@@ -260,13 +278,17 @@ namespace Ringside.UI
                 int gain = UiFormat.TrainPreview(S, st, out int cap, out bool broke, out bool diminishing);
                 int cur = p.Stat(st);
                 var r = UiKit.Row(); r.style.flexWrap = Wrap.NoWrap;
-                r.Add(UiKit.Bar(UiFormat.StatName(st), cur / 100f, UiFormat.StatColor(st), 260, cur.ToString()));
+                var bar = UiKit.Bar(UiFormat.StatName(st), cur / 100f, UiFormat.StatColor(st), 260, cur.ToString());
+                bar.tooltip = UiFormat.StatName(st) + ": " + StatTip(st);
+                _statBars[st] = bar;
+                r.Add(bar);
                 string preview = cur >= cap ? "At the tier cap" : "→ " + (cur + gain) + "  (+" + gain + ")" + (diminishing ? "  diminishing returns" : "") + (broke ? "  (can't afford the gym: smaller gain)" : "");
                 var pl = UiKit.Text(preview, 15, diminishing || broke || cur >= cap ? UiKit.Orange : UiKit.Green, true);
                 pl.style.width = 330; pl.style.marginLeft = 10;
                 r.Add(pl);
                 var a = actions.Find(x => x.Type == CareerActionType.Train && x.Stat == st);
                 var b = UiKit.Button("Train", () => App.DoAction(CareerAction.Train(st)), UiKit.Yellow, null, 16);
+                b.tooltip = "Spend this week in the gym on " + UiFormat.StatName(st) + " (" + UiFormat.Money(Balance.TrainCost[p.Tier]) + ").";
                 if (a == null) UiKit.SetEnabled(b, false);
                 r.Add(b);
                 tc.Add(r);

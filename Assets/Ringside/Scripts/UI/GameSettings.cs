@@ -19,6 +19,10 @@ namespace Ringside.UI
         public float MasterVolume = Balance.UiDefaultMasterVolume;
         public float CrowdVolume = Balance.UiDefaultCrowdVolume;
         public string LastSlot = "";
+        /// <summary>Accessibility: screen/modal transitions, confetti, shakes and count-ups become instant.</summary>
+        public bool ReduceMotion;
+        /// <summary>Click / hover / celebration sounds in the menus.</summary>
+        public bool UiSounds = true;
 
         public static GameSettings Load()
         {

@@ -41,5 +41,43 @@ namespace Ringside
         public const int UiReferenceWidth = 1366, UiReferenceHeight = 768;
         /// <summary>Frame cap (vsync on as well).</summary>
         public const int UiTargetFrameRate = 60;
+
+        // ------------------------------------------------------------------ motion & polish (manager UI only)
+
+        /// <summary>Screen change: outgoing fade/slide (ms), incoming slide-in (ms), slide distance (px).</summary>
+        public const float UiScreenOutMs = 140f, UiScreenInMs = 220f, UiScreenSlidePx = 56f;
+        /// <summary>Clicks are ignored for this long after a screen change starts (ms): no double-advance.</summary>
+        public const float UiInputLockMs = 160f;
+        /// <summary>Modal pop-in / pop-out (ms) and the card's starting scale.</summary>
+        public const float UiModalInMs = 200f, UiModalOutMs = 120f, UiModalStartScale = 0.92f;
+        /// <summary>Toast slide-in / slide-out (ms) and slide distance (px).</summary>
+        public const float UiToastInMs = 260f, UiToastOutMs = 300f, UiToastSlidePx = 420f;
+        /// <summary>Hub tab page: duration per card (ms), delay between cards (ms), rise distance (px), how many cards stagger.</summary>
+        public const float UiStaggerMs = 220f, UiStaggerStepMs = 45f, UiStaggerRisePx = 16f;
+        public const int UiStaggerMaxItems = 10;
+        /// <summary>Button hover lift (px), press squash scale, hover/press transition (ms).</summary>
+        public const float UiButtonLiftPx = 2f, UiButtonPressScaleX = 1.03f, UiButtonPressScaleY = 0.93f, UiButtonTransitionMs = 90f;
+        /// <summary>Card "shadow": bottom border thickness vs the other sides.</summary>
+        public const float UiCardBorder = 3f, UiCardShadow = 6f, UiCardRadius = 12f;
+        /// <summary>Spacing scale (px): xs, s, m, l, xl.</summary>
+        public const float UiSpaceXs = 4f, UiSpaceS = 8f, UiSpaceM = 12f, UiSpaceL = 18f, UiSpaceXl = 28f;
+        /// <summary>The display face (Bebas Neue) is condensed: its sizes are scaled up by this.</summary>
+        public const float UiDisplayFontScale = 1.14f;
+        /// <summary>Training: stat bar fill (ms), "+3 POWER" float (ms), burst particles.</summary>
+        public const float UiStatGainMs = 900f, UiFloaterMs = 1400f, UiFloaterRisePx = 54f;
+        public const int UiBurstParticles = 14;
+        /// <summary>Week advance: week chip tick (ms).</summary>
+        public const float UiWeekTickMs = 450f;
+        /// <summary>Celebration: banner sweep (ms), headline slam (ms), count-up (ms), confetti pieces and fall time (s).</summary>
+        public const float UiCelebrateSweepMs = 420f, UiCelebrateSlamMs = 380f, UiCelebrateCountMs = 1300f, UiConfettiSeconds = 3.2f;
+        public const int UiConfettiPieces = 90, UiCelebrateStarRays = 16;
+        /// <summary>At most this many celebration cards after one week (the rest go to toasts).</summary>
+        public const int UiMaxCelebrationsPerWeek = 3;
+        /// <summary>The Fall: fade to dark (ms), shake length (ms) and amplitude (px).</summary>
+        public const float UiFallFadeMs = 1600f, UiFallShakeMs = 700f, UiFallShakePx = 14f;
+        /// <summary>Title screen: logo pulse speed (cycles/s) and scale, spotlight drift speed.</summary>
+        public const float UiTitlePulseHz = 0.6f, UiTitlePulseScale = 0.035f, UiSpotlightDriftHz = 0.07f;
+        /// <summary>UI sound volume (relative to master).</summary>
+        public const float UiSfxVolume = 0.35f;
     }
 }

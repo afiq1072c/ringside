@@ -74,16 +74,26 @@ namespace Ringside.UI
             ShowTitle();
         }
 
-        /// <summary>Hub keyboard shortcuts (New Input System): Space = Quick week (Play week in simple mode).</summary>
+        /// <summary>Keyboard shortcuts (New Input System): Space = Quick week (Play week in simple mode), 1-9 = hub tabs,
+        /// Esc = close a dismissable card or go back.</summary>
         void UpdateShortcuts()
         {
             var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (kb == null || Career == null || Busy || Router == null || !Router.Visible || Router.HasModal) return;
-            if (!(Router.Current is HubScreen)) return;
+            if (kb == null || Router == null || !Router.Visible) return;
+            if (FindAnyObjectByType<FallEventScreen>() != null) return;
+            // Esc: close the top dismissable modal / celebration, or go back from a sub-screen.
+            if (kb.escapeKey.wasPressedThisFrame) { Router.HandleBack(); return; }
+            if (Career == null || Busy || Router.HasModal) return;
+            if (!(Router.Current is HubScreen hub)) return;
             if (kb.spaceKey.wasPressedThisFrame)
             {
                 if (Career.Save.SimpleMode) DoAutoWeek(); else DoQuickWeek();
+                return;
             }
+            UnityEngine.InputSystem.Controls.KeyControl[] digits =
+                { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key, kb.digit5Key, kb.digit6Key, kb.digit7Key, kb.digit8Key, kb.digit9Key };
+            for (int i = 0; i < digits.Length; i++)
+                if (digits[i].wasPressedThisFrame) { hub.SelectByNumber(i + 1); return; }
         }
 
         // ------------------------------------------------------------------ navigation
@@ -171,6 +181,8 @@ namespace Ringside.UI
 
         void DetachCareer()
         {
+            _weekBefore = null;
+            _weekLog.Clear();
             if (Career == null) return;
             Career.OnMilestone -= OnMilestone;
             Career.OnLog -= OnCareerLog;
@@ -188,13 +200,15 @@ namespace Ringside.UI
 
         void OnMilestone(MilestoneRecord m)
         {
-            Toasts.Show("MILESTONE: " + UiFormat.MilestoneTitle(m.Type), m.Detail);
+            // During a week the milestone gets a full celebration card (from the MILESTONE log line).
+            if (!MilestoneCelebratedThisWeek) Toasts.Show("MILESTONE: " + UiFormat.MilestoneTitle(m.Type), m.Detail, UiKit.Purple);
             Career?.Milestones.ClearToasts();
         }
 
         void OnCareerLog(CareerLogEntry e)
         {
             RecentLog.Add(e);
+            RecordWeekLog(e);
             while (RecentLog.Count > Balance.UiWeekFeedLines * 4) RecentLog.RemoveAt(0);
         }
 

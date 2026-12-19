@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace Ringside.UI
 {
-    /// <summary>Milestone toasts: slide in at the top right, stay a few seconds, fade.</summary>
+    /// <summary>Toasts: slide in from the right (top right), stay a few seconds, slide back out.</summary>
     public sealed class Toasts : MonoBehaviour
     {
         VisualElement _stack;
@@ -25,14 +25,24 @@ namespace Ringside.UI
             return t;
         }
 
-        public void Show(string title, string body, float seconds = Balance.UiToastSeconds)
+        public void Show(string title, string body, float seconds = Balance.UiToastSeconds) => Show(title, body, UiKit.Yellow, seconds);
+
+        public void Show(string title, string body, Color accent, float seconds = Balance.UiToastSeconds)
         {
-            var card = UiKit.Card(UiKit.Yellow, 12);
-            card.Add(UiKit.Text(title, 20, null, true));
-            if (!string.IsNullOrEmpty(body)) card.Add(UiKit.Text(body, 15));
+            var card = UiKit.Card(UiKit.Paper, 12);
+            card.style.borderLeftWidth = 10;
+            card.style.borderLeftColor = accent;
+            var t = UiKit.Text(title, 19, null, true);
+            card.Add(t);
+            if (!string.IsNullOrEmpty(body)) card.Add(UiKit.Text(body, 15, UiKit.Muted));
             card.pickingMode = PickingMode.Ignore;
             _stack.Add(card);
             _live.Add((card, Time.unscaledTime + seconds));
+            Motion.Run(card, Balance.UiToastInMs, k =>
+            {
+                card.style.opacity = Mathf.Clamp01(k * 2f);
+                Motion.SetTranslate(card, Balance.UiToastSlidePx * (1f - k), 0);
+            }, () => { card.style.opacity = 1f; Motion.SetTranslate(card, 0, 0); }, Motion.OutBack);
         }
 
         void Update()
@@ -40,9 +50,14 @@ namespace Ringside.UI
             for (int i = _live.Count - 1; i >= 0; i--)
             {
                 var (el, until) = _live[i];
-                float left = until - Time.unscaledTime;
-                el.style.opacity = Mathf.Clamp01(left / 0.6f);
-                if (left <= 0) { el.RemoveFromHierarchy(); _live.RemoveAt(i); }
+                if (Time.unscaledTime < until) continue;
+                _live.RemoveAt(i);
+                var e = el;
+                Motion.Run(e, Balance.UiToastOutMs, k =>
+                {
+                    e.style.opacity = 1f - k;
+                    Motion.SetTranslate(e, Balance.UiToastSlidePx * k, 0);
+                }, () => e.RemoveFromHierarchy(), Motion.InCubic);
             }
         }
     }

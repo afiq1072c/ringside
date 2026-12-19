@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Ringside.Career;
+using Ringside.Sim;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -23,15 +24,44 @@ namespace Ringside.UI
         CareerManager C => App.Career;
         CareerSave S => App.Career.Save;
 
+        ScrollView _page;
+        Label _weekChip, _moneyChip, _popChip;
+        readonly Dictionary<StatType, VisualElement> _statBars = new Dictionary<StatType, VisualElement>();
+
+        /// <summary>Switch tab: the page crossfades/slides and its cards stagger in.</summary>
         public void Select(HubTab tab)
         {
+            if (Motion.InputLocked) return;
+            bool changed = tab != Tab;
             Tab = tab;
             Refresh();
+            if (changed)
+            {
+                UiSound.Play(UiSfx.Whoosh, 0.35f);
+                AnimatePageIn();
+            }
+        }
+
+        public override void OnShown() => AnimatePageIn();
+
+        void AnimatePageIn()
+        {
+            if (_page == null) return;
+            Motion.FadeSlideIn(_page, 24, 0, Balance.UiScreenInMs);
+            Motion.Stagger(_page.contentContainer);
+        }
+
+        /// <summary>Hub keys: 1..9 pick a tab.</summary>
+        public void SelectByNumber(int n)
+        {
+            var tabs = (HubTab[])Enum.GetValues(typeof(HubTab));
+            if (n >= 1 && n <= tabs.Length) Select(tabs[n - 1]);
         }
 
         protected override void Build(VisualElement root)
         {
             if (C == null) return;
+            _statBars.Clear();
             root.style.flexDirection = FlexDirection.Column;
             root.Add(TopBar());
             var warn = FallBanner();
@@ -49,6 +79,7 @@ namespace Ringside.UI
 
             var page = UiKit.Scroll();
             page.style.marginLeft = 12; page.style.marginRight = 12;
+            _page = page;
             body.Add(page);
             try { BuildTab(page.contentContainer); }
             catch (Exception e)
@@ -84,55 +115,76 @@ namespace Ringside.UI
             var bar = UiKit.Row();
             bar.style.flexWrap = Wrap.NoWrap;
             bar.style.backgroundColor = UiKit.Ink;
-            bar.style.paddingLeft = 16; bar.style.paddingRight = 16; bar.style.paddingTop = 10; bar.style.paddingBottom = 4;
+            bar.style.paddingLeft = 18; bar.style.paddingRight = 12; bar.style.paddingTop = 10; bar.style.paddingBottom = 6;
             bar.style.borderBottomWidth = 5; bar.style.borderBottomColor = UiKit.Yellow;
-            bar.style.marginBottom = 10;
-
+            bar.style.marginBottom = Balance.UiSpaceM;
             bar.style.alignItems = Align.Center;
+
+            // Identity: name on its own line (ellipsis if it's long), chips wrap below it. Never overlaps the actions.
             var who = UiKit.Column();
-            who.style.flexShrink = 0;
-            var nameLabel = UiKit.Text(p.Name, 28, UiKit.Yellow, true);
-            nameLabel.style.marginBottom = 4; nameLabel.style.flexShrink = 0;
+            who.style.flexShrink = 1; who.style.flexGrow = 1; who.style.minWidth = 220;
+            who.style.marginRight = Balance.UiSpaceM;
+            var nameLabel = UiKit.Title(p.Name, 30, UiKit.Yellow);
+            nameLabel.style.marginBottom = 2;
+            nameLabel.style.whiteSpace = WhiteSpace.NoWrap;
+            nameLabel.style.overflow = Overflow.Hidden;
+            nameLabel.style.textOverflow = TextOverflow.Ellipsis;
             who.Add(nameLabel);
             var sub = UiKit.Row();
             sub.Add(UiKit.Chip(UiFormat.TierLabel(p.Tier), UiFormat.TierColor(p.Tier)));
-            sub.Add(UiKit.Chip(UiFormat.Week(C.Week), UiKit.Paper));
-            sub.Add(UiKit.Chip(UiFormat.Money(p.Money), UiKit.Green));
+            _weekChip = UiKit.Chip(UiFormat.Week(C.Week), UiKit.Paper);
+            _weekChip.tooltip = "Every action takes one week. Space = quick week.";
+            sub.Add(_weekChip);
+            _moneyChip = UiKit.Chip(UiFormat.Money(p.Money), UiKit.Green);
+            _moneyChip.tooltip = "Your money. Training costs money; matches and contracts pay.";
+            sub.Add(_moneyChip);
+            _popChip = UiKit.Chip("POP " + p.CurrentPopularity(), UiKit.Orange);
+            _popChip.tooltip = "Popularity at this tier (0-100). Enough of it (and prestige) gets the next tier calling.";
+            sub.Add(_popChip);
             if (S.SimpleMode) sub.Add(UiKit.Chip("SIMPLE MODE", UiKit.Teal));
             if (C.VeteransResolve) sub.Add(UiKit.Chip("VETERAN'S RESOLVE", UiKit.Yellow));
             who.Add(sub);
             bar.Add(who);
-            bar.Add(UiKit.Grow());
 
+            var actions = UiKit.Row();
+            actions.style.flexShrink = 1;
+            actions.style.justifyContent = Justify.FlexEnd;
             if (S.SimpleMode)
             {
                 var auto = UiKit.Button("PLAY WEEK (AUTO)", App.DoAutoWeek, UiKit.Red, UiKit.Paper, 22);
-                UiKit.Border(auto, 4, UiKit.Yellow);
-                bar.Add(auto);
+                UiKit.SetButtonBorder(auto, UiKit.Yellow, 3);
+                auto.tooltip = "Simple mode: the week plays itself. Space works too.";
+                actions.Add(auto);
             }
             else
             {
-                var q = UiKit.Button("QUICK WEEK  [Space]", App.DoQuickWeek, UiKit.Yellow, null, 20);
-                bar.Add(q);
+                var q = UiKit.Button("QUICK WEEK  [Space]", App.DoQuickWeek, UiKit.Yellow, null, 22);
+                q.tooltip = "Let your manager pick a sensible move this week (matches resolve off-screen).";
+                actions.Add(q);
             }
             var skip = UiKit.Row();
             skip.style.flexWrap = Wrap.NoWrap;
-            skip.Add(UiKit.Text("Skip:", 15, UiKit.Paper, true));
+            var skipLabel = UiKit.Text("SKIP", 13, UiKit.PaperDim, true);
+            skipLabel.style.letterSpacing = 1.5f; skipLabel.style.marginBottom = Balance.UiSpaceS;
+            skip.Add(skipLabel);
             foreach (int w in Balance.UiSkipWeekChoices)
             {
                 int ww = w;
                 var b = UiKit.Button(w + "w", () => App.DoSkip(ww), UiKit.PaperDim, null, 16);
                 b.style.marginLeft = 6; b.style.marginRight = 0;
+                b.style.paddingLeft = 10; b.style.paddingRight = 10;
+                b.tooltip = "Take " + w + " weeks off: wear recovers, no matches. You'll get a WHAT DID I MISS summary.";
                 skip.Add(b);
             }
             skip.style.marginRight = 12;
-            bar.Add(skip);
-            bar.Add(UiKit.Button("Save", () =>
+            actions.Add(skip);
+            actions.Add(UiKit.Button("Save", () =>
             {
-                if (App.Autosave()) App.Toasts.Show("Saved", UiFormat.Week(C.Week), Balance.UiShortToastSeconds);
+                if (App.Autosave()) App.Toasts.Show("Saved", UiFormat.Week(C.Week), UiKit.Green, Balance.UiShortToastSeconds);
             }, UiKit.Paper, null, 16));
-            bar.Add(UiKit.Button("Settings", () => App.ShowSettings(() => App.ShowHub(Tab)), UiKit.Paper, null, 16));
-            bar.Add(UiKit.Button("Menu", App.QuitToTitle, UiKit.Paper, null, 16));
+            actions.Add(UiKit.Button("Settings", () => App.ShowSettings(() => App.ShowHub(Tab)), UiKit.Paper, null, 16));
+            actions.Add(UiKit.Button("Menu", App.QuitToTitle, UiKit.Paper, null, 16));
+            bar.Add(actions);
             return bar;
         }
 
@@ -189,7 +241,7 @@ namespace Ringside.UI
         VisualElement Nav()
         {
             var nav = UiKit.Column();
-            nav.style.width = 200; nav.style.flexShrink = 0;
+            nav.style.width = 196; nav.style.flexShrink = 0;
             int events = C.Events.Count + (C.PendingFall != null ? 1 : 0);
             Add(nav, HubTab.Career, "Career");
             Add(nav, HubTab.Booking, "Booking" + (C.Offers.Count > 0 ? "  (" + C.Offers.Count + ")" : ""));
@@ -206,17 +258,33 @@ namespace Ringside.UI
         void Add(VisualElement nav, HubTab tab, string label)
         {
             bool on = Tab == tab;
-            var b = UiKit.Button(label, () => Select(tab), on ? UiKit.Yellow : UiKit.Paper, null, 18);
+            var b = UiKit.Button(label, () => Select(tab), on ? UiKit.Yellow : UiKit.Paper, null, 17);
             b.style.marginRight = 0;
+            b.style.marginBottom = 6;
+            b.style.minHeight = 40;
             b.style.unityTextAlign = TextAnchor.MiddleLeft;
-            if (on) UiKit.Border(b, 4, UiKit.Ink);
+            b.style.paddingRight = 30;
+            if (on)
+            {
+                b.style.translate = new Translate(6, 0);
+                b.style.borderLeftWidth = 8;
+            }
+            // Number-key hint (a child label: the button's own text stays the plain tab name).
+            var key = UiKit.Text(((int)tab + 1).ToString(), 12, UiKit.Muted, true);
+            key.pickingMode = PickingMode.Ignore;
+            key.style.position = Position.Absolute;
+            key.style.right = 8; key.style.top = 0; key.style.bottom = 0;
+            key.style.unityTextAlign = TextAnchor.MiddleCenter;
+            key.style.opacity = 0.7f;
+            b.Add(key);
+            b.tooltip = "Key " + ((int)tab + 1);
             nav.Add(b);
         }
 
         VisualElement Feed()
         {
             var feed = UiKit.Card(UiKit.Paper, 12);
-            feed.style.width = 330; feed.style.flexShrink = 0; feed.style.marginBottom = 0;
+            feed.style.width = 310; feed.style.flexShrink = 0; feed.style.marginBottom = 0;
             feed.Add(UiKit.Section("Last week"));
             var lines = new List<CareerLogEntry>();
             if (App.LastReport != null && App.LastReport.Log.Count > 0) lines.AddRange(App.LastReport.Log);
