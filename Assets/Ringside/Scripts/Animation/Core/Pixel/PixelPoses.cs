@@ -17,8 +17,15 @@ namespace Ringside.Animation.Pixel
     }
 
     /// <summary>
+    /// How a sprite is drawn: in profile (facing right, flipped for left), facing the camera (Front: walking
+    /// down the screen) or facing away from it (Back: walking up the screen, climbing in, climbing the corner).
+    /// </summary>
+    public enum PixelView { Side = 0, Front = 1, Back = 2 }
+
+    /// <summary>
     /// One full-body pixel pose: 15 joints of a hand-authored skeleton (pixels, standard 43 px build).
-    /// B = back limb (drawn behind the body, shaded), F = front limb.
+    /// B = back limb (drawn behind the body, shaded), F = front limb. In Front/Back views x is the screen
+    /// lateral axis: B = the screen-left limbs, F = the screen-right ones (neither is shaded as "behind").
     /// </summary>
     public sealed class PixelSkeleton
     {
@@ -26,6 +33,12 @@ namespace Ringside.Animation.Pixel
         public Pt Head, Neck, Pelvis, ShB, ElB, HaB, ShF, ElF, HaF, HipB, KnB, AnB, HipF, KnF, AnF;
         /// <summary>Pain face (squinted eye).</summary>
         public bool Hurt;
+        /// <summary>Profile, facing the camera, or facing away (see <see cref="PixelView"/>).</summary>
+        public PixelView View;
+        /// <summary>Lying face down: the face points the other way (into the mat), no eye is drawn.</summary>
+        public bool FaceDown;
+        /// <summary>Toes point down instead of up (prone legs).</summary>
+        public bool ToesDown;
         /// <summary>Secondary motion: long hair / mohawk tips trail by this many px (x forward, y up).</summary>
         public Pt HairTrail;
 
@@ -47,7 +60,7 @@ namespace Ringside.Animation.Pixel
             Pt S(Pt p) => new Pt((float)Math.Round(p.X * k), (float)Math.Round(p.Y * k));
             return new PixelSkeleton
             {
-                Name = Name, Hurt = Hurt, HairTrail = HairTrail, Head = S(Head), Neck = S(Neck), Pelvis = S(Pelvis),
+                Name = Name, Hurt = Hurt, View = View, FaceDown = FaceDown, ToesDown = ToesDown, HairTrail = HairTrail, Head = S(Head), Neck = S(Neck), Pelvis = S(Pelvis),
                 ShB = S(ShB), ElB = S(ElB), HaB = S(HaB), ShF = S(ShF), ElF = S(ElF), HaF = S(HaF),
                 HipB = S(HipB), KnB = S(KnB), AnB = S(AnB), HipF = S(HipF), KnF = S(KnF), AnF = S(AnF),
             };
@@ -59,7 +72,7 @@ namespace Ringside.Animation.Pixel
             var d = new Pt(dx, dy);
             return new PixelSkeleton
             {
-                Name = name, Hurt = Hurt, HairTrail = HairTrail + new Pt(-dx, 0), Head = Head + d, Neck = Neck + d, Pelvis = Pelvis,
+                Name = name, Hurt = Hurt, View = View, FaceDown = FaceDown, ToesDown = ToesDown, HairTrail = HairTrail + new Pt(-dx, 0), Head = Head + d, Neck = Neck + d, Pelvis = Pelvis,
                 ShB = ShB + d, ElB = ElB + d, HaB = HaB + d, ShF = ShF + d, ElF = ElF + d, HaF = HaF + d,
                 HipB = HipB, KnB = KnB, AnB = AnB, HipF = HipF, KnF = KnF, AnF = AnF,
             };
@@ -85,8 +98,8 @@ namespace Ringside.Animation.Pixel
         public const string ApronWait = "apron-wait", ApronReach = "apron-reach", ApronClap = "apron-clap", ApronClapB = "apron-clap-b";
         public static readonly string[] WalkCycle = { WalkA, WalkB, WalkC, WalkD };
 
-        /// <summary>Every sprite drawn per wrestler (one 64x64 cell each).</summary>
-        public static readonly string[] SpriteNames =
+        /// <summary>The original sprite set (side view); <see cref="SpriteNames"/> adds the extra moves and the facing views.</summary>
+        static readonly string[] BaseNames =
         {
             PoseNames.Idle, PoseNames.Windup, PoseNames.Strike, PoseNames.Kick, PoseNames.Aerial, PoseNames.HitReact,
             PoseNames.Stagger, PoseNames.GrappleStart, PoseNames.GrappleHold, PoseNames.Thrown, PoseNames.Down,
@@ -95,6 +108,22 @@ namespace Ringside.Animation.Pixel
             PoseNames.Slam, PoseNames.Cover, PoseNames.CelebrateB, PoseNames.HitReactB, PoseNames.StaggerB, Tied, LiftedMid,
             PoseNames.Lockup, PoseNames.LockupB, ApronWait, ApronReach, ApronClap, ApronClapB,
         };
+
+        /// <summary>Every sprite drawn per wrestler (one 64x64 cell each): the base set, the extra move sprites
+        /// (<see cref="PixelPosesExtra.Names"/>) and the facing-the-camera / facing-away variants ("name.down", "name.up").</summary>
+        public static readonly string[] SpriteNames = AllNames();
+
+        static string[] AllNames()
+        {
+            var l = new List<string>(BaseNames);
+            foreach (var n in PixelPosesExtra.Names) if (!l.Contains(n)) l.Add(n);
+            foreach (var n in PixelDirections.DirectionalBases)
+            {
+                l.Add(n + PixelDirections.DownSuffix);
+                l.Add(n + PixelDirections.UpSuffix);
+            }
+            return l.ToArray();
+        }
 
         static readonly HashSet<string> Known = new HashSet<string>(SpriteNames, StringComparer.OrdinalIgnoreCase);
 
@@ -212,6 +241,7 @@ namespace Ringside.Animation.Pixel
             Add(PoseNames.Taunt, false, 1, 38, 0, 33, 0, 19, -2, 31, -8, 31, -8, 37, 2, 31, 8, 31, 8, 37, -3, 19, -5, 10, -6, 2, 2, 19, 4, 10, 5, 2);
             Add(PixelPoseMap.Hop, false, 1, 40, 0, 35, 0, 22, -2, 33, -4, 28, -1, 25, 2, 33, 5, 28, 8, 30, -2, 22, -2, 15, -5, 10, 1, 22, 5, 16, 3, 10);
             Trail(PixelPoseMap.Hop, 0, -2);
+            PixelPosesExtra.AddAll(d);
             return d;
         }
     }

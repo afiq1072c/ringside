@@ -23,6 +23,11 @@ namespace Ringside.Animation.Pixel
         public int Facing;
         public EntranceStep Step;
         public bool Done;
+        /// <summary>Facing in depth: walking down the ramp toward the camera shows the front view.</summary>
+        public PixelDepth Depth;
+        /// <summary>Rope contact (stepping through the side ropes) and its strength, or null.</summary>
+        public RopeTouch Rope;
+        public float RopeAmount, RopeAt;
     }
 
     /// <summary>
@@ -155,6 +160,7 @@ namespace Ringside.Animation.Pixel
                     {
                         float k = l0 <= 0 ? 1f : d / l0;
                         r.Sx = Lerp(Balance.PixelCurtainX, Balance.PixelRampBottomX, k); r.Sy = Lerp(Balance.PixelCurtainY, Balance.PixelRampBottomY, k);
+                        r.Depth = PixelDirections.FromDirection(Balance.PixelRampBottomX - Balance.PixelCurtainX, Balance.PixelRampBottomY - Balance.PixelCurtainY, PixelDepth.Side);
                     }
                     else
                     {
@@ -165,7 +171,7 @@ namespace Ringside.Animation.Pixel
                     break;
                 }
                 case EntranceStep.Climb:
-                    if (u < 0.3f) { r.Sx = Balance.PixelRingsideX; r.Sy = Balance.PixelRingsideY; r.Sprite = PoseNames.GetUp; }
+                    if (u < 0.3f) { r.Sx = Balance.PixelRingsideX; r.Sy = Balance.PixelRingsideY; r.Sprite = PoseNames.Ready; }
                     else if (u < 0.6f)
                     {
                         float k = (u - 0.3f) / 0.3f;
@@ -177,7 +183,9 @@ namespace Ringside.Animation.Pixel
                     {
                         float k = (u - 0.6f) / 0.4f;
                         r.Sx = Lerp(Balance.PixelApronStepX, Balance.PixelInsideStepX, k); r.Sy = Balance.PixelFeetY;
-                        r.Sprite = k < 0.7f ? PoseNames.GrappleStart : PoseNames.Idle;
+                        // Step through the side ropes: middle rope up, bottom rope down.
+                        r.Sprite = k < 0.75f ? PixelPosesExtra.RopeStep : PoseNames.Idle;
+                        if (k < 0.75f) { r.Rope = EntranceRopeStep; r.RopeAmount = (float)Math.Sin(k / 0.75f * Math.PI); r.RopeAt = Balance.PixelFeetY; }
                     }
                     break;
                 case EntranceStep.RingWalk:
@@ -208,6 +216,8 @@ namespace Ringside.Animation.Pixel
             r.Sx = (float)Math.Round(r.Sx); r.Sy = (float)Math.Round(r.Sy);
             return r;
         }
+
+        static readonly RopeTouch EntranceRopeStep = RopeTouch.StepThrough(RopeSide.Left);
 
         static float Lerp(float a, float b, float t) => a + (b - a) * Math.Max(0f, Math.Min(1f, t));
     }

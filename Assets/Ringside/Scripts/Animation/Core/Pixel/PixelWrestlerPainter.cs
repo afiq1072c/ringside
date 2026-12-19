@@ -204,16 +204,115 @@ namespace Ringside.Animation.Pixel
             var b = PixelBuild.For(look.Archetype);
             var s = pose.Scale(b.Scale);
             var dst = new byte[N * N];
+            if (s.View != PixelView.Side) { PaintFacing(dst, look, s, b); return dst; }
 
             // Back arm, back leg (shaded: depth), body + head, front leg, front arm.
             var la = new Layer(); Arm(la, s.ShB, s.ElB, s.HaB, b); Composite(dst, la, true);
-            var ll = new Layer(); Leg(ll, s.HipB, s.KnB, s.AnB, b, look.Tights); Composite(dst, ll, true);
+            var ll = new Layer(); Leg(ll, s.HipB, s.KnB, s.AnB, b, look.Tights, s.ToesDown); Composite(dst, ll, true);
             var body = new Layer(); Torso(body, s, b); Composite(dst, body, false);
             var head = new Layer(); HeadLayer(head, s, b, look); Composite(dst, head, false);
-            var lf = new Layer(); Leg(lf, s.HipF, s.KnF, s.AnF, b, look.Tights); Composite(dst, lf, false);
+            var lf = new Layer(); Leg(lf, s.HipF, s.KnF, s.AnF, b, look.Tights, s.ToesDown); Composite(dst, lf, false);
             var af = new Layer(); Arm(af, s.ShF, s.ElF, s.HaF, b); Composite(dst, af, false);
             Face(dst, s, b, look);
             return dst;
+        }
+
+        /// <summary>
+        /// Front view (facing the camera) / back view (facing away): both legs, the torso, the head, then both arms on
+        /// top, none shaded as "behind". Shoulders sit on the build's chest width; feet are short ovals pointing at the
+        /// viewer. The front view gets two eyes; the back view the back of the head (hair, mask laces).
+        /// </summary>
+        static void PaintFacing(byte[] dst, PixelLook look, PixelSkeleton s, PixelBuild b)
+        {
+            float sw = Math.Max(0f, b.Chest - 6f) * 0.9f, hw = Math.Max(0f, b.Waist - 4.8f) * 0.5f;
+            Pt Out(Pt p, float k) => new Pt(p.X + Math.Sign(p.X - s.Pelvis.X) * k, p.Y);
+            var w = new PixelSkeleton
+            {
+                Head = s.Head, Neck = s.Neck, Pelvis = s.Pelvis, View = s.View, Hurt = s.Hurt,
+                ShB = Out(s.ShB, sw), ElB = Out(s.ElB, sw), HaB = Out(s.HaB, sw), ShF = Out(s.ShF, sw), ElF = Out(s.ElF, sw), HaF = Out(s.HaF, sw),
+                HipB = Out(s.HipB, hw), KnB = Out(s.KnB, hw), AnB = Out(s.AnB, hw), HipF = Out(s.HipF, hw), KnF = Out(s.KnF, hw), AnF = Out(s.AnF, hw),
+            };
+            bool back = s.View == PixelView.Back;
+            var lb = new Layer(); LegFacing(lb, w.HipB, w.KnB, w.AnB, b, look.Tights, back); Composite(dst, lb, false);
+            var lf = new Layer(); LegFacing(lf, w.HipF, w.KnF, w.AnF, b, look.Tights, back); Composite(dst, lf, false);
+            var body = new Layer(); TorsoFacing(body, w, b); Composite(dst, body, false);
+            var head = new Layer(); HeadFacing(head, w, b, look, back); Composite(dst, head, false);
+            var ab = new Layer(); Arm(ab, w.ShB, w.ElB, w.HaB, b); Composite(dst, ab, false);
+            var af = new Layer(); Arm(af, w.ShF, w.ElF, w.HaF, b); Composite(dst, af, false);
+            if (!back) FaceFront(dst, w, b, look);
+        }
+
+        /// <summary>Front/back torso: a V from the shoulders to a narrower waist, trunks as a short band over both hips.</summary>
+        static void TorsoFacing(Layer L, PixelSkeleton s, PixelBuild b)
+        {
+            Capsule(L, s.Neck, s.Head, 1.7f, 1.7f, Skin);
+            var up = (s.Neck - s.Pelvis).Normalized;
+            var chest = s.Neck - up * 3f;
+            Capsule(L, chest, s.Pelvis + up * 2f, b.Chest * 0.95f, b.Waist * 0.85f, Skin);
+            float r = Math.Max(2.2f, b.Waist * 0.55f);
+            Capsule(L, s.HipB + up * 1f, s.HipF + up * 1f, r, r, Trunk);
+        }
+
+        static void LegFacing(Layer L, Pt hip, Pt kn, Pt an, PixelBuild b, bool tights, bool back)
+        {
+            Capsule(L, hip, kn, b.Thigh, b.Thigh - 0.3f, Skin, t => tights || t < 0.42f ? Trunk : Skin);
+            Capsule(L, kn, an, b.Shin, b.Shin, Skin, t => t > 0.4f ? Boot : tights ? Trunk : Skin);
+            Capsule(L, an + new Pt(-0.8f, -0.6f), an + new Pt(0.8f, -0.6f), b.Shin - 0.1f, b.Shin - 0.1f, Boot);
+            if (!back) Disc(L, kn, b.Shin + 0.3f, Pad);
+        }
+
+        static void HeadFacing(Layer L, PixelSkeleton s, PixelBuild b, PixelLook look, bool back)
+        {
+            var u = (s.Head - s.Neck).Normalized;
+            var f = new Pt(u.Y, -u.X); // screen-lateral
+            float hx = CellX(s.Head.X), hy = CellY(s.Head.Y);
+            float rx = b.HeadRx * 0.95f;
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float ox = x + 0.5f - hx, oy = hy - (y + 0.5f);
+                    float du = ox * u.X + oy * u.Y, df = ox * f.X + oy * f.Y, adf = Math.Abs(df);
+                    float e = (df * df) / (rx * rx) + (du * du) / (b.HeadRy * b.HeadRy);
+                    bool inHead = e <= 1.02f;
+                    byte c = None;
+                    switch (look.Head)
+                    {
+                        case PixelHead.ShortHair:
+                            if (inHead) c = back ? (du > -2.2f ? Hair : Skin) : (du > 1.4f || (adf > rx - 1.1f && du > 0f) ? Hair : Skin);
+                            break;
+                        case PixelHead.Mohawk:
+                            if (inHead) c = du > (back ? -1.5f : 1.5f) && adf < 1.0f ? Hair : Skin;
+                            else if (du > 0 && du < b.HeadRy + 2.6f && adf < 0.9f) c = Hair;
+                            break;
+                        case PixelHead.LongHair:
+                            if (inHead) c = back || du > 1.0f || adf > rx - 1.3f ? Hair : Skin;
+                            else if (back ? (adf < rx + 0.6f && du < 0.5f && du > -b.HeadRy - 4.5f)
+                                          : (adf > rx - 1.4f && adf < rx + 1.3f && du < 0.5f && du > -b.HeadRy - 2.5f)) c = Hair;
+                            break;
+                        case PixelHead.Mask:
+                            if (inHead) c = back && adf < 0.6f && du < 1.5f && du > -2.5f ? BootShade : Boot;
+                            break;
+                        default:
+                            if (inHead) c = Skin;
+                            break;
+                    }
+                    if (c != None) L.C[y * N + x] = c;
+                }
+        }
+
+        static void FaceFront(byte[] dst, PixelSkeleton s, PixelBuild b, PixelLook look)
+        {
+            var u = (s.Head - s.Neck).Normalized;
+            var f = new Pt(u.Y, -u.X);
+            void Put(int x, int y, byte c) { if (x >= 0 && y >= 0 && x < N && y < N && dst[y * N + x] != None && dst[y * N + x] != Outline) dst[y * N + x] = c; }
+            foreach (int side in new[] { -1, 1 })
+            {
+                var eye = s.Head + f * (side * 1.6f) + u * 0.5f;
+                int ex = (int)Math.Floor(CellX(eye.X)), ey = (int)Math.Floor(CellY(eye.Y));
+                if (look.Head == PixelHead.Mask) { Put(ex, ey, White); Put(ex + side, ey, White); Put(ex, ey - 1, White); }
+                Put(ex, ey, Eye);
+                if (!s.Hurt) Put(ex, ey - 1, Eye);
+            }
         }
 
         static PixelSkeleton Scale(this PixelSkeleton p, float k) => Math.Abs(k - 1f) < 1e-3f ? p : p.Scaled(k);
@@ -225,13 +324,13 @@ namespace Ringside.Animation.Pixel
             Disc(L, ha, b.Hand, Skin);
         }
 
-        static void Leg(Layer L, Pt hip, Pt kn, Pt an, PixelBuild b, bool tights)
+        static void Leg(Layer L, Pt hip, Pt kn, Pt an, PixelBuild b, bool tights, bool toesDown = false)
         {
             Capsule(L, hip, kn, b.Thigh, b.Thigh - 0.3f, Skin, t => tights || t < 0.42f ? Trunk : Skin);
             Capsule(L, kn, an, b.Shin, b.Shin, Skin, t => t > 0.4f ? Boot : tights ? Trunk : Skin);
             // Foot points along the shin's forward normal (toes forward when standing).
             var d = (an - kn).Normalized;
-            var toe = an + new Pt(-d.Y, d.X) * 3f + d * 0.5f;
+            var toe = an + new Pt(-d.Y, d.X) * (toesDown ? -3f : 3f) + d * 0.5f;
             Capsule(L, an, toe, b.Shin, b.Shin - 0.4f, Boot);
             Disc(L, kn, b.Shin + 0.4f, Pad);
         }
@@ -252,6 +351,7 @@ namespace Ringside.Animation.Pixel
         {
             var u = (s.Head - s.Neck).Normalized;          // head up
             var f = new Pt(u.Y, -u.X);                      // face direction (forward when upright)
+            if (s.FaceDown) f = f * -1f;                    // lying face down: the back of the head is up
             float hx = CellX(s.Head.X), hy = CellY(s.Head.Y);
             float tf = Pt.Dot(s.HairTrail, f), tu = Pt.Dot(s.HairTrail, u); // secondary motion: loose hair trails
             for (int y = 0; y < N; y++)
@@ -294,6 +394,7 @@ namespace Ringside.Animation.Pixel
 
         static void Face(byte[] dst, PixelSkeleton s, PixelBuild b, PixelLook look)
         {
+            if (s.FaceDown) return;
             var u = (s.Head - s.Neck).Normalized;
             var f = new Pt(u.Y, -u.X);
             var eye = s.Head + f * (b.HeadRx - 1.4f) + u * 0.6f;
