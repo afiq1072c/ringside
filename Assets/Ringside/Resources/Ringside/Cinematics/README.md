@@ -1,10 +1,11 @@
-# Cinematic stills (Kling AI)
+# Cinematic stills (Kling AI + ElevenLabs)
 
 Location: `Assets/Ringside/Resources/Ringside/Cinematics/` (loaded at runtime with
 `Resources.Load<Texture2D>("Ringside/Cinematics/<name>")`, see `Scripts/UI/Cinematics.cs`).
 
 480x270 stills for intro, training, tier-up, The Fall and title-win scenes.
-Generated with Kling Image 4.0 on 2026-12-19, then cropped, downscaled and snapped
+Generated with Kling Image 4.0 on 2026-12-19, except walk_to_curtain, intro_entrance and title_arena, which were
+regenerated with ElevenLabs (gpt-image-2, 1280x720, no watermark) to replace watermarked Kling versions. All were then cropped, downscaled and snapped
 to the colours used by the pixel painters with `Tools/kling_pixelate.py`.
 
 Import: Sprite, Filter Mode Point, Compression None, no mipmaps, PPU 16. `Scripts/Editor/CinematicsImporter.cs`
@@ -27,23 +28,22 @@ pans, embers / camera flashes / rain / confetti particles), never as video. Timi
 
 ## Watermarks
 
-The free Kling tier stamps a small "AI" tag top-left and/or a "KlingAI" logo bottom-right on 7 of the 13 stills
-(8 marks in all):
+The free Kling tier stamps a small "AI" tag top-left and/or a "KlingAI" logo bottom-right. After the ElevenLabs
+replacements, 4 of the 13 stills still carry a mark:
 
 | File | Marks |
 |---|---|
-| intro_entrance | "AI" top-left |
 | tier0_backyard | "AI" top-left |
 | train_weights | "AI" top-left |
 | the_fall | "KlingAI" bottom-right (large) |
 | tier3_stadium | "KlingAI" bottom-right (large) |
-| walk_to_curtain | "KlingAI" bottom-right (large) |
-| title_arena | "AI" top-left (small) + "KlingAI" bottom-right (small) |
 
-Clean: tier1_indie_hall, tier2_tv_studio, title_win_kneel, title_win_raise, train_ropes, train_sparring.
+ElevenLabs (no mark, no Kling credit): walk_to_curtain, intro_entrance, title_arena.
+
+Clean Kling: tier1_indie_hall, tier2_tv_studio, title_win_kneel, title_win_raise, train_ropes, train_sparring.
 
 Kling's terms (sections 4.5 and 3.1(b)) require its outputs to keep the Kling mark or carry a "made with Kling AI"
 credit, and bar altering them to remove it. So the framing no longer crops the marks out
-(`Balance.UiCineCropWatermarks = false`), and every `StillView` shows a visible "Made with Kling AI" credit in its
+(`Balance.UiCineCropWatermarks = false`), and every `StillView` of a Kling still (`Cinematics.IsKling`) shows a visible "Made with Kling AI" credit in its
 bottom-left corner. The mark rects stay in `Cinematics.Marks` for reference. If the stills are replaced with clean
 paid-plan copies or other art, revisit both.
