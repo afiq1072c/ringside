@@ -91,8 +91,7 @@ namespace Ringside.UI
             vc.Add(VolumeRow("Master", s.MasterVolume, v => { s.MasterVolume = v; App.SaveSettings(); Refresh(); }));
             vc.Add(VolumeRow("Crowd", s.CrowdVolume, v => { s.CrowdVolume = v; App.SaveSettings(); Refresh(); }));
             vc.Add(VolumeRow("Music", s.MusicVolume, v => { s.MusicVolume = v; App.SaveSettings(); Refresh(); }));
-            vc.Add(VolumeRow("Commentary voice", s.VoiceVolume, v => { s.VoiceVolume = v; App.SaveSettings(); Refresh(); }));
-            vc.Add(UiKit.Text("Crowd volume applies from the next match. Commentary voice at 0% turns the announcer off.", 13, UiKit.Muted));
+            vc.Add(UiKit.Text("Crowd volume applies from the next match.", 13, UiKit.Muted));
 
             // Motion & sound
             var ac = UiKit.Card(UiKit.Paper, 18);

@@ -255,7 +255,6 @@ namespace Ringside.UI
             var audio = MatchDirector.Instance != null ? MatchDirector.Instance.GetComponentInChildren<MatchAudio>() : null;
             _crowdVolume.Apply(audio, Settings.CrowdVolume);
             Ringside.Presentation.Music.SetVolume(Settings.MusicVolume);
-            Ringside.Presentation.MatchVoice.SetVolume(Settings.VoiceVolume);
         }
 
         /// <summary>afiq (20 Dec): every match starts at 1x. The speed bar only changes the match on screen;
