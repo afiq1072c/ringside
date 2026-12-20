@@ -214,6 +214,8 @@ namespace Ringside
         /// <summary>Chance the weekly opponent is drawn from an existing rivalry (so meters build).</summary>
         public const double RivalryOpponentBias = 0.35;
         public const double RivalMeetChance = 0.12;
+        /// <summary>The last this-many opponents sit out of the weekly opponent pick (match variety).</summary>
+        public const int OpponentRecentAvoid = 3;
         /// <summary>Meeting the rival after this long apart is a "rival returns" career moment.</summary>
         public const int RivalReturnGapWeeks = 20;
         /// <summary>Marked Man at Tier 3 (no tier above): opponents get this many stat points over the Tier 3 base.</summary>
