@@ -26,7 +26,7 @@ namespace Ringside.Tools
             public List<int> ReClimbDurations = new List<int>();
             public List<int>[] FirstByTier = { new List<int>(), new List<int>(), new List<int>(), new List<int>() };
             public List<int>[] ReByTier = { new List<int>(), new List<int>(), new List<int>(), new List<int>() };
-            public int T3Matches, T3Featured; public List<int> FeaturedGaps = new List<int>(); public int LastFeatured = -1;
+            public int DreamOffers, DreamBuilds, DreamPlayed, DreamWon, DreamFellThrough; public List<int> DreamWeeks = new List<int>(); public int T3Matches, T3Featured; public List<int> FeaturedGaps = new List<int>(); public int LastFeatured = -1;
             public int[] TitleWinsByTier = new int[4]; public int[] InjuryCountByTier = new int[4], InjuryWeeksByTier = new int[4]; public int SameWeekUpDown;
             public int Falls, FallsInjury, FallsScandal, FallsTorch, FirstFallWeek = -1, TierDowns, Releases, ContractBreaks, ContractExpiries;
             public int ShowdownBooked = -1, ShowdownPlayed = -1, ShowdownWon = -1, ShowdownTierAtBooking = -1;
@@ -89,6 +89,7 @@ namespace Ringside.Tools
                 switch (e.Type)
                 {
                     case "OFFER":
+                        if (d.StartsWith("DREAM MATCH")) r.DreamOffers++;
                         r.OffersByTier[t]++;
                         if (d.StartsWith("Contract:") || d.StartsWith("Re-sign")) r.ContractOffersByTier[t]++;
                         if (d.Contains("[safety net]")) r.SafetyNetByTier[t]++;
@@ -104,6 +105,11 @@ namespace Ringside.Tools
                                 r.LastFeatured = e.Week;
                             }
                         }
+                        break;
+                    case "DREAM_BUILDUP": r.DreamBuilds++; break;
+                    case "DREAM_MATCH":
+                        if (d.Contains("fell through")) r.DreamFellThrough++;
+                        else { r.DreamPlayed++; r.DreamWeeks.Add(e.Week); if (d.Contains("won vs")) r.DreamWon++; }
                         break;
                     case "OFFER_EXPIRED": r.OfferExpiredByTier[t]++; break;
                     case "FALL_CHOICE":
@@ -194,6 +200,7 @@ namespace Ringside.Tools
             P(""); P("== Results ==");
             P($"  win rate {runs.Sum(r => r.Wins) * 100.0 / Math.Max(1, runs.Sum(r => r.Matches)):0.0}%  avg stars {runs.Average(r => r.AvgStars):0.00}  titles won/career {runs.Average(r => r.TitleWins):0.0}  defenses {runs.Average(r => r.TitleDefenses):0.0}  injuries/career {runs.Average(r => r.Injuries):0.0}");
             P($"  Tier 3 matches that are not a plain weekly show: {runs.Sum(r => r.T3Featured) * 100.0 / Math.Max(1, runs.Sum(r => r.T3Matches)):0}%   weeks between featured matches p50/p90/p99: {Pct(runs.SelectMany(r => r.FeaturedGaps).Select(x => (double)x), .5, .9, .99)}");
+            P($"  Dream matches: offers {runs.Sum(r => r.DreamOffers)}, accepted {runs.Sum(r => r.DreamBuilds)}, played {runs.Sum(r => r.DreamPlayed)} (won {runs.Sum(r => r.DreamWon)}), fell through {runs.Sum(r => r.DreamFellThrough)}; per career {runs.Average(r => r.DreamPlayed):0.00}, careers with >=1: {runs.Count(r => r.DreamPlayed > 0)}/{n}");
             P("  title wins per career by tier: " + string.Join("  ", Enumerable.Range(0, 4).Select(t => $"T{t} {runs.Average(r => r.TitleWinsByTier[t]):0.0}")));
             P("  injuries per 100 weeks / share of weeks lost, by tier: " + string.Join("   ", Enumerable.Range(0, 4).Select(t => { double w = Math.Max(1, runs.Sum(r => r.WeeksAtTier[t])); return $"T{t} {runs.Sum(r => r.InjuryCountByTier[t]) * 100 / w:0.0} / {runs.Sum(r => r.InjuryWeeksByTier[t]) * 100 / w:0.0}%"; })));
             P($"  zero-action weeks: {runs.Sum(r => r.ZeroActionWeeks)}");

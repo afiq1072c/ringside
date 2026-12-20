@@ -121,6 +121,7 @@ namespace Ringside.UI
                 case BookingKind.OldRivalRematch: return "Old rival rematch";
                 case BookingKind.ProveItTitleShot: return "Prove-it title shot";
                 case BookingKind.LegendReturns: return "A legend returns";
+                case BookingKind.DreamMatch: return "Dream match";
                 default: return "Booking";
             }
         }
