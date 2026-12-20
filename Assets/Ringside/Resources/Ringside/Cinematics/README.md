@@ -4,8 +4,9 @@ Location: `Assets/Ringside/Resources/Ringside/Cinematics/` (loaded at runtime wi
 `Resources.Load<Texture2D>("Ringside/Cinematics/<name>")`, see `Scripts/UI/Cinematics.cs`).
 
 480x270 stills for intro, training, tier-up, The Fall and title-win scenes.
-Generated with Kling Image 4.0 on 2026-12-19, except walk_to_curtain, intro_entrance and title_arena, which were
-regenerated with ElevenLabs (gpt-image-2, 1280x720, no watermark) to replace watermarked Kling versions. All were then cropped, downscaled and snapped
+walk_to_curtain, intro_entrance and title_arena were made with ElevenLabs (gpt-image-2, 1280x720, no watermark).
+The other ten were made in Google Flow on 2026-12-20 (no watermark) and replace the earlier Kling stills, so no
+Kling output ships any more. All were then cropped, downscaled and snapped
 to the colours used by the pixel painters with `Tools/kling_pixelate.py`.
 
 Import: Sprite, Filter Mode Point, Compression None, no mipmaps, PPU 16. `Scripts/Editor/CinematicsImporter.cs`

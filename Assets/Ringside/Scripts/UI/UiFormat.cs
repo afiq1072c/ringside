@@ -48,6 +48,13 @@ namespace Ringside.UI
                 case Trait.IronWill: return "Iron Will";
                 case Trait.OldLion: return "Old Lion";
                 case Trait.RingGeneral: return "Ring General";
+                case Trait.BruteForce: return "Brute Force";
+                case Trait.Juggernaut: return "Juggernaut";
+                case Trait.SubmissionSpecialist: return "Submission Specialist";
+                case Trait.CounterWrestler: return "Counter Wrestler";
+                case Trait.Daredevil: return "Daredevil";
+                case Trait.SpringboardArtist: return "Springboard Artist";
+                case Trait.MicWorker: return "Mic Worker";
                 default: return t.ToString();
             }
         }
@@ -65,6 +72,13 @@ namespace Ringside.UI
                 case Trait.Mentor: return "Makes partners and students better.";
                 case Trait.OldLion: return "Veteran trait: +momentum when nearly beaten.";
                 case Trait.RingGeneral: return "Veteran trait: opponents struggle to land finishers.";
+                case Trait.BruteForce: return "Power moves knock the fight out of people.";
+                case Trait.Juggernaut: return "Shrugs off hits while in control.";
+                case Trait.SubmissionSpecialist: return "Once the hold is locked in, the ropes are a long way off.";
+                case Trait.CounterWrestler: return "Makes you pay for every miss.";
+                case Trait.Daredevil: return "Big risks, big rewards. Big misses hurt.";
+                case Trait.SpringboardArtist: return "Speed moves land more often.";
+                case Trait.MicWorker: return "Taunts get under the opponent's skin.";
                 default: return "";
             }
         }
