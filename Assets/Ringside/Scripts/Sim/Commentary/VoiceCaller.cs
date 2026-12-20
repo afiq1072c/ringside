@@ -304,8 +304,10 @@ namespace Ringside.Sim.Commentary
                     var d = MoveCatalog.ByName(e.MoveName);
                     if (d == null) return null;
                     if (d.Kind == MoveKind.Slam) return Make(VoiceMoment.Slam, 0.5, 38);
-                    if (d.Kind == MoveKind.Aerial) return Make(VoiceMoment.Flying, 0.3, 35);
-                    if (d == MoveCatalog.HipToss || d == MoveCatalog.ArmDrag) return Make(VoiceMoment.Throw, 0.4, 25);
+                    if (d.Kind == MoveKind.Aerial)
+                        return TopRopeMoves.Contains(d.Name) ? Make(VoiceMoment.TopRope, 0.0, 48) : Make(VoiceMoment.Flying, 0.3, 35);
+                    if (d.Name == "Hip Toss" || d.Name == "Arm Drag" || d.Name == "Snapmare" || d.Name == "Headscissors")
+                        return Make(VoiceMoment.Throw, 0.4, 25);
                     if (d.Kind == MoveKind.Strike && d.IsBig) return Make(VoiceMoment.BigStrike, 0.3, 30);
                     return null;
                 }
