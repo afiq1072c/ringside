@@ -8,7 +8,7 @@ namespace Ringside.Presentation
     /// <summary>
     /// The voiced play-by-play announcer: short generic callouts ("Here we go!", "One! Two! NO!", "NEW CHAMPION!")
     /// over the text feed. VoiceCaller (Ringside.Core) decides when and what; this plays it: one clip at a time,
-    /// follow-ups queued behind it, the music bed ducked while it speaks. Clips are ElevenLabs lines in
+    /// follow-ups queued behind it, the music bed ducked while it speaks. Clips are Kokoro-82M (Apache-2.0) lines in
     /// Resources/Ringside/Voice (see SOURCES.md). Volume = GameSettings.VoiceVolume (0 = off). Never throws and
     /// never blocks the match loop: a missing clip is just silence.
     /// </summary>

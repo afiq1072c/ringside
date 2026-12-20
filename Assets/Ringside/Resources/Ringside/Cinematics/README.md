@@ -1,11 +1,11 @@
-# Cinematic stills (Kling AI + ElevenLabs)
+# Cinematic stills (Google Flow)
 
 Location: `Assets/Ringside/Resources/Ringside/Cinematics/` (loaded at runtime with
 `Resources.Load<Texture2D>("Ringside/Cinematics/<name>")`, see `Scripts/UI/Cinematics.cs`).
 
 480x270 stills for intro, training, tier-up, The Fall and title-win scenes.
 All 13 stills were made in Google Flow on 2026-12-20 (no watermark) as one matching pixel-art set; they replace
-the earlier Kling and ElevenLabs stills, so no Kling output ships any more. Full-size sources and the older
+the earlier Kling-made stills, so no Kling output ships any more. Full-size sources and the older
 backyard alternates: /mnt/project-files/ringside/media/flow/pixel_scenes/. All were then cropped, downscaled and snapped
 to the colours used by the pixel painters with `Tools/kling_pixelate.py`.
 
@@ -29,8 +29,8 @@ pans, embers / camera flashes / rain / confetti particles), never as video. Timi
 
 ## Watermarks
 
-The free Kling tier stamps a small "AI" tag top-left and/or a "KlingAI" logo bottom-right. After the ElevenLabs
-replacements, 4 of the 13 stills still carry a mark:
+(Historical, the shipped stills are no longer Kling.) The free Kling tier stamps a small "AI" tag top-left and/or a "KlingAI" logo bottom-right. Historical note (no longer applies, every still is
+now Google Flow): before the replacements, 4 of the 13 Kling stills carried a mark:
 
 | File | Marks |
 |---|---|
@@ -39,9 +39,7 @@ replacements, 4 of the 13 stills still carry a mark:
 | the_fall | "KlingAI" bottom-right (large) |
 | tier3_stadium | "KlingAI" bottom-right (large) |
 
-ElevenLabs (no mark, no Kling credit): walk_to_curtain, intro_entrance, title_arena.
-
-Clean Kling: tier1_indie_hall, tier2_tv_studio, title_win_kneel, title_win_raise, train_ropes, train_sparring.
+Clean Kling (historical): tier1_indie_hall, tier2_tv_studio, title_win_kneel, title_win_raise, train_ropes, train_sparring.
 
 Kling stills are switched off in game (`Balance.UiCineShowKlingStills = false`, afiq did not want the credit shown): screens fall back to their painted art until each still is regenerated without Kling. Kling's terms (sections 4.5 and 3.1(b)) require its outputs to keep the Kling mark or carry a "made with Kling AI"
 credit, and bar altering them to remove it. So the framing no longer crops the marks out
