@@ -96,6 +96,8 @@ namespace Ringside.Animation.Pixel
     {
         public const string WalkA = "walk-a", WalkB = "walk-b", WalkC = "walk-c", WalkD = "walk-d", Hop = "hop", Lifted = "lifted",
             IdleB = "idle-b", Tied = "tied", LiftedMid = "lifted-mid";
+        /// <summary>Baked per-archetype curtain stance (see PixelMotionLibrary); idle when no baked frames are loaded.</summary>
+        public const string Entrance = "entrance";
         /// <summary>Tag partners on the apron: hand on the top rope, reaching for the tag, clapping (2 frames).</summary>
         public const string ApronWait = "apron-wait", ApronReach = "apron-reach", ApronClap = "apron-clap", ApronClapB = "apron-clap-b";
         public static readonly string[] WalkCycle = { WalkA, WalkB, WalkC, WalkD };

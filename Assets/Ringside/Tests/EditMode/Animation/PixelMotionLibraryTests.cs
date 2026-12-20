@@ -80,5 +80,24 @@ namespace Ringside.Tests.Animation
             Assert.That(lib.Paint(light, "walk-a").Pixels[0], Is.EqualTo(PixelWrestlerPainter.Palette(light)[2]), "no light atlas: standard fallback");
             Assert.That(new PixelLook { Singlet = true }.Key, Is.Not.EqualTo(new PixelLook().Key));
         }
+
+        [Test]
+        public void ArchetypeSprites_OverrideTheDefaultFrame_PerArchetype()
+        {
+            const string m = @"{ ""atlases"": { ""short"": ""s"", ""long"": ""l"" },
+              ""frames"": { ""t.0"": [0, 0, 2, 2, 1, 1], ""p.0"": [2, 0, 2, 2, 1, 1] },
+              ""sprites"": { ""taunt"": [ {""frame"": ""t.0"", ""hold"": 0} ], ""entrance"": [ {""frame"": ""t.0"", ""hold"": 0} ] },
+              ""archetype_sprites"": { ""powerhouse"": { ""taunt"": [ {""frame"": ""p.0"", ""hold"": 0} ] } } }";
+            var a = new PixelMotionAtlas { Width = 4, Height = 4, Rgba = new byte[64] };
+            for (int y = 0; y < 2; y++)
+                for (int x = 0; x < 4; x++) { int o = (y * 4 + x) * 4; a.Rgba[o] = x < 2 ? (byte)2 : (byte)9; a.Rgba[o + 3] = 255; }
+            var lib = PixelMotionLibrary.Load(m, n => a);
+            Assert.That(lib, Is.Not.Null);
+            var tech = new PixelLook { Archetype = Ringside.Sim.Archetype.Technician };
+            var power = new PixelLook { Archetype = Ringside.Sim.Archetype.Powerhouse };
+            Assert.That(lib.Paint(tech, "taunt").Pixels[0], Is.EqualTo(PixelWrestlerPainter.Palette(tech)[2]), "default frame");
+            Assert.That(lib.Paint(power, "taunt").Pixels[0], Is.EqualTo(PixelWrestlerPainter.Palette(power)[9]), "powerhouse frame");
+            Assert.That(lib.Paint(power, "entrance").Pixels[0], Is.EqualTo(PixelWrestlerPainter.Palette(power)[2]), "no override: default");
+        }
     }
 }
