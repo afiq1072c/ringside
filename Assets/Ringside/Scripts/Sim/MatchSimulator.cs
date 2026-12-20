@@ -192,6 +192,8 @@ namespace Ringside.Sim
         {
             int a = _legal[0], b = _legal[1];
             bool forced = _streakLen >= Balance.MaxConsecutiveTicks;
+            SeqSync();
+            if (_brashPending < 0 && RecipeTick(forced)) return;
             int atkTeam;
             MoveDef move = null;
             if (forced) atkTeam = Other(_streakSide);
@@ -205,7 +207,7 @@ namespace Ringside.Sim
             {
                 // 1) Initiative: Speed-weighted, plus streak-breaker and structure biases (shine, heat, hope spot, comeback).
                 double pA = 0.5 + _edgeScale * Balance.InitiativeSpeedWeight * CapEdge(_w[a].Speed - _w[b].Speed, _cap)
-                            + BreakerBias(0) + TutorialBias(0) + StructureInitiativeBias(0);
+                            + BreakerBias(0) + TutorialBias(0) + StructureInitiativeBias(0) + SeqInitiativeBias(0);
                 atkTeam = Roll() < pA ? 0 : 1;
             }
             _brashPending = -1;
@@ -215,17 +217,30 @@ namespace Ringside.Sim
             if (!forced && move == null && TryFinisher(atkTeam, atk, def)) return;
 
             // 3) Pick a move and resolve it: attacker stat vs defender Toughness, capped, plus breaker bias.
+            //    In an exchange the man in control works the position (MatchSimulator.Sequences.cs).
             bool hopeMove = _hopeActive && atkTeam != _heatTeam;
-            if (move == null) move = PickMove(atk, atkTeam, hopeMove);
+            if (move == null) move = PickSeqLink(atk, atkTeam, hopeMove)?.Move ?? PickMove(atk, atkTeam, hopeMove);
+            else if (_pos != RingPosition.Neutral) { _pos = RingPosition.Neutral; _posCtrl = -1; _exOpen = false; }
+            RingPosition from = _pos;
+            RingPosition leaves = DefaultLeaves(move, from);
+            bool callback = move.IsBig && _countered[atk] == move.Name;
             double edge = CapEdge(Stat(_w[atk], move.Stat) - _w[def].Toughness, _cap);
             double pHit = 0.62 + _edgeScale * edge * 2.0 + BreakerBias(atkTeam) + TutorialBias(atkTeam) + StructureHitBias(atkTeam);
             if (_tactics[atkTeam] == Tactics.Aggressive && move.IsBig) pHit -= 0.04;
             if (move.IsBig) pHit -= _style.BotchChance;
+            if (callback) pHit += Balance.SeqCallbackBonus;
             double hitRoll = forced ? -1 : Roll();
             bool hit = forced || hitRoll < pHit;
+            var plan = hit ? null : PlanCounter(atk, def, move, chain: false);
 
-            Emit(new MatchEvent { Type = MatchEventType.Move, Actor = atk, Target = def, MoveName = move.Name, HitFrame = move.HitFrame, Hit = hit });
+            OpenLink();
+            int linkStart = _result.Events.Count;
+            if (hit) Stamp(from, leaves, atkTeam);
+            else if (plan.Depth > 0) Stamp(from, plan.Leaves, plan.CtrlTeam);
+            else Stamp(from, RingPosition.Neutral, -1);
+            Emit(new MatchEvent { Type = MatchEventType.Move, Actor = atk, Target = def, MoveName = move.Name, HitFrame = move.HitFrame, Hit = hit, Detail = callback ? "callback" : "" });
             OnMove?.Invoke(move.Name, move.HitFrame);
+            if (callback) { _countered[atk] = null; if (hit) _result.Callbacks++; }
 
             int tickWinnerTeam;
             if (hit)
@@ -261,6 +276,16 @@ namespace Ringside.Sim
                 // The hit roll, rescaled, is a fresh uniform given "hit": the roll-out decision reuses it, so
                 // matches without an outside sequence keep exactly the RNG stream (and replays) they had before.
                 if (!forced && !covered) TryRollOut(atk, def, move, hitRoll / Math.Min(1.0, pHit));
+                SeqHitDone(atkTeam, leaves, covered || _outside, linkStart);
+            }
+            else if (plan.Depth > 0)
+            {
+                int lander = EmitCounterChain(atk, def, move, plan, chain: false);
+                tickWinnerTeam = TeamOf(lander);
+                bool covered = plan.Quick && TryNearFall(lander, lander == atk ? def : atk, plan.Moves[plan.Depth - 1]);
+                if (covered) MarkEnds(linkStart);
+                Unstamp();
+                SeqAfter(plan.Leaves, plan.CtrlTeam, covered);
             }
             else
             {
@@ -272,6 +297,9 @@ namespace Ringside.Sim
                 Emit(new MatchEvent { Type = type, Actor = def, Target = atk, MoveName = move.Name, Value = gain });
                 Turn(Other(atkTeam));
                 ApplyDebt(atk, move, false);
+                if (move.IsBig) _countered[atk] = move.Name;
+                Unstamp();
+                SeqAfter(RingPosition.Neutral, -1, false);
             }
             RecordTickWinner(tickWinnerTeam);
             AdvanceStructure(tickWinnerTeam, forced);
@@ -609,6 +637,7 @@ namespace Ringside.Sim
             OnMove?.Invoke(MoveCatalog.FinisherMoveId, MoveCatalog.Finisher.HitFrame);
             Shift(def, Balance.FinisherCounterSwing); Shift(atk, -Balance.FinisherCounterSwing);
             Emit(new MatchEvent { Type = MatchEventType.Interaction, Actor = atk, Target = def, MoveName = MoveCatalog.FinisherMoveId, HitFrame = MoveCatalog.Finisher.HitFrame, Hit = false });
+            SeqFinisherBlock(atk, def);
         }
 
         string TeaseFlavour(int def)
@@ -649,7 +678,7 @@ namespace Ringside.Sim
             {
                 int team = k == 0 ? first : Other(first);
                 int legal = _legal[team];
-                if (_tick - _lastTagTick[team] < Balance.MinTicksBetweenTags || _beat == MatchBeat.FeelingOut || _exchangeOn) continue;
+                if (_tick - _lastTagTick[team] < Balance.MinTicksBetweenTags || _beat == MatchBeat.FeelingOut || _exchangeOn || !CanWinTick(team)) continue;
                 // The heat cuts the wrestler in peril off from his corner: no tag until a hope spot or the comeback window.
                 if (_beat == MatchBeat.Heat && team != _heatTeam && !_hopeActive && _tick < _targetTicks * Balance.ComebackStartFraction) continue;
                 double seek = _cfg.Strategy[team] == TagStrategy.SaveHotTag ? Balance.SaveHotTagSeekMomentum : Balance.TagSeekMomentum;
@@ -1014,6 +1043,7 @@ namespace Ringside.Sim
             e.ActorLocation = e.Actor >= 0 && e.Actor < 4 ? _loc[e.Actor] : RingLocation.InRing;
             e.TargetLocation = e.Target >= 0 && e.Target < 4 ? _loc[e.Target] : RingLocation.InRing;
             e.RefCount = _count;
+            SeqStamp(e);
             _result.Events.Add(e);
             OnEvent?.Invoke(e);
             switch (e.Type)

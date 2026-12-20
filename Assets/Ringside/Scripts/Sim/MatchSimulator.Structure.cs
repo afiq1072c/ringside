@@ -135,10 +135,14 @@ namespace Ringside.Sim
             double pA = 0.5 + _edgeScale * Balance.ChainEdgeWeight * CapEdge(_w[a].Power - _w[b].Power, _cap) + BreakerBias(0) + TutorialBias(0);
             int win = forced ? Other(_streakSide) : Roll() < pA ? 0 : 1;
             int w = _legal[win], l = _legal[Other(win)];
+            _exOpen = false; _exLink = 0;
+            ChainStartStamp(win);
             ChainHit(w, l, MoveCatalog.LockUp, MoveCatalog.LockUp.Value);
+            Unstamp();
             _holder = w; _chainOpen = true; _result.Chains++;
             _chainLinksLeft = _rng.Next(_style.ChainLinksMin, _style.ChainLinksMax + 1);
             _chainEndNext = _chainLinksLeft <= 0;
+            if (!_chainEndNext) ChainStart(w);
             Pop(Balance.CrowdPopLockUp);
             ChainTickWon(win);
         }
@@ -146,22 +150,43 @@ namespace Ringside.Sim
         /// <summary>The holder picks a chain link; the other man may reverse it (Stamina vs holds, Speed vs takedowns).</summary>
         void ChainLinkTick(bool forced)
         {
+            if (_chainRecipe != null && ChainRecipeTick(forced)) return;
             int hTeam = TeamOf(_holder), h = _holder, d = _legal[Other(hTeam)];
-            var mv = PickChainLink(h);
-            bool hold = mv == MoveCatalog.SideHeadlock || mv == MoveCatalog.Wristlock;
+            var link = PickChainSeqLink(h);
+            var mv = link.Move;
+            RingPosition from = _chainPos;
+            _exLink++; _result.ExchangeLinks++;
+            bool hold = link.Leaves == RingPosition.Headlock || link.Leaves == RingPosition.Wristlock || link.Leaves == RingPosition.Behind;
             int defStat = hold ? _w[d].Stamina : _w[d].Speed;
             double pRev = Balance.ChainReverseBase + _edgeScale * Balance.ChainEdgeWeight * CapEdge(defStat - Stat(_w[h], mv.Stat), _cap)
                           + BreakerBias(Other(hTeam)) + TutorialBias(Other(hTeam));
             bool reversed = forced ? Other(_streakSide) != hTeam : Roll() < pRev;
             int winTeam;
+            CounterPlan plan = reversed ? PlanCounter(h, d, mv, chain: true) : null;
             if (!reversed)
             {
+                Stamp(from, link.Leaves, hTeam); _stEnds = false;
                 ChainHit(h, d, mv, mv.Value);
+                Unstamp();
+                _chainPos = link.Ender ? RingPosition.Tied : link.Leaves;
                 winTeam = hTeam;
                 if (Roll() < Balance.ChainRopesChance) { _ropes = true; _chainEndNext = true; }
             }
+            else if (plan.Depth > 0)
+            {
+                // A named counter keeps the chain going: push off, headscissors, wristlock reversal, drop toe hold.
+                Stamp(from, plan.Leaves, plan.CtrlTeam); _stEnds = false;
+                Emit(new MatchEvent { Type = MatchEventType.Move, Actor = h, Target = d, MoveName = mv.Name, HitFrame = mv.HitFrame, Hit = false });
+                OnMove?.Invoke(mv.Name, mv.HitFrame);
+                int lander = EmitCounterChain(h, d, mv, plan, chain: true);
+                Unstamp();
+                _holder = _legal[plan.CtrlTeam];
+                _chainPos = plan.Leaves == RingPosition.Neutral || plan.Leaves == RingPosition.Down ? RingPosition.Tied : plan.Leaves;
+                winTeam = TeamOf(lander);
+            }
             else
             {
+                _chainPos = RingPosition.Tied;
                 // A reversal keeps the chain going with the roles swapped: headlock, shoulder block, leapfrog, arm drag.
                 Emit(new MatchEvent { Type = MatchEventType.Move, Actor = h, Target = d, MoveName = mv.Name, HitFrame = mv.HitFrame, Hit = false });
                 OnMove?.Invoke(mv.Name, mv.HitFrame);
@@ -182,10 +207,13 @@ namespace Ringside.Sim
         void ChainEndTick(bool forced)
         {
             int hTeam = TeamOf(_holder);
-            bool standoff = !_ropes && Roll() < _style.StandoffChance;
+            bool standoff = _chainStandoff || (!_ropes && Roll() < _style.StandoffChance);
+            _chainStandoff = false; _chainRecipe = null;
             int actor = standoff ? _holder : _legal[Other(hTeam)];
             if (forced && TeamOf(actor) == _streakSide) actor = _legal[Other(TeamOf(actor))];
             int target = _legal[Other(TeamOf(actor))];
+            _exLink++; _result.ExchangeLinks++;
+            Stamp(_chainPos, RingPosition.Neutral, -1);
             if (standoff)
             {
                 ChainHit(actor, target, MoveCatalog.Standoff, 0);
@@ -198,7 +226,9 @@ namespace Ringside.Sim
                 var arch = _w[target].Archetype;
                 if ((arch == Archetype.Powerhouse || arch == Archetype.Showman) && Roll() < _style.BrashShotChance) _brashPending = target;
             }
+            Unstamp();
             _chainOpen = false; _chainEndNext = false; _ropes = false; _holder = -1; _chainsDone++;
+            _chainPos = RingPosition.Tied; _exOpen = false;
             ChainTickWon(TeamOf(actor));
         }
 

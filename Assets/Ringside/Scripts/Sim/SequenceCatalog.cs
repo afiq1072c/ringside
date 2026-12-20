@@ -222,7 +222,7 @@ namespace Ringside.Sim
         static RecipeStep A(MoveDef m, MoveDef counter = null, MoveDef counter2 = null) => new RecipeStep { AActs = true, Move = m, Counter = counter, Counter2 = counter2 };
         static RecipeStep B(MoveDef m, MoveDef counter = null, MoveDef counter2 = null) => new RecipeStep { AActs = false, Move = m, Counter = counter, Counter2 = counter2 };
 
-        static readonly MatchBeat[] Early = { MatchBeat.Shine, MatchBeat.Heat }, Mid = { MatchBeat.Shine, MatchBeat.Heat, MatchBeat.Comeback, MatchBeat.NearFall },
+        static readonly MatchBeat[] Early = { MatchBeat.Shine, MatchBeat.Heat }, Mid = { MatchBeat.Shine, MatchBeat.Heat, MatchBeat.NearFall },
             Late = { MatchBeat.NearFall, MatchBeat.Finish }, ChainOnly = { MatchBeat.FeelingOut };
 
         /// <summary>The chain recipes (ids 1..10 follow the research doc's table; 11 and 12 are their feeling-out versions).</summary>
