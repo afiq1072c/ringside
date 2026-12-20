@@ -22,7 +22,6 @@ namespace Ringside.UI
         public float MasterVolume = Balance.UiDefaultMasterVolume;
         public float CrowdVolume = Balance.UiDefaultCrowdVolume;
         public float MusicVolume = Balance.MusicDefaultVolume;
-        /// <summary>Voiced play-by-play callouts during matches (0 = off).</summary>
         public string LastSlot = "";
         /// <summary>Accessibility: screen/modal transitions, confetti, shakes and count-ups become instant.</summary>
         public bool ReduceMotion;
