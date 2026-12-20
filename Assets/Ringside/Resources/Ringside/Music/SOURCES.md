@@ -1,0 +1,12 @@
+# Ringside music (Pixabay, free for commercial use, no credit required)
+License: https://pixabay.com/service/license/
+
+- fight_intro_energetic.mp3 <- https://cdn.pixabay.com/download/audio/2026/10/30/audio_d8af377440.mp3?filename=audioera-sport-rock-energetic-intro-628912.mp3
+- fight_action_rock_trailer.mp3 <- https://cdn.pixabay.com/download/audio/2026/12/02/audio_2c5abc02ae.mp3?filename=ikoliks-action-rock-trailer-extreme-sports-workout-amp-martial-arts-645658.mp3
+- entrance_hard_rock_fireman.mp3 <- https://cdn.pixabay.com/download/audio/2022/01/18/audio_1df4e078f7.mp3?filename=alexgrohl-hard-rock-fireman-15041.mp3
+- entrance_motivation_epic_rock.mp3 <- https://cdn.pixabay.com/download/audio/2022/05/17/audio_407815a564.mp3?filename=alexgrohl-motivation-epic-rock-111444.mp3
+- sting_rock_power.mp3 <- https://cdn.pixabay.com/download/audio/2026/07/25/audio_23099458f2.mp3?filename=alex-morgan-rock-sport-power-action-energy-573642.mp3
+- entrance_heavy_hard_rock.mp3 <- https://cdn.pixabay.com/download/audio/2026/09/18/audio_6279f5212a.mp3?filename=atlasaudio-hard-rock-606261.mp3
+- menu_hiphop_sport.mp3 <- https://cdn.pixabay.com/download/audio/2026/07/14/audio_e1cf897d2c.mp3?filename=the_mountain-hip-hop-sport-567422.mp3
+- menu_hiphop_power.mp3 <- https://cdn.pixabay.com/download/audio/2026/10/04/audio_bf23ca6523.mp3?filename=kulakovka-hip-hop-power-614899.mp3
+- training_oldschool_workout.mp3 <- https://cdn.pixabay.com/download/audio/2026/06/09/audio_034efce462.mp3?filename=prettyjohn1-workout-workout-music-540854.mp3

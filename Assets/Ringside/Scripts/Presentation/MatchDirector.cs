@@ -501,6 +501,7 @@ namespace Ringside.Presentation
             _hud.Banner(_cfg.IsTag ? "TAG TEAM!" : "FIGHT!", TeamName(0) + "  vs  " + TeamName(1), Color.white, Real(1.6f));
             if (!_bellRung) _audio.RingBell();
             _bellRung = true;
+            Music.PlayFightBed();
             if (_opts.ResolveIsTitle(_cfg)) _audio.Fanfare();
             _hud.AddCommentary(OpeningLine(), UiKit.Gold);
             yield return WaitScaled(1.4f);
@@ -555,6 +556,7 @@ namespace Ringside.Presentation
 
         void Finish()
         {
+            Music.PlaySting();
             _running = false;
             _skipRequested = false;
             var result = _sim.Result;
