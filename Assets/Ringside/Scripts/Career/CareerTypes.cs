@@ -472,5 +472,11 @@ namespace Ringside.Career
         public bool PostInjuryReturn;
         /// <summary>Promotion id whose next tournament you have a slot in (marquee "slot opens").</summary>
         public string TournamentInvite = "";
+        /// <summary>THE SHOWDOWN (the climactic match with The Rival) has been played for the current Rival. Defaults false: old saves load unchanged.</summary>
+        public bool ShowdownPlayed;
+        /// <summary>Match-weeks at Tier 3 with The Rival there and no Showdown yet (the forced booking counts these).</summary>
+        public int ShowdownWeeksReady;
+        /// <summary>0 = not played, 1 = the player won it, -1 = the player lost it.</summary>
+        public int ShowdownResult;
     }
 }

@@ -480,6 +480,7 @@ namespace Ringside.Career
             _s.World.Roster.Add(rnpc);
             _s.Rival = new RivalState { NpcId = rnpc.Id, Name = rnpc.Name, ManagerName = PresetWrestlers.RivalManagerName, Tier = 0 };
             _s.Rival.TierHistory.Add(0);
+            _s.ShowdownPlayed = false; _s.ShowdownWeeksReady = 0; _s.ShowdownResult = 0; // a new Rival gets their own Showdown
 
             Log("MENTOR", "Legacy mode: " + rookie.Name + " begins in the backyard (stat floor " + floor + ", trait " + legacyTrait + ", popularity head start " + rookie.TierPopularity[0] + "). "
                 + old.Name + " is now a trainer. New rival: " + rnpc.Name + ".");
