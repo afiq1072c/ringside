@@ -59,7 +59,7 @@ namespace Ringside.UI
                 var row = UiKit.Row(); row.style.flexWrap = Wrap.NoWrap;
                 row.Add(UiKit.Chip(open ? "CHAMPION" : "REIGN", open ? UiKit.Red : UiKit.PaperDim, open ? UiKit.Paper : (Color?)null));
                 var txt = UiKit.Text((string.IsNullOrEmpty(r.TitleName) ? r.TitleId : r.TitleName) + (r.IsTag ? " (tag)" : ""), 17, null, true);
-                txt.style.flexGrow = 1; txt.style.flexShrink = 1;
+                txt.style.flexGrow = 1; txt.style.flexShrink = 1; txt.style.minWidth = 0;
                 row.Add(txt);
                 row.Add(UiKit.Text(UiFormat.Week(r.StartWeek) + " to " + (open ? "now" : UiFormat.Week(r.EndWeek)) + " · " + Math.Max(0, end - r.StartWeek) + " weeks · " +
                                    r.Defenses + " defence" + (r.Defenses == 1 ? "" : "s"), 14, UiKit.Muted));
@@ -80,10 +80,12 @@ namespace Ringside.UI
                 row.Add(UiKit.StarRow(m.DisplayStars, 16));
                 var txt = UiKit.Text((m.Won ? "W" : "L") + " vs " + m.OpponentName + " · " + UiFormat.Week(m.Week) + " · " + UiFormat.TierName(m.Tier) +
                                      (m.TitleChanged ? " · title change" : ""), 15);
-                txt.style.flexGrow = 1; txt.style.flexShrink = 1; txt.style.marginLeft = 10;
+                txt.style.flexGrow = 1; txt.style.flexShrink = 1; txt.style.minWidth = 0; txt.style.marginLeft = 10;
                 row.Add(txt);
                 var mm = m;
-                row.Add(UiKit.Button("Watch", () => App.WatchHighlights(mm), UiKit.Blue, UiKit.Paper, 14));
+                var watch = UiKit.Button("Watch", () => App.WatchHighlights(mm), UiKit.Blue, UiKit.Paper, 14);
+                watch.style.flexShrink = 0; // never squeezed or pushed out of the card by a long line of text
+                row.Add(watch);
                 bc.Add(row);
             }
             page.Add(bc);
