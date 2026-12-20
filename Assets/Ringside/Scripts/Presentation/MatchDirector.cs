@@ -596,7 +596,8 @@ namespace Ringside.Presentation
             if (!_bellRung) _audio.RingBell();
             _bellRung = true;
             _watched1x = 0f;
-            Music.PlayFightBed();
+            if (_opts.KeepMusicThroughEntrances) Music.PlayShowdown(0.45f); // the Showdown song carries on under the final match
+            else Music.PlayFightBed();
             if (_opts.ResolveIsTitle(_cfg)) _audio.Fanfare();
             _hud.AddCommentary(OpeningLine(), UiKit.Gold);
             yield return WaitScaled(1.4f);
@@ -656,7 +657,8 @@ namespace Ringside.Presentation
         void Finish()
         {
             if (!_highlightMode) Debug.Log("[Ringside] MATCH LENGTH " + Mathf.RoundToInt(_watched1x) + " s at 1x (big=" + _opts.ResolveIsBig(_cfg) + ", clock " + MatchPacing.FormatClock(MatchPacing.ClockSeconds(_sim.CurrentTick, _clockScale)) + ")");
-            Music.PlaySting();
+            // Win sting for the player's win; a loss just lets the music drop away.
+            if (_sim.Result != null && _sim.Result.WinningTeam == _opts.PlayerTeam) Music.PlaySting(); else Music.Stop(1.2f);
             _running = false;
             _skipRequested = false;
             var result = _sim.Result;
