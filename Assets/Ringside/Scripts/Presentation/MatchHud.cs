@@ -9,17 +9,19 @@ namespace Ringside.Presentation
     /// <summary>
     /// In-match HUD (UI Toolkit, code-built): per-team momentum bars, match clock, crowd meter,
     /// scrolling commentary feed, banner for big moments, impact flash, speed controls + Skip, and the
-    /// optional interventions (Pep Talk, Call the Finish, Tactics). Never required to finish a match.
+    /// optional corner (<see cref="CornerPanel"/>: shouts and a stance). Never required to finish a match.
     /// </summary>
     public sealed class MatchHud
     {
         public Action<float> OnSpeed;
-        public Action OnSkip, OnPepTalk, OnCallFinish, OnTactics, OnSkipEntrance;
+        public Action OnSkip, OnSkipEntrance;
 
-        readonly VisualElement _root, _feed, _flash, _banner, _controls, _interventions, _speedBar;
+        readonly VisualElement _root, _feed, _flash, _banner, _controls, _speedBar;
         readonly Label _nameA, _nameB, _clock, _title, _bannerText, _bannerSub, _mode;
         readonly VisualElement _momA, _momB, _crowdFill;
-        readonly Button _pep, _finish, _tactics, _skip, _skipEntrance;
+        readonly Button _skip, _skipEntrance;
+        readonly CornerPanel _corner;
+        bool _cornerAllowed = true;
         readonly VisualElement _card, _cardAccent;
         readonly Label _cardName, _cardLine2, _cardLine3;
         readonly Dictionary<float, Button> _speedButtons = new Dictionary<float, Button>();
@@ -28,6 +30,8 @@ namespace Ringside.Presentation
         bool _speedVisible = true;
 
         public VisualElement Root => _root;
+        /// <summary>The corner panel: wire its OnFireUp / OnFinish / OnBrace / OnWork / OnStance.</summary>
+        public CornerPanel Corner => _corner;
 
         public MatchHud()
         {
@@ -126,16 +130,8 @@ namespace Ringside.Presentation
             UiKit.Border(_feed, 3, UiKit.Ink);
             _root.Add(_feed);
 
-            // ---- interventions (bottom-left)
-            _interventions = UiKit.Column(Align.Stretch);
-            _interventions.style.position = Position.Absolute;
-            _interventions.style.left = 16; _interventions.style.bottom = 12; _interventions.style.width = 400;
-            _interventions.Add(UiKit.Label("CORNER (optional)", 16, UiKit.Muted, true));
-            _pep = UiKit.Button("Pep Talk", () => OnPepTalk?.Invoke(), new Color(0.2f, 0.55f, 0.3f), 22);
-            _finish = UiKit.Button("Call the Finish", () => OnCallFinish?.Invoke(), UiKit.ButtonHot, 22);
-            _tactics = UiKit.Button("Tactics: Balanced", () => OnTactics?.Invoke(), UiKit.ButtonBg, 22);
-            _interventions.Add(_pep); _interventions.Add(_finish); _interventions.Add(_tactics);
-            _root.Add(_interventions);
+            // ---- the corner (bottom-left): shouts + stance, speech bubble, "what changed" floaters
+            _corner = new CornerPanel(_root);
 
             // ---- skip entrance (bottom-right; the speed bar and Skip live in the top bar)
             _controls = UiKit.Column(Align.FlexEnd);
@@ -196,6 +192,7 @@ namespace Ringside.Presentation
         public void SetEntranceMode(bool on)
         {
             _skipEntrance.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            _corner.SetEntrance(on);
             _skip.style.display = on ? DisplayStyle.None : DisplayStyle.Flex;
             if (!on) HideEntranceCard();
         }
@@ -223,17 +220,15 @@ namespace Ringside.Presentation
         {
             _speedVisible = speed;
             foreach (var b in _speedButtons.Values) b.style.display = speed ? DisplayStyle.Flex : DisplayStyle.None;
-            _interventions.style.display = interventions ? DisplayStyle.Flex : DisplayStyle.None;
+            _cornerAllowed = interventions;
+            if (!interventions) _corner.Set(default);
         }
 
-        public void SetInterventions(int pepLeft, bool canCallFinish, Tactics tactics, bool enabled)
+        /// <summary>Per frame: the corner's state (hidden when not allowed, on Skip, in replays and highlights).</summary>
+        public void SetCorner(CornerState state)
         {
-            _pep.text = $"Pep Talk ({pepLeft} left)  [P]";
-            _pep.SetEnabled(enabled && pepLeft > 0);
-            _finish.text = canCallFinish ? "Call the Finish!  [F]" : "Call the Finish (wait...)";
-            _finish.SetEnabled(enabled && canCallFinish);
-            _tactics.text = $"Tactics: {tactics}  [T]";
-            _tactics.SetEnabled(enabled);
+            if (!_cornerAllowed) state.Visible = false;
+            _corner.Set(state);
         }
 
         public void AddCommentary(string line, Color? color = null)
@@ -296,6 +291,7 @@ namespace Ringside.Presentation
                 else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) OnSpeed?.Invoke(MatchSpeeds.FromDigit(3));
             }
             if (kb.sKey.wasPressedThisFrame && _skip.resolvedStyle.display != DisplayStyle.None && _skip.enabledInHierarchy) OnSkip?.Invoke();
+            _corner.UpdateKeys(kb);
         }
 
         public void SetVisible(bool v) => _root.style.display = v ? DisplayStyle.Flex : DisplayStyle.None;

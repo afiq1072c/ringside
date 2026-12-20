@@ -10,8 +10,15 @@ namespace Ringside.Sim
     /// </summary>
     public static class MatchPacing
     {
-        /// <summary>The match clock shown on screen after <paramref name="ticks"/> ticks.</summary>
-        public static double ClockSeconds(int ticks) => ticks * Balance.ClockSecondsPerTick;
+        /// <summary>Pace scale for a match: title matches run the full ~7:00, everything else ~5:00.</summary>
+        public static double ScaleFor(bool title) => title ? Balance.PaceScaleTitle : Balance.PaceScaleNormal;
+
+        /// <summary>The scale of the match on screen now (set by the director at the bell; results and interstitials read it).</summary>
+        public static double CurrentScale { get; set; } = Balance.PaceScaleNormal;
+
+        /// <summary>The match clock shown on screen after <paramref name="ticks"/> ticks (at the current match's scale).</summary>
+        public static double ClockSeconds(int ticks) => ClockSeconds(ticks, CurrentScale);
+        public static double ClockSeconds(int ticks, double scale) => ticks * Balance.ClockSecondsPerTick * scale;
 
         /// <summary>"7:02" style clock text.</summary>
         public static string FormatClock(double seconds)
@@ -88,7 +95,9 @@ namespace Ringside.Sim
         }
 
         /// <summary>Headless estimate of a whole match at 1x: (before = the old fixed 2 s gap + sequences, after = paced).</summary>
-        public static (double before, double after) EstimateMatchSeconds(MatchResult r)
+        public static (double before, double after) EstimateMatchSeconds(MatchResult r) => EstimateMatchSeconds(r, Balance.PaceScaleTitle);
+
+        public static (double before, double after) EstimateMatchSeconds(MatchResult r, double scale)
         {
             var byTick = new List<List<MatchEvent>>();
             foreach (var e in r.Events)
@@ -97,7 +106,7 @@ namespace Ringside.Sim
                 byTick[e.Tick].Add(e);
             }
             double before = 0, after = 0;
-            var pacer = new MatchPacer();
+            var pacer = new MatchPacer(scale);
             for (int t = 1; t < byTick.Count; t++)
             {
                 var ev = byTick[t];
@@ -118,11 +127,16 @@ namespace Ringside.Sim
     public sealed class MatchPacer
     {
         double _debt;
+        readonly double _scale;
         public double Debt => _debt;
+
+        public MatchPacer() : this(Balance.PaceScaleTitle) { }
+        /// <param name="scale">Beat scale (MatchPacing.ScaleFor): 1 for title matches, less for normal ones.</param>
+        public MatchPacer(double scale) { _scale = scale; }
 
         public double HoldAfter(IList<MatchEvent> events, double spentSeconds)
         {
-            double beat = MatchPacing.BeatSeconds(events);
+            double beat = MatchPacing.BeatSeconds(events) * _scale;
             double hold = beat - Math.Max(0, spentSeconds);
             if (hold < Balance.BeatMinHold)
             {

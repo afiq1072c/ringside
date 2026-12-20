@@ -90,6 +90,7 @@ namespace Ringside.UI
             vc.Add(UiKit.Section("Audio"));
             vc.Add(VolumeRow("Master", s.MasterVolume, v => { s.MasterVolume = v; App.SaveSettings(); Refresh(); }));
             vc.Add(VolumeRow("Crowd", s.CrowdVolume, v => { s.CrowdVolume = v; App.SaveSettings(); Refresh(); }));
+            vc.Add(VolumeRow("Music", s.MusicVolume, v => { s.MusicVolume = v; App.SaveSettings(); Refresh(); }));
             vc.Add(UiKit.Text("Crowd volume applies from the next match.", 13, UiKit.Muted));
 
             // Motion & sound

@@ -25,6 +25,7 @@ namespace Ringside.Presentation
         public static void Show(MatchConfig cfg, double avgPopularity, string rivalryLine, Action onBell, WrestlerLook[] looks)
         {
             Hide();
+            Music.PlayFightIntro();
             HypeReport hype;
             try { hype = MatchQualityScorer.ComputeHype(cfg, avgPopularity) ?? new HypeReport(); }
             catch (Exception e) { Debug.LogException(e); hype = new HypeReport(); }

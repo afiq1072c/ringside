@@ -18,6 +18,10 @@ namespace Ringside
         /// <see cref="SecondsPerTick"/> stays 2.0 (5-7 minutes of sim time); the broadcast clock runs at 2.5 s
         /// per tick so the average match (~168 ticks) finishes at about 7:00.</summary>
         public const double ClockSecondsPerTick = 2.5;
+        /// <summary>afiq (20 Dec): title matches average about 7:00 to watch at 1x and normal matches about 5:00.
+        /// Title matches use the full beats and clock above; every other match scales both by this.</summary>
+        public const double PaceScaleNormal = 0.70;
+        public const double PaceScaleTitle = 1.0;
 
         // =====================================================================
         // BEAT LENGTH PER TICK (seconds at 1x, from the tick starting to the next one)

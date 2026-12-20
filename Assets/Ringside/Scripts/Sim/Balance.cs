@@ -185,8 +185,37 @@ namespace Ringside
         // =====================================================================
         public const int PepTalkUses = 2;
         public const double PepTalkMomentum = 6.0;
-        public const int CallFinishDurationTicks = 6;
-        public const double CallFinishChanceBonus = 0.15;
+        public const int CallFinishDurationTicks = 8;
+        public const double CallFinishChanceBonus = 0.25;
+        // The corner (docs/CORNER_DESIGN.md). Every effect is small, time-boxed and charge-limited: no corner input can win a match.
+        /// <summary>"Go for the finish!": one call a match, in the finish window.</summary>
+        public const int CallFinishUses = 1;
+        /// <summary>"Fire up!" (kind PepTalk): extra momentum when behind on momentum, plus a short rally (initiative) window.</summary>
+        public const double PepTalkBehindBonus = 3.0;
+        public const int RallyTicks = 5;
+        public const double RallyInitiativeBias = 0.08;
+        /// <summary>"Watch the counter!" (kind Brace): one use, in the near-fall stretch while the opponent is building.
+        /// The opponent's finisher-attempt chance is scaled down for a few ticks (it can still come, and still land).</summary>
+        public const int BraceUses = 1;
+        public const int BraceTicks = 8;
+        public const double BraceFinisherChanceMultiplier = 0.5;
+        /// <summary>"Go for the finish!" lights up only when your wrestler is within this much momentum of the finisher threshold.</summary>
+        public const double CallFinishReadyMargin = 8.0;
+        /// <summary>While a finish call is live, the finisher is this much harder to counter; while braced, this much easier.</summary>
+        public const double CallFinishCounterReduction = 0.10;
+        public const double BraceCounterBonus = 0.10;
+        /// <summary>"Work the [part]!" (kind WorkPart): one use, while your wrestler controls the heat and a body part is targeted.</summary>
+        public const int WorkPartUses = 1;
+        public const int WorkPartTicks = 12;
+        public const double WorkPartDamageMultiplier = 1.75;
+        /// <summary>Once called, the body-part payoff caps (attempt, counter, pin, sell) are this much higher for the rest of the match.</summary>
+        public const double WorkPartCapMultiplier = 1.3;
+        /// <summary>Stances (kind Tactics): momentum a hit takes away, scaled per stance (dealt x taken). A stance change has a cooldown.</summary>
+        public const double AggressiveLossDealt = 1.15, AggressiveLossTaken = 1.08;
+        public const double DefensiveLossDealt = 0.88, DefensiveLossTaken = 0.90;
+        public const int TacticsCooldownTicks = 6;
+        /// <summary>Test bound: the greediest corner moves a match's win rate by at most this much.</summary>
+        public const double CornerMaxWinShift = 0.12;
 
         // =====================================================================
         // TUTORIAL MATCH (first match: scripted-ish, still the real engine)

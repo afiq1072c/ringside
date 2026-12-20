@@ -128,6 +128,7 @@ namespace Ringside.UI
 
         public override void OnShown()
         {
+            Ringside.Presentation.Music.PlayFightIntro();
             if (Root == null) return;
             bool reduced = Motion.Reduced;
             float x = Balance.UiIntroCrossfadeMs / 1000f;

@@ -19,6 +19,7 @@ namespace Ringside.UI
         public float MatchSpeed = Balance.DefaultMatchSpeed;
         public float MasterVolume = Balance.UiDefaultMasterVolume;
         public float CrowdVolume = Balance.UiDefaultCrowdVolume;
+        public float MusicVolume = Balance.MusicDefaultVolume;
         public string LastSlot = "";
         /// <summary>Accessibility: screen/modal transitions, confetti, shakes and count-ups become instant.</summary>
         public bool ReduceMotion;

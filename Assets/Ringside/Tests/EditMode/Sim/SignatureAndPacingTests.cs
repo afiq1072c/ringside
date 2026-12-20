@@ -137,10 +137,12 @@ namespace Ringside.Tests
 
         // ================================================================== pacing and speed
 
-        [Test]
-        public void NormalMatch_AveragesAboutSevenMinutes_AtOneX_AndOnTheClock()
+        [TestCase(true, 390.0, 450.0)]   // title matches: about 7:00
+        [TestCase(false, 270.0, 330.0)]  // normal matches: about 5:00
+        public void MatchLength_AtOneX_AndOnTheClock(bool title, double lo, double hi)
         {
             var rng = new Random(3);
+            double scale = MatchPacing.ScaleFor(title);
             double watch = 0, clock = 0; int n = 0;
             for (int tier = 0; tier < 4; tier++)
                 for (int i = 0; i < 60; i++, n++)
@@ -149,11 +151,12 @@ namespace Ringside.Tests
                     var a = WrestlerSnapshot.Uniform("A", b + rng.Next(-6, 7), (Archetype)rng.Next(4));
                     var d = WrestlerSnapshot.Uniform("B", b + rng.Next(-6, 7), (Archetype)rng.Next(4));
                     var r = new MatchSimulator(MatchConfig.Singles(a, d, tier, 400 + n)).RunToEnd();
-                    watch += MatchPacing.EstimateMatchSeconds(r).after;
-                    clock += MatchPacing.ClockSeconds(r.Ticks);
+                    watch += MatchPacing.EstimateMatchSeconds(r, scale).after;
+                    clock += MatchPacing.ClockSeconds(r.Ticks, scale);
                 }
-            Assert.That(watch / n, Is.InRange(390.0, 450.0), "average 1x watch time");
-            Assert.That(clock / n, Is.InRange(390.0, 450.0), "average clock at the bell");
+            TestContext.WriteLine($"title={title}: watch {watch / n:0} s, clock {clock / n:0} s");
+            Assert.That(watch / n, Is.InRange(lo, hi), "average 1x watch time");
+            Assert.That(clock / n, Is.InRange(lo, hi), "average clock at the bell");
         }
 
         [Test]

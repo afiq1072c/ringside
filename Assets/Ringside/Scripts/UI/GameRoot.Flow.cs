@@ -122,7 +122,7 @@ namespace Ringside.UI
             card.Add(UiKit.Spacer(8));
             card.Add(UiKit.Text(Career.Save.SimpleMode
                 ? "Simple mode: the match plays itself and you'll see the result, the stars and the highlights."
-                : "Your first match is a tutorial: the commentary explains what you're seeing, and you'll get a chance to use a PEP TALK from the corner.", 17, UiKit.Muted));
+                : "Your first match is a tutorial: the commentary explains what you're seeing, and you'll get a chance to shout FIRE UP! from the corner.", 17, UiKit.Muted));
             var row = UiKit.Row(); row.style.marginTop = 14;
             row.Add(UiKit.Button("Warm up and wrestle", () =>
             {
@@ -151,7 +151,7 @@ namespace Ringside.UI
                 card.Add(UiKit.Headline("TUTORIAL", 52));
                 card.Add(UiKit.Text("Before the bell: the TALE OF THE TAPE. It's the only place you'll ever see real odds (it simulates the match 200 times). Offers never show odds.", 18));
                 card.Add(UiKit.Spacer(6));
-                card.Add(UiKit.Text("During the match: watch the MOMENTUM bars. Finishers only land when momentum is high; a low-momentum wrestler kicks out. Your corner tools are optional: PEP TALK (2 uses), CALL THE FINISH, TACTICS. The speed bar at the top (1x / 2x / 3x, keys 1-3) and SKIP (S) are always there.", 18));
+                card.Add(UiKit.Text("During the match: watch the MOMENTUM bars. Finishers only land when momentum is high; a low-momentum wrestler kicks out. Your corner (bottom-left) is optional: shouts light up when they matter. FIRE UP! (2 uses, P), GO FOR THE FINISH! (F), WATCH THE COUNTER! (C), WORK THE [PART]! (W), and a stance: AGGRESSIVE / BALANCED / DEFENSIVE (T). The speed bar at the top (1x / 2x / 3x, keys 1-3) and SKIP (S) are always there.", 18));
                 var row = UiKit.Row(); row.style.marginTop = 12;
                 row.Add(UiKit.Button("Got it", () => { Router.CloseModal(modal); ShowTape(pm, looks, kind); }, UiKit.Red, UiKit.Paper, 22));
                 card.Add(row);
@@ -403,7 +403,7 @@ namespace Ringside.UI
             else { Busy = false; RefreshHub(); }
         }
 
-        // ------------------------------------------------------------------ tutorial: "Try the pep talk now"
+        // ------------------------------------------------------------------ tutorial: "Shout FIRE UP! now"
 
         void UpdateTutorialHint()
         {
@@ -419,12 +419,12 @@ namespace Ringside.UI
             {
                 EndTutorialHint();
                 _tutorialActive = false;
-                if (used) Toasts.Show("Nice.", "Pep talks lift momentum. You have one more for later.", Balance.UiShortToastSeconds);
+                if (used) Toasts.Show("Nice.", "FIRE UP! lifts momentum (more when behind) and gives a short rally. You have one more for later.", Balance.UiShortToastSeconds);
                 return;
             }
             if (_tutorialPepButton == null)
             {
-                Ringside.Presentation.UiKit.Root.Query<Button>().ForEach(b => { if (_tutorialPepButton == null && b.text != null && b.text.StartsWith("Pep Talk")) _tutorialPepButton = b; });
+                Ringside.Presentation.UiKit.Root.Query<Button>().ForEach(b => { if (_tutorialPepButton == null && b.text != null && b.text.StartsWith(Ringside.Presentation.CornerPanel.FireUpText)) _tutorialPepButton = b; });
             }
             if (_tutorialCallout == null)
             {
@@ -434,8 +434,8 @@ namespace Ringside.UI
                 _tutorialCallout.style.paddingBottom = 190;
                 var bubble = UiKit.Card(UiKit.Yellow, 14);
                 bubble.pickingMode = PickingMode.Ignore;
-                bubble.Add(UiKit.Text("TRY THE PEP TALK NOW!", 30, UiKit.Ink, true));
-                bubble.Add(UiKit.Text("Your wrestler is fading. One shout from the corner lifts their momentum.", 18));
+                bubble.Add(UiKit.Text("SHOUT FIRE UP! NOW", 30, UiKit.Ink, true));
+                bubble.Add(UiKit.Text("Your wrestler is fading. Click FIRE UP! in your corner (or press P) to lift their momentum.", 18));
                 _tutorialCallout.Add(bubble);
             }
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * Mathf.PI * 2f * Balance.UiTutorialPulseHz);

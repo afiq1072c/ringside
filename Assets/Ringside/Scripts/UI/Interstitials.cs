@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Ringside.Career;
+using Ringside.Sim;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -58,7 +59,7 @@ namespace Ringside.UI
 
         static string Minutes(int ticks)
         {
-            double mins = ticks * Balance.ClockSecondsPerTick / 60.0; // the broadcast clock (MatchPacing)
+            double mins = MatchPacing.ClockSeconds(ticks) / 60.0; // the broadcast clock (MatchPacing)
             return mins.ToString("0.0") + " min";
         }
 
