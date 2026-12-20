@@ -49,6 +49,8 @@ namespace Ringside.Presentation
         public bool Entrances = true;
         /// <summary>Optional extra name-card line per slot (e.g. "Record 12-3"). Null entries = popularity line.</summary>
         public string[] EntranceTaglines = new string[4];
+        /// <summary>THE SHOWDOWN: the cutscene's song keeps playing through the entrances instead of each wrestler's theme.</summary>
+        public bool KeepMusicThroughEntrances;
 
         public bool ResolveIsTitle(MatchConfig cfg) => IsTitle ?? cfg.Stakes == Stakes.Title;
 

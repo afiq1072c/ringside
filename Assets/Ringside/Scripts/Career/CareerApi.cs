@@ -88,6 +88,8 @@ namespace Ringside.Career
         public bool IsGrudge;
         public bool IsTournament;
         public bool IsFinalMatch;
+        /// <summary>THE SHOWDOWN: the climactic meeting with The Rival (see ShowdownRules). The UI plays the cutscene around it.</summary>
+        public bool IsShowdown;
         public bool IsBigShow;
         /// <summary>First career match: the UI runs the scripted-ish tutorial presentation.</summary>
         public bool IsTutorialMatch;

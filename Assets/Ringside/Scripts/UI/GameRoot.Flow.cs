@@ -84,7 +84,7 @@ namespace Ringside.UI
             var pm = Career.PendingMatch;
             if (report != null && report.AwaitingMatch && pm != null)
             {
-                bool watch = kind == WeekKind.Normal || pm.IsTutorialMatch;
+                bool watch = kind == WeekKind.Normal || pm.IsTutorialMatch || pm.IsShowdown;
                 if (!watch)
                 {
                     try { report = Career.SimulatePendingMatch(); }
@@ -167,13 +167,39 @@ namespace Ringside.UI
             string rivalryLine = RivalryLine(pm);
             try
             {
-                TaleOfTheTapeScreen.Show(pm.Config, pm.AvgPopularity, rivalryLine, () => StartMatch(pm, looks, kind), looks);
+                TaleOfTheTapeScreen.Show(pm.Config, pm.AvgPopularity, rivalryLine, () => BeforeBell(pm, looks, kind), looks);
             }
             catch (Exception e)
             {
                 Debug.LogException(e);
-                StartMatch(pm, looks, kind);
+                BeforeBell(pm, looks, kind);
             }
+        }
+
+        // ------------------------------------------------------------------ THE SHOWDOWN
+
+        ShowdownContext _showdownCtx;
+        bool _showdownMusic;
+
+        /// <summary>After the Tale of the Tape: the Showdown plays its cutscene (skippable), everything else goes straight to the match.</summary>
+        void BeforeBell(PendingMatch pm, WrestlerLook[] looks, WeekKind kind)
+        {
+            if (pm == null || !pm.IsShowdown) { StartMatch(pm, looks, kind); return; }
+            ShowdownIntro intro;
+            try
+            {
+                _showdownCtx = Career.ShowdownContextFor(pm);
+                intro = ShowdownScript.BuildIntro(_showdownCtx);
+            }
+            catch (Exception e) { Debug.LogException(e); StartMatch(pm, looks, kind); return; }
+            _showdownMusic = true;
+            Music.PlayShowdown();
+            Router.SetVisible(true);
+            Router.PushModal(ShowdownCutscene.Intro(this, intro, () =>
+            {
+                Router.SetVisible(false);
+                StartMatch(pm, looks, kind);
+            }));
         }
 
         string RivalryLine(PendingMatch pm)
@@ -213,6 +239,7 @@ namespace Ringside.UI
                 Looks = looks,
                 ArenaName = pm.ArenaName ?? "",
                 MatchTitle = MatchTitle(pm),
+                KeepMusicThroughEntrances = pm.IsShowdown && _showdownMusic,
             };
             try
             {
@@ -249,6 +276,7 @@ namespace Ringside.UI
         void OnMatchFinished(MatchResult result, WeekKind kind)
         {
             EndTutorialHint();
+            var showdownPm = Career.PendingMatch != null && Career.PendingMatch.IsShowdown ? Career.PendingMatch : null;
             WeekReport report;
             try { report = Career.CompleteMatch(result); }
             catch (Exception e)
@@ -263,8 +291,17 @@ namespace Ringside.UI
             try { MatchDirector.Instance?.Teardown(); } catch (Exception e) { Debug.LogException(e); }
             CameraRig.Ensure().SetBackground(UiKit.Backdrop);
             Router.SetVisible(true);
+            _showdownEnding = null;
+            if (showdownPm != null && _showdownCtx != null && report != null && report.Match != null)
+            {
+                try { _showdownEnding = ShowdownScript.BuildEnding(_showdownCtx, report.Match.Won); }
+                catch (Exception e) { Debug.LogException(e); }
+            }
+            _showdownMusic = false;
             RunInterstitials(report, kind, true);
         }
+
+        ShowdownEnding _showdownEnding;
 
         // ------------------------------------------------------------------ after the week
 
@@ -278,6 +315,16 @@ namespace Ringside.UI
             if (report != null) Autosave();
             var steps = new List<Action<Action>>();
 
+            if (_showdownEnding != null)
+            {
+                var end = _showdownEnding;
+                _showdownEnding = null;
+                steps.Add(next =>
+                {
+                    if (end.Won) Music.PlayShowdown(); else Music.Stop(0.6f);
+                    Router.PushModal(ShowdownCutscene.Ending(this, end, next));
+                });
+            }
             if (report != null && report.Match != null && !matchWasPresented)
             {
                 var rec = report.Match;
