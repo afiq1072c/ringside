@@ -10,7 +10,7 @@ namespace Ringside.Presentation
     /// <summary>
     /// Standalone dev entry: drop this ONE component on an empty GameObject in an empty scene and press Play.
     /// Builds camera, light, arena, wrestlers and UI from code, shows the Tale of the Tape, then plays an
-    /// exhibition match. Keys: 1/2/3 speed, S skip (the HUD's speed bar), P pep talk, F call finish, T tactics, R replay,
+    /// exhibition match. Keys: 1/2/3 speed, S skip (the HUD's speed bar), corner shouts P/F/C/W and T stance (the HUD), R replay,
     /// H highlights, N new singles, G new tag match, Space rings the bell. Every key has an on-screen button.
     /// Menu: Ringside > Create Match Sandbox Scene builds and saves a scene with this component.
     /// </summary>
@@ -115,10 +115,7 @@ namespace Ringside.Presentation
             if (kb.nKey.wasPressedThisFrame) { TagMatch = false; NewMatch(); return; }
             if (kb.gKey.wasPressedThisFrame) { TagMatch = true; NewMatch(); return; }
             if (d == null) return;
-            // 1/2/3 speed and S skip are handled by the match HUD's speed bar.
-            if (kb.pKey.wasPressedThisFrame) d.PepTalk();
-            if (kb.fKey.wasPressedThisFrame) d.CallFinish();
-            if (kb.tKey.wasPressedThisFrame) d.CycleTactics();
+            // 1/2/3 speed, S skip and the corner keys (P F C W T) are handled by the match HUD.
             if (kb.rKey.wasPressedThisFrame && !d.IsPlaying) d.Replay();
             if (kb.hKey.wasPressedThisFrame && !d.IsPlaying) d.WatchHighlights();
         }

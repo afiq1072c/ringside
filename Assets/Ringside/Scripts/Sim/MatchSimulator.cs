@@ -44,9 +44,6 @@ namespace Ringside.Sim
         readonly int[] _lowTicks = new int[4];
         readonly int[] _lastSignature = { -999, -999, -999, -999 };
         readonly int[] _lastTagTick = { -999, -999 };
-        readonly int[] _pepTalksLeft = { Balance.PepTalkUses, Balance.PepTalkUses };
-        readonly int[] _callFinishUntil = { -1, -1 };
-        readonly Tactics[] _tactics = { Tactics.Balanced, Tactics.Balanced };
         readonly double _cap;
         readonly double _edgeScale;
         readonly int _targetTicks;
@@ -76,7 +73,6 @@ namespace Ringside.Sim
         public double Momentum(int slot) => _m[slot];
         public int LegalSlot(int team) => _legal[team];
         public WrestlerSnapshot Wrestler(int slot) => _w[slot];
-        public int PepTalksLeft(int team) => _pepTalksLeft[team];
         public double CurrentCrowd { get; private set; }
         public MatchConfig Config => _cfg;
         public MatchResult Result => _result;
@@ -125,17 +121,6 @@ namespace Ringside.Sim
             double e = diff * k;
             return e > cap ? cap : e < -cap ? -cap : e;
         }
-
-        // ------------------------------------------------------------------ interventions (optional, never required)
-
-        /// <summary>Queue an intervention for the next tick. Recorded in the log, so replays reproduce it.</summary>
-        public void PepTalk(int team) => _scheduled.Add((_tick + 1, team, "PepTalk", 0));
-        public void CallTheFinish(int team) => _scheduled.Add((_tick + 1, team, "CallFinish", 0));
-        public void SetTactics(int team, Tactics t) => _scheduled.Add((_tick + 1, team, "Tactics", (int)t));
-        /// <summary>For replays: schedule an intervention at an exact tick.</summary>
-        public void ScheduleIntervention(int tick, int team, string kind, int arg) => _scheduled.Add((tick, team, kind, arg));
-
-        public bool CanCallFinish(int team) => _phase == Phase.FinishWindow || _tick >= (int)(_targetTicks * Balance.FinishWindowStartFraction);
 
         // ------------------------------------------------------------------ main loop
 
@@ -205,7 +190,7 @@ namespace Ringside.Sim
             {
                 // 1) Initiative: Speed-weighted, plus streak-breaker and structure biases (shine, heat, hope spot, comeback).
                 double pA = 0.5 + _edgeScale * Balance.InitiativeSpeedWeight * CapEdge(_w[a].Speed - _w[b].Speed, _cap)
-                            + BreakerBias(0) + TutorialBias(0) + StructureInitiativeBias(0);
+                            + BreakerBias(0) + TutorialBias(0) + StructureInitiativeBias(0) + CornerInitiativeBias(0);
                 atkTeam = Roll() < pA ? 0 : 1;
             }
             _brashPending = -1;
@@ -234,6 +219,7 @@ namespace Ringside.Sim
                 double gain = MomentumGain(atk, def, move);
                 double loss = move.Kind == MoveKind.Taunt ? 0 : gain * Balance.DefenderLossFraction * (_w[def].Has(Trait.GlassCannon) ? Balance.GlassCannonTakeMultiplier : 1.0);
                 if (_w[atk].Has(Trait.GlassCannon) && move.IsBig) loss *= Balance.GlassCannonDealMultiplier;
+                loss *= StanceLossScale(atkTeam);
                 Shift(atk, gain); Shift(def, -loss);
                 var part = WorkBodyPart(atkTeam, def, move);
                 Emit(new MatchEvent { Type = MatchEventType.Interaction, Actor = atk, Target = def, MoveName = move.Name, HitFrame = move.HitFrame, Hit = true, Value = gain, BodyPart = part });
@@ -337,7 +323,7 @@ namespace Ringside.Sim
             if (_w[atk].Has(Trait.OldLion) && _m[atk] < Balance.OldLionThreshold) { g *= Balance.OldLionGainMultiplier; FireTrait(atk, Trait.OldLion); }
             if (_w[atk].Has(Trait.CrowdFavorite) && CurrentCrowd >= Balance.CrowdFavoriteCrowdThreshold) { g += Balance.CrowdFavoriteGainBonus; FireTrait(atk, Trait.CrowdFavorite); }
             // Selling: after the heat, the worked-over wrestler's offense carries less (the arm, the leg, the back).
-            if (_beat >= MatchBeat.Comeback) g *= 1 - Math.Min(Balance.BodyPartSellMax, _partDamage[atk] * Balance.BodyPartSellPerPoint);
+            if (_beat >= MatchBeat.Comeback) g *= 1 - Math.Min(PartCap(Other(TeamOf(atk)), Balance.BodyPartSellMax), _partDamage[atk] * Balance.BodyPartSellPerPoint);
             return Clamp(Math.Round(g), Balance.MomentumShiftMin, Balance.MomentumShiftMax);
         }
 
@@ -485,7 +471,8 @@ namespace Ringside.Sim
             double chance = _tick >= FinishWindowStart ? Balance.FinisherChanceFinishWindow : Balance.FinisherChanceEarly;
             if (_tick > _targetTicks) chance += (_tick - _targetTicks) * Balance.FinisherChanceFatiguePerTick;
             if (_tick <= _callFinishUntil[atkTeam]) chance += Balance.CallFinishChanceBonus;
-            if (atkTeam == _heatTeam) chance += Math.Min(Balance.BodyPartAttemptMax, _partDamage[def] * Balance.BodyPartAttemptPerPoint);
+            if (_tick <= _braceUntil[Other(atkTeam)]) chance *= Balance.BraceFinisherChanceMultiplier;
+            if (atkTeam == _heatTeam) chance += Math.Min(PartCap(atkTeam, Balance.BodyPartAttemptMax), _partDamage[def] * Balance.BodyPartAttemptPerPoint);
             if (_w[def].Has(Trait.RingGeneral)) { chance *= 1 - Balance.RingGeneralFinisherChanceReduction; FireTrait(def, Trait.RingGeneral); }
             if (Roll() >= chance) return false;
             ExecuteFinisher(atkTeam, atk, def, forced: false);
@@ -542,8 +529,8 @@ namespace Ringside.Sim
             if (!forced)
             {
                 double edge = CapEdge(_w[def].StatAverage - _w[atk].StatAverage, _cap);
-                double pCounter = Balance.FinisherCounterBase + _edgeScale * edge * 2.0 + BreakerBias(Other(atkTeam));
-                if (atkTeam == _heatTeam) pCounter -= Math.Min(Balance.BodyPartCounterMax, _partDamage[def] * Balance.BodyPartCounterPerPoint);
+                double pCounter = Balance.FinisherCounterBase + _edgeScale * edge * 2.0 + BreakerBias(Other(atkTeam)) + CornerCounterBias(atkTeam);
+                if (atkTeam == _heatTeam) pCounter -= Math.Min(PartCap(atkTeam, Balance.BodyPartCounterMax), _partDamage[def] * Balance.BodyPartCounterPerPoint);
                 if (Roll() < pCounter)
                 {
                     SpoilFinisher(atkTeam, atk, def);
@@ -576,7 +563,7 @@ namespace Ringside.Sim
 
             double threshold = Balance.PinThreshold + pinBonus;
             if (_tick > FinishWindowStart) threshold += (_tick - FinishWindowStart) * Balance.PinThresholdFatiguePerTick;
-            if (atkTeam == _heatTeam) threshold += Math.Min(Balance.BodyPartPinMax, _partDamage[def] * Balance.BodyPartPinPerPoint);
+            if (atkTeam == _heatTeam) threshold += Math.Min(PartCap(atkTeam, Balance.BodyPartPinMax), _partDamage[def] * Balance.BodyPartPinPerPoint);
             double ironWillThreshold = threshold;
             if (_w[def].Has(Trait.IronWill)) ironWillThreshold -= Balance.IronWillPinThresholdReduction;
             bool tooEarly = Balance.NoPinsBeforeMinTicks && _tick < Balance.MinMatchTicks;
@@ -962,20 +949,6 @@ namespace Ringside.Sim
         }
 
         // ------------------------------------------------------------------ interventions
-
-        void ApplyScheduledInterventions()
-        {
-            for (int i = 0; i < _scheduled.Count; i++)
-            {
-                var (tick, team, kind, arg) = _scheduled[i];
-                if (tick != _tick) continue;
-                bool applied = false;
-                if (kind == "PepTalk" && _pepTalksLeft[team] > 0) { _pepTalksLeft[team]--; Shift(_legal[team], Balance.PepTalkMomentum); applied = true; }
-                else if (kind == "CallFinish" && CanCallFinish(team)) { _callFinishUntil[team] = _tick + Balance.CallFinishDurationTicks; applied = true; }
-                else if (kind == "Tactics") { _tactics[team] = (Tactics)arg; applied = true; }
-                if (applied) Emit(new MatchEvent { Type = MatchEventType.Intervention, Actor = _legal[team], Value = arg, Detail = kind });
-            }
-        }
 
         // ------------------------------------------------------------------ utilities
 
