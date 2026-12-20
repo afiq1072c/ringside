@@ -82,7 +82,7 @@ namespace Ringside.Career
             };
             var rng = CareerRng.For(o.Seed, 0, CareerRng.StreamSetup);
             s.World = WorldState.Create(rng, s.Rival, Balance.DifficultyVariance[(int)o.Difficulty]);
-            s.Player = MakeRookie(rng, o.Name, o.Archetype, o.Hometown, o.Dream, o.Fear, o.Taunt, o.FinisherName, 0, null);
+            s.Player = MakeRookie(rng, o.Name, o.Archetype, o.Hometown, o.Dream, o.Fear, o.Taunt, o.FinisherName, 0, null, o.StartingTrait);
             s.Player.LookVariant = o.LookVariant;
             if (!string.IsNullOrWhiteSpace(o.SignatureName)) s.Player.SignatureName = o.SignatureName.Trim();
             s.HomePromotionId = "backyard";
@@ -113,7 +113,7 @@ namespace Ringside.Career
                 if (n != null && string.IsNullOrWhiteSpace(n.Signature)) n.Signature = SignatureMoves.DefaultName(n.Name, n.Archetype, n.Finisher);
         }
 
-        internal static WrestlerState MakeRookie(Random rng, string name, Archetype arch, string hometown, string dream, string fear, string taunt, string finisher, int statFloor, List<Trait> legacyTraits)
+        internal static WrestlerState MakeRookie(Random rng, string name, Archetype arch, string hometown, string dream, string fear, string taunt, string finisher, int statFloor, List<Trait> legacyTraits, Trait startingTrait = Trait.None)
         {
             var p = new WrestlerState
             {
@@ -126,11 +126,12 @@ namespace Ringside.Career
             p.Power = p.Speed = p.Toughness = p.Charisma = p.Stamina = b;
             switch (arch)
             {
-                case Archetype.Powerhouse: p.Power += bias; p.Toughness += bias / 2; p.Speed -= bias / 2; p.Traits.Add(Trait.IronWill); break;
-                case Archetype.Technician: p.Stamina += bias; p.Toughness += bias / 2; p.Charisma -= bias / 2; p.Traits.Add(Trait.Veteran); break;
-                case Archetype.HighFlyer: p.Speed += bias; p.Charisma += bias / 2; p.Power -= bias / 2; p.Traits.Add(Trait.ComebackKid); break;
-                default: p.Charisma += bias; p.Speed += bias / 2; p.Toughness -= bias / 2; p.Traits.Add(Trait.Showman); break;
+                case Archetype.Powerhouse: p.Power += bias; p.Toughness += bias / 2; p.Speed -= bias / 2; break;
+                case Archetype.Technician: p.Stamina += bias; p.Toughness += bias / 2; p.Charisma -= bias / 2; break;
+                case Archetype.HighFlyer: p.Speed += bias; p.Charisma += bias / 2; p.Power -= bias / 2; break;
+                default: p.Charisma += bias; p.Speed += bias / 2; p.Toughness -= bias / 2; break;
             }
+            p.Traits.Add(StartingTraits.Resolve(arch, startingTrait));
             if (statFloor > 0)
                 foreach (StatType st in Enum.GetValues(typeof(StatType)))
                     if (p.Stat(st) < statFloor) p.SetStat(st, statFloor);

@@ -206,6 +206,8 @@ namespace Ringside.Sim
             double pHit = 0.62 + _edgeScale * edge * 2.0 + BreakerBias(atkTeam) + TutorialBias(atkTeam) + StructureHitBias(atkTeam);
             if (_tactics[atkTeam] == Tactics.Aggressive && move.IsBig) pHit -= 0.04;
             if (move.IsBig) pHit -= _style.BotchChance;
+            bool springboard = move.Stat == MoveStat.Speed && _w[atk].Has(Trait.SpringboardArtist);
+            if (springboard) pHit += Balance.SpringboardArtistHitBonus;
             double hitRoll = forced ? -1 : Roll();
             bool hit = forced || hitRoll < pHit;
 
@@ -219,6 +221,8 @@ namespace Ringside.Sim
                 double gain = MomentumGain(atk, def, move);
                 double loss = move.Kind == MoveKind.Taunt ? 0 : gain * Balance.DefenderLossFraction * (_w[def].Has(Trait.GlassCannon) ? Balance.GlassCannonTakeMultiplier : 1.0);
                 if (_w[atk].Has(Trait.GlassCannon) && move.IsBig) loss *= Balance.GlassCannonDealMultiplier;
+                if (springboard) FireTrait(atk, Trait.SpringboardArtist);
+                loss = StartingTraitLoss(atk, def, move, gain, loss);
                 loss *= StanceLossScale(atkTeam);
                 Shift(atk, gain); Shift(def, -loss);
                 var part = WorkBodyPart(atkTeam, def, move);
@@ -252,7 +256,14 @@ namespace Ringside.Sim
             {
                 tickWinnerTeam = Other(atkTeam);
                 double gain = Clamp(Math.Round(move.Value * Balance.CounterGainFraction), Balance.MomentumShiftMin, Balance.MomentumShiftMax);
-                Shift(def, gain); Shift(atk, -gain * 0.5);
+                double selfLoss = gain * 0.5;
+                if (move.IsBig && move.Kind != MoveKind.Taunt && _w[atk].Has(Trait.Daredevil)) selfLoss *= Balance.DaredevilMissPenaltyMultiplier;
+                if (_w[def].Has(Trait.CounterWrestler))
+                {
+                    gain = Clamp(Math.Round(move.Value * Balance.CounterGainFraction * Balance.CounterWrestlerGainMultiplier), Balance.MomentumShiftMin, Balance.MomentumShiftMax);
+                    FireTrait(def, Trait.CounterWrestler);
+                }
+                Shift(def, gain); Shift(atk, -selfLoss);
                 var type = move.IsBig && Roll() < Balance.ReversalChanceOnBigMiss ? MatchEventType.Reversal : MatchEventType.Counter;
                 Emit(new MatchEvent { Type = MatchEventType.Interaction, Actor = atk, Target = def, MoveName = move.Name, HitFrame = move.HitFrame, Hit = false, Value = gain });
                 Emit(new MatchEvent { Type = type, Actor = def, Target = atk, MoveName = move.Name, Value = gain });
@@ -275,6 +286,26 @@ namespace Ringside.Sim
         }
 
         public double SellingDebt => _debt;
+
+        /// <summary>
+        /// Starting-trait picks that change what a landed hit costs the defender (Brute Force, Juggernaut,
+        /// Mic Worker). Pure arithmetic: no rolls, so matches without these traits replay exactly as before.
+        /// </summary>
+        double StartingTraitLoss(int atk, int def, MoveDef move, double gain, double loss)
+        {
+            if (move.Kind == MoveKind.Taunt)
+            {
+                if (_w[atk].Has(Trait.MicWorker))
+                {
+                    loss = gain * Balance.DefenderLossFraction * Balance.MicWorkerTauntLossFraction;
+                    FireTrait(atk, Trait.MicWorker);
+                }
+                return loss;
+            }
+            if (move.Stat == MoveStat.Power && _w[atk].Has(Trait.BruteForce)) { loss *= Balance.BruteForceLossMultiplier; FireTrait(atk, Trait.BruteForce); }
+            if (_w[def].Has(Trait.Juggernaut) && _m[def] >= _m[atk]) { loss *= Balance.JuggernautTakeMultiplier; FireTrait(def, Trait.Juggernaut); }
+            return loss;
+        }
 
         // ------------------------------------------------------------------ tutorial
 
@@ -322,6 +353,7 @@ namespace Ringside.Sim
             if (_w[atk].Has(Trait.ComebackKid) && _m[atk] < Balance.ComebackKidThreshold) { g *= Balance.ComebackKidGainMultiplier; FireTrait(atk, Trait.ComebackKid); }
             if (_w[atk].Has(Trait.OldLion) && _m[atk] < Balance.OldLionThreshold) { g *= Balance.OldLionGainMultiplier; FireTrait(atk, Trait.OldLion); }
             if (_w[atk].Has(Trait.CrowdFavorite) && CurrentCrowd >= Balance.CrowdFavoriteCrowdThreshold) { g += Balance.CrowdFavoriteGainBonus; FireTrait(atk, Trait.CrowdFavorite); }
+            if (move.IsBig && move.Kind != MoveKind.Taunt && _w[atk].Has(Trait.Daredevil)) { g *= Balance.DaredevilBigGainMultiplier; FireTrait(atk, Trait.Daredevil); }
             // Selling: after the heat, the worked-over wrestler's offense carries less (the arm, the leg, the back).
             if (_beat >= MatchBeat.Comeback) g *= 1 - Math.Min(PartCap(Other(TeamOf(atk)), Balance.BodyPartSellMax), _partDamage[atk] * Balance.BodyPartSellPerPoint);
             return Clamp(Math.Round(g), Balance.MomentumShiftMin, Balance.MomentumShiftMax);
@@ -564,6 +596,9 @@ namespace Ringside.Sim
             double threshold = Balance.PinThreshold + pinBonus;
             if (_tick > FinishWindowStart) threshold += (_tick - FinishWindowStart) * Balance.PinThresholdFatiguePerTick;
             if (atkTeam == _heatTeam) threshold += Math.Min(PartCap(atkTeam, Balance.BodyPartPinMax), _partDamage[def] * Balance.BodyPartPinPerPoint);
+            double baseThreshold = threshold;
+            bool subSpecialist = ftype == FinishType.Submission && _w[atk].Has(Trait.SubmissionSpecialist);
+            if (subSpecialist) threshold += Balance.SubmissionSpecialistThresholdBonus;
             double ironWillThreshold = threshold;
             if (_w[def].Has(Trait.IronWill)) ironWillThreshold -= Balance.IronWillPinThresholdReduction;
             bool tooEarly = Balance.NoPinsBeforeMinTicks && _tick < Balance.MinMatchTicks;
@@ -572,6 +607,8 @@ namespace Ringside.Sim
             // (protected finishers, the near-fall cap and "the first after a 2.9 wins" all end the match).
             bool pins = forced || (!tooEarly && (_m[def] < ironWillThreshold || !canKickOut));
 
+            if (subSpecialist && !forced)
+                FireTrait(atk, Trait.SubmissionSpecialist, mattered: pins && !tooEarly && _m[def] >= baseThreshold - (_w[def].Has(Trait.IronWill) ? Balance.IronWillPinThresholdReduction : 0) && canKickOut);
             if (pins)
             {
                 EndMatch(atkTeam, atk, def, ftype, name, part, forced && !scripted);
@@ -788,6 +825,7 @@ namespace Ringside.Sim
             {
                 value = MomentumGain(atk, def, move);
                 double loss = value * Balance.DefenderLossFraction * (_w[def].Has(Trait.GlassCannon) ? Balance.GlassCannonTakeMultiplier : 1.0);
+                loss = StartingTraitLoss(atk, def, move, value, loss);
                 Shift(atk, value); Shift(def, -loss);
             }
             else
