@@ -35,7 +35,7 @@ namespace Ringside.Animation
     {
         // Sells (defender) beyond moves.json's light / medium / heavy / knockdown / slammed.
         public const string SellGut = "sell-gut", SellHead = "sell-head", SellBack = "sell-back", SellCorner = "sell-corner",
-            SellHold = "sell-hold", SellSlammedBack = "slammed-back";
+            SellHold = "sell-hold", SellSlammedBack = "slammed-back", SellFaceplant = "sell-faceplant";
 
         static readonly Dictionary<string, MoveSetup> Setups = new Dictionary<string, MoveSetup>(StringComparer.OrdinalIgnoreCase);
         static readonly List<MoveSequence> Built = new List<MoveSequence>();
@@ -56,7 +56,7 @@ namespace Ringside.Animation
         }
 
         static readonly HashSet<string> DownTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            { "Diving Elbow Drop", "Diving Splash", "Moonsault", "Elbow Drop", "Leg Drop" };
+            { "Diving Elbow Drop", "Diving Splash", "Moonsault", "Elbow Drop", "Leg Drop", "Stomp" };
 
         /// <summary>The move lands on a defender lying on the mat (the presentation puts him down first).</summary>
         public static bool TargetDown(string sequence) => sequence != null && DownTargets.Contains(sequence);
@@ -101,6 +101,28 @@ namespace Ringside.Animation
             Move("Clean Break", SellNames.None, "lockup 6", "ready 5", "hands-up 1 !", "hands-up 14", "ready 6", "idle 1");
             Move("Standoff", SellNames.None, "ready 6", "point 5", "point 1 !", "point 16", "ready 8", "idle 1");
             Move("Forearm", SellNames.Light, "ready 2", "forearm-windup 4 >0.25", "forearm 1 !", "forearm 8", "follow 4", "recover 5", "idle 1");
+
+            // ------------------------------------------------ sequence links (MoveCatalog.Sequence; hit frames match)
+            Move("Irish Whip", SellNames.None, "ready 2", "whip-grab 6 >0.25", "whip-grab 6", "whip-throw 1 !", "whip-throw 8", "ready 4", "idle 1");
+            Move("Corner Whip", SellNames.None, "ready 2", "whip-grab 6 >0.25", "whip-grab 6", "whip-throw 1 !", "whip-throw 8", "ready 4", "idle 1");
+            Move("Headlock Takeover", SellNames.Slammed, "headlock 6 >0.1", "headlock-b 6", "kneel 1 !", "kneel 12", "get-up 6", "idle 1");
+            Move("Arm Wringer", SellNames.None, "whip-grab 4", "wristlock 4", "wristlock 1 !", "wristlock 12", "recover 6", "idle 1");
+            Move("Waistlock", SellNames.None, "ready 2", "german-hold 6 >0.3", "german-hold 1 !", "german-hold 14", "recover 6", "idle 1");
+            Move("Snapmare", SellNames.Slammed, "headlock 6 >0.1", "snapmare 6", "snapmare 1 !", "snapmare 10", "get-up 6", "idle 1");
+            Move("Leapfrog", SellNames.None, "ready 3", "jump 3", "leapfrog 1 ! >0.6", "leapfrog 8 >0.4", "ready 4", "idle 1");
+            Move("Drop-Down", SellNames.None, "ready 2", "prone 1 !", "prone 14", "kneel 6", "get-up 6", "idle 1");
+            Move("Drop Toe Hold", SellFaceplant, "ready 2", "toe-hold 5 >0.3", "toe-hold 1 !", "toe-hold 10", "kneel 6", "get-up 6", "idle 1");
+            Move("Push Off", SellNames.None, "headlock-b 6", "whip-throw 1 !", "whip-throw 8", "ready 4", "idle 1");
+            Move("Headscissors", SellNames.Slammed, "jump 4 >0.3", "headscissors 6 >0.2", "headscissors 1 !", "headscissors 6", "down 8", "get-up 8", "idle 1");
+            Move("Duck", SellNames.None, "bbd-duck 2", "bbd-duck 1 !", "bbd-duck 8", "ready 4", "idle 1");
+            Move("Sidestep", SellNames.None, "ready 2", "hop 4 >-0.3", "hop 1 !", "ready 8", "idle 1");
+            Move("Corner Chops", SellBack, "chop-raise 5", "chop 1 !", "chop 8", "chop-raise 5", "chop 6", "recover 5", "idle 1");
+            Move("Stomp", SellNames.Slammed, "ready 2", "kick-chamber 5", "stomp 1 !", "stomp 8", "recover 5", "idle 1");
+            Move("Big Boot", SellNames.Knockdown, "ready 2", "kick-chamber 5 >0.3", "big-boot 1 !", "big-boot 12", "recover 6", "idle 1");
+            Move("Knee Strike", SellNames.Heavy, "ready 2", "knee-strike 4 >0.4", "knee-strike 1 !", "knee-strike 10", "recover 6", "idle 1");
+            Move("Back Suplex", SellNames.SlammedLong, "german-hold 8 >0.2", "german-lift 6", "bridge 1 !", "bridge 16", "kneel 6", "get-up 8", "idle 1");
+            Move("Cutter", SellNames.Slammed, "ready 2", "jump 3 >0.3", "ddt-fall 3 >0.2", "ddt-fall 1 !", "ddt-fall 14", "roll 6", "get-up 6", "idle 1");
+            Setups["Stomp"] = MoveSetup.Grounded;
 
             // ------------------------------------------------ strikes
             Move("Chop", SellBack, "ready 2", "chop-raise 5 >0.2", "chop 1 !", "chop 10", "follow 4", "recover 5", "idle 1");
@@ -175,6 +197,7 @@ namespace Ringside.Animation
             Sell(SellBack, "hurt-back 6", "hit-react-b 5", "hurt-back 5", "stagger-b 4", "idle 6");
             Sell(SellCorner, "corner-hit 6", "corner-slump 36", "kneel 8", "get-up 10", "idle 6");
             Sell(SellHold, "down 16", "all-fours 8", "kneel 8", "get-up 8", "idle 6");
+            Sell(SellFaceplant, "hit-react 2", "prone 26", "all-fours 8", "kneel 6", "get-up 8", "idle 6");
             Sell(SellSlammedBack, "hit-react 2", "down 30", "hurt-back 8", "seated 10", "kneel 8", "get-up 8", "idle 6");
         }
 

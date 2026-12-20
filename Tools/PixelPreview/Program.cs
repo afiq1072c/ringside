@@ -22,6 +22,13 @@ namespace PixelPreview
                 if (only == null || only == "exit") MovesPreview.SaveGif(MovesPreview.RingExit(Looks), Path.Combine(outDir, "exit"), G("anim_ring_exit"));
                 if (only == null || only == "whip") MovesPreview.SaveGif(MovesPreview.IrishWhip(Looks), Path.Combine(outDir, "whip"), G("anim_irish_whip"));
                 if (only == null || only == "toprope") MovesPreview.SaveGif(MovesPreview.TopRope(Looks), Path.Combine(outDir, "toprope"), G("anim_top_rope"));
+                if (only == "seq")
+                {
+                    MovesPreview.SaveGif(MovesPreview.SeqRecipe1(Looks), Path.Combine(outDir, "seq_recipe1"), G("seq_recipe1"));
+                    MovesPreview.SaveGif(MovesPreview.SeqMirror(Looks), Path.Combine(outDir, "seq_mirror"), G("seq_mirror"));
+                    MovesPreview.SaveGif(MovesPreview.SeqCounterChain(Looks), Path.Combine(outDir, "seq_counter_chain"), G("seq_counter_chain"));
+                    return 0;
+                }
                 if (only == null || only == "moves")
                 {
                     var names = new System.Collections.Generic.List<string>(Ringside.Animation.ExtraMoves.Names);

@@ -155,6 +155,56 @@ namespace PixelPreview
             ("Diving Elbow Drop", true, 0, 1), ("Moonsault", false, 2, 3), ("Diving Crossbody", true, 2, 0), ("Diving Splash", true, 0, 2), ("Springboard", true, 2, 1),
         }, 6);
 
+        static (MatchPreview m, MatchPreview.W a, MatchPreview.W b) Pair(PixelLook[] looks, int seed, int la = 0, int lb = 1)
+        {
+            var m = new MatchPreview { Arena = PixelArenaPainter.Paint(seed % 4, seed) };
+            var a = m.Add(looks[la], 214, 1); var b = m.Add(looks[lb], 254, -1);
+            m.Step(10);
+            return (m, a, b);
+        }
+
+        /// <summary>Recipe 1: side headlock, whip, lariat cut off by a drop toe hold, dropkick (no resets between links).</summary>
+        public static List<PixelCanvas> SeqRecipe1(PixelLook[] looks)
+        {
+            var (m, a, b) = Pair(looks, 5, 0, 1);
+            m.PlayLink(a, b, "Side Headlock"); m.Until(a, 44);
+            m.PlayLink(a, b, "Irish Whip"); m.Until(a);
+            m.RunIn(a, b, "Lariat");
+            m.Interrupt(a, b, "Lariat");
+            // the runner is on his way in: he drops for the toe hold
+            m.PlayLink(b, a, "Drop Toe Hold"); m.Settle(150);
+            m.PlayLink(b, a, "Dropkick"); m.Settle(200); m.Step(20);
+            return m.Frames;
+        }
+
+        /// <summary>Wristlock reversals into a standoff (a mirror sequence).</summary>
+        public static List<PixelCanvas> SeqMirror(PixelLook[] looks)
+        {
+            var (m, a, b) = Pair(looks, 6, 1, 3);
+            m.PlayLink(a, b, "Lock-Up"); m.Until(a, 30);
+            m.PlayLink(a, b, "Wristlock"); m.Until(a, 30);
+            m.Interrupt(a, b, "Arm Wringer"); m.PlayLink(b, a, "Wristlock"); m.Until(b, 30);
+            m.Interrupt(b, a, "Arm Wringer"); m.PlayLink(a, b, "Wristlock"); m.Until(a, 30);
+            m.Interrupt(a, b, "Arm Wringer"); m.PlayLink(b, a, "Wristlock"); m.Until(b, 30);
+            m.PlayLink(b, a, "Standoff"); m.Settle(120); m.Step(20);
+            return m.Frames;
+        }
+
+        /// <summary>Counter of a counter: slam blocked into a waistlock, German blocked with elbows, superkick; then the rope-run hub.</summary>
+        public static List<PixelCanvas> SeqCounterChain(PixelLook[] looks)
+        {
+            var (m, a, b) = Pair(looks, 7, 2, 0);
+            m.Interrupt(a, b, "Slam");
+            m.PlayLink(b, a, "Waistlock"); m.Until(b, 24);
+            m.Interrupt(b, a, "German Suplex");
+            m.PlayLink(a, b, "Forearm"); m.Until(a);
+            m.PlayLink(a, b, "Superkick"); m.Settle(160);
+            m.PlayLink(a, b, "Irish Whip"); m.Until(a);
+            m.PlayLink(a, b, "Leapfrog", true, ropeRunIn: true); m.Until(a);
+            m.PlayLink(a, b, "Hip Toss", true, ropeRunIn: true); m.Settle(200); m.Step(20);
+            return m.Frames;
+        }
+
         /// <summary>One row per sequence: frames sampled across its set-up and the move (cells written as PNGs for labelling).</summary>
         public static void MovesSheet(PixelLook[] looks, string dir, IList<string> names, int cells = 7)
         {

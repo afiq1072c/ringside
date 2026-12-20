@@ -33,6 +33,34 @@ namespace Ringside.Sim
     /// </summary>
     public enum MatchBeat { FeelingOut, Shine, Heat, Comeback, NearFall, Finish }
 
+    /// <summary>
+    /// Where the pair stands relative to each other during an exchange (docs/sequential_wrestling_research.md): every
+    /// move starts from one position and leaves the pair in another, so the next link is picked from the moves legal
+    /// there. The "controller" is the man in charge of the position (holding the headlock, meeting the runner, standing
+    /// over the downed man); the other is held, running or down.
+    /// </summary>
+    public enum RingPosition
+    {
+        /// <summary>Both standing apart, facing.</summary>
+        Neutral = 0,
+        /// <summary>Collar-and-elbow tie-up.</summary>
+        Tied,
+        /// <summary>Controller holds the other's head at his side.</summary>
+        Headlock,
+        /// <summary>Controller has the other's arm twisted.</summary>
+        Wristlock,
+        /// <summary>Controller has a rear waistlock on the other.</summary>
+        Behind,
+        /// <summary>The other is bent over in front of the controller (front facelock).</summary>
+        FrontFacelock,
+        /// <summary>The other is running off the ropes toward the controller (the hub of fast sequences).</summary>
+        RopeRun,
+        /// <summary>The other has his back to the turnbuckle, the controller in front.</summary>
+        Corner,
+        /// <summary>The other is on the mat, the controller standing.</summary>
+        Down,
+    }
+
     /// <summary>Card position, inferred from the config (MatchBilling.Infer): rations near-falls.</summary>
     public enum MatchBilling { Opener, Standard, MainEvent }
 
@@ -237,6 +265,27 @@ namespace Ringside.Sim
         /// controller's hits that work it, on the FireUp that sells it and on a submission finish). None otherwise.</summary>
         public BodyPart BodyPart;
 
+        // ---- sequences (docs/sequential_wrestling_research.md). Set on the Move, Counter and Interaction events of
+        // an exchange so the presentation can play its links as one flowing sequence. Exchange 0 = not part of one.
+        /// <summary>Exchange id (1, 2, 3... in match order; 0 = none).</summary>
+        public int Exchange;
+        /// <summary>Link index inside the exchange (0 = the opener).</summary>
+        public int Link;
+        /// <summary>Position the move starts from, and the position it leaves the pair in.</summary>
+        public RingPosition From, To;
+        /// <summary>Who controls <see cref="To"/> (slot; -1 = nobody, the pair is apart).</summary>
+        public int Controller = -1;
+        /// <summary>For a counter: the move it cut off ("" = not a counter).</summary>
+        public string CounterOf = "";
+        /// <summary>Counter depth: 1 = a counter, 2 = a counter of that counter, 3 = ... (0 = the attempted move).</summary>
+        public int Depth;
+        /// <summary>Chain recipe being played (1..10, Balance.Recipes; 0 = none).</summary>
+        public int Recipe;
+        /// <summary>Part of a mirror sequence (both men answer the same move the same way).</summary>
+        public bool Mirror;
+        /// <summary>The exchange comes to a full stop after this link (standoff, knockdown, cover, roll-out).</summary>
+        public bool EndsExchange;
+
         public override string ToString() =>
             $"[{Index}] t{Tick} {Type} a{Actor} t{Target} v{Value:0.##} {MoveName}{(HitFrame > 0 ? "@" + HitFrame : "")} {Detail}{(BodyPart != BodyPart.None ? " [" + BodyPart + "]" : "")}".TrimEnd();
     }
@@ -266,6 +315,11 @@ namespace Ringside.Sim
         public int NearFallCap;
         /// <summary>Structure counters (for tuning logs).</summary>
         public int Chains, HopeSpots, FinisherTeases, StrikeExchanges;
+        /// <summary>Sequence counters (for tuning logs and tests): exchanges, links played in them, named counters
+        /// (any depth), counters of counters, the deepest counter chain, recipes started / played whole, mirror
+        /// sequences, quick-strike counters, finisher attempts blocked or countered, callbacks landed.</summary>
+        public int Exchanges, ExchangeLinks, NamedCounters, CounterChains, MaxCounterDepth, RecipesStarted, RecipesCompleted,
+                   MirrorSequences, QuickStrikes, FinisherBlocks, Callbacks;
         public List<MatchEvent> Events = new List<MatchEvent>();
         public List<double> CrowdSeries = new List<double>();
         public List<double>[] MomentumSeries = { new List<double>(), new List<double>(), new List<double>(), new List<double>() };

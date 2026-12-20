@@ -120,6 +120,55 @@ namespace PixelPreview
             if (plan.DefDuring != null) Go(def, plan.DefDuring);
         }
 
+        /// <summary>A link of an exchange (MatchDirector.Sequences): the runner comes back off the ropes first when
+        /// <paramref name="ropeRunIn"/>, then the move plays with no other set-up and no reset to neutral.</summary>
+        public void PlayLink(W atk, W def, string sequence, bool landed = true, bool ropeRunIn = false)
+        {
+            atk.HomePx = atk.FeetPx; atk.Core.RootX = 0; def.HomePx = def.FeetPx; def.Core.RootX = 0;
+            var seq = Db.Moves.Move(sequence);
+            int dir = def.FeetPx >= atk.FeetPx ? 1 : -1;
+            if (ropeRunIn)
+            {
+                var plan = MoveChoreo.RopeRunIn(seq, atk.FeetPx, atk.FeetY, def.FeetPx, dir);
+                Go(atk, plan.AtkSetup); Go(def, plan.DefSetup);
+                Step(plan.ExchangeAt);
+            }
+            atk.Facing = dir; def.Facing = -dir;
+            Exchange(atk, def, sequence, landed && PixelGrapplePairs.IsGrappleMove(seq), landed);
+        }
+
+        /// <summary>The rope-run hub alone: the runner rebounds and comes back toward the man waiting with <paramref name="sequence"/>.</summary>
+        public void RunIn(W atk, W runner, string sequence)
+        {
+            var seq = Db.Moves.Move(sequence);
+            int dir = runner.FeetPx >= atk.FeetPx ? 1 : -1;
+            var plan = MoveChoreo.RopeRunIn(seq, atk.FeetPx, atk.FeetY, runner.FeetPx, dir);
+            Go(atk, plan.AtkSetup); Go(runner, plan.DefSetup);
+            Step(plan.ExchangeAt);
+            atk.Facing = dir;
+        }
+
+        /// <summary>A countered attempt: plays to just before its hit frame, then the hit-stop freeze.</summary>
+        public void Interrupt(W atk, W def, string sequence)
+        {
+            atk.HomePx = atk.FeetPx; atk.Core.RootX = 0;
+            var seq = Db.Moves.Move(sequence);
+            int dir = def.FeetPx >= atk.FeetPx ? 1 : -1;
+            atk.Facing = dir;
+            Stage.PlayExchange(atk.Core, def.Core, seq, null, false, 0);
+            int cut = Math.Max(1, seq.HitFrame - Balance.SeqInterruptLeadFrames);
+            for (int i = 0; i < 120 && atk.Core.Current == seq && atk.Core.SequenceFrame < cut; i++) Step(1);
+            Stage.TriggerHitStop(Balance.SeqCounterHitStopFrames);
+            Step(Balance.SeqCounterHitStopFrames + 1);
+            atk.Core.Stop();
+        }
+
+        /// <summary>Step until <paramref name="w"/> is done playing (or max frames), without waiting for the other man.</summary>
+        public void Until(W w, int max = 200)
+        {
+            for (int i = 0; i < max && (w.Core.IsPlaying || w.Path != null); i++) Step(1);
+        }
+
         public void Go(W w, PixelPath p) { w.Path = p; w.PathFrame = 0; w.KnockFrames = 0; w.KnockLeft = 0; }
 
         /// <summary>Step until nobody is playing or travelling (or <paramref name="max"/> frames).</summary>
