@@ -177,9 +177,9 @@ namespace Ringside
         /// <summary>Popularity at a tier that makes you the #1 contender.</summary>
         public static readonly int[] ContenderPopularity = { 30, 40, 45, 50 };
         public const double TagTitleShotOfferRate = 0.25;
-        public const double OldRivalOfferRate = 0.12;
-        public const double ProveItOfferRate = 0.10;
-        public const double LegendReturnsOfferRate = 0.03;
+        public const double OldRivalOfferRate = 0.18;
+        public const double ProveItOfferRate = 0.14;
+        public const double LegendReturnsOfferRate = 0.06;
         public const int SafetyNetMaxTier = 1;
 
         // =====================================================================
@@ -249,7 +249,7 @@ namespace Ringside
         public const int TitleWeakDefenseOpponentPopularity = 30;
         /// <summary>Next champion after a vacated reign starts this much lower.</summary>
         public const int TitleVacatedStartPenalty = 10;
-        public const int TitleDefenseIntervalWeeks = 4;
+        public const int TitleDefenseIntervalWeeks = 3;
         public const int NpcTitleMatchIntervalWeeks = 5;
 
         // =====================================================================
@@ -401,6 +401,8 @@ namespace Ringside
         // DIFFICULTY (Forgiving / Standard / Harsh): index = (int)Difficulty
         // =====================================================================
         public static readonly double[] DifficultyFallChance = { 0.6, 1.0, 1.5 };
+        /// <summary>Popularity/prestige gain scale per difficulty (Forgiving, Standard, Harsh): the pace of the climb.</summary>
+        public static readonly double[] DifficultyGain = { 1.15, 1.0, 0.85 };
         public static readonly double[] DifficultyComebackBonus = { 1.15, 1.0, 0.85 };
         /// <summary>Multiplier on opponent stat spread (RNG variance).</summary>
         public static readonly double[] DifficultyVariance = { 0.7, 1.0, 1.3 };
