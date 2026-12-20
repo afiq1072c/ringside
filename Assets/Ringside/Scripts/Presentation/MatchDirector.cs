@@ -638,7 +638,7 @@ namespace Ringside.Presentation
             {
                 if (_pixel) yield return EnsureInRing(main);
                 if (_pixel && doubleTeam != null) yield return DoubleTeamAssist(doubleTeam);
-                if (_pixel && IsTieUp(main.MoveName)) yield return LockupApproach(View(main.Actor), View(main.Target));
+                if (_pixel && IsTieUp(main.MoveName) && !SeqContinuing(main)) yield return LockupApproach(View(main.Actor), View(main.Target));
                 bool finisher = main.MoveName == MoveCatalog.FinisherMoveId;
                 if (finisher)
                 {
@@ -648,7 +648,8 @@ namespace Ringside.Presentation
                     _arena.Pop(1f);
                     _cam.PunchZoom(Balance.PunchZoomHeavy * Juice());
                 }
-                yield return PresentMove(main, counter); // MatchDirector.Moves: variant + set-up (whip, turnbuckle...), then the exchange
+                if (SeqHandles(events, main)) yield return PresentSequenceMove(events, main); // MatchDirector.Sequences: links flow
+                else yield return PresentMove(main, counter); // MatchDirector.Moves: variant + set-up (whip, turnbuckle...), then the exchange
                 if (finisher) yield return WaitScaled(Balance.FinisherHoldSeconds);
             }
 

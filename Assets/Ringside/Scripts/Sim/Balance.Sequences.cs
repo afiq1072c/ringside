@@ -39,6 +39,10 @@ namespace Ringside
         /// <summary>Commentary: chance a named counter gets its own line, and that the start of a known sequence is called.</summary>
         /// <summary>Highlights: an exchange's score is links + depth x weight (+ bonus for a whole recipe); it makes the reel from the min score.</summary>
         public const double HighlightSequenceDepthWeight = 1.5, HighlightSequenceRecipeBonus = 1.0, HighlightSequenceMinScore = 5.0;
+        /// <summary>Presentation: a countered attempt stops this many frames before its hit frame, then freezes for the hit-stop.</summary>
+        public const int SeqInterruptLeadFrames = 3, SeqCounterHitStopFrames = 6;
+        /// <summary>Presentation: longest wait (match seconds) on a sequence step before moving on.</summary>
+        public const float SeqWaitTimeout = 4f;
         public const double CommentarySequenceCounterChance = 0.7, CommentarySequenceRecipeChance = 0.45;
     }
 }
