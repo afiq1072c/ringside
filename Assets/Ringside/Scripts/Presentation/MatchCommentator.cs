@@ -125,7 +125,14 @@ namespace Ringside.Presentation
                 case MatchEventType.Comeback: return Pick($"{a} is fighting back!", $"Here comes {a}!");
                 case MatchEventType.TraitFired: return $"{a}: {SplitWords(e.Detail)}!";
                 case MatchEventType.Intervention:
-                    return e.Detail == "PepTalk" ? $"A word from the corner fires up {a}!" : e.Detail == "CallFinish" ? $"The corner is calling for the finish!" : $"{a} changes tactics.";
+                    switch (e.Detail)
+                    {
+                        case MatchSimulator.KindPepTalk: return $"A word from the corner fires up {a}!";
+                        case MatchSimulator.KindCallFinish: return "The corner is calling for the finish!";
+                        case MatchSimulator.KindBrace: return $"The corner warns {a}: watch the counter!";
+                        case MatchSimulator.KindWorkPart: return $"The corner wants {a} on that {e.BodyPart.ToString().ToLowerInvariant()}!";
+                        default: return $"{a} changes tactics.";
+                    }
                 case MatchEventType.Interaction:
                     if (!e.Hit) return Pick($"{a} misses the {MoveLabel(e)}.", $"{t} slips the {MoveLabel(e)}.");
                     if (e.MoveName == MoveCatalog.Taunt.Name) return Pick($"{a} plays to the crowd!", $"{a} soaks it in.");
