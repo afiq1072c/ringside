@@ -108,8 +108,10 @@ namespace Ringside.Tests.Animation
             for (int i = 0; i < 120; i++) cam.Update(cx + 80, cy, 1f / 60f);
             Assert.That(cam.X, Is.EqualTo(80 - Balance.PixelCameraDeadzoneX).Within(1), "focus ends on the deadzone edge");
             for (int i = 0; i < 600; i++) cam.Update(cx - 5000, cy + 5000, 1f / 60f);
-            Assert.That(cam.X, Is.EqualTo(-Balance.PixelArenaMarginX), "clamped to the arena");
-            Assert.That(cam.Y, Is.EqualTo(Balance.PixelArenaMarginY));
+            Assert.That(cam.X, Is.EqualTo(-Balance.PixelViewPanX), "clamped to the arena");
+            Assert.That(cam.Y, Is.EqualTo(Balance.PixelViewPanY));
+            Assert.That(cam.ViewLeft, Is.EqualTo(-Balance.PixelArenaMarginX), "the zoomed view's left edge stops on the arena's edge");
+            Assert.That(cam.ViewTop + Balance.PixelViewHeight, Is.EqualTo(Balance.PixelRefHeight + Balance.PixelArenaMarginY), "and its bottom edge on the arena's bottom");
         }
 
         [Test]

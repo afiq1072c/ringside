@@ -137,7 +137,11 @@ namespace Ringside.Animation.Pixel
             return c;
         }
 
-        /// <summary>The hit flash: the same silhouette, all white with the outline kept.</summary>
+        /// <summary>
+        /// The hit flash: the same sprite washed toward white (Balance.PixelHitFlashWhite), outline kept. A fully white
+        /// silhouette erased the pose on exactly the impact frame a viewer needs to read; the wash keeps the shading,
+        /// gear and limbs visible while still popping.
+        /// </summary>
         public static PixelCanvas WhiteSilhouette(PixelCanvas src)
         {
             var o = new PixelCanvas(src.Width, src.Height) { OriginX = src.OriginX, OriginY = src.OriginY };
@@ -145,7 +149,7 @@ namespace Ringside.Animation.Pixel
             {
                 var p = src.Pixels[i];
                 if (p.A == 0) continue;
-                o.Pixels[i] = p.Equals(OutlineColor) ? OutlineColor : Rgba.White;
+                o.Pixels[i] = p.Equals(OutlineColor) ? OutlineColor : p.Lighten(Balance.PixelHitFlashWhite);
             }
             return o;
         }

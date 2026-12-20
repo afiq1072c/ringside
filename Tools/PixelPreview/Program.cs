@@ -41,6 +41,12 @@ namespace PixelPreview
                 if (only == null || only == "outside") MovesPreview.SaveGif(RefPreview.OutsideCount(Looks), Path.Combine(outDir, "ref_outside"), G("ref_outside_count"));
                 return 0;
             }
+            if (args.Length > 1 && args[1] == "readable")
+            {
+                MovesPreview.UseMotionAssets();
+                ReadablePreview.Run(Looks, Path.Combine(outDir, "readable"), args.Length > 2 ? args[2].Split(',') : null);
+                return 0;
+            }
             if (args.Length > 1 && args[1] == "extras")
             {
                 var names = new System.Collections.Generic.List<string>();

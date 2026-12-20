@@ -95,7 +95,9 @@ namespace PixelPreview
             atk.HomePx = atk.FeetPx; atk.Core.RootX = 0;
             var seq = Db.Moves.Move(move);
             int hs = move == "Finisher" ? Balance.HitStopFramesFinisher : move == "Slam" || move == "Dropkick" || move == "Plancha" || move == "Apron Suplex" ? Balance.HitStopFramesHeavy : move == "Punch" ? Balance.HitStopFramesLight : Balance.HitStopFrames;
-            var ex = Stage.PlayExchange(atk.Core, def.Core, seq, landed ? Db.Moves.Sell(seq.Sell) : null, landed, hs);
+            var sell = landed ? Db.Moves.Sell(seq.Sell) : null;
+            if (ExtraMoves.TargetDown(move)) sell = GroundSell.ForDowned(sell);
+            var ex = Stage.PlayExchange(atk.Core, def.Core, seq, sell, landed, hs);
             ex.Tag = (atk, def, seq);
             if (lockGrapple) { _lockAtk = atk; _lockDef = def; _lockEngaged = false; _lockMove = move; _lockLanded = landed; }
         }
@@ -281,8 +283,8 @@ namespace PixelPreview
             sc.Ropes = new List<RopeFlex>(Ropes); sc.Ropes.AddRange(ExtraRopes);
             sc.CamX = Cam.X + (_shakePx > 0 ? _rng.Next(-_shakePx, _shakePx + 1) : 0);
             sc.CamY = Cam.Y + _nudge;
-            sc.CamX = Math.Max(-Balance.PixelArenaMarginX, Math.Min(Balance.PixelArenaMarginX, sc.CamX));
-            sc.CamY = Math.Max(-Balance.PixelArenaMarginY, Math.Min(Balance.PixelArenaMarginY, sc.CamY));
+            sc.CamX = Math.Max(-Balance.PixelViewPanX, Math.Min(Balance.PixelViewPanX, sc.CamX));
+            sc.CamY = Math.Max(-Balance.PixelViewPanY, Math.Min(Balance.PixelViewPanY, sc.CamY));
             foreach (var w in Ws.FindAll(x => x.Visible))
             {
                 string spr = PixelDirections.Directional(SpriteOf(w), w.Depth);
@@ -306,7 +308,7 @@ namespace PixelPreview
             if (BannerLeft > 0 && Banner != null)
             {
                 var g = PixelGlyphs.Paint(Banner, 3, Banner.StartsWith("3") ? Rgba.Hex(0xF2C230) : Rgba.Hex(0xF4F4F8), Rgba.Hex(0x140E1C));
-                frame.Draw(g, Balance.PixelRefWidth / 2 - g.Width / 2, 30);
+                frame.Draw(g, Balance.PixelViewWidth / 2 - g.Width / 2, 30);
             }
             return frame;
         }

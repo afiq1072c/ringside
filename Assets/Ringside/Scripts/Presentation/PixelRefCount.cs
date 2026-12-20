@@ -77,7 +77,7 @@ namespace Ringside.Presentation
             int y = Balance.PixelRefCountY - (_bumpFrames > 0 ? Balance.PixelRefCountBumpPx : 0);
             var p = _cam.position;
             // The camera sits on whole pixels; offset from the top of the frame in whole pixels too.
-            transform.position = new Vector3(p.x, p.y + (Balance.PixelRefHeight / 2f - y) / ppu, 0f);
+            transform.position = new Vector3(p.x, p.y + (Balance.PixelViewHeight / 2f - y) / ppu, 0f);
         }
     }
 }

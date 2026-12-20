@@ -59,11 +59,13 @@ namespace PixelPreview
             if (Arena.Barricade != null) c.Draw(Arena.Barricade, 0, -BarricadeDy);
             c.Draw(Arena.Lights, 0, 0);
             foreach (var f in Fx) c.Draw(f.Sprite, (int)f.Sx - f.Sprite.Width / 2 + mx, (int)f.Sy - f.Sprite.Height / 2 + my, f.Flip);
-            var frame = c.Crop(mx + CamX, my + CamY, Balance.PixelRefWidth, Balance.PixelRefHeight);
+            // The game camera shows a Balance.PixelViewWidth x PixelViewHeight window centred on the (panned) home frame.
+            int vw = Balance.PixelViewWidth, vh = Balance.PixelViewHeight;
+            var frame = c.Crop(mx + CamX + (Balance.PixelRefWidth - vw) / 2, my + CamY + (Balance.PixelRefHeight - vh) / 2, vw, vh);
             if (RefCount > 0)
             {
                 var g = PixelGlyphs.Paint(RefCount + "!", Balance.PixelRefCountScale, RefCount >= Balance.PixelRefCountHotFrom ? Rgba.Hex(0xF04438) : Rgba.Hex(0xF4F4F8), Rgba.Hex(0x140E1C));
-                frame.Draw(g, Balance.PixelRefWidth / 2 - g.Width / 2, Balance.PixelRefCountY);
+                frame.Draw(g, vw / 2 - g.Width / 2, Balance.PixelRefCountY);
             }
             return frame;
         }

@@ -10,13 +10,18 @@ namespace Ringside.Animation.Pixel
     public sealed class PixelFollowCamera
     {
         float _x, _y;
-        /// <summary>Max |offset| (px) the view may pan from the home frame (the arena margins).</summary>
-        public int MaxX = Balance.PixelArenaMarginX, MaxY = Balance.PixelArenaMarginY;
+        /// <summary>Max |offset| (px) the view centre may pan from the home frame's centre (the arena margins plus the
+        /// slack of the zoomed-in view, Balance.PixelViewWidth/Height, so the view never leaves the arena art).</summary>
+        public int MaxX = Balance.PixelViewPanX, MaxY = Balance.PixelViewPanY;
         public int DeadzoneX = Balance.PixelCameraDeadzoneX, DeadzoneY = Balance.PixelCameraDeadzoneY;
         public float FollowPerSecond = Balance.PixelCameraFollowPerSecond;
 
+        /// <summary>Offset of the view centre from the home frame's centre (240, 135), whole px.</summary>
         public int X => (int)Math.Round(_x);
         public int Y => (int)Math.Round(_y);
+        /// <summary>Left / top edge of the shown view (Balance.PixelViewWidth x PixelViewHeight) in home-frame px.</summary>
+        public int ViewLeft => X + (Balance.PixelRefWidth - Balance.PixelViewWidth) / 2;
+        public int ViewTop => Y + (Balance.PixelRefHeight - Balance.PixelViewHeight) / 2;
 
         /// <summary>Jump straight to frame <paramref name="focusX"/>, <paramref name="focusY"/> (screen px of the home frame).</summary>
         public void SnapTo(float focusX, float focusY)

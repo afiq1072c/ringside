@@ -163,6 +163,7 @@ namespace Ringside.Presentation
             fresh.Anim.Facing = dir;
             var seq = Db.Moves.Move(MoveCatalog.Clothesline.Name);
             Begin(fresh, opp);
+            CaptionMove(fresh, opp, seq.Name, null, true);
             var ex = _stage.PlayExchange(fresh.Core, opp.Core, seq, Db.Moves.Sell(seq.Sell), true, Balance.HitStopFramesHeavy);
             ex.Tag = new ImpactInfo { Atk = fresh, Def = opp, Move = MoveCatalog.Clothesline, SellName = seq.Sell, Landed = true };
             yield return WaitUntilIdle(fresh.Core, 1.5f);
