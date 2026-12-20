@@ -55,6 +55,8 @@ namespace Ringside.Animation.Pixel
             [X.Spinebuster] = new GrapplePair { Defender = PoseNames.Down, Dx = 14, FacesAttacker = true, DefenderInFront = true },
             [X.Headlock] = new GrapplePair { Defender = X.SuplexHooked, Dx = 9, FacesAttacker = true, DefenderInFront = true },
             [X.HeadlockB] = new GrapplePair { Defender = X.SuplexHooked, Dx = 8, FacesAttacker = true, DefenderInFront = true },
+            [X.Snapmare] = new GrapplePair { Defender = PoseNames.Thrown, Dx = 6, Lift = 10, DefenderInFront = true },
+            [X.Headscissors] = new GrapplePair { Defender = PoseNames.Thrown, Dx = 8, Lift = 8, FacesAttacker = true },
             [X.Wristlock] = new GrapplePair { Defender = X.Wristlocked, Dx = 18, FacesAttacker = true },
             [X.ArmDrag] = new GrapplePair { Defender = PoseNames.Thrown, Dx = 10, Lift = 8, FacesAttacker = true, DefenderInFront = true },
             [X.HipToss] = new GrapplePair { Defender = PoseNames.Thrown, Dx = 4, Lift = 14, FacesAttacker = true, DefenderInFront = true, Carried = true },

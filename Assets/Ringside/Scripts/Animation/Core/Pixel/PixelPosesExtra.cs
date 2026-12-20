@@ -101,6 +101,9 @@ namespace Ringside.Animation.Pixel
             Crossface = "crossface", CrossfaceB = "crossface-b", ProneHeld = "prone-held";
         // ---- selling, taunts
         public const string HurtGut = "hurt-gut", HurtHead = "hurt-head", HurtBack = "hurt-back", Point = "point", Flex = "flex", HandsUp = "hands-up";
+        // ---- sequence links (docs/sequential_wrestling_research.md): rope-run hub, counters
+        public const string Leapfrog = "leapfrog", ToeHold = "toe-hold", Snapmare = "snapmare", Headscissors = "headscissors",
+            Stomp = "stomp", BigBoot = "big-boot";
 
         /// <summary>Every extra sprite name (side views and views authored as their own sprite).</summary>
         public static readonly string[] Names =
@@ -114,6 +117,7 @@ namespace Ringside.Animation.Pixel
             Headlock, HeadlockB, Wristlock, Wristlocked, ArmDrag, HipToss, Superplex,
             Armbar, ArmbarB, Armbarred, ArmbarredB, Crab, CrabB, Crabbed, CrabbedB, Sleeper, Choked, ChokedB, Crossface, CrossfaceB, ProneHeld,
             HurtGut, HurtHead, HurtBack, Point, Flex, HandsUp,
+            Leapfrog, ToeHold, Snapmare, Headscissors, Stomp, BigBoot,
         };
 
         /// <summary>Run cycle frame after <paramref name="framesRun"/> running frames (contact, flight, contact, flight).</summary>
@@ -269,6 +273,21 @@ namespace Ringside.Animation.Pixel
             Add(HurtBack, S, true, -3, 37, -2, 32, 1, 19, -1, 30, -4, 25, -2, 21, 0, 30, -3, 25, -1, 21, -1, 19, -3, 10, -5, 2, 3, 19, 5, 10, 6, 2);
             Add(Point, S, false, 1, 38, 0, 33, 0, 19, -2, 31, -5, 26, -2, 22, 2, 31, 5, 37, 8, 43, -3, 19, -5, 10, -6, 2, 2, 19, 4, 10, 5, 2);
             Add(Flex, F, false, 0, 38, 0, 33, 0, 19, -5, 31, -11, 31, -11, 37, 5, 31, 11, 31, 11, 37, -3, 19, -5, 10, -6, 2, 3, 19, 5, 10, 6, 2);
+            // ================================================================ sequence links
+            //            head     neck     pelvis   shB      elB      haB      shF      elF      haF      hipB     knB      anB      hipF     knF      anF
+            // Leapfrog: airborne, legs split wide over the runner, hands reaching down.
+            Add(Leapfrog, S, false, 4, 46, 3, 41, 0, 30, 1, 39, 4, 34, 6, 30, 3, 39, 7, 35, 9, 31, -2, 30, -9, 27, -15, 23, 2, 30, 9, 27, 15, 23);
+            // Drop toe hold: dropped to the mat on the side, feet driven forward into the runner's ankles.
+            Add(ToeHold, S, false, -12, 7, -9, 8, 2, 5, -8, 8, -12, 5, -15, 3, -8, 9, -11, 6, -14, 3, 2, 5, 9, 6, 15, 3, 3, 5, 9, 8, 16, 8);
+            // Snapmare: dropped to a knee, both hands pulling the head over the shoulder.
+            Add(Snapmare, S, false, 4, 28, 3, 23, -1, 13, 1, 22, -3, 26, -5, 30, 4, 22, 1, 27, -2, 31, -2, 13, -3, 3, -10, 2, 1, 13, 7, 12, 7, 2);
+            // Headscissors: upside down in the air, legs wrapped around the other man's head.
+            Add(Headscissors, S, false, -6, 14, -4, 17, 2, 26, -3, 18, -7, 15, -9, 12, -2, 17, -5, 13, -7, 10, 1, 26, 8, 33, 12, 38, 3, 26, 10, 31, 14, 34);
+            // Stomp: front foot stamped down on the man on the mat.
+            Add(Stomp, S, false, -1, 38, -1, 33, 0, 20, -2, 31, -6, 27, -6, 23, 1, 31, 4, 27, 6, 25, -2, 20, -4, 11, -6, 2, 2, 20, 9, 13, 12, 4);
+            // Big boot: the front leg straight out at face height.
+            Add(BigBoot, S, false, -4, 37, -3, 32, 0, 19, -3, 30, -7, 27, -9, 23, -1, 30, -4, 26, -3, 22, -2, 19, -3, 10, -4, 2, 2, 19, 11, 24, 19, 28);
+
             Add(HandsUp, S, false, -2, 38, -1, 33, 0, 19, -1, 31, 1, 35, 2, 40, 1, 31, 4, 35, 5, 40, -2, 19, -4, 10, -6, 2, 2, 19, 3, 10, 4, 2);
         }
     }
