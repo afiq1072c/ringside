@@ -50,7 +50,7 @@ def pixel(img, name):
     q.resize((W * 3, H * 3), Image.Resampling.NEAREST).save(os.path.join(out, "preview", name + "_x3.png"))
 
 os.makedirs(os.path.join(out, "preview"), exist_ok=True)
-jobs = {f: [os.path.splitext(f)[0]] for f in sys.argv[4:]} or {
+jobs = {f: [os.path.splitext(os.path.basename(f))[0]] for f in sys.argv[4:]} or {
     "title.png": ["title_arena"],
     "grid_story.png": ["train_weights", "train_ropes", "train_sparring", "the_fall"],
     "grid_tiers.png": ["tier0_backyard", "tier1_indie_hall", "tier2_tv_studio", "tier3_stadium"],
