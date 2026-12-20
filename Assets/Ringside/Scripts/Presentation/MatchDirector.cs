@@ -361,6 +361,7 @@ namespace Ringside.Presentation
             {
                 OnSpeed = PickSpeed, OnSkip = SkipToResult, OnSkipEntrance = SkipEntrance,
             };
+            if (!_highlightMode) _hud.Pause = new MatchPauseMenu(PickSpeed, () => _speed, SkipToResult);
             _hud.Corner.OnFireUp = PepTalk; _hud.Corner.OnFinish = CallFinish; _hud.Corner.OnBrace = Brace; _hud.Corner.OnWork = WorkPart;
             _hud.Corner.OnStance = SetStance;
             _hud.SetNames(TeamName(0), TeamName(1));

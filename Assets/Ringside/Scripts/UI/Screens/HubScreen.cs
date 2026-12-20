@@ -46,6 +46,9 @@ namespace Ringside.UI
 
         public override void OnShown() => AnimatePageIn();
 
+        /// <summary>Esc with nothing else open: the game menu.</summary>
+        public override bool OnBack() { App.ShowGameMenu(); return true; }
+
         void AnimatePageIn()
         {
             if (_page == null) return;
