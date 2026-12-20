@@ -142,7 +142,7 @@ namespace Ringside.Presentation
             def.Core.RootX = 0f;
             def.Facing = defFacing;
             def.SpriteOverride = pair.Defender;
-            def.LiftPx = pair.Lift;
+            def.LiftPx = pair.Lift + atk.LiftPx; // a carried body rides with the man carrying him (a superplex falls from the top)
             def.ShowShadow = pair.Lift <= 0 && !pair.Carried; // a carried body shares the carrier's shadow
             def.SetSortingBase(SortFor(def, pair.DefenderInFront ? 200 : 100));
             atk.SetSortingBase(SortFor(atk, pair.DefenderInFront ? 150 : 160));

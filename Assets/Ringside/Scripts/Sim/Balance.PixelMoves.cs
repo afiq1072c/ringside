@@ -51,6 +51,13 @@ namespace Ringside
         public const int PixelReboundInsetPx = 8;
         /// <summary>Corner: feet this many px out from the post base (toward the ring centre), and frames slumped against it.</summary>
         public const int PixelCornerStandPx = 12, PixelCornerHitFrames = 10;
+        /// <summary>Working the corner (sequential wrestling): the attacker's feet gap to the man in the buckle, how close counts as "in the
+        /// corner", how far he staggers out afterwards (px, frames) and how long he stays pinned there if nothing follows (frames).</summary>
+        public const int PixelCornerWorkGapPx = 16, PixelCornerNearPx = 34, PixelCornerStaggerOutPx = 34, PixelCornerStaggerFrames = 18, PixelCornerHoldFrames = 150;
+        /// <summary>A charge into the corner starts this far back (px) so there is a run to show.</summary>
+        public const int PixelCornerChargeBackPx = 56;
+        /// <summary>Superplex: lift (px) of the man sat on the top turnbuckle, frames he is lifted up there, and the gap (px) between the two on the corner.</summary>
+        public const int PixelSuperplexSeatLiftPx = 22, PixelSuperplexSeatFrames = 10, PixelSuperplexGapPx = 14;
         /// <summary>Climbing the turnbuckle: frames per step (two steps), then the balance wobble frames.</summary>
         public const int PixelClimbStepFrames = 10, PixelPerchWobbleFrames = 8;
         /// <summary>Body lift (px) standing on the top turnbuckle, and after each climbing step.</summary>
