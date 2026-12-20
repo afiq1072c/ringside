@@ -45,6 +45,13 @@ namespace Ringside.UI
             }, () => { card.style.opacity = 1f; Motion.SetTranslate(card, 0, 0); }, Motion.OutBack);
         }
 
+        /// <summary>Remove every toast at once (a match or replay is starting; hub toasts must not sit over its HUD).</summary>
+        public void Clear()
+        {
+            foreach (var (el, _) in _live) { el.RemoveFromHierarchy(); }
+            _live.Clear();
+        }
+
         void Update()
         {
             for (int i = _live.Count - 1; i >= 0; i--)
