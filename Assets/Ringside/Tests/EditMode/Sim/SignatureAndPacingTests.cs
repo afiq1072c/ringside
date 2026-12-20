@@ -159,6 +159,28 @@ namespace Ringside.Tests
             Assert.That(clock / n, Is.InRange(lo, hi), "average clock at the bell");
         }
 
+        [TestCase(true, 390.0, 450.0)]   // big tag matches: about 7:00
+        [TestCase(false, 270.0, 330.0)]  // normal tag matches: about 5:00
+        public void TagMatchLength_AtOneX_AndOnTheClock(bool big, double lo, double hi)
+        {
+            var rng = new Random(5);
+            double watch = 0, clock = 0; int n = 0;
+            for (int tier = 0; tier < 4; tier++)
+                for (int i = 0; i < 40; i++, n++)
+                {
+                    int b = Balance.OpponentStatBase[tier];
+                    WrestlerSnapshot W(string id) => WrestlerSnapshot.Uniform(id, b + rng.Next(-6, 7), (Archetype)rng.Next(4));
+                    var cfg = MatchConfig.Tag(W("A1"), W("A2"), W("B1"), W("B2"), tier, 900 + n);
+                    double scale = MatchPacing.ScaleFor(big, cfg);
+                    var r = new MatchSimulator(cfg).RunToEnd();
+                    watch += MatchPacing.EstimateMatchSeconds(r, scale).after;
+                    clock += MatchPacing.ClockSeconds(r.Ticks, MatchPacing.ClockScaleFor(big, cfg));
+                }
+            TestContext.WriteLine($"tag big={big}: watch {watch / n:0} s, clock {clock / n:0} s");
+            Assert.That(watch / n, Is.InRange(lo, hi), "average 1x watch time");
+            Assert.That(clock / n, Is.InRange(lo, hi), "average clock at the bell");
+        }
+
         [Test]
         public void Pacer_HoldsLongerOnRestHolds_AndPaysBackOverruns()
         {

@@ -302,7 +302,7 @@ namespace Ringside.Presentation
             _bellRung = false; _skipEntrance = false; _inEntrance = false; _lock = null;
             _tactics = Tactics.Balanced;
             _frameAccum = 0;
-            _paceScale = MatchPacing.ScaleFor(_opts.ResolveIsBig(_cfg)); MatchPacing.CurrentScale = _paceScale; _pacer = new MatchPacer(_paceScale); _signatureAnim = null; _signatureActor = -1;
+            _paceScale = MatchPacing.ScaleFor(_opts.ResolveIsBig(_cfg), _cfg); _clockScale = MatchPacing.ClockScaleFor(_opts.ResolveIsBig(_cfg), _cfg); MatchPacing.CurrentScale = _clockScale; _pacer = new MatchPacer(_paceScale); _signatureAnim = null; _signatureActor = -1;
 
             _world = new GameObject("MatchWorld").transform;
             _world.SetParent(transform, false);
@@ -495,7 +495,7 @@ namespace Ringside.Presentation
                 {
                     _hud.SetCrowd(crowd);
                     _hud.SetMomentum(_sim.Momentum(_sim.LegalSlot(0)), _sim.Momentum(_sim.LegalSlot(1)));
-                    _hud.SetClock(MatchPacing.ClockSeconds(_sim.CurrentTick, _paceScale));
+                    _hud.SetClock(MatchPacing.ClockSeconds(_sim.CurrentTick, _clockScale));
                     _hud.SetCorner(_highlightMode ? default : CornerNow());
                     _hud.Tick();
                 }
@@ -656,7 +656,7 @@ namespace Ringside.Presentation
 
         void Finish()
         {
-            if (!_highlightMode) Debug.Log("[Ringside] MATCH LENGTH " + Mathf.RoundToInt(_watched1x) + " s at 1x (big=" + _opts.ResolveIsBig(_cfg) + ", clock " + MatchPacing.FormatClock(MatchPacing.ClockSeconds(_sim.CurrentTick, _paceScale)) + ")");
+            if (!_highlightMode) Debug.Log("[Ringside] MATCH LENGTH " + Mathf.RoundToInt(_watched1x) + " s at 1x (big=" + _opts.ResolveIsBig(_cfg) + ", clock " + MatchPacing.FormatClock(MatchPacing.ClockSeconds(_sim.CurrentTick, _clockScale)) + ")");
             Music.PlaySting();
             _running = false;
             _skipRequested = false;

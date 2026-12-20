@@ -24,6 +24,13 @@ namespace Ringside
         /// tournament) about 5:00, both at 1x.</summary>
         public const double PaceScaleNormal = 0.50;
         public const double PaceScaleTitle = 0.85;
+        /// <summary>Tag matches (afiq, 20 Dec): ~5:00 normal and ~7:00 big. Added scale per extra wrestler per side.</summary>
+        public const double PaceTagExtraPerPartnerNormal = 0.85;
+        public const double PaceTagExtraPerPartnerBig = 0.55;
+        /// <summary>Tag clock correction so the broadcast clock at the bell matches the watch time.</summary>
+        public const double PaceTagClockTrim = 0.875;
+        /// <summary>Added scale per team beyond two (multi-team matches, if they arrive).</summary>
+        public const double PaceExtraPerTeam = 0.35;
 
         // =====================================================================
         // PHASE FEEL (afiq, 20 Dec: "slower the pace but pick it up when it matters")

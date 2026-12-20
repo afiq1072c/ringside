@@ -17,6 +17,7 @@ namespace Ringside.Presentation
 
         MatchPacer _pacer = new MatchPacer();
         double _paceScale = Balance.PaceScaleTitle;
+        double _clockScale = Balance.PaceScaleTitle;
         /// <summary>Animation id of the named signature landing this tick (null when none).</summary>
         string _signatureAnim;
         int _signatureActor = -1;

@@ -13,6 +13,24 @@ namespace Ringside.Sim
         /// <summary>Pace scale for a match: big matches (title, grudge, tournament) ~5:00, everything else ~3:00.</summary>
         public static double ScaleFor(bool big) => big ? Balance.PaceScaleTitle : Balance.PaceScaleNormal;
 
+        /// <summary>
+        /// Pace scale for a specific match. afiq (20 Dec): tag matches run longer than singles (about 5:00 normal,
+        /// 7:00 big), and the length grows with the number of wrestlers: each extra wrestler per side beyond one adds
+        /// PaceTagExtraPerPartnerNormal/Big of the singles scale, each extra team beyond two adds
+        /// <see cref="Balance.PaceExtraPerTeam"/>. The tick counts of tag matches are taken into account by the
+        /// calibration of those two numbers (see TagMatchLength_AtOneX_AndOnTheClock).
+        /// </summary>
+        public static double ScaleFor(bool big, MatchConfig cfg)
+        {
+            double s = ScaleFor(big);
+            if (cfg == null) return s;
+            int perSide = Math.Max(cfg.TeamA?.Count ?? 1, cfg.TeamB?.Count ?? 1);
+            int teams = 2; // the sim only runs two sides today; more teams would extend this
+            double perPartner = big ? Balance.PaceTagExtraPerPartnerBig : Balance.PaceTagExtraPerPartnerNormal;
+            double factor = 1.0 + perPartner * Math.Max(0, perSide - 1) + Balance.PaceExtraPerTeam * Math.Max(0, teams - 2);
+            return s * factor;
+        }
+
         /// <summary>Beat multiplier for the match phase (hot in the comeback and the stretch).</summary>
         public static double PhaseFactor(Phase p)
         {
@@ -25,7 +43,16 @@ namespace Ringside.Sim
             }
         }
 
-        /// <summary>The scale of the match on screen now (set by the director at the bell; results and interstitials read it).</summary>
+        /// <summary>Scale for the on-screen CLOCK of a match: the beat scale, trimmed for tag matches (their extra length
+        /// is partly fixed-time tag sequences, which the per-tick clock would otherwise overcount).</summary>
+        public static double ClockScaleFor(bool big, MatchConfig cfg)
+        {
+            double s = ScaleFor(big, cfg);
+            int perSide = cfg == null ? 1 : Math.Max(cfg.TeamA?.Count ?? 1, cfg.TeamB?.Count ?? 1);
+            return perSide > 1 ? s * Balance.PaceTagClockTrim : s;
+        }
+
+        /// <summary>The clock scale of the match on screen now (set by the director at the bell; results and interstitials read it).</summary>
         public static double CurrentScale { get; set; } = Balance.PaceScaleNormal;
 
         /// <summary>The match clock shown on screen after <paramref name="ticks"/> ticks (at the current match's scale).</summary>
