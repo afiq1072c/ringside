@@ -35,6 +35,7 @@ namespace Ringside.UI
             bool changed = tab != Tab;
             Tab = tab;
             if (changed) ResetScrollOnNextRefresh();
+            if (changed) { if (tab == HubTab.Training) Ringside.Presentation.Music.PlayTraining(); else Ringside.Presentation.Music.PlayHub(); }
             Refresh();
             if (changed)
             {

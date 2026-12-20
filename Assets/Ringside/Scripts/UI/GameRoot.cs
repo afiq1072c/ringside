@@ -122,6 +122,7 @@ namespace Ringside.UI
         {
             Busy = false;
             Router.SetVisible(true);
+            Ringside.Presentation.Music.PlayMenu();
             Router.Show(new TitleScreen());
         }
 
@@ -134,6 +135,7 @@ namespace Ringside.UI
         {
             if (Career == null) { ShowTitle(); return; }
             Router.SetVisible(true);
+            if (tab == HubTab.Training) Ringside.Presentation.Music.PlayTraining(); else Ringside.Presentation.Music.PlayHub();
             Hub = Router.Show(new HubScreen(tab));
         }
 
@@ -252,15 +254,12 @@ namespace Ringside.UI
             AudioListener.volume = Mathf.Clamp01(Settings.MasterVolume);
             var audio = MatchDirector.Instance != null ? MatchDirector.Instance.GetComponentInChildren<MatchAudio>() : null;
             _crowdVolume.Apply(audio, Settings.CrowdVolume);
+            Ringside.Presentation.Music.SetVolume(Settings.MusicVolume);
         }
 
-        /// <summary>The speed bar's pick becomes the speed of the next match.</summary>
-        void RememberMatchSpeed(float speed)
-        {
-            if (Settings == null || Mathf.Approximately(Settings.MatchSpeed, speed)) return;
-            Settings.MatchSpeed = speed;
-            Settings.Save();
-        }
+        /// <summary>afiq (20 Dec): every match starts at 1x. The speed bar only changes the match on screen;
+        /// the default speed is the one picked in Settings.</summary>
+        void RememberMatchSpeed(float speed) { }
 
         public void SaveSettings()
         {

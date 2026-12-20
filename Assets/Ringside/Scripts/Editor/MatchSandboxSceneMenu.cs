@@ -37,7 +37,7 @@ namespace Ringside.EditorTools
                 scenes.Add(new EditorBuildSettingsScene(ScenePath, true));
                 EditorBuildSettings.scenes = scenes.ToArray();
             }
-            Debug.Log("[Ringside] Created " + ScenePath + ". Press Play to watch a match (keys: 1/2/4 speed, S skip, P pep talk, F call finish, T tactics, R replay, H highlights, N/G new match).");
+            Debug.Log("[Ringside] Created " + ScenePath + ". Press Play to watch a match (keys: 1/2/4 speed, S skip, P fire up, F finish, C counter, W work the part, T stance, R replay, H highlights, N/G new match).");
         }
 
         [MenuItem("Ringside/Open Match Sandbox Scene")]

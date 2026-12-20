@@ -40,6 +40,7 @@ namespace Ringside.Presentation
             var w = View(e.Actor)?.W;
             string name = !string.IsNullOrEmpty(e.Detail) ? e.Detail : SignatureMoves.NameFor(w);
             _signatureActor = e.Actor;
+            _signatureName = name;
             _signatureAnim = SignatureMoves.AnimFor(name, w != null ? w.Archetype : Archetype.Powerhouse);
             _hud.Banner(name.ToUpperInvariant() + "!", "SIGNATURE  ·  " + (w?.Name ?? _commentator.Context.NameOf(e.Actor)), new Color(1f, 0.6f, 0.2f), Real(1.1f));
         }

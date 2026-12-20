@@ -9,25 +9,33 @@ namespace Ringside.Presentation
     /// <summary>
     /// In-match HUD (UI Toolkit, code-built): per-team momentum bars, match clock, crowd meter,
     /// scrolling commentary feed, banner for big moments, impact flash, speed controls + Skip, and the
-    /// optional interventions (Pep Talk, Call the Finish, Tactics). Never required to finish a match.
+    /// optional corner (<see cref="CornerPanel"/>: shouts and a stance). Never required to finish a match.
     /// </summary>
     public sealed class MatchHud
     {
         public Action<float> OnSpeed;
-        public Action OnSkip, OnPepTalk, OnCallFinish, OnTactics, OnSkipEntrance;
+        public Action OnSkip, OnSkipEntrance;
 
-        readonly VisualElement _root, _feed, _flash, _banner, _controls, _interventions, _speedBar;
+        readonly VisualElement _root, _feed, _flash, _banner, _controls, _speedBar;
         readonly Label _nameA, _nameB, _clock, _title, _bannerText, _bannerSub, _mode;
         readonly VisualElement _momA, _momB, _crowdFill;
-        readonly Button _pep, _finish, _tactics, _skip, _skipEntrance;
+        readonly Button _skip, _skipEntrance;
+        readonly CornerPanel _corner;
+        bool _cornerAllowed = true;
         readonly VisualElement _card, _cardAccent;
         readonly Label _cardName, _cardLine2, _cardLine3;
         readonly Dictionary<float, Button> _speedButtons = new Dictionary<float, Button>();
         readonly List<Label> _lines = new List<Label>();
         float _bannerUntil;
         bool _speedVisible = true;
+        // Move-name caption over the action (see MoveCaption).
+        readonly VisualElement _caption;
+        readonly Label _captionText, _captionSub;
+        float _captionUntil;
 
         public VisualElement Root => _root;
+        /// <summary>The corner panel: wire its OnFireUp / OnFinish / OnBrace / OnWork / OnStance.</summary>
+        public CornerPanel Corner => _corner;
 
         public MatchHud()
         {
@@ -116,6 +124,25 @@ namespace Ringside.Presentation
             _banner.style.opacity = 0;
             _root.Add(_banner);
 
+            // ---- move-name caption: a small tag on the mat under the wrestlers (placed every frame by the director)
+            _caption = UiKit.Column(Align.Center);
+            _caption.style.position = Position.Absolute;
+            _caption.style.translate = new Translate(Length.Percent(-50), 0);
+            _caption.style.backgroundColor = new Color(0.05f, 0.04f, 0.08f, 0.82f);
+            UiKit.Border(_caption, 3, UiKit.Ink);
+            _caption.style.paddingLeft = 12; _caption.style.paddingRight = 12; _caption.style.paddingTop = 2; _caption.style.paddingBottom = 4;
+            _captionText = UiKit.Label("", Balance.MoveCaptionFontSize, Color.white, true);
+            _captionText.style.unityTextAlign = TextAnchor.MiddleCenter;
+            _captionText.style.unityTextOutlineColor = UiKit.Ink;
+            _captionText.style.unityTextOutlineWidth = 2;
+            _captionSub = UiKit.Label("", 18, UiKit.Muted, true);
+            _captionSub.style.unityTextAlign = TextAnchor.MiddleCenter;
+            _caption.Add(_captionText); _caption.Add(_captionSub);
+            _caption.pickingMode = PickingMode.Ignore;
+            _caption.style.opacity = 0;
+            _caption.style.display = DisplayStyle.None;
+            _root.Add(_caption);
+
             // ---- commentary feed
             _feed = UiKit.Box(new Color(0.05f, 0.04f, 0.08f, 0.78f), 10, 10);
             _feed.style.position = Position.Absolute;
@@ -126,16 +153,8 @@ namespace Ringside.Presentation
             UiKit.Border(_feed, 3, UiKit.Ink);
             _root.Add(_feed);
 
-            // ---- interventions (bottom-left)
-            _interventions = UiKit.Column(Align.Stretch);
-            _interventions.style.position = Position.Absolute;
-            _interventions.style.left = 16; _interventions.style.bottom = 12; _interventions.style.width = 400;
-            _interventions.Add(UiKit.Label("CORNER (optional)", 16, UiKit.Muted, true));
-            _pep = UiKit.Button("Pep Talk", () => OnPepTalk?.Invoke(), new Color(0.2f, 0.55f, 0.3f), 22);
-            _finish = UiKit.Button("Call the Finish", () => OnCallFinish?.Invoke(), UiKit.ButtonHot, 22);
-            _tactics = UiKit.Button("Tactics: Balanced", () => OnTactics?.Invoke(), UiKit.ButtonBg, 22);
-            _interventions.Add(_pep); _interventions.Add(_finish); _interventions.Add(_tactics);
-            _root.Add(_interventions);
+            // ---- the corner (bottom-left): shouts + stance, speech bubble, "what changed" floaters
+            _corner = new CornerPanel(_root);
 
             // ---- skip entrance (bottom-right; the speed bar and Skip live in the top bar)
             _controls = UiKit.Column(Align.FlexEnd);
@@ -196,6 +215,7 @@ namespace Ringside.Presentation
         public void SetEntranceMode(bool on)
         {
             _skipEntrance.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            _corner.SetEntrance(on);
             _skip.style.display = on ? DisplayStyle.None : DisplayStyle.Flex;
             if (!on) HideEntranceCard();
         }
@@ -223,17 +243,15 @@ namespace Ringside.Presentation
         {
             _speedVisible = speed;
             foreach (var b in _speedButtons.Values) b.style.display = speed ? DisplayStyle.Flex : DisplayStyle.None;
-            _interventions.style.display = interventions ? DisplayStyle.Flex : DisplayStyle.None;
+            _cornerAllowed = interventions;
+            if (!interventions) _corner.Set(default);
         }
 
-        public void SetInterventions(int pepLeft, bool canCallFinish, Tactics tactics, bool enabled)
+        /// <summary>Per frame: the corner's state (hidden when not allowed, on Skip, in replays and highlights).</summary>
+        public void SetCorner(CornerState state)
         {
-            _pep.text = $"Pep Talk ({pepLeft} left)  [P]";
-            _pep.SetEnabled(enabled && pepLeft > 0);
-            _finish.text = canCallFinish ? "Call the Finish!  [F]" : "Call the Finish (wait...)";
-            _finish.SetEnabled(enabled && canCallFinish);
-            _tactics.text = $"Tactics: {tactics}  [T]";
-            _tactics.SetEnabled(enabled);
+            if (!_cornerAllowed) state.Visible = false;
+            _corner.Set(state);
         }
 
         public void AddCommentary(string line, Color? color = null)
@@ -265,6 +283,46 @@ namespace Ringside.Presentation
             UiKit.Pop(_banner, 0.22f);
         }
 
+        /// <summary>
+        /// The move-name caption ("SUPLEX", "LARIAT"): pops over the action for <paramref name="realSeconds"/>, then fades.
+        /// <paramref name="sub"/> is the small second line (BLOCKED, REVERSAL) or null. Place it with <see cref="PlaceCaption"/>.
+        /// </summary>
+        public void MoveCaption(string text, string sub, Color accent, bool heavy, float realSeconds)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            Tween.Kill(_caption);
+            _captionText.text = text;
+            _captionText.style.fontSize = heavy ? Balance.MoveCaptionFontSizeHeavy : Balance.MoveCaptionFontSize;
+            _captionText.style.color = Color.white;
+            _caption.style.borderBottomColor = accent;
+            _caption.style.borderTopColor = accent;
+            _caption.style.borderLeftColor = accent;
+            _caption.style.borderRightColor = accent;
+            _captionSub.text = sub ?? "";
+            _captionSub.style.display = string.IsNullOrEmpty(sub) ? DisplayStyle.None : DisplayStyle.Flex;
+            _captionSub.style.color = accent;
+            _caption.style.display = DisplayStyle.Flex;
+            _captionUntil = Time.unscaledTime + realSeconds;
+            UiKit.Pop(_caption, 0.14f);
+        }
+
+        /// <summary>Anchor the caption's top centre at <paramref name="panelPos"/> (panel px), kept on screen, below the top bar and above the feed.</summary>
+        public void PlaceCaption(Vector2 panelPos)
+        {
+            var size = _root.layout.size;
+            if (float.IsNaN(size.x) || size.x <= 0f) return;
+            float half = Mathf.Max(80f, _caption.layout.width * 0.5f);
+            float x = Mathf.Clamp(panelPos.x, half + 12f, size.x - half - 12f);
+            float h = Mathf.Max(40f, _caption.layout.height);
+            float y = Mathf.Clamp(panelPos.y, Balance.MoveCaptionMinTop, Mathf.Max(Balance.MoveCaptionMinTop, size.y - Balance.MoveCaptionMinBottom - h));
+            _caption.style.left = x;
+            _caption.style.top = y;
+        }
+
+        public bool CaptionVisible => _captionUntil > 0f;
+
+        public void HideCaption() { Tween.Kill(_caption); _caption.style.opacity = 0; _caption.style.display = DisplayStyle.None; _captionUntil = 0; }
+
         public void HideBanner() { Tween.Kill(_banner); _banner.style.opacity = 0; _bannerUntil = 0; }
 
         public void Flash(float alpha, float realSeconds)
@@ -282,6 +340,11 @@ namespace Ringside.Presentation
                 _bannerUntil = 0;
                 UiKit.FadeOut(_banner, 0.25f);
             }
+            if (_captionUntil > 0 && Time.unscaledTime > _captionUntil)
+            {
+                _captionUntil = 0;
+                UiKit.FadeOut(_caption, Balance.MoveCaptionFadeSeconds);
+            }
         }
 
         /// <summary>Keys 1/2/3 = speed, S = skip (New Input System), whenever the matching button is on screen.</summary>
@@ -296,6 +359,7 @@ namespace Ringside.Presentation
                 else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) OnSpeed?.Invoke(MatchSpeeds.FromDigit(3));
             }
             if (kb.sKey.wasPressedThisFrame && _skip.resolvedStyle.display != DisplayStyle.None && _skip.enabledInHierarchy) OnSkip?.Invoke();
+            _corner.UpdateKeys(kb);
         }
 
         public void SetVisible(bool v) => _root.style.display = v ? DisplayStyle.Flex : DisplayStyle.None;

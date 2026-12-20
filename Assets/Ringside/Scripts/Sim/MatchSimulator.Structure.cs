@@ -380,6 +380,7 @@ namespace Ringside.Sim
                        : move.Kind == MoveKind.RestHold || move.Kind == MoveKind.Chain ? Balance.BodyPartHoldDamage
                        : move.Kind == MoveKind.Strike ? Balance.BodyPartStrikeDamage : 0;
             if (dmg <= 0) return BodyPart.None;
+            if (_tick <= _workPartUntil[atkTeam]) dmg *= Balance.WorkPartDamageMultiplier;
             _partDamage[def] += dmg;
             return _targetPart;
         }

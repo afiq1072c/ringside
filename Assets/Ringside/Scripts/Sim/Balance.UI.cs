@@ -6,6 +6,9 @@ namespace Ringside
 {
     public static partial class Balance
     {
+        /// <summary>afiq (20 Dec): the in-match corner (shouts + stance) is removed from the game. The sim code
+        /// stays so old replays still play back, but no match offers it.</summary>
+        public const bool MatchCornerEnabled = false;
         /// <summary>Seconds a milestone / info toast stays on screen.</summary>
         public const float UiToastSeconds = 4.5f;
         /// <summary>Seconds a short info toast (saved, restored) stays on screen.</summary>

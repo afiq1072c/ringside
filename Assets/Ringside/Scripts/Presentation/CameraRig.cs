@@ -6,7 +6,7 @@ namespace Ringside.Presentation
 {
     /// <summary>
     /// Orthographic match camera. Box mode: follows the action, trauma shake, punch-zoom. Pixel mode
-    /// (Fire Pro style): URP 2D PixelPerfectCamera at 480x270 (assets PPU 16, upscale render texture,
+    /// (Fire Pro style): URP 2D PixelPerfectCamera showing a 384x216 window (Balance.PixelViewWidth/Height) of the 480x270 layout (assets PPU 16, upscale render texture,
     /// windowbox), a deadzone follow camera that frames both wrestlers (whole-pixel pans clamped to the
     /// arena), whole-pixel shake (1-4 px) and a short landing nudge; no zoom. Camera only (never bodies).
     /// </summary>
@@ -56,13 +56,13 @@ namespace Ringside.Presentation
                 if (_ppc == null) _ppc = GetComponent<PixelPerfectCamera>();
                 if (_ppc == null) _ppc = gameObject.AddComponent<PixelPerfectCamera>();
                 _ppc.assetsPPU = Balance.PixelPPU;
-                _ppc.refResolutionX = Balance.PixelRefWidth;
-                _ppc.refResolutionY = Balance.PixelRefHeight;
+                _ppc.refResolutionX = Balance.PixelViewWidth;
+                _ppc.refResolutionY = Balance.PixelViewHeight;
                 _ppc.gridSnapping = PixelPerfectCamera.GridSnapping.UpscaleRenderTexture;
                 _ppc.cropFrame = PixelPerfectCamera.CropFrame.Windowbox;
                 _ppc.enabled = true;
                 _zoom = 0f;
-                if (Cam != null) Cam.orthographicSize = Balance.PixelRefHeight / 2f / Balance.PixelPPU;
+                if (Cam != null) Cam.orthographicSize = Balance.PixelViewHeight / 2f / Balance.PixelPPU;
                 Follow.SnapTo(Balance.PixelRingCenterX, Balance.PixelFeetY - Balance.PixelCameraFeetBias);
             }
             else

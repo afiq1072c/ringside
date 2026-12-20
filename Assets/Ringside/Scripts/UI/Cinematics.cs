@@ -101,20 +101,20 @@ namespace Ringside.UI
         static readonly RectInt AiTag = new RectInt(0, 0, 36, 36);
         static readonly RectInt KlingLogo = new RectInt(356, 228, 124, 42);
 
-        static readonly Dictionary<string, RectInt[]> Marks = new Dictionary<string, RectInt[]>
-        {
-            { Tier0, new[] { AiTag } },
-            { TrainWeights, new[] { AiTag } },
-            { TheFall, new[] { KlingLogo } },
-            { Tier3, new[] { KlingLogo } },
-        };
+        // Every still is now Kling-free (ElevenLabs or Google Flow), so no marks remain. AiTag / KlingLogo stay for reference.
+        static readonly Dictionary<string, RectInt[]> Marks = new Dictionary<string, RectInt[]>();
 
         /// <summary>Stills whose corner marks are cleared by cropping top/bottom even where the side crop would be thinner
         /// (intro_entrance: the pyro columns sit on both edges, the roof above is expendable).</summary>
         static readonly HashSet<string> ClearVertically = new HashSet<string> { IntroEntrance };
 
-        /// <summary>Stills made with ElevenLabs (gpt-image-2) instead of Kling: no marks and no Kling credit.</summary>
-        static readonly HashSet<string> NotKling = new HashSet<string> { WalkToCurtain, IntroEntrance, TitleArena };
+        /// <summary>Stills made with ElevenLabs (gpt-image-2) or Google Flow (20 Dec) instead of Kling: no marks and no Kling credit.
+        /// That is now every still.</summary>
+        static readonly HashSet<string> NotKling = new HashSet<string>
+        {
+            WalkToCurtain, IntroEntrance, TitleArena,
+            TrainWeights, TrainRopes, TrainSparring, Tier0, Tier1, Tier2, Tier3, TheFall, TitleWinRaise, TitleWinKneel,
+        };
 
         public static bool IsKling(string still) => still != null && !NotKling.Contains(still);
 

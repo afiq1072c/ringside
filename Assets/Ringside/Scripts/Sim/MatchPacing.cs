@@ -10,8 +10,20 @@ namespace Ringside.Sim
     /// </summary>
     public static class MatchPacing
     {
-        /// <summary>Pace scale for a match: title matches run the full ~7:00, everything else ~5:00.</summary>
-        public static double ScaleFor(bool title) => title ? Balance.PaceScaleTitle : Balance.PaceScaleNormal;
+        /// <summary>Pace scale for a match: big matches (title, grudge, tournament) ~5:00, everything else ~3:00.</summary>
+        public static double ScaleFor(bool big) => big ? Balance.PaceScaleTitle : Balance.PaceScaleNormal;
+
+        /// <summary>Beat multiplier for the match phase (hot in the comeback and the stretch).</summary>
+        public static double PhaseFactor(Phase p)
+        {
+            switch (p)
+            {
+                case Phase.Comeback: return Balance.PhaseBeatComeback;
+                case Phase.NearFallWindow: case Phase.FinishWindow: return Balance.PhaseBeatStretch;
+                case Phase.Control: return Balance.PhaseBeatControl;
+                default: return Balance.PhaseBeatOpening;
+            }
+        }
 
         /// <summary>The scale of the match on screen now (set by the director at the bell; results and interstitials read it).</summary>
         public static double CurrentScale { get; set; } = Balance.PaceScaleNormal;
@@ -128,15 +140,20 @@ namespace Ringside.Sim
     {
         double _debt;
         readonly double _scale;
+        Phase _phase = Phase.Opening;
         public double Debt => _debt;
+        public Phase Phase => _phase;
 
-        public MatchPacer() : this(Balance.PaceScaleTitle) { }
+        public MatchPacer() : this(1.0) { }
         /// <param name="scale">Beat scale (MatchPacing.ScaleFor): 1 for title matches, less for normal ones.</param>
         public MatchPacer(double scale) { _scale = scale; }
 
         public double HoldAfter(IList<MatchEvent> events, double spentSeconds)
         {
-            double beat = MatchPacing.BeatSeconds(events) * _scale;
+            if (events != null)
+                foreach (var e in events)
+                    if (e.Type == MatchEventType.PhaseChange && Enum.TryParse(e.Detail, out Phase p)) _phase = p;
+            double beat = MatchPacing.BeatSeconds(events) * _scale * MatchPacing.PhaseFactor(_phase);
             double hold = beat - Math.Max(0, spentSeconds);
             if (hold < Balance.BeatMinHold)
             {

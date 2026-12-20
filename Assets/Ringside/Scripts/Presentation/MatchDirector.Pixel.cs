@@ -195,7 +195,7 @@ namespace Ringside.Presentation
             float pop01 = Mathf.Clamp01(pop / 100f);
             var accent = lead.Look != null ? lead.Look.Primary : (team == 0 ? UiKit.TeamA : UiKit.TeamB);
             _hud.ShowEntranceCard(name.ToUpperInvariant(), EntranceLine2(lead), tag ? "Tag team  ·  " + EntranceLine3(lead) : EntranceLine3(lead), accent);
-            _audio.Theme(lead.W.Name);
+            Music.PlayEntrance(lead.W.Name); // their own entrance song (procedural sting: _audio.Theme)
             float strength = Mathf.Lerp(Balance.EntrancePopMin, Balance.EntrancePopMax, pop01);
             _audio.Roar(strength);
             _arena.Pop(strength);
@@ -297,6 +297,7 @@ namespace Ringside.Presentation
             _hud.ShowControls(true, _opts.AllowInterventions);
             if (!_bellRung) { _bellRung = true; _audio.RingBell(); }
             _inEntrance = false;
+            PlaceReferee();
             _skipEntrance = false;
         }
     }

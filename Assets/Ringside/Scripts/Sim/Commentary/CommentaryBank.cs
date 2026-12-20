@@ -72,7 +72,7 @@ namespace Ringside.Sim.Commentary
         {
             "move.big", "move.small", "counter", "reversal", "reversal.finisher", "nearfall", "kickout", "kickout.finisher",
             "finisher", "pin", "pin.callback", "submission", "tag", "hottag", "comeback", "signature", "trait",
-            "phase.finish", "crowd.hot", "doubleteam", "intervention.PepTalk", "intervention.CallFinish", "intervention.Tactics",
+            "phase.finish", "crowd.hot", "doubleteam", "intervention.PepTalk", "intervention.CallFinish", "intervention.Tactics", "intervention.Brace", "intervention.WorkPart",
             "color.control", "color.even", "color.crowd", "color.rivalry", "color.narrative", "color.late",
             "outside.rollout", "outside.dive", "outside.dive.miss", "outside.brawl", "outside.barricade", "outside.apron",
             "outside.reversal", "outside.count", "outside.return", "outside.beatcount",
@@ -590,6 +590,13 @@ namespace Ringside.Sim.Commentary
                 case "Mentor": return "The mentor lifts his partner!|Teacher and student, in sync!|That's years of guidance paying off!";
                 case "OldLion": return "The Old Lion still has teeth!|Never poke an old lion!|Age is just a number tonight!";
                 case "RingGeneral": return "Ring General! He saw that coming a mile away!|He's dictating every second of this!|Total ring control!";
+                case "BruteForce": return "Pure brute force!|That's raw power, nothing pretty about it!|He just ran right through him!";
+                case "Juggernaut": return "He didn't even flinch!|You can't knock a juggernaut off course!|That bounced right off him!";
+                case "SubmissionSpecialist": return "Once he locks it in, it's over!|A true submission specialist!|The ropes look a mile away!";
+                case "CounterWrestler": return "Countered! He was waiting for that!|Miss against him and you pay for it!|He reads you like a book!";
+                case "Daredevil": return "No fear whatsoever!|A daredevil if there ever was one!|He risks it all, and it pays off!";
+                case "SpringboardArtist": return "What athleticism!|He uses every inch of those ropes!|Picture perfect off the springboard!";
+                case "MicWorker": return "He's in his opponent's head!|Those words cut deeper than any chop!|The mind games are working!";
                 default: return "";
             }
         }
@@ -768,6 +775,13 @@ namespace Ringside.Sim.Commentary
             c.Register("trait.Showman", "{a} hams it up, and it works!", "The showman is in his element!", "{a} plays to the cameras, and it fires him up!");
             c.Register("trait.RingGeneral", "Ring General! {a} saw the finish coming!", "{a} is controlling the pace like a general!", "{a} shuts it down. Pure veteran savvy!");
             c.Register("trait.OldLion", "The Old Lion still bites!", "{a} digs deep into years of experience!", "Don't poke an old lion!");
+            c.Register("trait.BruteForce", "Brute force! {a} just runs through him!", "{a} doesn't do subtle!", "That's raw power from {a}!");
+            c.Register("trait.Juggernaut", "{a} barely felt that!", "You can't knock {a} off course!", "{a} keeps coming like a freight train!");
+            c.Register("trait.SubmissionSpecialist", "{a} has it locked in deep!", "Nobody wrenches a hold like {a}!", "Once {a} has you, the ropes are a mile away!");
+            c.Register("trait.CounterWrestler", "{a} saw it coming and made him pay!", "Miss against {a} and it costs you!", "{a} reads him like a book!");
+            c.Register("trait.Daredevil", "{a} has no fear!", "Daredevil! {a} throws caution away!", "{a} risks it all, and it lands!");
+            c.Register("trait.SpringboardArtist", "{a} uses every inch of those ropes!", "Picture perfect from {a}!", "{a} is moving like nobody else in this business!");
+            c.Register("trait.MicWorker", "{a} is in his head now!", "The mind games from {a} are working!", "{a} talks trash, and it lands!");
             c.Register("trait.Mentor", "The mentor and his student, in perfect sync!", "{a} is lifting his partner!", "Years of teaching, paying off right now!");
             c.Register("phase.finish",
                 "We're in the closing stretch now! {stakesLine}",
@@ -804,6 +818,20 @@ namespace Ringside.Sim.Commentary
                 "The call is made: go for the finisher!",
                 "{a} looks to the corner and gets the nod. Time to end it!",
                 "Ringside is calling for the kill!");
+            c.Register("intervention.Brace",
+                "\"Watch the counter!\" The corner sees {d} setting up something big.",
+                "Ringside is warning {a}: {d} is looking for the finish!",
+                "{a} gets the warning from the corner and stays light on the feet.",
+                "The corner is screaming at {a} to be ready for it!",
+                "{a} has been told what's coming. Can {d} still hit it?",
+                "A warning from ringside! {a} is on alert.");
+            c.Register("intervention.WorkPart",
+                "\"Work the {part}!\" The corner wants that {part} taken apart.",
+                "The instruction from ringside: stay on the {part}!",
+                "{a} hears the call and goes right back to the {part} of {d}.",
+                "The corner has spotted the weakness: the {part}!",
+                "Target the {part}, says the corner, and {a} obliges.",
+                "{a} is told to keep working the {part}. {d} is in trouble.");
             c.Register("intervention.Tactics",
                 "The corner changes the plan: {tactic}.",
                 "New instructions: go {tactic}!",
@@ -1158,9 +1186,9 @@ namespace Ringside.Sim.Commentary
                 "Finishers need a full momentum bar. Land one on a worn-down opponent and it's over.",
                 "A finisher! If the other guy still has momentum left, he can kick out.");
             c.Register("tutorial.peptalk",
-                "Your wrestler is struggling. Try the pep talk now!",
-                "Momentum is slipping. Try the pep talk now: it gives a quick boost (two uses per match).",
-                "This is the moment for a pep talk. Try it now!");
+                "Your wrestler is struggling. Give the pep talk: shout FIRE UP! from the corner now!",
+                "Momentum is slipping. Try the pep talk, FIRE UP!: a quick boost and a short rally (two uses per match).",
+                "This is the moment for a pep talk from the corner. Hit FIRE UP!");
             c.Register("tutorial.comeback",
                 "See that? A comeback. Matches swing; nobody stays down forever.",
                 "That's a comeback! Momentum shifts back and forth all match long.",

@@ -176,6 +176,7 @@ namespace Ringside.Presentation
                 {
                     case MatchEventType.RefCount:
                         _refCount?.Show((int)e.Value);
+                        _ref?.OutsideCount((int)e.Value, OutsideX());
                         if (e.Value >= Balance.PixelRefCountHotFrom) _audio.Pop(0.3f);
                         break;
                     case MatchEventType.RollOut:
@@ -212,6 +213,7 @@ namespace Ringside.Presentation
             {
                 yield return SlideBackIn(returners);
                 _refCount?.Show(0);
+                _ref?.Watch();
             }
         }
 
@@ -324,6 +326,7 @@ namespace Ringside.Presentation
                 StartPathLater(d, OutsideChoreo.WhipIntoBarricade(Sx(d.Anim), Sy(d.Anim), dir, seq.HitFrame, lockFrames));
             }
 
+            CaptionMove(a, d, seq.Name, MoveCaptions.Sub(landed, reversal: swap, aerial: dive), def != null && def.Value >= Balance.HeavyHitValue);
             var ex = _stage.PlayExchange(a.Core, d.Core, seq, landed ? Db.Moves.Sell(seq.Sell) : null, landed, hitStop);
             var info = new ImpactInfo { Atk = a, Def = d, Move = def, SellName = seq.Sell, Spot = spot.Type, Landed = landed };
             ex.Tag = info;

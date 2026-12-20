@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Ringside.Animation;
+using Ringside.Animation.Pixel;
 using Ringside.Data;
 using Ringside.Quality;
 using Ringside.Sim;
@@ -58,33 +59,115 @@ namespace Ringside.Presentation
 
         public bool InterventionsEnabled => _running && !_highlightMode && _opts != null && _opts.AllowInterventions && _opts.ReplayInterventions == null && !_sim.IsOver;
 
-        public void PepTalk()
-        {
-            if (!InterventionsEnabled) return;
-            int team = _opts.PlayerTeam;
-            if (_sim.PepTalksLeft(team) <= 0) return;
-            _sim.PepTalk(team);
-            Record("PepTalk", 0);
-            _hud.AddCommentary("You shout encouragement from the corner!", UiKit.Gold);
-        }
+        // ---- the corner (docs/CORNER_DESIGN.md): each shout is checked against the sim, queued for the next tick and
+        // recorded for Replay. The bubble answers the press at once; the effect shows when the sim applies it.
 
-        public void CallFinish()
-        {
-            if (!InterventionsEnabled) return;
-            int team = _opts.PlayerTeam;
-            if (!_sim.CanCallFinish(team)) return;
-            _sim.CallTheFinish(team);
-            Record("CallFinish", 0);
-            _hud.AddCommentary("You call for the finish!", UiKit.Gold);
-        }
+        /// <summary>"Fire up!" (kind PepTalk).</summary>
+        public void PepTalk() => Shout(MatchSimulator.KindPepTalk, s => s.CanPepTalk(_opts.PlayerTeam), s => s.PepTalk(_opts.PlayerTeam));
+        /// <summary>"Go for the finish!" (kind CallFinish).</summary>
+        public void CallFinish() => Shout(MatchSimulator.KindCallFinish, s => s.CanCallFinish(_opts.PlayerTeam), s => s.CallTheFinish(_opts.PlayerTeam));
+        /// <summary>"Watch the counter!" (kind Brace).</summary>
+        public void Brace() => Shout(MatchSimulator.KindBrace, s => s.CanBrace(_opts.PlayerTeam), s => s.Brace(_opts.PlayerTeam));
+        /// <summary>"Work the [part]!" (kind WorkPart).</summary>
+        public void WorkPart() => Shout(MatchSimulator.KindWorkPart, s => s.CanWorkPart(_opts.PlayerTeam), s => s.WorkPart(_opts.PlayerTeam));
 
-        public void CycleTactics()
+        public void SetStance(Tactics t)
         {
-            if (!InterventionsEnabled) return;
-            _tactics = (Tactics)(((int)_tactics + 1) % 3);
+            if (!InterventionsEnabled || t == _tactics || !_sim.CanSetTactics(_opts.PlayerTeam)) return;
+            _tactics = t;
             _sim.SetTactics(_opts.PlayerTeam, _tactics);
-            Record("Tactics", (int)_tactics);
-            _hud.AddCommentary("Tactics: " + _tactics + ".", UiKit.Gold);
+            Record(MatchSimulator.KindTactics, (int)_tactics);
+            _hud.Corner.Say(StanceShout(t), CornerWho());
+        }
+
+        /// <summary>Next stance (key T / sandbox).</summary>
+        public void CycleTactics() => SetStance(_tactics == Tactics.Aggressive ? Tactics.Balanced : _tactics == Tactics.Balanced ? Tactics.Defensive : Tactics.Aggressive);
+
+        void Shout(string kind, Func<MatchSimulator, bool> can, Action<MatchSimulator> queue)
+        {
+            if (!InterventionsEnabled || !can(_sim)) return;
+            queue(_sim);
+            Record(kind, 0);
+            _hud.Corner.Say(ShoutText(kind), CornerWho());
+        }
+
+        string CornerWho() => "your corner to " + (_commentator?.Context.NameOf(_sim.LegalSlot(_opts.PlayerTeam)) ?? "your wrestler");
+
+        string ShoutText(string kind)
+        {
+            switch (kind)
+            {
+                case MatchSimulator.KindPepTalk: return "FIRE UP! YOU GOT THIS!";
+                case MatchSimulator.KindCallFinish: return "HIT IT NOW! END IT!";
+                case MatchSimulator.KindBrace: return "WATCH THE COUNTER!";
+                case MatchSimulator.KindWorkPart:
+                    var p = _sim.TargetBodyPart;
+                    return "STAY ON THE " + (p == BodyPart.None ? "BODY" : p.ToString().ToUpperInvariant()) + "!";
+                default: return "";
+            }
+        }
+
+        static string StanceShout(Tactics t) => t == Tactics.Aggressive ? "TAKE IT TO HIM!" : t == Tactics.Defensive ? "SLOW IT DOWN!" : "WRESTLE YOUR MATCH!";
+
+        /// <summary>The corner panel's state this frame, from the sim's corner queries.</summary>
+        CornerState CornerNow()
+        {
+            var c = new CornerState();
+            if (_sim == null || _opts == null) return c;
+            int t = _opts.PlayerTeam;
+            var s = _sim;
+            c.Visible = InterventionsEnabled && !_skipRequested && !_inEntrance;
+            c.Enabled = c.Visible;
+            c.FireUpLeft = s.PepTalksLeft(t); c.FireUpCan = s.CanPepTalk(t); c.FireUpHot = s.InTrouble(t); c.RallyTicks = s.ActiveTicksLeft(t, MatchSimulator.KindPepTalk);
+            c.FinishLeft = s.CallFinishLeft(t); c.FinishCan = s.CanCallFinish(t); c.FinishWindowOpen = s.FinishWindowOpen;
+            c.FinishActive = s.ActiveTicksLeft(t, MatchSimulator.KindCallFinish);
+            c.FinishWindowSeconds = (int)MatchPacing.ClockSeconds(s.TicksToFinishWindow);
+            c.BraceLeft = s.BraceLeft(t); c.BraceCan = s.CanBrace(t); c.BraceActive = s.ActiveTicksLeft(t, MatchSimulator.KindBrace);
+            c.WorkLeft = s.WorkPartLeft(t); c.WorkCan = s.CanWorkPart(t); c.WorkActive = s.ActiveTicksLeft(t, MatchSimulator.KindWorkPart);
+            c.HeatIsMine = s.HeatTeam == t; c.Part = s.TargetBodyPart;
+            c.Stance = _tactics; c.StanceCan = s.CanSetTactics(t); c.StanceCooldown = s.TacticsCooldownLeft(t);
+            return c;
+        }
+
+        /// <summary>A corner shout landed in the sim this tick: the wrestler reacts, the crowd answers, the HUD says what changed.</summary>
+        void PresentCornerEvent(MatchEvent e)
+        {
+            int team = MatchSimulator.TeamOf(e.Actor);
+            switch (e.Detail)
+            {
+                case MatchSimulator.KindPepTalk:
+                    _audio.Pop(0.55f); _arena.Pop(0.35f);
+                    _hud.Corner.Floater(team, "+" + Mathf.RoundToInt((float)e.Value) + " MOMENTUM", UiKit.Gold);
+                    break;
+                case MatchSimulator.KindCallFinish:
+                    _audio.Pop(0.45f);
+                    _hud.Corner.Floater(team, "FINISH CALLED", CornerPanel.FinishColor);
+                    break;
+                case MatchSimulator.KindBrace:
+                    _hud.Corner.Floater(team, "ON ALERT", new Color(0.55f, 0.75f, 1f));
+                    break;
+                case MatchSimulator.KindWorkPart:
+                    _hud.Corner.Floater(team, "TARGET: " + e.BodyPart.ToString().ToUpperInvariant(), CornerPanel.WorkColor);
+                    break;
+                case MatchSimulator.KindTactics:
+                    _hud.Corner.Floater(team, CornerPanel.StanceText[Mathf.Clamp((int)e.Value, 0, 2)], Color.white);
+                    break;
+            }
+            _hud.Corner.Flash(e.Detail);
+        }
+
+        /// <summary>
+        /// Before the tick's exchange: the wrestler turns to the corner and answers the shout (a fist pump for "Fire up!"
+        /// and "Go for the finish!", a quick look for the rest). About half a second at 1x, scaled by the speed.
+        /// </summary>
+        IEnumerator CornerReaction(MatchEvent e)
+        {
+            var v = View(e.Actor);
+            if (v == null || v.Path != null || v.Loc != RingLocation.InRing || v.Core.IsPlaying) yield break;
+            v.Anim.Facing = MatchSimulator.TeamOf(e.Actor) == 0 ? -1 : 1; // the player's corner is on their own side
+            bool pump = e.Detail == MatchSimulator.KindPepTalk || e.Detail == MatchSimulator.KindCallFinish;
+            if (pump) v.Core.Play(Db.Moves.Move("Taunt"));
+            yield return WaitScaled(pump ? 0.45f : 0.25f);
         }
 
         /// <summary>Re-run the last match: same config + seed + recorded interventions.</summary>
@@ -117,6 +200,7 @@ namespace Ringside.Presentation
             MatchTime.Speed = 1f;
             _hud?.Destroy(); _hud = null;
             _lock = null; _inEntrance = false; _refCount = null;
+            _ref = null; _refView = null; _refRoot = null; _pinCount = null;
             if (_world != null) Destroy(_world.gameObject);
             _world = null; _stage = null; _sim = null;
             for (int i = 0; i < 4; i++) _views[i] = null;
@@ -217,7 +301,7 @@ namespace Ringside.Presentation
             _bellRung = false; _skipEntrance = false; _inEntrance = false; _lock = null;
             _tactics = Tactics.Balanced;
             _frameAccum = 0;
-            _paceScale = MatchPacing.ScaleFor(_opts.ResolveIsTitle(_cfg)); MatchPacing.CurrentScale = _paceScale; _pacer = new MatchPacer(_paceScale); _signatureAnim = null; _signatureActor = -1;
+            _paceScale = MatchPacing.ScaleFor(_opts.ResolveIsBig(_cfg)); MatchPacing.CurrentScale = _paceScale; _pacer = new MatchPacer(_paceScale); _signatureAnim = null; _signatureActor = -1;
 
             _world = new GameObject("MatchWorld").transform;
             _world.SetParent(transform, false);
@@ -268,13 +352,15 @@ namespace Ringside.Presentation
                 _stage.Add(anim.Core);
                 _views[slot] = new WrestlerView { Slot = slot, Team = MatchSimulator.TeamOf(slot), W = w, Anim = anim, Look = look };
             }
+            BuildReferee();
             PlaceAll(spread: true);
 
             _hud = new MatchHud
             {
-                OnSpeed = PickSpeed, OnSkip = SkipToResult, OnPepTalk = PepTalk, OnCallFinish = CallFinish, OnTactics = CycleTactics,
-                OnSkipEntrance = SkipEntrance,
+                OnSpeed = PickSpeed, OnSkip = SkipToResult, OnSkipEntrance = SkipEntrance,
             };
+            _hud.Corner.OnFireUp = PepTalk; _hud.Corner.OnFinish = CallFinish; _hud.Corner.OnBrace = Brace; _hud.Corner.OnWork = WorkPart;
+            _hud.Corner.OnStance = SetStance;
             _hud.SetNames(TeamName(0), TeamName(1));
             _hud.SetTitle(TitleText());
             _hud.SetClock(0);
@@ -328,6 +414,7 @@ namespace Ringside.Presentation
                     v.Anim.Apply();
                 }
             }
+            PlaceReferee();
         }
 
         void PutInRing(WrestlerView v, float x)
@@ -363,6 +450,7 @@ namespace Ringside.Presentation
         void Update()
         {
             if (_stage == null) return;
+            if (_bellRung && _running && !_highlightMode && !_skipRequested) _watched1x += Time.deltaTime * _speed;
             _frameAccum += Time.deltaTime * Balance.AnimFramesPerSecond * _speed;
             int steps = 0;
             while (_frameAccum >= 1f && steps < 32)
@@ -376,6 +464,7 @@ namespace Ringside.Presentation
                     _tagFrame++;
                     for (int t = 0; t < 2; t++) if (_cheer[t] > 0) _cheer[t]--;
                     _refCount?.FrameTick();
+                    TickReferee();
                 }
             }
             if (_frameAccum > 1f) _frameAccum = 1f;
@@ -388,10 +477,12 @@ namespace Ringside.Presentation
             for (int i = 0; i < 4; i++) ApplyPath(_views[i]);
             EndMovesFrame();
             for (int i = 0; i < 4; i++) _views[i]?.Anim.Apply();
+            ApplyReferee();
+            PlaceMoveCaption();
 
             var a = Legal(0); var b = Legal(1);
             if (a != null && b != null) _cam.TargetX = Mathf.Clamp((a.Anim.HomeX + b.Anim.HomeX) * 0.5f, -2f, 2f);
-            if (_pixel && !_inEntrance && a != null && b != null) _cam.FocusPx = FocusBetween(a, b);
+            if (_pixel && !_inEntrance && a != null && b != null) _cam.FocusPx = FrameReferee(FocusBetween(a, b));
 
             if (_sim != null)
             {
@@ -403,8 +494,7 @@ namespace Ringside.Presentation
                     _hud.SetCrowd(crowd);
                     _hud.SetMomentum(_sim.Momentum(_sim.LegalSlot(0)), _sim.Momentum(_sim.LegalSlot(1)));
                     _hud.SetClock(MatchPacing.ClockSeconds(_sim.CurrentTick, _paceScale));
-                    if (_opts != null && !_highlightMode)
-                        _hud.SetInterventions(_sim.PepTalksLeft(_opts.PlayerTeam), _sim.CanCallFinish(_opts.PlayerTeam), _tactics, InterventionsEnabled);
+                    _hud.SetCorner(_highlightMode ? default : CornerNow());
                     _hud.Tick();
                 }
             }
@@ -467,6 +557,7 @@ namespace Ringside.Presentation
                 _lock = null;
                 _stage.ClearHitStop();
                 _refCount?.Hide();
+                _pinCount = null;
                 _hud.HideBanner();
                 foreach (var v in _views) if (v != null) v.Path = null;
                 if (_sim != null) { _legal[0] = _sim.LegalSlot(0); _legal[1] = _sim.LegalSlot(1); }
@@ -501,6 +592,8 @@ namespace Ringside.Presentation
             _hud.Banner(_cfg.IsTag ? "TAG TEAM!" : "FIGHT!", TeamName(0) + "  vs  " + TeamName(1), Color.white, Real(1.6f));
             if (!_bellRung) _audio.RingBell();
             _bellRung = true;
+            _watched1x = 0f;
+            Music.PlayFightBed();
             if (_opts.ResolveIsTitle(_cfg)) _audio.Fanfare();
             _hud.AddCommentary(OpeningLine(), UiKit.Gold);
             yield return WaitScaled(1.4f);
@@ -540,6 +633,7 @@ namespace Ringside.Presentation
             var winner = View(r.WinnerSlot); var loser = View(r.LoserSlot);
             loser?.Core.SetPose(PoseNames.Down);
             winner?.Core.Play(Db.Moves.Move("Celebrate"));
+            PlaceRefereeWithWinner(winner);
             var lines = _commentator.LinesFor(LastEvents(r, 4), _sim.CurrentCrowd, 1);
             foreach (var l in lines) _hud.AddCommentary(l);
             _audio.RingBell();
@@ -553,8 +647,13 @@ namespace Ringside.Presentation
             return list;
         }
 
+        /// <summary>Seconds of the match from the bell, converted to 1x (logged at the end so real length can be checked).</summary>
+        float _watched1x;
+
         void Finish()
         {
+            if (!_highlightMode) Debug.Log("[Ringside] MATCH LENGTH " + Mathf.RoundToInt(_watched1x) + " s at 1x (big=" + _opts.ResolveIsBig(_cfg) + ", clock " + MatchPacing.FormatClock(MatchPacing.ClockSeconds(_sim.CurrentTick, _paceScale)) + ")");
+            Music.PlaySting();
             _running = false;
             _skipRequested = false;
             var result = _sim.Result;
@@ -605,6 +704,7 @@ namespace Ringside.Presentation
                 _hud.AddCommentary(line);
             _signatureAnim = null; _signatureActor = -1;
 
+            MatchEvent corner = null;
             MatchEvent main = null, counter = null, nearFall = null, kickout = null, end = null, hotTag = null, doubleTeam = null;
             foreach (var e in events)
             {
@@ -618,14 +718,16 @@ namespace Ringside.Presentation
                     case MatchEventType.HotTag: hotTag = e; break;
                     case MatchEventType.DoubleTeam: doubleTeam = e; break;
                     case MatchEventType.Intervention:
-                        _hud.Banner(e.Detail == "PepTalk" ? "PEP TALK!" : e.Detail == "CallFinish" ? "FINISH HIM!" : "NEW TACTICS", _commentator.Context.NameOf(e.Actor), UiKit.Gold, Real(0.9f));
-                        if (e.Detail == "PepTalk") View(e.Actor)?.Core.Play(Db.Moves.Move("Taunt"));
+                        PresentCornerEvent(e);
+                        if (corner == null || e.Detail == MatchSimulator.KindPepTalk) corner = e;
                         break;
                     case MatchEventType.Signature:
                         ShowSignature(e);
                         break;
                 }
             }
+
+            if (corner != null && !_skipRequested) yield return CornerReaction(corner);
 
             int mainIdx = main != null ? events.IndexOf(main) : events.Count;
             if (HasOutside(events, 0, mainIdx)) yield return PresentOutside(events, 0, mainIdx);
@@ -675,7 +777,12 @@ namespace Ringside.Presentation
             int hitStop = finisher ? Balance.HitStopFramesFinisher : (move != null && move.Value >= Balance.HeavyHitValue) ? Balance.HitStopFramesHeavy
                         : move != null && move.Value <= 2 ? Balance.HitStopFramesLight : Balance.HitStopFrames;
             Begin(atk, def);
-            var ex = _stage.PlayExchange(atk.Core, def.Core, seq, main.Hit ? Db.Moves.Sell(sellName) : null, main.Hit, hitStop);
+            string banner = finisher ? (atk.W?.FinisherName ?? "FINISHER") : main.Hit && _signatureAnim != null && main.Actor == _signatureActor ? _signatureName : null;
+            bool aerial = (move != null && move.Kind == MoveKind.Aerial) || ExtraMoves.IsDive(seq.Name);
+            CaptionMove(atk, def, seq.Name, MoveCaptions.Sub(main.Hit, aerial: aerial), move != null && move.Value >= Balance.HeavyHitValue, banner);
+            var sell = main.Hit ? Db.Moves.Sell(sellName) : null;
+            if (ExtraMoves.TargetDown(seq.Name)) sell = GroundSell.ForDowned(sell); // he is already on the mat: no pop up to his feet
+            var ex = _stage.PlayExchange(atk.Core, def.Core, seq, sell, main.Hit, hitStop);
             var info = new ImpactInfo { Atk = atk, Def = def, Move = move, Finisher = finisher, Counter = main.Hit ? null : counter, SellName = sellName, Landed = main.Hit };
             ex.Tag = info;
             bool lockup = (move != null && move.Kind == MoveKind.RestHold) || IsTieUp(main.MoveName);
@@ -747,6 +854,7 @@ namespace Ringside.Presentation
             var counterMove = reversal ? MoveCatalog.Clothesline : MoveCatalog.Punch;
             var seq = Db.Moves.Move(counterMove.Name);
             Begin(info.Def, info.Atk);
+            CaptionMove(info.Def, info.Atk, seq.Name, MoveCaptions.Sub(true, reversal: reversal, counter: !reversal), reversal);
             var ex = _stage.PlayExchange(info.Def.Core, info.Atk.Core, seq, Db.Moves.Sell(seq.Sell), true, reversal ? Balance.HitStopFrames : Balance.HitStopFramesLight);
             ex.Tag = new ImpactInfo { Atk = info.Def, Def = info.Atk, Move = counterMove, SellName = seq.Sell };
         }
@@ -756,14 +864,25 @@ namespace Ringside.Presentation
         IEnumerator CoverSequence(WrestlerView atk, WrestlerView def)
         {
             _scripted = true;
+            // A dive's flight path (top rope, springboard, running start) or a grapple lock may still own the bodies:
+            // let them land first. This was the freeze after a dive and a cover: the walk below read WalkTarget.Value
+            // while ApplyPath cleared WalkTarget every frame of the still-running flight path, and the exception
+            // killed the match coroutine (now also caught by Guarded, which would drop the count).
+            if (atk.Path != null || def.Path != null) yield return WaitPaths(atk, def);
+            float g = 0f;
+            while (_lock != null && g < 1f && !_skipRequested) { g += Time.deltaTime * _speed; yield return null; }
+            if (_lock != null) ReleaseGrapple();
             yield return WaitScaled(0.35f);
             def.Core.BlendTo(PoseNames.Down, 8, EaseType.EaseIn);
+            if (_pixel) _ref?.BeginCount(Sx(def.Anim), Sy(def.Anim), def.Anim.Facing);
             atk.Anim.Rebase();
             int side = atk.Anim.HomeX <= def.Anim.HomeX ? -1 : 1;
-            atk.Anim.WalkTarget = def.Anim.HomeX + side * (_pixel ? Balance.PixelCoverOffset : 1.1f);
+            float target = Mathf.Clamp(def.Anim.HomeX + side * (_pixel ? Balance.PixelCoverOffset : 1.1f), atk.Anim.MinX, atk.Anim.MaxX);
+            atk.Anim.WalkTarget = target;
             atk.Core.BlendTo(PoseNames.Idle, 6);
             float t = 0;
-            while (Mathf.Abs(atk.Anim.HomeX - atk.Anim.WalkTarget.Value) > 0.05f && t < 0.8f && !_skipRequested) { t += Time.deltaTime * _speed; yield return null; }
+            while (Mathf.Abs(atk.Anim.HomeX - target) > 0.05f && t < 0.8f && !_skipRequested) { t += Time.deltaTime * _speed; yield return null; }
+            atk.Anim.WalkTarget = null;
             atk.Anim.Facing = -side;
             atk.Anim.Rebase();
             atk.Core.Play(Db.Moves.Move("Cover"));
@@ -777,12 +896,11 @@ namespace Ringside.Presentation
             _audio.Gasp();
             _arena.Pop(0.5f);
             float step = Balance.PinCountStepSeconds;
-            _hud.Banner("1", "", Color.white, Real(step));
-            yield return WaitScaled(step);
-            _hud.Banner("2 ...", "", Color.white, Real(step));
-            yield return WaitScaled(step * 0.8f);
+            var end = PinCount.ForNearFall(nf.Detail);
+            yield return RefereeCount(end); // the referee's slaps, the banner on each one (bounded)
             bool finisherKickout = nf.Value >= 1;
-            _hud.Banner("KICKOUT!", finisherKickout ? "OUT OF THE FINISHER!" : def.W.Name, new Color(1f, 0.45f, 0.3f), Real(1.1f));
+            string sub = finisherKickout ? "OUT OF THE FINISHER!" : end == PinCountEnd.KickoutAtTwoNine ? "AT 2.9!" : def.W.Name;
+            _hud.Banner("KICKOUT!", sub, new Color(1f, 0.45f, 0.3f), Real(1.1f));
             _cam.Shake(Balance.ShakeMedium * Juice());
             _arena.Pop(1f);
             _audio.Pop(1f);
@@ -791,6 +909,7 @@ namespace Ringside.Presentation
             atk.Core.Play(Db.Moves.Sell(SellNames.Light));
             atk.Anim.Knockback(-atk.Anim.Facing * Balance.KnockbackMedium * KnockScale);
             def.Core.Play(new MoveSequence { Name = "kickout" }.Add(PoseNames.HitReact, 4, EaseType.EaseOut).Add(PoseNames.GetUp, 10, EaseType.EaseOut).Add(PoseNames.Idle, 12, EaseType.EaseInOut));
+            if (_ref != null && _ref.Mode == RefMode.Count) _ref.SignalKickout();
             _scripted = false;
             yield return WaitScaled(Mathf.Max(0.3f, Balance.NearFallHoldSeconds - step * 1.8f - 0.35f));
         }
@@ -803,6 +922,7 @@ namespace Ringside.Presentation
             if (submission)
             {
                 _scripted = true;
+                if (_pixel && _ref != null) { _refAutoCheck = false; _ref.CheckHold(Sx(loser.Anim), Sy(loser.Anim), loser.Anim.Facing); }
                 yield return WaitScaled(0.35f);
                 loser.Core.BlendTo(PoseNames.Down, 8);
                 PlaySubmissionFinish(winner, loser); // MatchDirector.Moves: the finisher's hold, locked
@@ -813,11 +933,9 @@ namespace Ringside.Presentation
             {
                 yield return CoverSequence(winner, loser);
                 _audio.Gasp();
-                float step = Balance.PinCountStepSeconds;
-                _hud.Banner("1", "", Color.white, Real(step)); yield return WaitScaled(step);
-                _hud.Banner("2", "", Color.white, Real(step)); yield return WaitScaled(step);
-                _hud.Banner("3!", "", UiKit.Gold, Real(step)); yield return WaitScaled(step * 0.6f);
+                yield return RefereeCount(PinCountEnd.Three);
             }
+            _ref?.CallForBell();
             _audio.RingBell();
             _arena.Pop(1f);
             _audio.Pop(1f);
@@ -829,7 +947,11 @@ namespace Ringside.Presentation
                 if (_views[i] != null && _views[i] != winner && _views[i].Team == winner.Team) _views[i].Core.Play(Db.Moves.Move("Celebrate"));
             loser.Core.SetPose(PoseNames.Down);
             _scripted = true;
-            yield return WaitScaled(Balance.PinHoldSeconds);
+            // The referee waves for the bell, then walks over and raises the winner's hand.
+            float bell = Mathf.Min(Balance.PinHoldSeconds * 0.35f, 0.9f);
+            yield return WaitScaled(bell);
+            if (_ref != null) _ref.RaiseHand(Sx(winner.Anim), Sy(winner.Anim));
+            yield return WaitScaled(Balance.PinHoldSeconds - bell);
             _scripted = false;
         }
 
@@ -842,10 +964,11 @@ namespace Ringside.Presentation
             int side = team == 0 ? -1 : 1;
             _scripted = true;
             old.Anim.Rebase();
-            old.Anim.WalkTarget = side * (RingHalf - 0.2f);
+            float corner = side * (RingHalf - 0.2f);
+            old.Anim.WalkTarget = corner;
             old.Core.BlendTo(PoseNames.Idle, 4);
             float t = 0;
-            while (Mathf.Abs(old.Anim.HomeX - old.Anim.WalkTarget.Value) > 0.05f && t < 1.0f && !_skipRequested) { t += Time.deltaTime * _speed; yield return null; }
+            while (Mathf.Abs(old.Anim.HomeX - corner) > 0.05f && t < 1.0f && !_skipRequested) { t += Time.deltaTime * _speed; yield return null; }
             old.Anim.Facing = side; // face the corner for the hand slap
             old.Core.Play(Db.Moves.Move("Tag"));
             incoming.Core.Play(Db.Moves.Move("Tag"));

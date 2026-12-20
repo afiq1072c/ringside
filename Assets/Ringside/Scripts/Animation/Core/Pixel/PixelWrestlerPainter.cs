@@ -20,15 +20,21 @@ namespace Ringside.Animation.Pixel
         public Archetype Archetype = Archetype.Technician;
         /// <summary>Full-length tights instead of trunks + bare legs.</summary>
         public bool Tights;
+        /// <summary>The referee: striped short-sleeved shirt (white with dark stripes), trousers in the Trunks colour,
+        /// shoes in the Boots colour, no knee pads, a slimmer build; poses come from <see cref="PixelRefereePoses"/>.</summary>
+        public bool Referee;
 
         /// <summary>Stable key for sprite caches.</summary>
-        public string Key => $"{Skin}{Trunks}{Boots}{Hair}{(int)Head}{(int)Archetype}{(Tights ? 1 : 0)}";
+        public string Key => $"{Skin}{Trunks}{Boots}{Hair}{(int)Head}{(int)Archetype}{(Tights ? 1 : 0)}{(Referee ? "R" : "")}";
     }
 
     /// <summary>Body build per archetype: overall scale + limb/torso thickness (radii in px).</summary>
     public struct PixelBuild
     {
         public float Scale, Chest, Waist, Arm, Hand, Thigh, Shin, HeadRx, HeadRy;
+
+        /// <summary>The referee: a touch smaller and slimmer than any wrestler.</summary>
+        public static PixelBuild Referee => new PixelBuild { Scale = 0.95f, Chest = 5.4f, Waist = 4.6f, Arm = 1.6f, Hand = 1.9f, Thigh = 2.0f, Shin = 1.7f, HeadRx = 3.5f, HeadRy = 4.1f };
 
         public static PixelBuild For(Archetype a)
         {
@@ -53,8 +59,8 @@ namespace Ringside.Animation.Pixel
     {
         // Palette indices.
         const byte None = 0, Outline = 1, Skin = 2, SkinShade = 3, SkinLight = 4, Trunk = 5, TrunkShade = 6, Boot = 7, BootShade = 8,
-            Hair = 9, HairShade = 10, White = 11, Eye = 12, Pad = 13, TrunkLight = 14, WhiteShade = 15;
-        const int PaletteSize = 16;
+            Hair = 9, HairShade = 10, White = 11, Eye = 12, Pad = 13, TrunkLight = 14, WhiteShade = 15, Stripe = 16;
+        const int PaletteSize = 17;
         public static readonly Rgba OutlineColor = Rgba.Hex(0x140E1C);
 
         static int N => Balance.PixelCell;
@@ -70,6 +76,8 @@ namespace Ringside.Animation.Pixel
             p[Hair] = Visible(look.Hair); p[HairShade] = p[Hair].Shade(k);
             p[White] = Rgba.Hex(0xF4F1EA); p[WhiteShade] = Rgba.Hex(0xB9B3C4);
             p[Eye] = OutlineColor;
+            p[Stripe] = Rgba.Hex(0x2A2733);
+            if (look.Referee) { p[Boot] = look.Boots; p[BootShade] = look.Boots.Shade(k); p[Pad] = look.Boots.Lighten(l * 0.6f); }
             return p;
         }
 
@@ -113,16 +121,27 @@ namespace Ringside.Animation.Pixel
         public static PixelCanvas Paint(PixelLook look, string spriteName)
         {
             look = look ?? new PixelLook();
+            if (look.Referee) return PaintSkeleton(look, PixelRefereePoses.Get(spriteName));
             var baked = PixelMotionLibrary.Active?.Paint(look, spriteName);
             if (baked != null) return baked;
-            var idx = PaintIndices(look, PixelPoses.Get(PixelPoseMap.SpriteFor(spriteName)));
+            return PaintSkeleton(look, PixelPoses.Get(PixelPoseMap.SpriteFor(spriteName)));
+        }
+
+        /// <summary>Paint one hand-authored skeleton with <paramref name="look"/> (no baked frames).</summary>
+        public static PixelCanvas PaintSkeleton(PixelLook look, PixelSkeleton pose)
+        {
+            var idx = PaintIndices(look, pose);
             var pal = Palette(look);
             var c = new PixelCanvas(N, N);
             for (int i = 0; i < idx.Length; i++) if (idx[i] != None) c.Pixels[i] = pal[idx[i]];
             return c;
         }
 
-        /// <summary>The hit flash: the same silhouette, all white with the outline kept.</summary>
+        /// <summary>
+        /// The hit flash: the same sprite washed toward white (Balance.PixelHitFlashWhite), outline kept. A fully white
+        /// silhouette erased the pose on exactly the impact frame a viewer needs to read; the wash keeps the shading,
+        /// gear and limbs visible while still popping.
+        /// </summary>
         public static PixelCanvas WhiteSilhouette(PixelCanvas src)
         {
             var o = new PixelCanvas(src.Width, src.Height) { OriginX = src.OriginX, OriginY = src.OriginY };
@@ -130,7 +149,7 @@ namespace Ringside.Animation.Pixel
             {
                 var p = src.Pixels[i];
                 if (p.A == 0) continue;
-                o.Pixels[i] = p.Equals(OutlineColor) ? OutlineColor : Rgba.White;
+                o.Pixels[i] = p.Equals(OutlineColor) ? OutlineColor : p.Lighten(Balance.PixelHitFlashWhite);
             }
             return o;
         }
@@ -201,20 +220,35 @@ namespace Ringside.Animation.Pixel
 
         static byte[] PaintIndices(PixelLook look, PixelSkeleton pose)
         {
-            var b = PixelBuild.For(look.Archetype);
+            bool r = look.Referee;
+            var b = r ? PixelBuild.Referee : PixelBuild.For(look.Archetype);
             var s = pose.Scale(b.Scale);
             var dst = new byte[N * N];
-            if (s.View != PixelView.Side) { PaintFacing(dst, look, s, b); return dst; }
+            if (s.View != PixelView.Side) { PaintFacing(dst, look, s, b); if (r) Stripes(dst); return dst; }
 
             // Back arm, back leg (shaded: depth), body + head, front leg, front arm.
-            var la = new Layer(); Arm(la, s.ShB, s.ElB, s.HaB, b); Composite(dst, la, true);
-            var ll = new Layer(); Leg(ll, s.HipB, s.KnB, s.AnB, b, look.Tights, s.ToesDown); Composite(dst, ll, true);
-            var body = new Layer(); Torso(body, s, b); Composite(dst, body, false);
+            bool tights = look.Tights || r;
+            var la = new Layer(); Arm(la, s.ShB, s.ElB, s.HaB, b, r, s.FingersB); Composite(dst, la, true);
+            var ll = new Layer(); Leg(ll, s.HipB, s.KnB, s.AnB, b, tights, s.ToesDown, r); Composite(dst, ll, true);
+            var body = new Layer(); Torso(body, s, b, r); Composite(dst, body, false);
             var head = new Layer(); HeadLayer(head, s, b, look); Composite(dst, head, false);
-            var lf = new Layer(); Leg(lf, s.HipF, s.KnF, s.AnF, b, look.Tights, s.ToesDown); Composite(dst, lf, false);
-            var af = new Layer(); Arm(af, s.ShF, s.ElF, s.HaF, b); Composite(dst, af, false);
+            var lf = new Layer(); Leg(lf, s.HipF, s.KnF, s.AnF, b, tights, s.ToesDown, r); Composite(dst, lf, false);
+            var af = new Layer(); Arm(af, s.ShF, s.ElF, s.HaF, b, r, s.FingersF); Composite(dst, af, false);
             Face(dst, s, b, look);
+            if (r) Stripes(dst);
             return dst;
+        }
+
+        /// <summary>The referee's shirt: every Balance.PixelRefStripePeriod-th column of white cloth becomes a dark stripe.</summary>
+        static void Stripes(byte[] dst)
+        {
+            int period = Math.Max(2, Balance.PixelRefStripePeriod);
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    byte c = dst[y * N + x];
+                    if ((c == White || c == WhiteShade) && x % period == 0) dst[y * N + x] = Stripe;
+                }
         }
 
         /// <summary>
@@ -232,33 +266,34 @@ namespace Ringside.Animation.Pixel
                 ShB = Out(s.ShB, sw), ElB = Out(s.ElB, sw), HaB = Out(s.HaB, sw), ShF = Out(s.ShF, sw), ElF = Out(s.ElF, sw), HaF = Out(s.HaF, sw),
                 HipB = Out(s.HipB, hw), KnB = Out(s.KnB, hw), AnB = Out(s.AnB, hw), HipF = Out(s.HipF, hw), KnF = Out(s.KnF, hw), AnF = Out(s.AnF, hw),
             };
-            bool back = s.View == PixelView.Back;
-            var lb = new Layer(); LegFacing(lb, w.HipB, w.KnB, w.AnB, b, look.Tights, back); Composite(dst, lb, false);
-            var lf = new Layer(); LegFacing(lf, w.HipF, w.KnF, w.AnF, b, look.Tights, back); Composite(dst, lf, false);
-            var body = new Layer(); TorsoFacing(body, w, b); Composite(dst, body, false);
+            bool back = s.View == PixelView.Back, r = look.Referee, tights = look.Tights || r;
+            var lb = new Layer(); LegFacing(lb, w.HipB, w.KnB, w.AnB, b, tights, back, r); Composite(dst, lb, false);
+            var lf = new Layer(); LegFacing(lf, w.HipF, w.KnF, w.AnF, b, tights, back, r); Composite(dst, lf, false);
+            var body = new Layer(); TorsoFacing(body, w, b, r); Composite(dst, body, false);
             var head = new Layer(); HeadFacing(head, w, b, look, back); Composite(dst, head, false);
-            var ab = new Layer(); Arm(ab, w.ShB, w.ElB, w.HaB, b); Composite(dst, ab, false);
-            var af = new Layer(); Arm(af, w.ShF, w.ElF, w.HaF, b); Composite(dst, af, false);
+            var ab = new Layer(); Arm(ab, w.ShB, w.ElB, w.HaB, b, r, s.FingersB); Composite(dst, ab, false);
+            var af = new Layer(); Arm(af, w.ShF, w.ElF, w.HaF, b, r, s.FingersF); Composite(dst, af, false);
             if (!back) FaceFront(dst, w, b, look);
         }
 
         /// <summary>Front/back torso: a V from the shoulders to a narrower waist, trunks as a short band over both hips.</summary>
-        static void TorsoFacing(Layer L, PixelSkeleton s, PixelBuild b)
+        static void TorsoFacing(Layer L, PixelSkeleton s, PixelBuild b, bool referee = false)
         {
             Capsule(L, s.Neck, s.Head, 1.7f, 1.7f, Skin);
             var up = (s.Neck - s.Pelvis).Normalized;
             var chest = s.Neck - up * 3f;
-            Capsule(L, chest, s.Pelvis + up * 2f, b.Chest * 0.95f, b.Waist * 0.85f, Skin);
+            Capsule(L, chest, s.Pelvis + up * 2f, b.Chest * 0.95f, b.Waist * 0.85f, referee ? White : Skin);
             float r = Math.Max(2.2f, b.Waist * 0.55f);
             Capsule(L, s.HipB + up * 1f, s.HipF + up * 1f, r, r, Trunk);
         }
 
-        static void LegFacing(Layer L, Pt hip, Pt kn, Pt an, PixelBuild b, bool tights, bool back)
+        static void LegFacing(Layer L, Pt hip, Pt kn, Pt an, PixelBuild b, bool tights, bool back, bool referee = false)
         {
+            float boot = referee ? 0.86f : 0.4f;
             Capsule(L, hip, kn, b.Thigh, b.Thigh - 0.3f, Skin, t => tights || t < 0.42f ? Trunk : Skin);
-            Capsule(L, kn, an, b.Shin, b.Shin, Skin, t => t > 0.4f ? Boot : tights ? Trunk : Skin);
+            Capsule(L, kn, an, b.Shin, b.Shin, Skin, t => t > boot ? Boot : tights ? Trunk : Skin);
             Capsule(L, an + new Pt(-0.8f, -0.6f), an + new Pt(0.8f, -0.6f), b.Shin - 0.1f, b.Shin - 0.1f, Boot);
-            if (!back) Disc(L, kn, b.Shin + 0.3f, Pad);
+            if (!back && !referee) Disc(L, kn, b.Shin + 0.3f, Pad);
         }
 
         static void HeadFacing(Layer L, PixelSkeleton s, PixelBuild b, PixelLook look, bool back)
@@ -317,30 +352,45 @@ namespace Ringside.Animation.Pixel
 
         static PixelSkeleton Scale(this PixelSkeleton p, float k) => Math.Abs(k - 1f) < 1e-3f ? p : p.Scaled(k);
 
-        static void Arm(Layer L, Pt sh, Pt el, Pt ha, PixelBuild b)
+        /// <param name="sleeve">Referee: a short white sleeve over the upper arm.</param>
+        /// <param name="fingers">Raised fingers (0 = a fist / flat hand): 1 px digits fanned out past the hand, so a count reads.</param>
+        static void Arm(Layer L, Pt sh, Pt el, Pt ha, PixelBuild b, bool sleeve = false, int fingers = 0)
         {
-            Capsule(L, sh, el, b.Arm + 0.4f, b.Arm, Skin);
+            Capsule(L, sh, el, b.Arm + 0.4f, b.Arm, Skin, sleeve ? (Func<float, byte>)(t => t < 0.6f ? White : Skin) : null);
             Capsule(L, el, ha, b.Arm, b.Arm - 0.1f, Skin);
             Disc(L, ha, b.Hand, Skin);
+            if (fingers <= 0) return;
+            var dir = (ha - el).Normalized;
+            int n = Math.Min(5, fingers);
+            float step = Balance.PixelRefFingerSpreadDeg * (float)Math.PI / 180f;
+            for (int i = 0; i < n; i++)
+            {
+                float ang = (i - (n - 1) * 0.5f) * step;
+                float ca = (float)Math.Cos(ang), sa = (float)Math.Sin(ang);
+                var fd = new Pt(dir.X * ca - dir.Y * sa, dir.X * sa + dir.Y * ca);
+                var from = ha + fd * (b.Hand - 0.2f);
+                Capsule(L, from, from + fd * Balance.PixelRefFingerPx, 0.45f, 0.45f, Skin);
+            }
         }
 
-        static void Leg(Layer L, Pt hip, Pt kn, Pt an, PixelBuild b, bool tights, bool toesDown = false)
+        static void Leg(Layer L, Pt hip, Pt kn, Pt an, PixelBuild b, bool tights, bool toesDown = false, bool referee = false)
         {
+            float boot = referee ? 0.86f : 0.4f;
             Capsule(L, hip, kn, b.Thigh, b.Thigh - 0.3f, Skin, t => tights || t < 0.42f ? Trunk : Skin);
-            Capsule(L, kn, an, b.Shin, b.Shin, Skin, t => t > 0.4f ? Boot : tights ? Trunk : Skin);
+            Capsule(L, kn, an, b.Shin, b.Shin, Skin, t => t > boot ? Boot : tights ? Trunk : Skin);
             // Foot points along the shin's forward normal (toes forward when standing).
             var d = (an - kn).Normalized;
             var toe = an + new Pt(-d.Y, d.X) * (toesDown ? -3f : 3f) + d * 0.5f;
             Capsule(L, an, toe, b.Shin, b.Shin - 0.4f, Boot);
-            Disc(L, kn, b.Shin + 0.4f, Pad);
+            if (!referee) Disc(L, kn, b.Shin + 0.4f, Pad);
         }
 
-        static void Torso(Layer L, PixelSkeleton s, PixelBuild b)
+        static void Torso(Layer L, PixelSkeleton s, PixelBuild b, bool referee = false)
         {
             Capsule(L, s.Neck, s.Head, 1.6f, 1.6f, Skin);
             var up = (s.Neck - s.Pelvis).Normalized;
             var chest = s.Neck - up * 2.5f;
-            Capsule(L, chest, s.Pelvis, b.Chest, b.Waist, Skin, t => t > 0.68f ? Trunk : Skin);
+            Capsule(L, chest, s.Pelvis, b.Chest, b.Waist, Skin, t => t > (referee ? 0.8f : 0.68f) ? Trunk : referee ? White : Skin);
             // Hips: a trunks block joining both thighs.
             Capsule(L, s.HipB, s.HipF, b.Waist - 0.6f, b.Waist - 0.6f, Trunk);
         }

@@ -137,8 +137,8 @@ namespace Ringside.Tests
 
         // ================================================================== pacing and speed
 
-        [TestCase(true, 390.0, 450.0)]   // title matches: about 7:00
-        [TestCase(false, 270.0, 330.0)]  // normal matches: about 5:00
+        [TestCase(true, 270.0, 330.0)]   // big matches (title, grudge, tournament): about 5:00
+        [TestCase(false, 160.0, 200.0)]  // normal matches: about 3:00
         public void MatchLength_AtOneX_AndOnTheClock(bool title, double lo, double hi)
         {
             var rng = new Random(3);

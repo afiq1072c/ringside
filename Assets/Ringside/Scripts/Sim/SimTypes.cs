@@ -11,6 +11,8 @@ namespace Ringside.Sim
         ComebackKid, GlassCannon, CrowdFavorite, IronWill, Showman, Veteran, Mentor,
         // Veteran pool: only offered on a comeback climb (Milestone 2 gates this).
         OldLion, RingGeneral,
+        // Starting-trait picks (new career screen). APPEND ONLY: saves store these as ints.
+        BruteForce, Juggernaut, SubmissionSpecialist, CounterWrestler, Daredevil, SpringboardArtist, MicWorker,
     }
 
     public enum Stakes { Standard, Title, Grudge, TournamentEarly, TournamentLate }
