@@ -90,10 +90,10 @@ namespace PixelPreview
             return w;
         }
 
-        public void Exchange(W atk, W def, string move, bool lockGrapple, bool landed = true)
+        public void Exchange(W atk, W def, string move, bool lockGrapple, bool landed = true, MoveSequence seqOverride = null)
         {
             atk.HomePx = atk.FeetPx; atk.Core.RootX = 0;
-            var seq = Db.Moves.Move(move);
+            var seq = seqOverride ?? Db.Moves.Move(move);
             int hs = move == "Finisher" ? Balance.HitStopFramesFinisher : move == "Slam" || move == "Dropkick" || move == "Plancha" || move == "Apron Suplex" ? Balance.HitStopFramesHeavy : move == "Punch" ? Balance.HitStopFramesLight : Balance.HitStopFrames;
             var sell = landed ? Db.Moves.Sell(seq.Sell) : null;
             if (ExtraMoves.TargetDown(move)) sell = GroundSell.ForDowned(sell);
@@ -122,7 +122,7 @@ namespace PixelPreview
 
         /// <summary>A link of an exchange (MatchDirector.Sequences): the runner comes back off the ropes first when
         /// <paramref name="ropeRunIn"/>, then the move plays with no other set-up and no reset to neutral.</summary>
-        public void PlayLink(W atk, W def, string sequence, bool landed = true, bool ropeRunIn = false)
+        public void PlayLink(W atk, W def, string sequence, bool landed = true, bool ropeRunIn = false, bool sustain = false)
         {
             atk.HomePx = atk.FeetPx; atk.Core.RootX = 0; def.HomePx = def.FeetPx; def.Core.RootX = 0;
             var seq = Db.Moves.Move(sequence);
@@ -134,7 +134,18 @@ namespace PixelPreview
                 Step(plan.ExchangeAt);
             }
             atk.Facing = dir; def.Facing = -dir;
-            Exchange(atk, def, sequence, landed && PixelGrapplePairs.IsGrappleMove(seq), landed);
+            // sustain: a hold that is not the end of its exchange stays on until the next link (MatchDirector.SeqSustain)
+            if (sustain) seq = ExtraMoves.HoldLoop(seq, Balance.SeqHoldLoopFrames);
+            Exchange(atk, def, sequence, landed && PixelGrapplePairs.IsGrappleMove(seq), landed, seq);
+        }
+
+        /// <summary>Drop a lazy path where its body stands now (the next link starts from there).</summary>
+        public void Release(W w)
+        {
+            if (w.Path == null) return;
+            var s = w.Path.Sample(w.PathFrame);
+            if (s.Active && !s.Done) { w.HomePx = s.X; w.FeetY = s.Y; }
+            w.Path = null; w.Override = null; w.Lift = 0;
         }
 
         /// <summary>The rope-run hub alone: the runner rebounds and comes back toward the man waiting with <paramref name="sequence"/>.</summary>
@@ -302,7 +313,7 @@ namespace PixelPreview
             _lockEngaged = true;
             PixelGrapplePairs.Place(pair, (float)Math.Round(_lockAtk.FeetPx), _lockAtk.Facing, out float dx, out int df);
             _lockDef.KnockFrames = 0; _lockDef.HomePx = dx; _lockDef.Core.RootX = 0; _lockDef.Facing = df;
-            _lockDef.Override = pair.Defender; _lockDef.Lift = pair.Lift; _lockDef.Shadow = pair.Lift <= 0 && !pair.Carried;
+            _lockDef.Override = pair.Defender; _lockDef.Lift = pair.Lift + _lockAtk.Lift; _lockDef.Shadow = pair.Lift <= 0 && !pair.Carried;
             _lockDef.Order = pair.DefenderInFront ? 2 : 0; _lockAtk.Order = 1;
         }
 

@@ -87,10 +87,16 @@ namespace Ringside.Animation
         public bool Has(string name) => name != null && _poses.ContainsKey(name);
         public void Set(Pose p) => _poses[p.Name] = p;
 
+        readonly Dictionary<string, Pose> _derived = new Dictionary<string, Pose>(StringComparer.OrdinalIgnoreCase);
+
         public Pose Get(string name)
         {
             if (name != null && _poses.TryGetValue(name, out var p)) return p;
-            if (_poses.TryGetValue(PoseNames.Idle, out var idle)) return idle;
+            _poses.TryGetValue(PoseNames.Idle, out var idle);
+            // The pixel set's sell and floor poses have simple box stand-ins (BoxPoses) instead of falling back to idle.
+            if (name != null && _derived.TryGetValue(name, out p)) return p;
+            if (name != null && idle != null && BoxPoses.TryBuild(name, this, idle, out p)) { _derived[name] = p; return p; }
+            if (idle != null) return idle;
             return new Pose(PoseNames.Idle);
         }
 

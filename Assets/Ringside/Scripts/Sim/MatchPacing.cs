@@ -83,10 +83,26 @@ namespace Ringside.Sim
                 }
             }
             double beat = main == null ? Balance.BeatQuiet : BaseBeat(main);
+            // Sequential wrestling: a link that flows straight into the next one (the exchange goes on) is a short beat,
+            // a link that brings the exchange to a full stop gets a slight breath.
+            if (main != null && main.Exchange > 0) beat *= main.EndsExchange ? Balance.BeatFullStopFactor : Balance.BeatMidLinkFactor;
             if (signature) beat += Balance.BeatSignatureBonus;
             if (finisher || (main != null && main.MoveName == MoveCatalog.FinisherMoveId)) beat += Balance.BeatFinisherBonus;
             if (turn) beat += Balance.BeatTurnBonus;
             return beat;
+        }
+
+        /// <summary>True when the tick's main link is a middle link of an exchange: the next link follows at once, so the
+        /// wait after it is only a heartbeat (<see cref="Balance.BeatMinHoldMidLink"/>).</summary>
+        public static bool IsMidLink(IList<MatchEvent> events)
+        {
+            if (events == null) return false;
+            foreach (var e in events)
+            {
+                if (e.Type == MatchEventType.NearFall || e.Type == MatchEventType.Pin || e.Type == MatchEventType.Submission || e.Type == MatchEventType.Finisher) return false;
+                if (e.Type == MatchEventType.Interaction) return e.Exchange > 0 && !e.EndsExchange && e.MoveName != MoveCatalog.FinisherMoveId;
+            }
+            return false;
         }
 
         static double BaseBeat(MatchEvent main)
@@ -182,12 +198,13 @@ namespace Ringside.Sim
                     if (e.Type == MatchEventType.PhaseChange && Enum.TryParse(e.Detail, out Phase p)) _phase = p;
             double beat = MatchPacing.BeatSeconds(events) * _scale * MatchPacing.PhaseFactor(_phase);
             double hold = beat - Math.Max(0, spentSeconds);
-            if (hold < Balance.BeatMinHold)
+            double min = MatchPacing.IsMidLink(events) ? Balance.BeatMinHoldMidLink : Balance.BeatMinHold;
+            if (hold < min)
             {
-                _debt += Balance.BeatMinHold - hold;
-                return Balance.BeatMinHold;
+                _debt += min - hold;
+                return min;
             }
-            double repay = Math.Min(_debt, Math.Min(hold - Balance.BeatMinHold, beat * Balance.BeatMaxRepayFraction));
+            double repay = Math.Min(_debt, Math.Min(hold - min, beat * Balance.BeatMaxRepayFraction));
             _debt -= repay;
             return hold - repay;
         }

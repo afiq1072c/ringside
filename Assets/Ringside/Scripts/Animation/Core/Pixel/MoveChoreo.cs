@@ -18,6 +18,10 @@ namespace Ringside.Animation.Pixel
         public string DefPose;
         /// <summary>Attacker facing for the exchange.</summary>
         public int Facing = 1;
+        /// <summary>Frame (of the set-up paths) at which a body hits the turnbuckle (impact fx), 0 = none.</summary>
+        public int ImpactAt;
+        /// <summary>The corner the staging works (0 back-left, 1 back-right), -1 = none.</summary>
+        public int Corner = -1;
     }
 
     /// <summary>
@@ -109,6 +113,8 @@ namespace Ringside.Animation.Pixel
                 case MoveSetup.Springboard: return Springboard(seq, ax, ay, dx, dy, dir, landed);
                 case MoveSetup.RopeRun: return RopeRun(seq, ax, ay, dx, dy, dir);
                 case MoveSetup.Grounded: return Grounded(seq, ax, ay, dx, dy, dir);
+                case MoveSetup.CornerSend: return CornerSend(ax, ay, dx, dir);
+                case MoveSetup.Superplex: return Superplex(seq, ax, ay, dx, dy, landed);
                 default: return new MovePlan { Setup = MoveSetup.None, Facing = dir };
             }
         }
@@ -163,6 +169,170 @@ namespace Ringside.Animation.Pixel
             {
                 Setup = MoveSetup.IrishWhip, AtkSetup = atk, DefSetup = def, Facing = dir,
                 ExchangeAt = Math.Max(atk.TotalFrames, def.TotalFrames - contact),
+            };
+        }
+
+        /// <summary>The corner the man at screen x <paramref name="x"/> is in (back-left 0 / back-right 1).</summary>
+        public static int CornerOf(float x) => x < Balance.PixelRingCenterX ? 0 : 1;
+
+        /// <summary>Direction (+1 right / -1 left) from a corner toward the ring centre.</summary>
+        public static int InwardOf(int corner) => corner % 2 == 0 ? 1 : -1;
+
+        /// <summary>True when a body at (<paramref name="x"/>, <paramref name="y"/>) is standing in a back corner (the whip put him there).</summary>
+        public static bool InCorner(float x, float y, out int corner)
+        {
+            corner = CornerOf(x);
+            CornerSpot(corner, out float cx, out float cy);
+            return Math.Abs(x - cx) <= Balance.PixelCornerNearPx && Math.Abs(y - cy) <= Balance.PixelCornerNearPx;
+        }
+
+        /// <summary>
+        /// The corner whip as a link of an exchange (no follow-up in it: the next link carries on from the corner). The victim is whipped
+        /// to the nearest corner in the whip's direction, runs in, hits the turnbuckle (the ropes shake) and slumps against it; he stays
+        /// pinned there, upright and dazed, until the next link takes over (or staggers out if none comes).
+        /// </summary>
+        public static MovePlan CornerSend(float ax, float ay, float dx, int dir)
+        {
+            int corner = dir > 0 ? 1 : 0;
+            CornerSpot(corner, out float cx, out float cy);
+            float gx = ax + dir * Balance.PixelWhipGrabDx;
+            int grab = Balance.PixelWhipHoldFrames, thr = Balance.PixelWhipThrowFrames;
+            int run = Math.Max(RunFrames(gx, cx), RunFrames(ay, cy));
+            int hit = Balance.PixelCornerHitFrames;
+            var def = new PixelPath(dx, ay)
+                .To(gx, ay, 4, PixelPosesExtra.WhipHeld).Face(-dir)
+                .Hold(grab - 4, PixelPosesExtra.WhipHeld)
+                .To(gx + dir * 6, ay, thr, PixelPosesExtra.WhipSent).Face(dir)
+                .To(cx, cy, run, PixelPosesExtra.RunToken).Face(dir)
+                .Hold(hit, PixelPosesExtra.CornerHit).Ropes(RopeTouch.CornerHit(corner)).Face(InwardOf(corner));
+            int impactAt = def.TotalFrames - hit;
+            def.Hold(2, PixelPosesExtra.CornerHit);
+            int holdAt = def.TotalFrames;
+            def.Hold(Balance.PixelCornerHoldFrames, PixelPosesExtra.CornerHit);
+            AppendStaggerOut(def, corner, cx, cy);
+            var atk = new PixelPath(ax, ay)
+                .Hold(grab, PixelPosesExtra.WhipGrab).Face(dir)
+                .Hold(thr, PixelPosesExtra.WhipThrow)
+                .Hold(Math.Max(1, holdAt - grab - thr), PoseNames.Ready);
+            return new MovePlan
+            {
+                Setup = MoveSetup.CornerSend, AtkSetup = atk, DefSetup = def, Facing = dir, DefPose = PixelPosesExtra.CornerHit,
+                ExchangeAt = holdAt, ImpactAt = impactAt, Corner = corner,
+            };
+        }
+
+        /// <summary>He comes off the buckle dazed: a few steps toward the ring centre onto the fighting line.</summary>
+        public static void AppendStaggerOut(PixelPath p, int corner, float cx, float cy)
+        {
+            int inward = InwardOf(corner);
+            float ox = cx + inward * Balance.PixelCornerStaggerOutPx;
+            p.To(ox, Balance.PixelFeetY, Balance.PixelCornerStaggerFrames, PoseNames.Stagger).Face(inward);
+        }
+
+        /// <summary>The man working the corner walks up to the man in the buckle (the gap he strikes from) and squares up to him.</summary>
+        public static PixelPath CornerApproach(float ax, float ay, float vx, float vy)
+        {
+            int dir = vx >= ax ? 1 : -1;
+            float tx = vx - dir * Balance.PixelCornerWorkGapPx, ty = vy;
+            if (Math.Abs(ax - tx) < 2 && Math.Abs(ay - ty) < 2) return new PixelPath(ax, ay).Hold(2, PoseNames.Ready).Face(dir);
+            return new PixelPath(ax, ay).To(tx, ty, WalkFrames(ax, ay, tx, ty), PixelPath.Walk).Face(dir).Hold(2, PoseNames.Ready).Face(dir);
+        }
+
+        /// <summary>Back off for a run at the man in the corner (a splash or a clothesline): a few steps away, then he charges on the hit frame.</summary>
+        public static PixelPath CornerBackOff(float ax, float ay, float vx, float vy)
+        {
+            int dir = vx >= ax ? 1 : -1;
+            float tx = vx - dir * Balance.PixelCornerChargeBackPx;
+            tx = Math.Max(Balance.PixelRingCenterX - 100f, Math.Min(Balance.PixelRingCenterX + 100f, tx));
+            if (Math.Abs(ax - tx) < 8) return new PixelPath(ax, ay).Hold(2, PoseNames.Ready).Face(dir);
+            return new PixelPath(ax, ay).To(tx, vy, WalkFrames(ax, ay, tx, vy), PixelPath.Walk).Face(dir).Hold(3, PoseNames.Ready).Face(dir);
+        }
+
+        /// <summary>The charge into the man in the corner: the sequence's running keys, carried from where he stands to the buckle, landing on the hit frame.</summary>
+        public static PixelPath CornerCharge(MoveSequence seq, float ax, float ay, float vx, float vy)
+        {
+            int dir = vx >= ax ? 1 : -1;
+            return new PixelPath(ax, ay).To(vx - dir * 12f, vy + 1f, Math.Max(1, seq.HitFrame)).Face(dir);
+        }
+
+        /// <summary>
+        /// After a corner exchange that ends there (a splash, a superplex, a counter): the victim sells in the buckle, then staggers out
+        /// onto the fighting line (<paramref name="delay"/> = frames his sell takes); the attacker walks out of the corner after his move.
+        /// </summary>
+        public static PixelPath CornerExit(float vx, float vy, int corner, int delay)
+        {
+            CornerSpot(corner, out float cx, out float cy);
+            var p = new PixelPath(vx, vy, delay);
+            AppendStaggerOut(p, corner, vx, vy);
+            return p;
+        }
+
+        /// <summary>The attacker walks back to the fighting line, toward the ring centre, <paramref name="delay"/> frames after his move starts.</summary>
+        public static PixelPath WalkOut(float x, float y, int corner, int delay, int pxIn)
+        {
+            float tx = x + InwardOf(corner) * pxIn;
+            return new PixelPath(x, y, delay).To(tx, Balance.PixelFeetY, WalkFrames(x, y, tx, Balance.PixelFeetY), PixelPath.Walk).Face(InwardOf(corner));
+        }
+
+        /// <summary>
+        /// Superplex: the victim (already in the corner, or walked there) is sat up on the top turnbuckle; the attacker climbs beside him
+        /// (the ropes sag), balances, and the exchange hoists him and falls into the ring with him on the hit frame. A superplex the
+        /// sim says was blocked (<paramref name="landed"/> false): the attacker is shoved off and crashes.
+        /// </summary>
+        public static MovePlan Superplex(MoveSequence seq, float ax, float ay, float dx, float dy, bool landed)
+        {
+            int corner = CornerOf(dx);
+            int inward = InwardOf(corner), s = -inward;      // s: toward the post
+            PixelLayout.PostBase(corner, out int px, out int py);
+            float vx = px + s * 0f - s * 4f, vy = py + 6f;     // the seat: on the buckle, a little in front of the post
+            float climbX = vx - s * Balance.PixelSuperplexGapPx, climbY = py + 4f;
+            int lift = Balance.PixelPerchLiftPx, seat = Balance.PixelSuperplexSeatLiftPx, step = Balance.PixelClimbStepFrames;
+
+            // The victim backs into the buckle, is sat up on it and held there.
+            CornerSpot(corner, out float sx, out float sy);
+            bool already = Math.Abs(dx - sx) < 4 && Math.Abs(dy - sy) < 4;
+            var def = new PixelPath(dx, dy);
+            if (!already) def.To(sx, sy, Math.Max(Balance.PixelGroundedStaggerFrames, WalkFrames(dx, dy, sx, sy) / 2), PoseNames.Stagger).Face(s);
+            def.Hold(8, PixelPosesExtra.CornerHit).Face(inward).Ropes(RopeTouch.CornerHit(corner))
+               .To(vx, vy, 4, PixelPosesExtra.CornerHit)
+               .Hold(Balance.PixelSuperplexSeatFrames, PixelPosesExtra.PerchSeated).Face(inward).Lifted(0, seat).Ropes(RopeTouch.Climb(corner));
+            int seated = def.TotalFrames;
+
+            // The attacker steps up beside him and climbs.
+            var atk = new PixelPath(ax, ay)
+                .To(climbX, climbY, WalkFrames(ax, ay, climbX, climbY), PixelPath.Walk).Face(s)
+                .Hold(step, PixelPosesExtra.RopeClimb).Facing(PixelDepth.Up).Lifted(0, Balance.PixelClimbStep1LiftPx).Ropes(RopeTouch.Climb(corner))
+                .Hold(step, PixelPosesExtra.RopeClimbB).Facing(PixelDepth.Up).Lifted(Balance.PixelClimbStep1LiftPx, Balance.PixelClimbStep2LiftPx).Ropes(RopeTouch.Climb(corner))
+                .Hold(4, PixelPosesExtra.Perch).Face(s).Lifted(Balance.PixelClimbStep2LiftPx, lift).Ropes(RopeTouch.Climb(corner));
+            int at = Math.Max(atk.TotalFrames, seated);
+            atk.Hold(at - atk.TotalFrames + 2, PixelPosesExtra.Perch).Lifted(lift, lift).Ropes(RopeTouch.Climb(corner));
+            def.Hold(at - def.TotalFrames + 2, PixelPosesExtra.PerchSeated).Lifted(seat, seat).Ropes(RopeTouch.Climb(corner));
+
+            // The exchange: heave him up on the buckle, then both fall into the ring (landing on the hit frame).
+            int perch = PerchFrames(seq);
+            int heave = 0, f = 0;
+            foreach (var k in seq.Keys) { f += k.Frames; if (k.PoseName == PixelPosesExtra.Superplex) { heave = f; break; } }
+            int hold = Math.Max(perch, heave - Balance.SeqHoldStruggleFrames); // up on the top through most of the heave
+            int flight = Math.Max(4, seq.HitFrame - hold);
+            float landX = climbX + inward * 10f, landY = Math.Max(climbY, Balance.PixelRingBackY + 8f);
+            var during = new PixelPath(climbX, climbY)
+                .Hold(hold, null).Lifted(lift, lift).Ropes(RopeTouch.Climb(corner));
+            PixelPath defDuring = null;
+            if (landed)
+            {
+                during.To(landX, landY, flight, null, 8).Lifted(lift, 0).Ropes(RopeTouch.Climb(corner));
+            }
+            else
+            {
+                during.To(climbX + inward * 16f, landY, flight, null, 10).Lifted(lift, 0);
+                during.Hold(Balance.PixelCrashFrames, PoseNames.Down).Hold(10, PixelPosesExtra.HurtGut);
+                defDuring = new PixelPath(vx, vy, 0).Hold(seq.HitFrame + 4, PixelPosesExtra.PerchSeated).Lifted(seat, seat)
+                    .To(vx + inward * 6f, vy + 2f, 8, PoseNames.Stagger).Lifted(seat, 0);
+            }
+            return new MovePlan
+            {
+                Setup = MoveSetup.Superplex, AtkSetup = atk, DefSetup = def, AtkDuring = during, DefDuring = defDuring,
+                Facing = s, DefPose = null, ExchangeAt = at, Corner = corner,
             };
         }
 

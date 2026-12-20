@@ -71,6 +71,10 @@ namespace Ringside
         public const double BeatTurnBonus = 0.4;
         /// <summary>Shortest wait after a tick's scripted sequence (so a beat always lands).</summary>
         public const double BeatMinHold = 0.35;
+        /// <summary>Sequential wrestling (afiq: "they stare at each other for 3 seconds between moves"). A link that flows into
+        /// the next one is shortened to this fraction of its beat and only waits a heartbeat after its animation; a link that
+        /// ends the exchange (a knockdown, a standoff) breathes a little longer. Scales are calibrated so a match keeps its length.</summary>
+        public const double BeatMidLinkFactor = 0.70, BeatFullStopFactor = 1.25, BeatMinHoldMidLink = 0.10;
         /// <summary>At most this fraction of a beat is skipped to pay back an earlier overrun.</summary>
         public const double BeatMaxRepayFraction = 0.3;
 

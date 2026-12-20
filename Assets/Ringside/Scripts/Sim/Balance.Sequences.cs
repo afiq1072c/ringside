@@ -43,6 +43,10 @@ namespace Ringside
         public const int SeqInterruptLeadFrames = 3, SeqCounterHitStopFrames = 6;
         /// <summary>Presentation: longest wait (match seconds) on a sequence step before moving on.</summary>
         public const float SeqWaitTimeout = 4f;
+        /// <summary>Presentation: a hold that is not the end of its exchange (headlock, wristlock, waistlock, tie-up) is held on screen up to this
+        /// many frames (60 fps), the two frames of its struggle swapping every <see cref="SeqHoldStruggleFrames"/>, until the next link takes over.</summary>
+        public const int SeqHoldLoopFrames = 150, SeqHoldStruggleFrames = 12;
+        public const float SeqHoldStruggleLunge = 0.04f;
         public const double CommentarySequenceCounterChance = 0.7, CommentarySequenceRecipeChance = 0.45;
     }
 }
