@@ -40,7 +40,7 @@ namespace Ringside.Data
             new Color(0.88f, 0.66f, 0.46f), new Color(0.72f, 0.50f, 0.34f), new Color(0.54f, 0.36f, 0.24f),
             new Color(0.36f, 0.24f, 0.17f),
         };
-        static readonly Color[] Gear =
+        static readonly Color[] GearColors =
         {
             new Color(0.86f, 0.16f, 0.18f), new Color(0.16f, 0.38f, 0.90f), new Color(0.10f, 0.70f, 0.35f),
             new Color(0.58f, 0.20f, 0.80f), new Color(0.98f, 0.55f, 0.10f), new Color(0.12f, 0.12f, 0.16f),
@@ -64,12 +64,12 @@ namespace Ringside.Data
             var look = new WrestlerLook
             {
                 Skin = Skins[Pick(Skins.Length, 1)],
-                Primary = Gear[Pick(Gear.Length, 5)],
+                Primary = GearColors[Pick(GearColors.Length, 5)],
                 Hair = Hairs[Pick(Hairs.Length, 13)],
                 Head = (HeadVariant)Pick(5, 17),
             };
-            look.Secondary = Gear[(Pick(Gear.Length, 9) + 1 + Array.IndexOf(Gear, look.Primary)) % Gear.Length];
-            if (look.Secondary == look.Primary) look.Secondary = Gear[(Array.IndexOf(Gear, look.Primary) + 3) % Gear.Length];
+            look.Secondary = GearColors[(Pick(GearColors.Length, 9) + 1 + Array.IndexOf(GearColors, look.Primary)) % GearColors.Length];
+            if (look.Secondary == look.Primary) look.Secondary = GearColors[(Array.IndexOf(GearColors, look.Primary) + 3) % GearColors.Length];
             int g = Pick(10, 21);
             look.Gear = g < 4 ? GearStyle.Trunks : g < 6 ? GearStyle.Tights : g < 9 ? GearStyle.Singlet : GearStyle.Bodysuit;
             switch (Pick(4, 25))
@@ -91,7 +91,7 @@ namespace Ringside.Data
             index = ((index % 6) + 6) % 6;
             return new WrestlerLook
             {
-                Skin = Skins[index % Skins.Length], Primary = Gear[index], Secondary = Gear[(index + 4) % Gear.Length],
+                Skin = Skins[index % Skins.Length], Primary = GearColors[index], Secondary = GearColors[(index + 4) % GearColors.Length],
                 Hair = Hairs[index % Hairs.Length], Head = (HeadVariant)(index % 5),
             };
         }
