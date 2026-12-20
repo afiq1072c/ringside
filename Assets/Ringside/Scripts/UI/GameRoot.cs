@@ -118,6 +118,7 @@ namespace Ringside.UI
                 { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key, kb.digit5Key, kb.digit6Key, kb.digit7Key, kb.digit8Key, kb.digit9Key };
             for (int i = 0; i < digits.Length; i++)
                 if (digits[i].wasPressedThisFrame) { hub.SelectByNumber(i + 1); return; }
+            if (kb.digit0Key.wasPressedThisFrame) hub.SelectByNumber(10);
         }
 
         // ------------------------------------------------------------------ navigation
