@@ -55,5 +55,30 @@ namespace Ringside.Tests.Animation
             Assert.That(PixelMotionLibrary.Load("{ not json", n => Atlas()), Is.Null);
             Assert.That(PixelMotionLibrary.Load(null, n => Atlas()), Is.Null);
         }
+
+        [Test]
+        public void GearAndBodyTypes_RecolorFlaggedPixels_AndPickTheBodyAtlas()
+        {
+            const string m = @"{ ""atlases"": { ""short"": ""s"", ""long"": ""l"", ""heavy_short"": ""hs"" },
+              ""frames"": { ""a.0"": [0, 0, 2, 2, 1, 1] }, ""sprites"": { ""walk-a"": [ {""frame"": ""a.0"", ""hold"": 0} ] } }";
+            PixelMotionAtlas Flagged(byte flag, byte idx)
+            {
+                var a = new PixelMotionAtlas { Width = 4, Height = 4, Rgba = new byte[64] };
+                for (int i = 0; i < 16; i++) { a.Rgba[i * 4] = idx; a.Rgba[i * 4 + 1] = flag; a.Rgba[i * 4 + 3] = 255; }
+                return a;
+            }
+            var lib = PixelMotionLibrary.Load(m, n => n == "s" || n == "l" ? Flagged(PixelMotionLibrary.FlagTorso, 2) : n == "hs" ? Flagged(0, 9) : null);
+            Assert.That(lib, Is.Not.Null);
+            var plain = new PixelLook { Archetype = Ringside.Sim.Archetype.Technician };
+            var singlet = new PixelLook { Archetype = Ringside.Sim.Archetype.Technician, Singlet = true };
+            Assert.That(lib.Paint(plain, "walk-a").Pixels[0], Is.EqualTo(PixelWrestlerPainter.Palette(plain)[2]), "no singlet: torso skin");
+            Assert.That(lib.Paint(singlet, "walk-a").Pixels[0], Is.EqualTo(PixelWrestlerPainter.Palette(singlet)[5]), "singlet: torso in trunks colour");
+            var heavy = new PixelLook { Archetype = Ringside.Sim.Archetype.Powerhouse };
+            Assert.That(heavy.BodyResolved, Is.EqualTo(PixelBody.Heavy));
+            Assert.That(lib.Paint(heavy, "walk-a").Pixels[0], Is.EqualTo(PixelWrestlerPainter.Palette(heavy)[9]), "heavy body atlas is used");
+            var light = new PixelLook { Archetype = Ringside.Sim.Archetype.HighFlyer };
+            Assert.That(lib.Paint(light, "walk-a").Pixels[0], Is.EqualTo(PixelWrestlerPainter.Palette(light)[2]), "no light atlas: standard fallback");
+            Assert.That(new PixelLook { Singlet = true }.Key, Is.Not.EqualTo(new PixelLook().Key));
+        }
     }
 }
