@@ -66,6 +66,9 @@ namespace Ringside.UI
 
             Settings = GameSettings.Load();
             ApplyAudioSettings();
+            ApplyWindowMode();
+            Ringside.Presentation.AudioLevels.Changed -= OnPauseLevelChanged;
+            Ringside.Presentation.AudioLevels.Changed += OnPauseLevelChanged;
             MatchDirector.SpeedPicked -= RememberMatchSpeed;
             MatchDirector.SpeedPicked += RememberMatchSpeed;
             try { Saves = new SaveService(); }
@@ -99,6 +102,7 @@ namespace Ringside.UI
         void UpdateShortcuts()
         {
             var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null && kb.f11Key.wasPressedThisFrame) { ToggleFullscreen(); return; }
             if (kb == null || Router == null || !Router.Visible) return;
             if (FallEventScreen.Open != null) return;
             // Esc: close the top dismissable modal / celebration, or go back from a sub-screen.
@@ -114,6 +118,7 @@ namespace Ringside.UI
                 { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key, kb.digit5Key, kb.digit6Key, kb.digit7Key, kb.digit8Key, kb.digit9Key };
             for (int i = 0; i < digits.Length; i++)
                 if (digits[i].wasPressedThisFrame) { hub.SelectByNumber(i + 1); return; }
+            if (kb.digit0Key.wasPressedThisFrame) hub.SelectByNumber(10);
         }
 
         // ------------------------------------------------------------------ navigation
@@ -255,7 +260,57 @@ namespace Ringside.UI
             var audio = MatchDirector.Instance != null ? MatchDirector.Instance.GetComponentInChildren<MatchAudio>() : null;
             _crowdVolume.Apply(audio, Settings.CrowdVolume);
             Ringside.Presentation.Music.SetVolume(Settings.MusicVolume);
-            Ringside.Presentation.MatchVoice.SetVolume(Settings.VoiceVolume);
+            Ringside.Presentation.AudioLevels.Master = Settings.MasterVolume;
+            Ringside.Presentation.AudioLevels.Music = Settings.MusicVolume;
+            Ringside.Presentation.AudioLevels.Sfx = Settings.SfxVolume;
+            Ringside.Presentation.AudioLevels.Crowd = Settings.CrowdVolume;
+        }
+
+        /// <summary>The in-match pause menu changed a level: store it and apply it at once.</summary>
+        void OnPauseLevelChanged(string channel)
+        {
+            var a = Ringside.Presentation.AudioLevels.Get(channel);
+            switch (channel)
+            {
+                case "Master": Settings.MasterVolume = a; break;
+                case "Music": Settings.MusicVolume = a; break;
+                case "Sfx": Settings.SfxVolume = a; break;
+                default: Settings.CrowdVolume = a; break;
+            }
+            SaveSettings();
+        }
+
+        /// <summary>Apply the saved window mode (0 windowed, 1 fullscreen). 2 = leave the player's default.</summary>
+        public void ApplyWindowMode()
+        {
+            if (Settings.WindowMode == 2) return;
+            Screen.fullScreenMode = Settings.WindowMode == 1 ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
+        }
+
+        public void ToggleFullscreen()
+        {
+            bool full = Screen.fullScreenMode != FullScreenMode.Windowed;
+            Settings.WindowMode = full ? 0 : 1;
+            SaveSettings();
+            ApplyWindowMode();
+        }
+
+        /// <summary>Esc on the hub: the game menu (resume, save, settings, load, quit).</summary>
+        public void ShowGameMenu()
+        {
+            if (Career == null || Busy || Router.HasModal) return;
+            var modal = UiKit.Modal(out var card, 520, UiKit.Yellow);
+            card.Add(UiKit.Headline("MENU", 52, UiKit.Paper));
+            card.Add(UiKit.Text(Career.Player.Name + " · " + UiFormat.Week(Career.Week), 16, UiKit.Muted));
+            var col = UiKit.Column(); col.style.marginTop = 10;
+            col.Add(UiKit.Button("Resume", () => Router.CloseModal(modal), UiKit.Red, UiKit.Paper, 24));
+            col.Add(UiKit.Button("Save now", () => { if (Autosave()) Toasts.Show("Saved", UiFormat.Week(Career.Week), UiKit.Green, Balance.UiShortToastSeconds); }, UiKit.Paper, null, 20));
+            col.Add(UiKit.Button("Settings", () => { Router.CloseModal(modal); ShowSettings(() => ShowHub(Hub != null ? Hub.Tab : HubTab.Career)); }, UiKit.Paper, null, 20));
+            col.Add(UiKit.Button("Save slots (load / delete)", () => { Router.CloseModal(modal); ShowLoad(); }, UiKit.Paper, null, 20));
+            col.Add(UiKit.Button("Quit to title", () => Router.Confirm("Quit to the title?", "Your career is saved first.", "Quit", () => { Router.CloseModal(modal); QuitToTitle(); }), UiKit.PaperDim, null, 20));
+            card.Add(col);
+            Router.PushModal(modal);
+            Router.SetDismiss(modal, () => Router.CloseModal(modal));
         }
 
         /// <summary>afiq (20 Dec): every match starts at 1x. The speed bar only changes the match on screen;

@@ -198,9 +198,10 @@ namespace Ringside.Career
         double GainMultiplier()
         {
             var p = _s.Player;
+            double diff = Balance.DifficultyGain[(int)_s.Difficulty];
             if (p.Tier < Balance.MaxTier && p.BeenThere[p.Tier + 1])
-                return 1 + (Balance.BeenThereGainMultiplier - 1) * Balance.DifficultyComebackBonus[(int)_s.Difficulty];
-            return 1.0;
+                return diff * (1 + (Balance.BeenThereGainMultiplier - 1) * Balance.DifficultyComebackBonus[(int)_s.Difficulty]);
+            return diff;
         }
 
         // ------------------------------------------------------------------ available actions
@@ -525,6 +526,7 @@ namespace Ringside.Career
                 case BookingKind.TournamentSlot: return 55;
                 case BookingKind.OldRivalRematch: return 50;
                 case BookingKind.LegendReturns: return 45;
+                case BookingKind.DreamMatch: return 62;
                 case BookingKind.IndieSpot: return 0; // the safety net is there when needed; quick-week prefers training
             }
             return 0;

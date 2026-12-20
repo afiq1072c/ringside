@@ -91,6 +91,12 @@ namespace Ringside.Career
             var b = _ctx.Booking;
             if (b != null && b.Kind == OfferKind.Booking && b.Booking != BookingKind.TournamentSlot) return PlanBooking(b, rng);
 
+            if (b == null && !_s.Tournament.Active && !_s.FinalRun.Active)
+            {
+                var dm = PlanDreamMatch(rng, pd);
+                if (dm != null) return dm;
+            }
+
             if (!string.IsNullOrEmpty(ForcedOpponentId))
             {
                 var forced = _s.World.Npc(ForcedOpponentId);
@@ -465,7 +471,7 @@ namespace Ringside.Career
             }
 
             // Popularity / prestige / confidence
-            double mult = GainMultiplier() * (pm.IsBigShow ? Balance.BigShowMultiplier : 1.0);
+            double mult = GainMultiplier() * (pm.IsBigShow ? Balance.BigShowMultiplier : 1.0) * (pm.IsDreamMatch ? Balance.DreamMatchGainMultiplier : 1.0);
             double starBonus = (stars - Balance.StarsPivot) * Balance.PopPerStar;
             double pop;
             bool streakCapped = p.LosingStreak > Balance.LosingStreakPenaltyCap;
@@ -500,6 +506,7 @@ namespace Ringside.Career
             if (pm.LegendMatch) _milestones.TryAward(MilestoneType.ComebackFromRetirement, pm.OpponentName + " came out of retirement to face " + p.Name);
             if (pm.IsFinalMatch) AfterFinalMatch(won);
             if (pm.IsShowdown) AfterShowdown(pm, won);
+            if (pm.IsDreamMatch) AfterDreamMatch(pm, won);
             _milestones.OnMatch(rec, p.Matches);
             if (won && pm.Kind == MatchKind.Grudge) { /* resolution handled in UpdateRivalry */ }
         }

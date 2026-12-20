@@ -14,6 +14,9 @@ namespace Ringside.Presentation
     public sealed class MatchHud
     {
         public Action<float> OnSpeed;
+        /// <summary>The pause menu (Esc / P), set up by the director; null in highlight reels.</summary>
+        public MatchPauseMenu Pause { get => _pause; set => _pause = value; }
+        MatchPauseMenu _pause;
         public Action OnSkip, OnSkipEntrance;
 
         readonly VisualElement _root, _feed, _flash, _banner, _controls, _speedBar;
@@ -352,6 +355,8 @@ namespace Ringside.Presentation
         {
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb == null || _root.panel == null || _root.resolvedStyle.display == DisplayStyle.None) return;
+            if (_pause != null && (kb.escapeKey.wasPressedThisFrame || kb.pKey.wasPressedThisFrame)) { _pause.Toggle(); return; }
+            if (MatchPauseMenu.IsOpen) return;
             if (_speedVisible)
             {
                 if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) OnSpeed?.Invoke(MatchSpeeds.FromDigit(1));
@@ -364,6 +369,6 @@ namespace Ringside.Presentation
 
         public void SetVisible(bool v) => _root.style.display = v ? DisplayStyle.Flex : DisplayStyle.None;
 
-        public void Destroy() => _root.RemoveFromHierarchy();
+        public void Destroy() { _pause?.Close(); _root.RemoveFromHierarchy(); }
     }
 }

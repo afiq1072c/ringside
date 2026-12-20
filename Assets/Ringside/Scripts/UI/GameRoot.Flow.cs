@@ -213,19 +213,6 @@ namespace Ringside.UI
             return s;
         }
 
-        /// <summary>Who holds the title going in (for the announcer's "NEW CHAMPION!" / "And STILL champion!"): 0 = the player's side, 1 = the opponents, -1 = vacant, unknown or not a title match.</summary>
-        int ChampionTeamFor(PendingMatch pm)
-        {
-            if (pm == null || !pm.IsTitleMatch) return -1;
-            if (pm.PlayerIsChampion) return 0;
-            try
-            {
-                var t = Career?.World?.Title(pm.TitleId);
-                return t == null || t.Vacant ? -1 : 1;
-            }
-            catch (Exception) { return -1; }
-        }
-
         void StartMatch(PendingMatch pm, WrestlerLook[] looks, WeekKind kind)
         {
             var opts = new MatchPresentationOptions
@@ -233,7 +220,6 @@ namespace Ringside.UI
                 Tutorial = pm.IsTutorialMatch,
                 AvgPopularity = pm.AvgPopularity,
                 IsTitle = pm.IsTitleMatch,
-                ChampionTeam = ChampionTeamFor(pm),
                 Speed = Settings.SpeedOverride,
                 PlayerTeam = 0,
                 AllowInterventions = Balance.MatchCornerEnabled,

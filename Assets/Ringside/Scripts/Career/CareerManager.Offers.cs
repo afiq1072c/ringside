@@ -151,6 +151,7 @@ namespace Ringside.Career
                         if (t != null && !t.ChampionIsPlayer) MakeTitleShotOffer(t, BookingKind.ProveItTitleShot, "\"Prove it\" title shot: " + t.Name);
                     }
                 }
+                MaybeOfferDreamMatch(rng, home);
                 // A retired legend of yours can come back as a rival.
                 if (_s.HallOfFame.Count > 0 && p.Tier >= 1 && rng.NextDouble() < Balance.LegendReturnsOfferRate && !HasBooking(BookingKind.LegendReturns, null))
                 {
@@ -213,6 +214,7 @@ namespace Ringside.Career
             if (o.Kind == OfferKind.Booking)
             {
                 if (o.Booking == BookingKind.TournamentSlot) { _s.TournamentInvite = o.PromotionId; return; }
+                if (o.Booking == BookingKind.DreamMatch) { StartDreamMatch(o); return; }
                 _ctx.Booking = o;
                 _s.Player.Money += o.Pay;
                 return;

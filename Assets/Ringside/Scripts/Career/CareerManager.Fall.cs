@@ -186,6 +186,9 @@ namespace Ringside.Career
             var p = _s.Player;
             if (f.DelayedDropActive && _s.Week >= f.DelayedDropWeek)
             {
+                // A delayed drop never lands the same week the player just climbed to a new tier (the debut card and the
+                // fall at once read as a bug): it waits one more week.
+                if (p.WeekEnteredTier == _s.Week && p.Tier > 0) { f.DelayedDropWeek = _s.Week + 1; return; }
                 f.DelayedDropActive = false;
                 if (f.DelayedDropType == FallCycleType.Injury) Injure(Balance.FallFightThroughInjuryWeeks, Balance.InjuryStatPenalty, "The knee finally gives out");
                 else Log("FALL", "The story breaks. " + p.Name + " is out of " + (PresetWrestlers.Promotion(_s.HomePromotionId)?.Name ?? "the promotion") + ".");

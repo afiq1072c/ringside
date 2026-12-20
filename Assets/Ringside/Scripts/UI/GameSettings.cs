@@ -22,8 +22,10 @@ namespace Ringside.UI
         public float MasterVolume = Balance.UiDefaultMasterVolume;
         public float CrowdVolume = Balance.UiDefaultCrowdVolume;
         public float MusicVolume = Balance.MusicDefaultVolume;
-        /// <summary>Voiced play-by-play callouts during matches (0 = off).</summary>
-        public float VoiceVolume = Balance.VoiceDefaultVolume;
+        /// <summary>Sound effects (match impacts, bells, stings and menu clicks).</summary>
+        public float SfxVolume = 1f;
+        /// <summary>0 = windowed, 1 = fullscreen (borderless), 2 = not chosen yet (leave the player's default).</summary>
+        public int WindowMode = 2;
         public string LastSlot = "";
         /// <summary>Accessibility: screen/modal transitions, confetti, shakes and count-ups become instant.</summary>
         public bool ReduceMotion;

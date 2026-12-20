@@ -197,7 +197,6 @@ namespace Ringside.Presentation
             _running = false;
             _highlightMode = false;
             _audio?.StopAll();
-            MatchVoice.Stop();
             MatchTime.Speed = 1f;
             _hud?.Destroy(); _hud = null;
             _lock = null; _inEntrance = false; _refCount = null;
@@ -331,7 +330,6 @@ namespace Ringside.Presentation
             _sim.OnEvent += e => _buffer.Add(e);
             _buffer.Clear();
             _commentator = new MatchCommentator(cfg, opts);
-            MatchVoice.Begin(cfg.Seed, opts.ResolveIsTitle(cfg), opts.ChampionTeam);
             _legal[0] = 0; _legal[1] = 2;
 
             for (int slot = 0; slot < 4; slot++)
@@ -363,6 +361,7 @@ namespace Ringside.Presentation
             {
                 OnSpeed = PickSpeed, OnSkip = SkipToResult, OnSkipEntrance = SkipEntrance,
             };
+            if (!_highlightMode) _hud.Pause = new MatchPauseMenu(PickSpeed, () => _speed, SkipToResult);
             _hud.Corner.OnFireUp = PepTalk; _hud.Corner.OnFinish = CallFinish; _hud.Corner.OnBrace = Brace; _hud.Corner.OnWork = WorkPart;
             _hud.Corner.OnStance = SetStance;
             _hud.SetNames(TeamName(0), TeamName(1));
@@ -598,7 +597,6 @@ namespace Ringside.Presentation
             _bellRung = true;
             _watched1x = 0f;
             Music.PlayFightBed();
-            MatchVoice.Bell();
             if (_opts.ResolveIsTitle(_cfg)) _audio.Fanfare();
             _hud.AddCommentary(OpeningLine(), UiKit.Gold);
             yield return WaitScaled(1.4f);
@@ -626,7 +624,6 @@ namespace Ringside.Presentation
 
         void SkipToEnd()
         {
-            MatchVoice.Stop();
             _buffer.Clear();
             if (!_sim.IsOver) _sim.RunToEnd();
             var r = _sim.Result;
@@ -706,7 +703,6 @@ namespace Ringside.Presentation
 
         IEnumerator PresentTick(List<MatchEvent> events)
         {
-            if (!_highlightMode && !_skipRequested) MatchVoice.OnTick(events, _sim.CurrentCrowd);
             foreach (var line in _commentator.LinesFor(events, _sim.CurrentCrowd))
                 _hud.AddCommentary(line);
             _signatureAnim = null; _signatureActor = -1;

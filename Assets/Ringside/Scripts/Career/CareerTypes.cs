@@ -29,7 +29,7 @@ namespace Ringside.Career
 
     public enum BookingKind
     {
-        None, IndieSpot, TitleShot, TagTitleShot, TournamentSlot, Grudge, OldRivalRematch, ProveItTitleShot, LegendReturns,
+        None, IndieSpot, TitleShot, TagTitleShot, TournamentSlot, Grudge, OldRivalRematch, ProveItTitleShot, LegendReturns, DreamMatch,
     }
 
     public enum MatchKind { Singles, Tag, Title, Tournament, Grudge }
@@ -413,6 +413,18 @@ namespace Ringside.Career
         public bool InFinal;
     }
 
+    /// <summary>A booked dream match: accepted this week, built up for a week, then the marquee match.</summary>
+    [Serializable]
+    public sealed class DreamMatchState
+    {
+        public bool Active;
+        public string OpponentId = "";
+        public string OpponentName = "";
+        public int MatchWeek;
+        public int Count;
+        public int LastWeek = -1000;
+    }
+
     [Serializable]
     public sealed class FinalRunState
     {
@@ -462,6 +474,7 @@ namespace Ringside.Career
         public List<CareerLogEntry> History = new List<CareerLogEntry>();
         public TournamentState Tournament = new TournamentState();
         public FinalRunState FinalRun = new FinalRunState();
+        public DreamMatchState Dream = new DreamMatchState();
         public int BadRollStreak;
         public int VeteranTraitOffered;
         public bool ComebackPending;
