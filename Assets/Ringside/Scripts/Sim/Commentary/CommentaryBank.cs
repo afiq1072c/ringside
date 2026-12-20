@@ -80,6 +80,8 @@ namespace Ringside.Sim.Commentary
             "cutoff", "cutoff.hope", "cutoff.comeback", "hopespot", "fireup", "finisher.tease",
             "exchange.start", "exchange.forearm", "exchange.won", "fightingspirit",
             "nearfall.rollup", "kickout.one", "kickout.close",
+            "seq.counter", "seq.counter2", "seq.droptoe", "seq.duck", "seq.leapfrog", "seq.pushoff", "seq.headscissors",
+            "seq.sidestep", "seq.quick", "seq.callback", "seq.recipe", "seq.mirror",
         };
 
         /// <summary>
@@ -132,6 +134,8 @@ namespace Ringside.Sim.Commentary
                     if (!e.Hit || e.MoveName == MoveCatalog.FinisherMoveId) break; // misses are called by Counter/Reversal, finishers by Finisher
                     var mv = MoveCatalog.ByName(e.MoveName);
                     if (mv == null) break;
+                    if (e.Depth == 0 && (e.Detail == "callback" || (e.Recipe > 0 && e.Exchange != _lastRecipeExchange))) { line = SequenceLine(mv, e, ctx); break; }
+                    if (e.Depth > 0) break; // named counters are called on their Counter event
                     if (mv.Kind == MoveKind.Chain) { line = ChainLine(mv, e, ctx); break; }
                     if (mv == MoveCatalog.Forearm) { if (Chance(Balance.CommentaryForearmChance)) line = Say("exchange.forearm", e, ctx); break; }
                     if (mv.IsBig)
@@ -143,6 +147,7 @@ namespace Ringside.Sim.Commentary
                     break;
 
                 case MatchEventType.Counter:
+                    if (!string.IsNullOrEmpty(e.CounterOf)) { line = NamedCounterLine(e, ctx); break; }
                     if (e.Detail == "chain") { if (Chance(Balance.CommentaryChainReversalChance)) line = Say("chain.reversal", e, ctx); }
                     else if (Chance(Balance.CommentaryCounterChance)) line = Say("counter", e, ctx);
                     break;
@@ -174,6 +179,7 @@ namespace Ringside.Sim.Commentary
                     break;
 
                 case MatchEventType.Reversal:
+                    if (!string.IsNullOrEmpty(e.CounterOf) && e.Detail != "finisher countered") { line = NamedCounterLine(e, ctx); break; }
                     line = Say(e.Detail == "finisher countered" ? "reversal.finisher" : "reversal", e, ctx);
                     break;
 
@@ -463,11 +469,78 @@ namespace Ringside.Sim.Commentary
                 case "Clean Break": return "a clean break|a break on the ropes";
                 case "Standoff": return "a standoff|a reset";
                 case "Forearm": return "a forearm|a stiff forearm|a chop|an open-hand slap";
+                case "Irish Whip": return "an Irish whip|a whip to the ropes";
+                case "Corner Whip": return "a whip into the corner|an Irish whip to the buckles";
+                case "Headlock Takeover": return "a headlock takeover|a side headlock takeover";
+                case "Arm Wringer": return "an arm wringer|a twist of the arm";
+                case "Waistlock": return "a rear waistlock|a waistlock";
+                case "Snapmare": return "a snapmare|a snap mare";
+                case "Leapfrog": return "a leapfrog|a leapfrog over the charge";
+                case "Drop-Down": return "a drop-down|a drop to the mat";
+                case "Drop Toe Hold": return "a drop toe hold|a drop toehold";
+                case "Push Off": return "a push into the ropes|a shove off the headlock";
+                case "Headscissors": return "a headscissors takedown|a headscissors";
+                case "Duck": return "a duck|a duck under";
+                case "Sidestep": return "a sidestep|a step out of the way";
+                case "Lariat": return "a lariat|a short-arm lariat|a running lariat";
+                case "Gut Kick": return "a kick to the gut|a boot to the midsection";
+                case "Corner Chops": return "chops in the corner|corner chops";
+                case "Stomp": return "a stomp|a boot to the downed man";
+                case "Corner Splash": return "a corner splash|an avalanche in the corner";
+                case "Big Boot": return "a big boot|a boot to the face";
+                case "Superkick": return "a superkick|a thrust kick";
+                case "Enzuigiri": return "an enzuigiri|a kick to the back of the head";
+                case "Knee Strike": return "a running knee|a knee strike|a V-trigger";
+                case "Spinebuster": return "a spinebuster";
+                case "Back Body Drop": return "a back body drop";
+                case "DDT": return "a DDT|a tornado DDT";
+                case "German Suplex": return "a German suplex|a bridging German";
+                case "Back Suplex": return "a back suplex|a backdrop";
+                case "Cutter": return "a cutter";
+                case "Elbow Drop": return "an elbow drop";
+                case "Moonsault": return "a moonsault";
                 default: return string.IsNullOrEmpty(move) ? "a move" : move;
             }
         }
 
         /// <summary>Chain links are mostly left to color; the lock-up that opens the match is always called.</summary>
+        int _lastRecipeExchange = -1;
+
+        /// <summary>Sequences: named counters (and counters of counters), quick strikes, callbacks, the start of a known sequence.</summary>
+        string SequenceLine(MoveDef mv, MatchEvent e, MatchCommentaryContext ctx)
+        {
+            if (e.Recipe > 0 && e.Exchange != _lastRecipeExchange && e.Depth == 0)
+            {
+                _lastRecipeExchange = e.Exchange;
+                if (Chance(Balance.CommentarySequenceRecipeChance)) return Say(e.Mirror ? "seq.mirror" : "seq.recipe", e, ctx);
+                return mv.Kind == MoveKind.Chain ? ChainLine(mv, e, ctx) : "";
+            }
+            if (e.Detail == "callback") return Say("seq.callback", e, ctx);
+            if (e.Depth >= 2) return Say("seq.counter2", e, ctx);
+            if (e.Detail == "quick strike") return Say("seq.quick", e, ctx);
+            if (!Chance(Balance.CommentarySequenceCounterChance)) return "";
+            switch (mv.Name)
+            {
+                case "Drop Toe Hold": return Say("seq.droptoe", e, ctx);
+                case "Duck": return Say("seq.duck", e, ctx);
+                case "Leapfrog": return Say("seq.leapfrog", e, ctx);
+                case "Push Off": return Say("seq.pushoff", e, ctx);
+                case "Headscissors": return Say("seq.headscissors", e, ctx);
+                case "Sidestep": return Say("seq.sidestep", e, ctx);
+                default: return Say("seq.counter", e, ctx);
+            }
+        }
+
+        /// <summary>A Counter / Reversal event of a named counter: called by the counter's own name.</summary>
+        string NamedCounterLine(MatchEvent e, MatchCommentaryContext ctx)
+        {
+            var mv = MoveCatalog.ByName(e.CounterOf);
+            if (mv == null) return "";
+            var c = new MatchEvent { Type = MatchEventType.Move, Tick = e.Tick, Actor = e.Actor, Target = e.Target, MoveName = e.CounterOf, Hit = true,
+                                     Depth = Math.Max(1, e.Depth), Detail = e.Detail == "chain" ? "" : e.Detail };
+            return SequenceLine(mv, c, ctx);
+        }
+
         string ChainLine(MoveDef mv, MatchEvent e, MatchCommentaryContext ctx)
         {
             if (mv == MoveCatalog.LockUp) return e.Tick <= 1 || Chance(Balance.CommentaryChainChance) ? Say("chain.lockup", e, ctx) : "";
@@ -902,6 +975,90 @@ namespace Ringside.Sim.Commentary
                 "Quick {move} from {a}!",
                 "{a} counters into {move}. Beautiful chain wrestling!",
                 "Off the ropes... {move} from {a}!");
+            c.Register("seq.counter",
+                "{a} counters with {move}!",
+                "{move}! {a} saw that coming.",
+                "And {a} turns it around with {move}!",
+                "Cut off! {a} answers with {move}.",
+                "{a} reads it and fires back with {move}!",
+                "Not so fast: {move} from {a}!");
+            c.Register("seq.counter2",
+                "Counter for the counter! {a} had the answer!",
+                "{a} counters the counter with {move}! Unbelievable sequence!",
+                "Right back at him! {a} reverses again!",
+                "Back and forth! {a} with {move} to cap it off!",
+                "Reversal, reversal... and {a} lands {move}!",
+                "Move after move after move! {a} wins that exchange!");
+            c.Register("seq.droptoe",
+                "Drop toe hold out of nowhere!",
+                "{a} drops down and trips {d} with a drop toe hold!",
+                "{d} charges in... drop toe hold! Face first to the mat!",
+                "Drop toe hold! {a} takes the legs right out!",
+                "{a} slides under and hooks the ankles. Drop toe hold!",
+                "Drop toe hold by {a}, and {d} eats the canvas!");
+            c.Register("seq.duck",
+                "{a} ducks it!",
+                "Under it goes {a}! Ducked!",
+                "{d} swings and misses! {a} ducks underneath!",
+                "Ducked! {a} is right behind him!",
+                "{a} sees it coming and ducks!",
+                "Swing and a miss! {a} ducks the shot.");
+            c.Register("seq.leapfrog",
+                "Leapfrog by {a}!",
+                "{a} leaps right over him!",
+                "Over the top goes {a}! Leapfrog!",
+                "Leapfrog! {d} runs right under {a}!",
+                "{a} goes up and over! What athleticism!",
+                "{d} charges, and {a} leapfrogs him!");
+            c.Register("seq.pushoff",
+                "{a} shoves him off into the ropes!",
+                "Push off! {d} goes into the ropes!",
+                "{a} fights out and sends {d} into the ropes!",
+                "{a} breaks the headlock with a shove into the ropes!",
+                "Off into the ropes goes {d}. Here he comes!",
+                "{a} pushes {d} off... and he's running!");
+            c.Register("seq.headscissors",
+                "Headscissors! {a} flips {d} over!",
+                "{a} spins out with a headscissors takedown!",
+                "Out of nowhere, headscissors by {a}!",
+                "{a} goes up and over with the headscissors!",
+                "Headscissors! {d} is sent flying!",
+                "What a counter! Headscissors from {a}!");
+            c.Register("seq.sidestep",
+                "{a} sidesteps! {d} hits nothing!",
+                "Nobody home! {a} steps aside!",
+                "{a} moves! {d} crashes and burns!",
+                "{d} misses! {a} got out of the way just in time!",
+                "Sidestep by {a}, and {d} pays for it.",
+                "{a} rolls away! Nothing there for {d}!");
+            c.Register("seq.quick",
+                "{move} out of nowhere! {a} had that loaded!",
+                "Out of NOWHERE! {move} from {a}!",
+                "{a} cuts him off with {move}! Lightning fast!",
+                "Bang! {move}! {a} did not hesitate!",
+                "{d} went for the big one and ate {move}!",
+                "{move}! {a} saw it coming a mile away!");
+            c.Register("seq.callback",
+                "This time {a} hits it! He learned from earlier!",
+                "{a} goes back to {move}, and this time it lands!",
+                "He couldn't get it earlier, but {a} gets {move} now!",
+                "Remember the counter earlier? Not this time! {move} from {a}!",
+                "Second time's the charm! {move} by {a}!",
+                "{a} finally lands {move}!");
+            c.Register("seq.recipe",
+                "Here we go, watch this sequence!",
+                "{a} and {d} pick up the pace!",
+                "Now the pace quickens!",
+                "These two are moving at a hundred miles an hour!",
+                "{a} starts it with {move}... and here we go!",
+                "Move after move, here we go!");
+            c.Register("seq.mirror",
+                "They're matching each other hold for hold!",
+                "Mirror image! Neither man gives an inch!",
+                "Reversal for reversal! Neither man will budge!",
+                "Same move, same answer! These two are dead even!",
+                "Hold for hold, counter for counter!",
+                "Neither man can get the upper hand!");
             c.Register("chain.reversal",
                 "{a} reverses it! He's out and has {d} tied up now!",
                 "Counter for counter! {a} turns it around!",

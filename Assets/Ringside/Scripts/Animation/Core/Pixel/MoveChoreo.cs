@@ -143,6 +143,29 @@ namespace Ringside.Animation.Pixel
             };
         }
 
+        /// <summary>
+        /// The rope-run hub (docs/sequential_wrestling_research.md): the man already sent into the ropes by the last
+        /// link (a whip, a push off, a duck) runs on to the far ropes, rebounds and comes back into this link,
+        /// arriving on its contact frame. The man in control waits, ready. No grab: the whip was the previous link.
+        /// </summary>
+        public static MovePlan RopeRunIn(MoveSequence seq, float ax, float ay, float dx, int dir)
+        {
+            float rx = PixelRopes.SideRopeX(dir, ay) - dir * Balance.PixelReboundInsetPx;
+            int contact = ContactFrame(seq);
+            float meet = ax + dir * (LungePx(seq, contact) + (contact < seq.HitFrame ? 10 : 15));
+            if (Math.Abs(rx - dx) < 6) dx = rx - dir * 6;
+            var def = new PixelPath(dx, ay)
+                .To(rx, ay, RunFrames(dx, rx), PixelPosesExtra.RunToken).Face(dir)
+                .Hold(Balance.PixelReboundFrames, PixelPosesExtra.Rebound).Ropes(RopeTouch.Rebound(SideOf(dir)))
+                .To(meet, ay, RunFrames(rx, meet), PixelPosesExtra.RunToken).Face(-dir);
+            var atk = new PixelPath(ax, ay).Hold(2, PoseNames.Ready).Face(dir);
+            return new MovePlan
+            {
+                Setup = MoveSetup.IrishWhip, AtkSetup = atk, DefSetup = def, Facing = dir,
+                ExchangeAt = Math.Max(atk.TotalFrames, def.TotalFrames - contact),
+            };
+        }
+
         /// <summary>Whip into the corner: the victim hits the turnbuckle (ropes shake), then the attacker charges in.</summary>
         public static MovePlan CornerWhip(MoveSequence seq, float ax, float ay, float dx, int dir)
         {

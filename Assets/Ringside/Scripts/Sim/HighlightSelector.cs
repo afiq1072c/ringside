@@ -12,7 +12,7 @@ namespace Ringside.Sim
     /// </summary>
     public static class HighlightSelector
     {
-        public enum Category { Finisher = 0, NearFall = 1, HotTag = 2, Drama = 3, OutsideSpot = 4, Swing = 5, Opening = 6 }
+        public enum Category { Finisher = 0, NearFall = 1, HotTag = 2, Drama = 3, Sequence = 4, OutsideSpot = 5, Swing = 6, Opening = 7 }
 
         public struct Candidate
         {
@@ -111,6 +111,27 @@ namespace Ringside.Sim
                         break;
                 }
             }
+            // Great sequences (docs/sequential_wrestling_research.md): long exchanges, counters of counters, whole recipes.
+            // The reel starts at the exchange's first link.
+            var exFirst = new Dictionary<int, MatchEvent>();
+            var exTicks = new Dictionary<int, HashSet<int>>();
+            var exDepth = new Dictionary<int, int>();
+            var exRecipe = new HashSet<int>();
+            foreach (var e in events)
+            {
+                if (e.Exchange <= 0 || e.Type != MatchEventType.Move) continue;
+                if (!exFirst.ContainsKey(e.Exchange)) { exFirst[e.Exchange] = e; exTicks[e.Exchange] = new HashSet<int>(); exDepth[e.Exchange] = 0; }
+                exTicks[e.Exchange].Add(e.Tick);
+                if (e.Depth > exDepth[e.Exchange]) exDepth[e.Exchange] = e.Depth;
+                if (e.Recipe > 0) exRecipe.Add(e.Exchange);
+            }
+            foreach (var kv in exFirst)
+            {
+                int links = exTicks[kv.Key].Count, depth = exDepth[kv.Key];
+                double score = links + depth * Balance.HighlightSequenceDepthWeight + (exRecipe.Contains(kv.Key) ? Balance.HighlightSequenceRecipeBonus : 0);
+                if (score >= Balance.HighlightSequenceMinScore) Offer(byTick, kv.Value, Category.Sequence, score);
+            }
+
             foreach (var kv in swingThisTick)
                 if (kv.Value.mag >= Balance.HighlightMinSwing)
                     // The reel shows the move that caused the swing, not the bar update.

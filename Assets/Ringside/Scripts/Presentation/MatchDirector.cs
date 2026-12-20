@@ -480,6 +480,7 @@ namespace Ringside.Presentation
             EndMovesFrame();
             for (int i = 0; i < 4; i++) _views[i]?.Anim.Apply();
             ApplyReferee();
+            PlaceMoveCaption();
 
             var a = Legal(0); var b = Legal(1);
             if (a != null && b != null) _cam.TargetX = Mathf.Clamp((a.Anim.HomeX + b.Anim.HomeX) * 0.5f, -2f, 2f);
@@ -744,7 +745,7 @@ namespace Ringside.Presentation
             {
                 if (_pixel) yield return EnsureInRing(main);
                 if (_pixel && doubleTeam != null) yield return DoubleTeamAssist(doubleTeam);
-                if (_pixel && IsTieUp(main.MoveName)) yield return LockupApproach(View(main.Actor), View(main.Target));
+                if (_pixel && IsTieUp(main.MoveName) && !SeqContinuing(main)) yield return LockupApproach(View(main.Actor), View(main.Target));
                 bool finisher = main.MoveName == MoveCatalog.FinisherMoveId;
                 if (finisher)
                 {
@@ -754,7 +755,8 @@ namespace Ringside.Presentation
                     _arena.Pop(1f);
                     _cam.PunchZoom(Balance.PunchZoomHeavy * Juice());
                 }
-                yield return PresentMove(main, counter); // MatchDirector.Moves: variant + set-up (whip, turnbuckle...), then the exchange
+                if (SeqHandles(events, main)) yield return PresentSequenceMove(events, main); // MatchDirector.Sequences: links flow
+                else yield return PresentMove(main, counter); // MatchDirector.Moves: variant + set-up (whip, turnbuckle...), then the exchange
                 if (finisher) yield return WaitScaled(Balance.FinisherHoldSeconds);
             }
 
@@ -780,7 +782,12 @@ namespace Ringside.Presentation
             int hitStop = finisher ? Balance.HitStopFramesFinisher : (move != null && move.Value >= Balance.HeavyHitValue) ? Balance.HitStopFramesHeavy
                         : move != null && move.Value <= 2 ? Balance.HitStopFramesLight : Balance.HitStopFrames;
             Begin(atk, def);
-            var ex = _stage.PlayExchange(atk.Core, def.Core, seq, main.Hit ? Db.Moves.Sell(sellName) : null, main.Hit, hitStop);
+            string banner = finisher ? (atk.W?.FinisherName ?? "FINISHER") : main.Hit && _signatureAnim != null && main.Actor == _signatureActor ? _signatureName : null;
+            bool aerial = (move != null && move.Kind == MoveKind.Aerial) || ExtraMoves.IsDive(seq.Name);
+            CaptionMove(atk, def, seq.Name, MoveCaptions.Sub(main.Hit, aerial: aerial), move != null && move.Value >= Balance.HeavyHitValue, banner);
+            var sell = main.Hit ? Db.Moves.Sell(sellName) : null;
+            if (ExtraMoves.TargetDown(seq.Name)) sell = GroundSell.ForDowned(sell); // he is already on the mat: no pop up to his feet
+            var ex = _stage.PlayExchange(atk.Core, def.Core, seq, sell, main.Hit, hitStop);
             var info = new ImpactInfo { Atk = atk, Def = def, Move = move, Finisher = finisher, Counter = main.Hit ? null : counter, SellName = sellName, Landed = main.Hit };
             ex.Tag = info;
             bool lockup = (move != null && move.Kind == MoveKind.RestHold) || IsTieUp(main.MoveName);
@@ -852,6 +859,7 @@ namespace Ringside.Presentation
             var counterMove = reversal ? MoveCatalog.Clothesline : MoveCatalog.Punch;
             var seq = Db.Moves.Move(counterMove.Name);
             Begin(info.Def, info.Atk);
+            CaptionMove(info.Def, info.Atk, seq.Name, MoveCaptions.Sub(true, reversal: reversal, counter: !reversal), reversal);
             var ex = _stage.PlayExchange(info.Def.Core, info.Atk.Core, seq, Db.Moves.Sell(seq.Sell), true, reversal ? Balance.HitStopFrames : Balance.HitStopFramesLight);
             ex.Tag = new ImpactInfo { Atk = info.Def, Def = info.Atk, Move = counterMove, SellName = seq.Sell };
         }

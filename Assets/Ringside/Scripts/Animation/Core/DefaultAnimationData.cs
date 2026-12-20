@@ -652,28 +652,37 @@ namespace Ringside.Animation
     { ""name"": ""heavy"", ""keys"": [
         {""pose"": ""hit-react"", ""frames"": 4, ""ease"": ""snap""},
         {""pose"": ""thrown"", ""frames"": 6, ""ease"": ""snap""},
-        {""pose"": ""down"", ""frames"": 24, ""ease"": ""snap""},
-        {""pose"": ""get-up"", ""frames"": 12, ""ease"": ""snap""},
+        {""pose"": ""down"", ""frames"": 30, ""ease"": ""snap""},
+        {""pose"": ""all-fours"", ""frames"": 10, ""ease"": ""snap""},
+        {""pose"": ""kneel"", ""frames"": 8, ""ease"": ""snap""},
+        {""pose"": ""get-up"", ""frames"": 10, ""ease"": ""snap""},
         {""pose"": ""idle"", ""frames"": 8, ""ease"": ""snap""}
       ] },
     { ""name"": ""knockdown"", ""keys"": [
         {""pose"": ""hit-react"", ""frames"": 4, ""ease"": ""snap""},
         {""pose"": ""thrown"", ""frames"": 8, ""ease"": ""snap""},
-        {""pose"": ""down"", ""frames"": 52, ""ease"": ""snap""},
-        {""pose"": ""get-up"", ""frames"": 14, ""ease"": ""snap""},
-        {""pose"": ""idle"", ""frames"": 12, ""ease"": ""snap""}
+        {""pose"": ""down"", ""frames"": 58, ""ease"": ""snap""},
+        {""pose"": ""seated"", ""frames"": 12, ""ease"": ""snap""},
+        {""pose"": ""kneel"", ""frames"": 10, ""ease"": ""snap""},
+        {""pose"": ""get-up"", ""frames"": 12, ""ease"": ""snap""},
+        {""pose"": ""idle"", ""frames"": 10, ""ease"": ""snap""}
       ] },
     { ""name"": ""slammed"", ""keys"": [
         {""pose"": ""hit-react"", ""frames"": 2, ""ease"": ""snap""},
-        {""pose"": ""down"", ""frames"": 42, ""ease"": ""snap""},
-        {""pose"": ""get-up"", ""frames"": 12, ""ease"": ""snap""},
+        {""pose"": ""down"", ""frames"": 48, ""ease"": ""snap""},
+        {""pose"": ""seated"", ""frames"": 10, ""ease"": ""snap""},
+        {""pose"": ""kneel"", ""frames"": 8, ""ease"": ""snap""},
+        {""pose"": ""get-up"", ""frames"": 10, ""ease"": ""snap""},
         {""pose"": ""idle"", ""frames"": 8, ""ease"": ""snap""}
       ] },
     { ""name"": ""slammed-long"", ""keys"": [
         {""pose"": ""hit-react"", ""frames"": 2, ""ease"": ""snap""},
-        {""pose"": ""down"", ""frames"": 62, ""ease"": ""snap""},
-        {""pose"": ""get-up"", ""frames"": 14, ""ease"": ""snap""},
-        {""pose"": ""idle"", ""frames"": 12, ""ease"": ""snap""}
+        {""pose"": ""down"", ""frames"": 70, ""ease"": ""snap""},
+        {""pose"": ""seated"", ""frames"": 12, ""ease"": ""snap""},
+        {""pose"": ""all-fours"", ""frames"": 10, ""ease"": ""snap""},
+        {""pose"": ""kneel"", ""frames"": 10, ""ease"": ""snap""},
+        {""pose"": ""get-up"", ""frames"": 12, ""ease"": ""snap""},
+        {""pose"": ""idle"", ""frames"": 10, ""ease"": ""snap""}
       ] }
   ]
 }

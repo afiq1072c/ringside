@@ -60,8 +60,58 @@ namespace Ringside.Sim
         public static readonly MoveDef[] Chain = { LockUp, CleanBreak, SideHeadlock, Wristlock, ShoulderBlock, ArmDrag, HipToss, Standoff };
         /// <summary>The chain links a holder can pick (lock-ups, breaks and standoffs are structural).</summary>
         public static readonly MoveDef[] ChainLinks = { SideHeadlock, Wristlock, ShoulderBlock, ArmDrag, HipToss };
-        /// <summary>Every in-ring move the sim can emit: All + Chain + Forearm.</summary>
-        public static IEnumerable<MoveDef> Everything { get { foreach (var m in All) yield return m; foreach (var m in Chain) yield return m; yield return Forearm; } }
+        // ---- sequences (docs/sequential_wrestling_research.md): the position graph's links and the named counters.
+        // Hit frames = their sequences in ExtraMoves (a test asserts they match).
+        public static readonly MoveDef IrishWhip       = new MoveDef { Name = "Irish Whip",        Kind = MoveKind.Chain,    HitFrame = 15, Stat = MoveStat.Power,     Value = 2, Debt = 0 };
+        public static readonly MoveDef CornerWhip      = new MoveDef { Name = "Corner Whip",       Kind = MoveKind.Chain,    HitFrame = 15, Stat = MoveStat.Power,     Value = 2, Debt = 0 };
+        public static readonly MoveDef HeadlockTakeover = new MoveDef { Name = "Headlock Takeover", Kind = MoveKind.RestHold, HitFrame = 13, Stat = MoveStat.Stamina,   Value = 1, Debt = 0 };
+        public static readonly MoveDef ArmWringer      = new MoveDef { Name = "Arm Wringer",       Kind = MoveKind.Chain,    HitFrame = 9,  Stat = MoveStat.Stamina,   Value = 2, Debt = 0 };
+        public static readonly MoveDef Waistlock       = new MoveDef { Name = "Waistlock",         Kind = MoveKind.Chain,    HitFrame = 9,  Stat = MoveStat.Speed,     Value = 2, Debt = 0 };
+        public static readonly MoveDef Snapmare        = new MoveDef { Name = "Snapmare",          Kind = MoveKind.Chain,    HitFrame = 13, Stat = MoveStat.Speed,     Value = 3, Debt = 0 };
+        public static readonly MoveDef Leapfrog        = new MoveDef { Name = "Leapfrog",          Kind = MoveKind.Chain,    HitFrame = 7,  Stat = MoveStat.Speed,     Value = 2, Debt = 0 };
+        public static readonly MoveDef DropDown        = new MoveDef { Name = "Drop-Down",         Kind = MoveKind.Chain,    HitFrame = 3,  Stat = MoveStat.Speed,     Value = 1, Debt = 0 };
+        public static readonly MoveDef DropToeHold     = new MoveDef { Name = "Drop Toe Hold",     Kind = MoveKind.Chain,    HitFrame = 8,  Stat = MoveStat.Speed,     Value = 3, Debt = 0 };
+        public static readonly MoveDef PushOff         = new MoveDef { Name = "Push Off",          Kind = MoveKind.Chain,    HitFrame = 7,  Stat = MoveStat.Power,     Value = 2, Debt = 0 };
+        public static readonly MoveDef Headscissors    = new MoveDef { Name = "Headscissors",      Kind = MoveKind.Chain,    HitFrame = 11, Stat = MoveStat.Speed,     Value = 3, Debt = 0 };
+        public static readonly MoveDef Duck            = new MoveDef { Name = "Duck",              Kind = MoveKind.Chain,    HitFrame = 3,  Stat = MoveStat.Speed,     Value = 1, Debt = 0 };
+        public static readonly MoveDef Sidestep        = new MoveDef { Name = "Sidestep",          Kind = MoveKind.Chain,    HitFrame = 7,  Stat = MoveStat.Speed,     Value = 1, Debt = 0 };
+        public static readonly MoveDef Lariat          = new MoveDef { Name = "Lariat",            Kind = MoveKind.Strike,   HitFrame = 11, Stat = MoveStat.Power,     Value = 4, Debt = 2 };
+        public static readonly MoveDef GutKick         = new MoveDef { Name = "Gut Kick",          Kind = MoveKind.Strike,   HitFrame = 9,  Stat = MoveStat.Speed,     Value = 2, Debt = 0 };
+        public static readonly MoveDef CornerChops     = new MoveDef { Name = "Corner Chops",      Kind = MoveKind.Strike,   HitFrame = 6,  Stat = MoveStat.Toughness, Value = 2, Debt = 0 };
+        public static readonly MoveDef Stomp           = new MoveDef { Name = "Stomp",             Kind = MoveKind.Strike,   HitFrame = 8,  Stat = MoveStat.Power,     Value = 2, Debt = 0 };
+        public static readonly MoveDef CornerSplash    = new MoveDef { Name = "Corner Splash",     Kind = MoveKind.Strike,   HitFrame = 13, Stat = MoveStat.Power,     Value = 5, Debt = 3 };
+        public static readonly MoveDef BigBoot         = new MoveDef { Name = "Big Boot",          Kind = MoveKind.Strike,   HitFrame = 8,  Stat = MoveStat.Toughness, Value = 5, Debt = 3 };
+        public static readonly MoveDef Superkick       = new MoveDef { Name = "Superkick",         Kind = MoveKind.Strike,   HitFrame = 10, Stat = MoveStat.Speed,     Value = 5, Debt = 3 };
+        public static readonly MoveDef Enzuigiri       = new MoveDef { Name = "Enzuigiri",         Kind = MoveKind.Strike,   HitFrame = 10, Stat = MoveStat.Speed,     Value = 5, Debt = 3 };
+        public static readonly MoveDef KneeStrike      = new MoveDef { Name = "Knee Strike",       Kind = MoveKind.Strike,   HitFrame = 7,  Stat = MoveStat.Speed,     Value = 5, Debt = 3 };
+        public static readonly MoveDef Spinebuster     = new MoveDef { Name = "Spinebuster",       Kind = MoveKind.Slam,     HitFrame = 17, Stat = MoveStat.Power,     Value = 6, Debt = 5 };
+        public static readonly MoveDef BackBodyDrop    = new MoveDef { Name = "Back Body Drop",    Kind = MoveKind.Slam,     HitFrame = 9,  Stat = MoveStat.Power,     Value = 5, Debt = 4 };
+        public static readonly MoveDef Ddt             = new MoveDef { Name = "DDT",               Kind = MoveKind.Slam,     HitFrame = 17, Stat = MoveStat.Speed,     Value = 6, Debt = 5 };
+        public static readonly MoveDef GermanSuplex    = new MoveDef { Name = "German Suplex",     Kind = MoveKind.Slam,     HitFrame = 19, Stat = MoveStat.Power,     Value = 7, Debt = 6 };
+        public static readonly MoveDef BackSuplex      = new MoveDef { Name = "Back Suplex",       Kind = MoveKind.Slam,     HitFrame = 15, Stat = MoveStat.Power,     Value = 6, Debt = 5 };
+        public static readonly MoveDef Cutter          = new MoveDef { Name = "Cutter",            Kind = MoveKind.Slam,     HitFrame = 9,  Stat = MoveStat.Speed,     Value = 6, Debt = 5 };
+        public static readonly MoveDef ElbowDrop       = new MoveDef { Name = "Elbow Drop",        Kind = MoveKind.Aerial,   HitFrame = 14, Stat = MoveStat.Power,     Value = 4, Debt = 2 };
+        public static readonly MoveDef Moonsault       = new MoveDef { Name = "Moonsault",         Kind = MoveKind.Aerial,   HitFrame = 33, Stat = MoveStat.Speed,     Value = 7, Debt = 6 };
+
+        /// <summary>The sequence moves (position-graph links and named counters).</summary>
+        public static readonly MoveDef[] Sequence =
+        {
+            IrishWhip, CornerWhip, HeadlockTakeover, ArmWringer, Waistlock, Snapmare, Leapfrog, DropDown, DropToeHold, PushOff,
+            Headscissors, Duck, Sidestep, Lariat, GutKick, CornerChops, Stomp, CornerSplash, BigBoot, Superkick, Enzuigiri, KneeStrike,
+            Spinebuster, BackBodyDrop, Ddt, GermanSuplex, BackSuplex, Cutter, ElbowDrop, Moonsault,
+        };
+
+        /// <summary>Every in-ring move the sim can emit: All + Chain + Forearm + Sequence.</summary>
+        public static IEnumerable<MoveDef> Everything
+        {
+            get
+            {
+                foreach (var m in All) yield return m;
+                foreach (var m in Chain) yield return m;
+                yield return Forearm;
+                foreach (var m in Sequence) yield return m;
+            }
+        }
 
         /// <summary>Which existing pose sequence each new move borrows until it gets its own (the renderer's fallback).</summary>
         public static string FallbackSequence(string name)

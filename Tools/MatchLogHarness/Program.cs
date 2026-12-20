@@ -29,6 +29,8 @@ namespace Ringside.Tools
                 case "diag": Diag(); break;
                 case "probe": Probe(); break;
                 case "structure": Structure(); break;
+                case "seq": Sequences(); break;
+                case "seqpbp": SequencePbp(args.Length > 1 ? int.Parse(args[1]) : 2, args.Length > 2 ? int.Parse(args[2]) : 7); break;
                 case "pace": Pace(args.Length > 1 && int.TryParse(args[1], out var pn) ? pn : 1000); break;
                 case "pbp": PlayByPlay(args.Length > 1 ? int.Parse(args[1]) : 1, args.Length > 2 ? int.Parse(args[2]) : 1); break;
                 case "quality": QualityDist(args.Length > 1 && args[1] == "hot"); break;
@@ -137,6 +139,58 @@ namespace Ringside.Tools
                 }
                 double formula = 1 - MatchSimulator.FormulaWinProb(90, 40, tier);
                 Console.WriteLine($"T{tier}: underdog {under * 100.0 / n:0.0}% (formula {formula * 100:0.0}%) | punch first15% {earlyPunch / early * 100:0.0}% | nearFalls {nf / n:0.00} (2.9s {close / n:0.00}) capBreaks {capBreaks} | ticks {ticks / n:0.0} forced {forced} | teases {teases / n:0.00} firstWins {firstWins} | hope {hope / n:0.00} cutoffs {cut / n:0.00} fireups {fire / n:0.00} chains {chains / n:0.00} exch {exch / n:0.00} spirit {spirit / n:0.00} subs {subs} | lockup@1 {lockup1}");
+            }
+        }
+
+        /// <summary>Sequential-wrestling stats per tier (docs/sequential_wrestling_research.md).</summary>
+        static void Sequences()
+        {
+            Console.WriteLine($"== sequences (Balance v{Balance.Version}) ==");
+            for (int tier = 0; tier < 4; tier++)
+            {
+                int n = 1000;
+                double ex = 0, links = 0, named = 0, chains = 0, rs = 0, rc = 0, mirror = 0, quick = 0, blocks = 0, callbacks = 0, recipeEx = 0, multi = 0;
+                int maxDepth = 0;
+                var depthHist = new int[5];
+                for (int i = 0; i < n; i++)
+                {
+                    var a = WrestlerSnapshot.Uniform("A" + i, 50 + i % 40, (Archetype)(i % 4)); var b = WrestlerSnapshot.Uniform("B" + i, 50 + (i * 7) % 40, (Archetype)((i / 4) % 4));
+                    var r = new MatchSimulator(MatchConfig.Singles(a, b, tier, 5000 + i)).RunToEnd();
+                    ex += r.Exchanges; links += r.ExchangeLinks; named += r.NamedCounters; chains += r.CounterChains;
+                    rs += r.RecipesStarted; rc += r.RecipesCompleted; mirror += r.MirrorSequences; quick += r.QuickStrikes;
+                    blocks += r.FinisherBlocks; callbacks += r.Callbacks; maxDepth = Math.Max(maxDepth, r.MaxCounterDepth);
+                    foreach (var g in r.Events.Where(e => e.Exchange > 0).GroupBy(e => e.Exchange))
+                    {
+                        int l = g.Select(e => e.Tick).Distinct().Count();
+                        if (l >= 2) multi++;
+                        if (g.Any(e => e.Recipe > 0)) recipeEx++;
+                    }
+                    foreach (var e in r.Events.Where(e => e.Type == MatchEventType.Move && e.Depth > 0)) depthHist[Math.Min(4, e.Depth)]++;
+                }
+                Console.WriteLine($"T{tier}: exchanges {ex / n:0.0} links/exchange {links / ex:0.00} multi-link {multi / ex * 100:0}% | named counters {named / n:0.0}/match chains {chains / n:0.00} maxDepth {maxDepth} (depth1 {depthHist[1]} d2 {depthHist[2]} d3 {depthHist[3]}) | recipes {rs / n:0.00} started {rc / n:0.00} whole, {recipeEx / ex * 100:0.0}% of exchanges, mirror {mirror / n:0.00} | quick strikes {quick / n:0.00} finisher blocks {blocks / n:0.00} callbacks {callbacks / n:0.00}");
+            }
+        }
+
+        /// <summary>Play-by-play of the exchanges: one line per link, with position flow and counters.</summary>
+        static void SequencePbp(int tier, int seed)
+        {
+            var a = WrestlerSnapshot.Uniform("Kenji Arata", 62, Archetype.Technician); a.FinisherName = "Rising Sun Driver"; a.Speed = 70;
+            var b = WrestlerSnapshot.Uniform("Big Sal", 58, Archetype.Powerhouse); b.FinisherName = "Sal-Slam"; b.Power = 75;
+            var r = new MatchSimulator(MatchConfig.Singles(a, b, tier, seed)).RunToEnd();
+            string N(int s) => s < 0 ? "" : s < 2 ? a.Name : b.Name;
+            Console.WriteLine($"T{tier} seed {seed}: exchanges {r.Exchanges}, links {r.ExchangeLinks}, named counters {r.NamedCounters}, recipes {r.RecipesStarted}/{r.RecipesCompleted}");
+            int lastEx = -1;
+            foreach (var e in r.Events)
+            {
+                if (e.Type == MatchEventType.Move)
+                {
+                    if (e.Exchange != lastEx) { Console.WriteLine(e.Exchange > 0 ? $"-- exchange {e.Exchange}{(e.Recipe > 0 ? " (recipe " + e.Recipe + (e.Mirror ? ", mirror" : "") + ")" : "")}" : "--"); lastEx = e.Exchange; }
+                    string name = e.MoveName == MoveCatalog.FinisherMoveId ? e.Detail : e.MoveName;
+                    string ctr = e.Depth > 0 ? $"{new string(' ', e.Depth * 2)}↳ counter: " : "";
+                    Console.WriteLine($"t{e.Tick:000} {ctr}{N(e.Actor)} {name}{(e.Hit ? "" : " ✗")}   [{e.From}→{e.To}{(e.EndsExchange ? ", stop" : "")}]{(string.IsNullOrEmpty(e.Detail) || e.MoveName == MoveCatalog.FinisherMoveId ? "" : " (" + e.Detail + ")")}");
+                }
+                else if (MatchEventTypes.IsStructure(e.Type) || e.Type == MatchEventType.NearFall || e.Type == MatchEventType.Pin)
+                    Console.WriteLine($"t{e.Tick:000}     {e.Type} {N(e.Actor)}{(string.IsNullOrEmpty(e.Detail) ? "" : " (" + e.Detail + ")")}");
             }
         }
 

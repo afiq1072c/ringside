@@ -522,7 +522,7 @@ namespace Ringside.Animation.Pixel
         /// </summary>
         public void KeepInView(ref float fx, ref float fy)
         {
-            float hw = Balance.PixelRefWidth / 2f - Balance.PixelRefFrameMarginX, hh = Balance.PixelRefHeight / 2f - Balance.PixelRefFrameMarginY;
+            float hw = Balance.PixelViewWidth / 2f - Balance.PixelRefFrameMarginX, hh = Balance.PixelViewHeight / 2f - Balance.PixelRefFrameMarginY;
             float headY = Y - 30f; // keep the body, not just the feet
             fx = Math.Max(X - hw, Math.Min(X + hw, fx));
             fy = Math.Max(Math.Max(Y, headY) - hh, Math.Min(Math.Min(Y, headY) + hh, fy));

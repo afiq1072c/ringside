@@ -16,7 +16,7 @@ namespace Ringside
         // OUTSIDE: WHEN A SEQUENCE STARTS (a roll-out after a clean big hit)
         // =====================================================================
         /// <summary>Base chance a clean big in-ring hit sends the defender rolling out to the floor.</summary>
-        public const double OutsideRollOutChance = 0.034;
+        public const double OutsideRollOutChance = 0.050;
         /// <summary>Roll-out chance multiplier by tier (bigger stages, more outside spots). Index = tier.</summary>
         public static readonly double[] OutsideTierMultiplier = { 0.6, 0.85, 1.0, 1.25 };
         /// <summary>Defender momentum (after the hit) below this makes a roll-out to recover more likely...</summary>
