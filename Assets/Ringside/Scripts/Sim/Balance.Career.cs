@@ -150,15 +150,15 @@ namespace Ringside
         public const int TierDebutPopularity = 15;
         public const int TierDebutPopularityBeenThere = 30;
         /// <summary>Popularity floor at the tier you land on after a fall / release.</summary>
-        public const int FallLandingPopularity = 12;
+        public const int FallLandingPopularity = 8;
 
         // =====================================================================
         // BEEN THERE (Anti-annoyance #4/#5)
         // =====================================================================
-        /// <summary>Popularity/prestige gain multiplier while re-climbing a tier already reached (+50%).</summary>
+        /// <summary>Popularity/prestige gain multiplier while re-climbing a tier already reached (+45%, spec 40-60%).</summary>
         public const double BeenThereGainMultiplier = 1.45;
         /// <summary>Requirement multiplier on the second climb: the progress bar is VISIBLY SHORTER.</summary>
-        public const double BeenThereRequirementMultiplier = 0.85;
+        public const double BeenThereRequirementMultiplier = 0.9;
 
         // =====================================================================
         // OFFERS
@@ -177,9 +177,9 @@ namespace Ringside
         /// <summary>Popularity at a tier that makes you the #1 contender.</summary>
         public static readonly int[] ContenderPopularity = { 30, 40, 45, 50 };
         public const double TagTitleShotOfferRate = 0.25;
-        public const double OldRivalOfferRate = 0.12;
-        public const double ProveItOfferRate = 0.10;
-        public const double LegendReturnsOfferRate = 0.03;
+        public const double OldRivalOfferRate = 0.18;
+        public const double ProveItOfferRate = 0.14;
+        public const double LegendReturnsOfferRate = 0.06;
         public const int SafetyNetMaxTier = 1;
 
         // =====================================================================
@@ -201,8 +201,8 @@ namespace Ringside
         public const int WearPerMatch = 4;
         public const int WearPerHardMatch = 3;
         public const int WearMax = 100;
-        public const double InjuryBaseChance = 0.01;
-        public const double InjuryPerWear = 0.0009;
+        public const double InjuryBaseChance = 0.006;
+        public const double InjuryPerWear = 0.0006;
         /// <summary>Tier 0 lawless: more injuries.</summary>
         public const double InjuryLawlessMultiplier = 1.4;
         public const int InjuryWeeksMin = 2;
@@ -249,7 +249,7 @@ namespace Ringside
         public const int TitleWeakDefenseOpponentPopularity = 30;
         /// <summary>Next champion after a vacated reign starts this much lower.</summary>
         public const int TitleVacatedStartPenalty = 10;
-        public const int TitleDefenseIntervalWeeks = 4;
+        public const int TitleDefenseIntervalWeeks = 3;
         public const int NpcTitleMatchIntervalWeeks = 5;
 
         // =====================================================================
@@ -401,6 +401,8 @@ namespace Ringside
         // DIFFICULTY (Forgiving / Standard / Harsh): index = (int)Difficulty
         // =====================================================================
         public static readonly double[] DifficultyFallChance = { 0.6, 1.0, 1.5 };
+        /// <summary>Popularity/prestige gain scale per difficulty (Forgiving, Standard, Harsh): the pace of the climb.</summary>
+        public static readonly double[] DifficultyGain = { 1.15, 1.0, 0.85 };
         public static readonly double[] DifficultyComebackBonus = { 1.15, 1.0, 0.85 };
         /// <summary>Multiplier on opponent stat spread (RNG variance).</summary>
         public static readonly double[] DifficultyVariance = { 0.7, 1.0, 1.3 };

@@ -259,12 +259,10 @@ namespace Ringside.UI
             var audio = MatchDirector.Instance != null ? MatchDirector.Instance.GetComponentInChildren<MatchAudio>() : null;
             _crowdVolume.Apply(audio, Settings.CrowdVolume);
             Ringside.Presentation.Music.SetVolume(Settings.MusicVolume);
-            Ringside.Presentation.MatchVoice.SetVolume(Settings.VoiceVolume);
             Ringside.Presentation.AudioLevels.Master = Settings.MasterVolume;
             Ringside.Presentation.AudioLevels.Music = Settings.MusicVolume;
             Ringside.Presentation.AudioLevels.Sfx = Settings.SfxVolume;
             Ringside.Presentation.AudioLevels.Crowd = Settings.CrowdVolume;
-            Ringside.Presentation.AudioLevels.Voice = Settings.VoiceVolume;
         }
 
         /// <summary>The in-match pause menu changed a level: store it and apply it at once.</summary>
@@ -276,8 +274,7 @@ namespace Ringside.UI
                 case "Master": Settings.MasterVolume = a; break;
                 case "Music": Settings.MusicVolume = a; break;
                 case "Sfx": Settings.SfxVolume = a; break;
-                case "Crowd": Settings.CrowdVolume = a; break;
-                default: Settings.VoiceVolume = a; break;
+                default: Settings.CrowdVolume = a; break;
             }
             SaveSettings();
         }

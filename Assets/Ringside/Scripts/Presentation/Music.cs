@@ -21,7 +21,6 @@ namespace Ringside.Presentation
         float _level = 1f;      // this track's level (bed under the match is quieter)
         float _target = 1f;     // fade target for the active source (0..1 of _level)
         static float _volume = Balance.MusicDefaultVolume;
-        float _duck = 1f, _duckTarget = 1f; // MatchVoice ducks the bed while the announcer speaks
 
         static Music I
         {
@@ -50,13 +49,7 @@ namespace Ringside.Presentation
         public static void SetVolume(float v)
         {
             _volume = Mathf.Clamp01(v);
-            if (_i != null && _i._a != null && _i._a.isPlaying) _i._a.volume = _volume * _i._level * _i._target * _i._duck;
-        }
-
-        /// <summary>Duck the music to a fraction of its level (1 = normal); fades over Balance.VoiceDuckFadeSeconds.</summary>
-        public static void Duck(float level)
-        {
-            if (_i != null) _i._duckTarget = Mathf.Clamp01(level);
+            if (_i != null && _i._a != null && _i._a.isPlaying) _i._a.volume = _volume * _i._level * _i._target;
         }
 
         public static void PlayMenu() => Play(MenuTitle);
@@ -113,8 +106,7 @@ namespace Ringside.Presentation
         {
             if (_fadeT < 1f) _fadeT = Mathf.Min(1f, _fadeT + Time.unscaledDeltaTime / _fade);
             _target = _fadeT;
-            _duck = Mathf.MoveTowards(_duck, _duckTarget, Time.unscaledDeltaTime / Mathf.Max(0.01f, Balance.VoiceDuckFadeSeconds));
-            if (_a != null && _a.isPlaying) _a.volume = _volume * _level * _target * _duck;
+            if (_a != null && _a.isPlaying) _a.volume = _volume * _level * _target;
             if (_b != null && _b.isPlaying)
             {
                 _b.volume = Mathf.Min(_b.volume, _volume * (1f - _fadeT));

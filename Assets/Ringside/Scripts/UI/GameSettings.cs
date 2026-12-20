@@ -26,8 +26,6 @@ namespace Ringside.UI
         public float SfxVolume = 1f;
         /// <summary>0 = windowed, 1 = fullscreen (borderless), 2 = not chosen yet (leave the player's default).</summary>
         public int WindowMode = 2;
-        /// <summary>Voiced play-by-play callouts during matches (0 = off).</summary>
-        public float VoiceVolume = Balance.VoiceDefaultVolume;
         public string LastSlot = "";
         /// <summary>Accessibility: screen/modal transitions, confetti, shakes and count-ups become instant.</summary>
         public bool ReduceMotion;

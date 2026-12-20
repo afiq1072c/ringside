@@ -17,6 +17,8 @@ namespace Ringside.Tests.Career
             Assert.IsFalse(ShowdownRules.Qualifies(false, true, false, false, 1, false, true, false, false), "tier 1 grudge is too early");
             Assert.IsTrue(ShowdownRules.Qualifies(false, true, false, false, 1, false, false, true, false), "final match vs the rival");
             Assert.IsFalse(ShowdownRules.Qualifies(false, false, false, false, 3, true, true, true, true), "not the rival");
+            Assert.IsFalse(ShowdownRules.Qualifies(false, true, false, false, 3, true, false, false, false, 2), "a tier 3 title match the week you arrive is not the Showdown yet");
+            Assert.IsTrue(ShowdownRules.Qualifies(false, true, false, false, 3, true, false, false, false, Balance.ShowdownMinWeeksAtTier3), "after settling in at tier 3 it counts");
             Assert.IsFalse(ShowdownRules.Qualifies(true, true, false, false, 3, true, true, true, true), "only once");
             Assert.IsFalse(ShowdownRules.Qualifies(false, true, true, false, 3, true, false, false, true), "never a tag match");
         }

@@ -27,8 +27,6 @@ namespace Ringside.Presentation
         public double AvgPopularity = 50;
         /// <summary>Null = derived from MatchConfig.Stakes (Title).</summary>
         public bool? IsTitle;
-        /// <summary>Title match: the team (0/1) holding the title going in; -1 = vacant or unknown (the winner is called the new champion).</summary>
-        public int ChampionTeam = -1;
         /// <summary>Null = default (Balance.DefaultSpeedStandard / DefaultSpeedBigMatch, both 1x). The career passes the remembered speed bar pick.</summary>
         public float? Speed;
         /// <summary>Which team the player manages (interventions apply to it).</summary>

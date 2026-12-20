@@ -10,9 +10,9 @@ namespace Ringside.Presentation
     /// </summary>
     public static class AudioLevels
     {
-        public static float Master = 1f, Music = 1f, Sfx = 1f, Crowd = 1f, Voice = 1f;
+        public static float Master = 1f, Music = 1f, Sfx = 1f, Crowd = 1f;
 
-        /// <summary>Raised by the pause menu after it changed a level (channel name: Master, Music, Sfx, Crowd, Voice).</summary>
+        /// <summary>Raised by the pause menu after it changed a level (channel name: Master, Music, Sfx, Crowd).</summary>
         public static event Action<string> Changed;
 
         public static float Get(string channel)
@@ -22,8 +22,7 @@ namespace Ringside.Presentation
                 case "Master": return Master;
                 case "Music": return Music;
                 case "Sfx": return Sfx;
-                case "Crowd": return Crowd;
-                default: return Voice;
+                default: return Crowd;
             }
         }
 
@@ -35,8 +34,7 @@ namespace Ringside.Presentation
                 case "Master": Master = v; break;
                 case "Music": Music = v; break;
                 case "Sfx": Sfx = v; break;
-                case "Crowd": Crowd = v; break;
-                default: Voice = v; break;
+                default: Crowd = v; break;
             }
             Changed?.Invoke(channel);
         }

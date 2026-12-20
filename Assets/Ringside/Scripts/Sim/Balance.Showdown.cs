@@ -11,6 +11,8 @@ namespace Ringside
         public const int ShowdownTitleMinTier = 3;
         /// <summary>The rivalry's one-time Grudge Match against The Rival at this tier or higher is the Showdown (if it comes first).</summary>
         public const int ShowdownGrudgeMinTier = 2;
+        /// <summary>A natural Tier 3 title meeting counts as the Showdown only after this many weeks at Tier 3 (it should not land the week you arrive).</summary>
+        public const int ShowdownMinWeeksAtTier3 = 10;
         /// <summary>The Rival must have climbed to this tier before the Showdown is forced onto the calendar.</summary>
         public const int ShowdownForceRivalTier = 3;
         /// <summary>Match-weeks spent at Tier 3 with The Rival there and no Showdown yet, before the career books one itself.</summary>

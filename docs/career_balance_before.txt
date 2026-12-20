@@ -1,0 +1,51 @@
+CAREER BALANCE REPORT | Balance v2/career v1 | 288 careers x 600 weeks | 41.7s
+
+== First-climb week (per career, gen 0): p10 / p50 / p90, never-reached count ==
+  Tier 1: 33 / 38 / 46   never: 0/288
+  Tier 2: 61 / 68 / 81   never: 0/288
+  Tier 3: 97 / 121 / 153   never: 0/288
+
+== Time share per tier (% of all career weeks) ==
+  T0 8.5%  T1 10.0%  T2 21.8%  T3 59.7%
+
+== Climb durations in weeks (first climbs): p10 / p50 / p90 ==
+  10 / 30 / 43  (n=1671)
+  re-climbs after a fall: 9 / 12 / 17  (n=1108)
+  into T1: first 5 / 31 / 43 (n=569)   re-climb 8 / 10 / 18 (n=21)
+  into T2: first 20 / 27 / 35 (n=557)   re-climb 9 / 11 / 15 (n=160)
+  into T3: first 20 / 36 / 49 (n=545)   re-climb 9 / 13 / 18 (n=927)
+  longest stall without a tier change: 87 / 118 / 277 (p50/p90/p99)
+
+== Falls ==
+  careers with >=1 fall: 288/288   falls per 100 weeks: 0.81   total 1393 (knee 520, headline 429, torch 444)
+  first fall week p10/p50/p90: 98 / 122 / 165   generations (retirements): avg 1.99, careers that retired 277/288
+  tier-downs total 1131, releases 81, contract breaks 1918, expiries 7521
+
+== Offers per 100 weeks at each tier (all / contract+re-sign / safety-net share / expired) ==
+  T0: 68.1 / 5.8 / 79% / 0.8
+  T1: 78.2 / 16.8 / 62% / 6.6
+  T2: 79.1 / 13.9 / 58% / 7.8
+  T3: 78.1 / 4.1 / 63% / 4.8
+
+== The Showdown (gen 0 and later; first one per career) ==
+  booked in 288/288 careers; played 288; won 141
+  booked-week p10/p50/p90: 116 / 151 / 177   at tier: T2=17, T3=271
+  weeks from first Tier 3 to Showdown: 5 / 26 / 44
+  STUCK seed 5037 Technician Forgiving: first reach T1/T2/T3 45/79/142 longest stall 325 | end tier 3 pop 100/0 prestige 1732/0 honor False fraction 1.00 gen 0 age 31
+  STUCK seed 5159 Showman Forgiving: first reach T1/T2/T3 44/70/100 longest stall 310 | end tier 3 pop 100/0 prestige 1843/0 honor False fraction 1.00 gen 0 age 31
+  STUCK seed 5267 Showman Forgiving: first reach T1/T2/T3 32/61/104 longest stall 277 | end tier 3 pop 100/0 prestige 1858/0 honor False fraction 1.00 gen 0 age 31
+
+== Results ==
+  win rate 57.4%  avg stars 2.71  titles won/career 25.5  defenses 9.6  injuries/career 25.8
+  title wins per career by tier: T0 2.0  T1 1.7  T2 5.0  T3 16.7
+  injuries per 100 weeks / share of weeks lost, by tier: T0 5.0 / 17.7%   T1 4.1 / 13.9%   T2 4.2 / 14.4%   T3 4.3 / 15.1%
+  zero-action weeks: 0
+
+== By archetype / difficulty: median week of first Tier 3, careers never reaching T3, showdowns booked ==
+  Powerhouse T3 p50 135  never 0/72  showdown 72/72  falls/100w 0.80
+  Technician T3 p50 116  never 0/72  showdown 72/72  falls/100w 0.81
+  HighFlyer  T3 p50 118  never 0/72  showdown 72/72  falls/100w 0.81
+  Showman    T3 p50 121  never 0/72  showdown 72/72  falls/100w 0.81
+  Forgiving  T3 p50 116  never 0/96  showdown 96/96  falls/100w 0.72
+  Standard   T3 p50 119  never 0/96  showdown 96/96  falls/100w 0.83
+  Harsh      T3 p50 129  never 0/96  showdown 96/96  falls/100w 0.87
