@@ -103,6 +103,13 @@ namespace Ringside.Sim
             _recipe = null;
         }
 
+        /// <summary>The man in control of a transit position (the other is running the ropes, or stuck in the corner) acts next.</summary>
+        bool SeqTransit(out int team)
+        {
+            team = _posCtrl;
+            return _posCtrl >= 0 && (_pos == RingPosition.RopeRun || _pos == RingPosition.Corner);
+        }
+
         double SeqInitiativeBias(int team)
         {
             if (_pos == RingPosition.Neutral || _posCtrl < 0) return 0;
@@ -124,8 +131,9 @@ namespace Ringside.Sim
             if (leaves == RingPosition.Down)
             {
                 // A knockdown ends the exchange; the man standing may follow up on the mat (a new exchange from Down).
+                if (_recipe != null) { _pos = RingPosition.Down; _posCtrl = ctrlTeam; return; } // the recipe carries on from the mat
                 _exOpen = false;
-                if (_recipe == null && Roll() < Balance.SeqDownFollowChance) { _pos = RingPosition.Down; _posCtrl = ctrlTeam; }
+                if (Roll() < Balance.SeqDownFollowChance) { _pos = RingPosition.Down; _posCtrl = ctrlTeam; }
                 else { _pos = RingPosition.Neutral; _posCtrl = -1; }
                 return;
             }

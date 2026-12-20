@@ -203,6 +203,7 @@ namespace Ringside.Sim
                 atkTeam = TeamOf(_brashPending);
                 move = _w[_brashPending].Archetype == Archetype.Showman ? MoveCatalog.Taunt : MoveCatalog.Punch;
             }
+            else if (SeqTransit(out int transitTeam)) atkTeam = transitTeam; // he meets the runner coming off the ropes
             else
             {
                 // 1) Initiative: Speed-weighted, plus streak-breaker and structure biases (shine, heat, hope spot, comeback).
