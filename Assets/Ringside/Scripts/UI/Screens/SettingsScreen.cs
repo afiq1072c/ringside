@@ -89,10 +89,22 @@ namespace Ringside.UI
             col.Add(vc);
             vc.Add(UiKit.Section("Audio"));
             vc.Add(VolumeRow("Master", s.MasterVolume, v => { s.MasterVolume = v; App.SaveSettings(); Refresh(); }));
+            vc.Add(VolumeRow("Sound effects", s.SfxVolume, v => { s.SfxVolume = v; App.SaveSettings(); Refresh(); }));
             vc.Add(VolumeRow("Crowd", s.CrowdVolume, v => { s.CrowdVolume = v; App.SaveSettings(); Refresh(); }));
             vc.Add(VolumeRow("Music", s.MusicVolume, v => { s.MusicVolume = v; App.SaveSettings(); Refresh(); }));
             vc.Add(VolumeRow("Commentary voice", s.VoiceVolume, v => { s.VoiceVolume = v; App.SaveSettings(); Refresh(); }));
             vc.Add(UiKit.Text("Crowd volume applies from the next match. Commentary voice at 0% turns the announcer off.", 13, UiKit.Muted));
+
+            // Display
+            var dpc = UiKit.Card(UiKit.Paper, 18);
+            col.Add(dpc);
+            dpc.Add(UiKit.Section("Display"));
+            bool full = Screen.fullScreenMode != FullScreenMode.Windowed;
+            var dRow2 = UiKit.Row();
+            dRow2.Add(UiKit.Button("Windowed", () => { s.WindowMode = 0; App.SaveSettings(); App.ApplyWindowMode(); Refresh(); }, !full ? UiKit.Blue : UiKit.PaperDim, !full ? UiKit.Paper : UiKit.Ink));
+            dRow2.Add(UiKit.Button("Fullscreen", () => { s.WindowMode = 1; App.SaveSettings(); App.ApplyWindowMode(); Refresh(); }, full ? UiKit.Blue : UiKit.PaperDim, full ? UiKit.Paper : UiKit.Ink));
+            dpc.Add(dRow2);
+            dpc.Add(UiKit.Text("F11 switches any time. Fullscreen uses a borderless window at your desktop resolution.", 14, UiKit.Muted));
 
             // Motion & sound
             var ac = UiKit.Card(UiKit.Paper, 18);
@@ -119,6 +131,20 @@ namespace Ringside.UI
             }, s.PlayIntro ? UiKit.Green : UiKit.PaperDim));
             ac.Add(aRow);
             ac.Add(UiKit.Text("Reduce motion makes screen transitions, pop-ups, confetti, shakes and counting numbers instant, and turns the cinematic pans and particles off. Matches are not affected. Play intro shows the short opening when the game starts.", 14, UiKit.Muted));
+
+            // Controls
+            var kc = UiKit.Card(UiKit.Paper, 18);
+            col.Add(kc);
+            kc.Add(UiKit.Section("Controls"));
+            foreach (var line in new[]
+            {
+                "Mouse: click everything. Hover a button or chip for a tip.",
+                "Esc: back / close a card. On the hub it opens the menu (save, settings, save slots, quit).",
+                "Space: quick week (play week in simple mode).    1-9: hub tabs.",
+                "In a match: Esc or P pauses.  1 / 2 / 3 speed.  S skip to the result.",
+                "Entrances: Space, Enter or a click skips the walk-in.",
+                "F11: fullscreen / windowed.",
+            }) kc.Add(UiKit.Text(line, 15));
 
             // Paths
             if (App.Saves != null)
