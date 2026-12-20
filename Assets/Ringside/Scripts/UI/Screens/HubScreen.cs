@@ -261,6 +261,22 @@ namespace Ringside.UI
             return nav;
         }
 
+        static string TabBlurb(HubTab t)
+        {
+            switch (t)
+            {
+                case HubTab.Career: return "Your wrestler: stats, health, and the road to the next tier";
+                case HubTab.Booking: return "Match and contract offers. Book one to wrestle this week";
+                case HubTab.Training: return "Train stats, rest, rehab or cut a promo";
+                case HubTab.Events: return "Decisions and story events waiting on you";
+                case HubTab.World: return "Promotions, rivals and the wider wrestling world";
+                case HubTab.History: return "Past weeks and matches";
+                case HubTab.Rivalries: return "Your feuds and how they stand";
+                case HubTab.HallOfFame: return "Legends of past careers";
+                default: return "Save, load and manage your careers";
+            }
+        }
+
         void Add(VisualElement nav, HubTab tab, string label)
         {
             bool on = Tab == tab;
@@ -284,7 +300,7 @@ namespace Ringside.UI
             key.style.unityTextAlign = TextAnchor.MiddleCenter;
             key.style.opacity = 0.7f;
             b.Add(key);
-            b.tooltip = "Key " + ((int)tab + 1);
+            b.tooltip = TabBlurb(tab) + " (key " + ((int)tab + 1) + ")";
             nav.Add(b);
         }
 
@@ -315,7 +331,7 @@ namespace Ringside.UI
             }
             var scroll = UiKit.Scroll();
             feed.Add(scroll);
-            if (lines.Count == 0) scroll.Add(UiKit.Text("Nothing yet. Pick this week's move.", 15, UiKit.Muted));
+            if (lines.Count == 0) scroll.Add(UiKit.Text("Nothing yet. Open Training or Booking and pick this week's move, or press Space for a quick week.", 15, UiKit.Muted));
             int start = Math.Max(0, lines.Count - Balance.UiWeekFeedLines * 2);
             for (int i = lines.Count - 1; i >= start; i--)
             {
