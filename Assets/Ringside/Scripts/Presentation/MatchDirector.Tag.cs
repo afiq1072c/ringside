@@ -81,8 +81,10 @@ namespace Ringside.Presentation
             float spotX = EntranceTimeline.TagSpotX(team), spotY = Balance.PixelTagSpotY;
             int toPartner = EntranceTimeline.PartnerX(team) < spotX ? -1 : 1;
 
-            // 1) The legal man makes it to his corner (a hurt man staggers there), partner reaching in.
+            // 1) The legal man makes it to his corner (a hurt man staggers there), partner reaching in;
+            //    the referee comes over with a hand out to see the tag.
             _tagReach[team] = true;
+            _ref?.Enforce(spotX - toPartner * Balance.PixelRefTagStandPx, spotY + 4f);
             float speed = hot ? Balance.PixelTagCrawlPxPerFrame : Balance.PixelTagWalkPxPerFrame;
             old.Anim.Facing = toPartner;
             StartPath(old, new PixelPath(Sx(old.Anim), Sy(old.Anim)).To(spotX, spotY, WalkFramesTo(old.Anim, spotX, spotY, speed), hot ? PoseNames.Stagger : PixelPath.Walk), idlePose: true);
@@ -133,6 +135,7 @@ namespace Ringside.Presentation
             incoming.Anim.Facing = -side;
             _scripted = false;
 
+            _ref?.Watch();
             // 4) Hot tag: he springs straight at the opponent and runs through him with a clothesline.
             if (hot) yield return HotTagRun(incoming);
             else yield return WaitScaled(Balance.TagHoldSeconds * 0.5f);

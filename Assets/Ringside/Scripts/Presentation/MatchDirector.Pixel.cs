@@ -297,6 +297,7 @@ namespace Ringside.Presentation
             _hud.ShowControls(true, _opts.AllowInterventions);
             if (!_bellRung) { _bellRung = true; _audio.RingBell(); }
             _inEntrance = false;
+            PlaceReferee();
             _skipEntrance = false;
         }
     }

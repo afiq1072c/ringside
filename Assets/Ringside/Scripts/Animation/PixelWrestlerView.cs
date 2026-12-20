@@ -14,6 +14,8 @@ namespace Ringside.Animation
         PixelSprites.WrestlerSet _set;
         public string CurrentSprite { get; private set; } = PoseNames.Idle;
         int _flashLeft, _sortingBase;
+        /// <summary>The referee's set: sprite names are its own (not wrestler pose names to map).</summary>
+        bool _rawNames;
 
         public static PixelWrestlerView Build(Transform parent, PixelLook look)
         {
@@ -21,6 +23,7 @@ namespace Ringside.Animation
             go.transform.SetParent(parent, false);
             var v = go.AddComponent<PixelWrestlerView>();
             v._set = PixelSprites.For(look);
+            v._rawNames = look.Referee;
             var sh = new GameObject("Shadow");
             sh.transform.SetParent(go.transform, false);
             v._shadow = sh.AddComponent<SpriteRenderer>();
@@ -59,7 +62,7 @@ namespace Ringside.Animation
         /// </summary>
         public void Show(string sprite, int facing, int liftPx = 0, int shakePx = 0, bool shadow = true)
         {
-            CurrentSprite = PixelPoseMap.SpriteFor(sprite);
+            CurrentSprite = _rawNames ? (sprite ?? PoseNames.Idle) : PixelPoseMap.SpriteFor(sprite);
             _body.sprite = _flashLeft > 0 ? _set.Flash(CurrentSprite) : _set.Get(CurrentSprite);
             _body.flipX = facing < 0;
             float ppu = Balance.PixelPPU;
