@@ -13,11 +13,11 @@ namespace Ringside.Career
     {
         /// <summary>Does this planned match count as the Showdown?</summary>
         public static bool Qualifies(bool alreadyPlayed, bool opponentIsRival, bool isTag, bool isTutorial, int playerTier,
-            bool isTitleMatch, bool isGrudge, bool isFinalMatch, bool forced)
+            bool isTitleMatch, bool isGrudge, bool isFinalMatch, bool forced, int weeksAtTier = int.MaxValue)
         {
             if (alreadyPlayed || !opponentIsRival || isTag || isTutorial) return false;
             if (forced || isFinalMatch) return true;
-            if (isTitleMatch && playerTier >= Balance.ShowdownTitleMinTier) return true;
+            if (isTitleMatch && playerTier >= Balance.ShowdownTitleMinTier && weeksAtTier >= Balance.ShowdownMinWeeksAtTier3) return true;
             if (isGrudge && playerTier >= Balance.ShowdownGrudgeMinTier) return true;
             return false;
         }
