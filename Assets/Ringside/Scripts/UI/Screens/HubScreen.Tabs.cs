@@ -19,6 +19,9 @@ namespace Ringside.UI
             var tp = C.GetTierProgress();
             var pd = PresetWrestlers.Promotion(S.HomePromotionId);
 
+            // ---- new-player guide (first few matches only)
+            if (p.Matches < 3) page.Add(FirstWeeksGuide(p));
+
             // ---- header: portrait + identity
             var head = UiKit.Card(UiKit.Paper, 16);
             var hr = UiKit.Row(); hr.style.flexWrap = Wrap.NoWrap; hr.style.alignItems = Align.FlexStart;
@@ -133,6 +136,24 @@ namespace Ringside.UI
             if (S.Protege.Active) st2.Add(UiKit.KeyValue("Protégé", S.Protege.Name + " (" + UiFormat.ArchetypeName(S.Protege.Archetype) + ")"));
             if (S.FinalRun.Active) st2.Add(UiKit.KeyValue("Farewell run", S.FinalRun.WeeksRemaining + " weeks left", UiKit.Red));
             page.Add(st2);
+        }
+
+        /// <summary>A short "how a week works" card for the first matches, so a new player knows what to click next.</summary>
+        VisualElement FirstWeeksGuide(WrestlerState p)
+        {
+            var c = UiKit.Card(UiKit.Yellow, 16);
+            c.Add(UiKit.Section("How to play: one move per week"));
+            string next = p.Matches == 0
+                ? "Start with Training or Booking. Pick one and the week plays out."
+                : p.Wear >= Balance.UiWearWarn ? "Your body is worn down. Rest this week (Training tab) before the next match."
+                : "Nice. Now Train a stat or take a booking from the Booking tab.";
+            c.Add(UiKit.Text("NEXT: " + next, 18, UiKit.Red, true));
+            c.Add(UiKit.Text("1. TRAINING raises your five stats (costs money, adds wear).", 15));
+            c.Add(UiKit.Text("2. BOOKING lists match offers. Matches earn money, popularity and stars.", 15));
+            c.Add(UiKit.Text("3. Enough POPULARITY and prestige moves you up a tier. Watch the Road bar below.", 15));
+            c.Add(UiKit.Text("4. WEAR builds up and causes injuries. Rest before it turns red.", 15));
+            c.Add(UiKit.Text("Stuck? QUICK WEEK (Space) lets your manager pick a sensible move. Hover anything for a tip.", 14, UiKit.Muted));
+            return c;
         }
 
         static string StatTip(StatType st)

@@ -152,6 +152,8 @@ namespace Ringside.UI
                 card.Add(UiKit.Text("Before the bell: the TALE OF THE TAPE. It's the only place you'll ever see real odds (it simulates the match 200 times). Offers never show odds.", 18));
                 card.Add(UiKit.Spacer(6));
                 card.Add(UiKit.Text("During the match: watch the MOMENTUM bars. Finishers only land when momentum is high; a low-momentum wrestler kicks out. The speed bar at the top (1x / 2x / 3x, keys 1-3) and SKIP (S) are always there.", 18));
+                card.Add(UiKit.Spacer(6));
+                card.Add(UiKit.Text("After the match you land on the Career hub. Each week you pick ONE move: Training, a Booking, or rest. A guide there will tell you what to do next.", 16, UiKit.Muted));
                 var row = UiKit.Row(); row.style.marginTop = 12;
                 row.Add(UiKit.Button("Got it", () => { Router.CloseModal(modal); ShowTape(pm, looks, kind); }, UiKit.Red, UiKit.Paper, 22));
                 card.Add(row);
