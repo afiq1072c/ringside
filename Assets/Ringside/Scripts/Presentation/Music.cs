@@ -70,6 +70,12 @@ namespace Ringside.Presentation
             foreach (char ch in wrestlerName ?? "") { h ^= ch; h *= 16777619; }
             Play(EntranceThemes[h % (uint)EntranceThemes.Length], 1f, Balance.MusicCrossfadeSeconds * 0.5f);
         }
+        /// <summary>THE SHOWDOWN's song (final_showdown.mp3; falls back to an existing dramatic track if the file is missing). Loops through the entrances.</summary>
+        public static void PlayShowdown()
+        {
+            string track = Resources.Load<AudioClip>("Ringside/Music/" + Balance.ShowdownTrack) != null ? Balance.ShowdownTrack : Balance.ShowdownFallbackTrack;
+            Play(track, 1f, Balance.MusicCrossfadeSeconds);
+        }
         /// <summary>The bell: a quiet bed under the crowd for the match itself.</summary>
         public static void PlayFightBed() => Play(FightBed, Balance.MusicMatchBedLevel);
         public static void PlaySting() => Play(Sting, 1f, 0.3f, loop: false);

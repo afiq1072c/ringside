@@ -1,0 +1,40 @@
+// Balance.Showdown.cs: tunables for THE SHOWDOWN (the final-antagonist match against The Rival):
+// when it is scheduled and the pre/post-match cutscene pacing (UI/ShowdownCutscene.cs).
+// Part of Ringside.Core (noEngineReferences = true): never reference UnityEngine.
+
+namespace Ringside
+{
+    public static partial class Balance
+    {
+        // ---- scheduling (Career/ShowdownRules.cs) ----
+        /// <summary>A title match against The Rival at this tier or higher is the Showdown.</summary>
+        public const int ShowdownTitleMinTier = 3;
+        /// <summary>The rivalry's one-time Grudge Match against The Rival at this tier or higher is the Showdown (if it comes first).</summary>
+        public const int ShowdownGrudgeMinTier = 2;
+        /// <summary>The Rival must have climbed to this tier before the Showdown is forced onto the calendar.</summary>
+        public const int ShowdownForceRivalTier = 3;
+        /// <summary>Match-weeks spent at Tier 3 with The Rival there and no Showdown yet, before the career books one itself.</summary>
+        public const int ShowdownForceAfterWeeks = 30;
+        /// <summary>Legacy earned for playing the Showdown (win or lose: falls are dramatic, not punishing).</summary>
+        public const int ShowdownLegacyBonus = 1;
+        /// <summary>Extra legacy for winning it.</summary>
+        public const int ShowdownLegacyWinBonus = 1;
+
+        // ---- music (Presentation/Music.cs) ----
+        /// <summary>The owner's song: drop final_showdown.mp3 into Resources/Ringside/Music and it plays; until then the fallback does.</summary>
+        public const string ShowdownTrack = "final_showdown";
+        /// <summary>Existing dramatic track used while the real song is missing.</summary>
+        public const string ShowdownFallbackTrack = "entrance_motivation_epic_rock";
+
+        // ---- cutscene pacing (UI/ShowdownCutscene.cs) ----
+        /// <summary>Seconds each beat holds before advancing on its own (the dialogue types out inside this).</summary>
+        public const float ShowdownArenaBeatSeconds = 3.6f;
+        public const float ShowdownDialogueBeatSeconds = 3.8f;
+        public const float ShowdownFaceOffBeatSeconds = 5.2f;
+        public const float ShowdownEndingSeconds = 6.0f;
+        public const float ShowdownCrossfadeSeconds = 0.55f;
+        /// <summary>Dialogue typewriter speed, characters per second.</summary>
+        public const float ShowdownTypeCharsPerSecond = 55f;
+        public const float ShowdownLetterboxPct = 9f;
+    }
+}

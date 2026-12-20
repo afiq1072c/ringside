@@ -10,3 +10,4 @@ License: https://pixabay.com/service/license/
 - menu_hiphop_sport.mp3 <- https://cdn.pixabay.com/download/audio/2026/07/14/audio_e1cf897d2c.mp3?filename=the_mountain-hip-hop-sport-567422.mp3
 - menu_hiphop_power.mp3 <- https://cdn.pixabay.com/download/audio/2026/10/04/audio_bf23ca6523.mp3?filename=kulakovka-hip-hop-power-614899.mp3
 - training_oldschool_workout.mp3 <- https://cdn.pixabay.com/download/audio/2026/06/09/audio_034efce462.mp3?filename=prettyjohn1-workout-workout-music-540854.mp3
+- final_showdown.mp3 <- "Final Boss: Before It Has Begun", by afiq (made with Treblo), owned by afiq. Used for THE SHOWDOWN cutscene (Balance.ShowdownTrack).
