@@ -54,6 +54,13 @@ namespace Ringside.Career
 
         PendingMatch PlanMatch()
         {
+            var pm = PlanMatchCore();
+            if (pm != null) MarkShowdown(pm);
+            return pm;
+        }
+
+        PendingMatch PlanMatchCore()
+        {
             var p = _s.Player;
             var rng = CareerRng.For(_s.Seed, _s.Week, CareerRng.StreamMatch);
             var pd = PresetWrestlers.Promotion(_s.HomePromotionId);
@@ -79,6 +86,7 @@ namespace Ringside.Career
             if (!_ctx.CanWrestle) return null;
 
             if (!_s.TutorialDone && Balance.TutorialFirstMatch) return PlanTutorial(rng, pd);
+            CountShowdownWeek();
 
             var b = _ctx.Booking;
             if (b != null && b.Kind == OfferKind.Booking && b.Booking != BookingKind.TournamentSlot) return PlanBooking(b, rng);
@@ -92,6 +100,8 @@ namespace Ringside.Career
             if (_s.FinalRun.Active && _s.FinalRun.WeeksRemaining <= 0) return PlanFinalMatch(rng, pd);
 
             if (_s.Tournament.Active && _s.Tournament.PromotionId == pd.Id) return PlanTournamentMatch(rng, pd);
+
+            if (ShowdownDue()) { var sd = PlanShowdown(rng, pd); if (sd != null) return sd; }
 
             if (!string.IsNullOrEmpty(_s.CurrentTitleId))
             {
@@ -489,6 +499,7 @@ namespace Ringside.Career
             MarkedManAfterMatch(pm, won);
             if (pm.LegendMatch) _milestones.TryAward(MilestoneType.ComebackFromRetirement, pm.OpponentName + " came out of retirement to face " + p.Name);
             if (pm.IsFinalMatch) AfterFinalMatch(won);
+            if (pm.IsShowdown) AfterShowdown(pm, won);
             _milestones.OnMatch(rec, p.Matches);
             if (won && pm.Kind == MatchKind.Grudge) { /* resolution handled in UpdateRivalry */ }
         }
@@ -562,7 +573,7 @@ namespace Ringside.Career
             r.LastWeek = _s.Week;
             if (r.Meetings >= Balance.RivalryHistoryMeetings) r.HasHistory = true;
 
-            if (pm.IsGrudge && (pm.Booking == BookingKind.Grudge || r.GrudgeAvailable))
+            if (pm.IsGrudge && (pm.Booking == BookingKind.Grudge || r.GrudgeAvailable || pm.IsShowdown))
             {
                 // One-time blow-off: permanent resolution, meter resets, history flag.
                 r.GrudgeAvailable = false;
