@@ -16,6 +16,7 @@ namespace Ringside.Presentation
         public static event Action<float> SpeedPicked;
 
         MatchPacer _pacer = new MatchPacer();
+        double _paceScale = Balance.PaceScaleTitle;
         /// <summary>Animation id of the named signature landing this tick (null when none).</summary>
         string _signatureAnim;
         int _signatureActor = -1;

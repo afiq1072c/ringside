@@ -217,7 +217,7 @@ namespace Ringside.Presentation
             _bellRung = false; _skipEntrance = false; _inEntrance = false; _lock = null;
             _tactics = Tactics.Balanced;
             _frameAccum = 0;
-            _pacer = new MatchPacer(); _signatureAnim = null; _signatureActor = -1;
+            _paceScale = MatchPacing.ScaleFor(_opts.ResolveIsTitle(_cfg)); MatchPacing.CurrentScale = _paceScale; _pacer = new MatchPacer(_paceScale); _signatureAnim = null; _signatureActor = -1;
 
             _world = new GameObject("MatchWorld").transform;
             _world.SetParent(transform, false);
@@ -402,7 +402,7 @@ namespace Ringside.Presentation
                 {
                     _hud.SetCrowd(crowd);
                     _hud.SetMomentum(_sim.Momentum(_sim.LegalSlot(0)), _sim.Momentum(_sim.LegalSlot(1)));
-                    _hud.SetClock(MatchPacing.ClockSeconds(_sim.CurrentTick));
+                    _hud.SetClock(MatchPacing.ClockSeconds(_sim.CurrentTick, _paceScale));
                     if (_opts != null && !_highlightMode)
                         _hud.SetInterventions(_sim.PepTalksLeft(_opts.PlayerTeam), _sim.CanCallFinish(_opts.PlayerTeam), _tactics, InterventionsEnabled);
                     _hud.Tick();
