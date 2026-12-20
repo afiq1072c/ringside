@@ -1,0 +1,42 @@
+// Balance.PixelReadability.cs: numbers that make the pixel match easy to read (how close the camera sits,
+// the move-name caption). Part of Ringside.Core: never reference UnityEngine.
+
+namespace Ringside
+{
+    public static partial class Balance
+    {
+        // =====================================================================
+        // MATCH VIEW (camera zoom)
+        // =====================================================================
+        /// <summary>
+        /// The pixel-perfect camera shows this much of the 480x270 layout frame (all layout, art and positions keep
+        /// using PixelRefWidth/Height). 320x180 = a 1.5x closer camera: wrestlers fill ~24% of the screen height
+        /// instead of ~16%, and 1920x1080 is still an exact 6x upscale (the whole ring width still fits). The follow camera pans the extra margin.
+        /// </summary>
+        public const int PixelViewWidth = 320;
+        public const int PixelViewHeight = 180;
+        /// <summary>How far the view centre may pan from the home frame's centre (arena margin + the zoom slack).</summary>
+        public const int PixelViewPanX = PixelArenaMarginX + (PixelRefWidth - PixelViewWidth) / 2;
+        public const int PixelViewPanY = PixelArenaMarginY + (PixelRefHeight - PixelViewHeight) / 2;
+
+        /// <summary>Hit flash: how far (0..1) the struck body is washed toward white (1 = the old flat white silhouette).</summary>
+        public const float PixelHitFlashWhite = 0.6f;
+
+        // =====================================================================
+        // MOVE-NAME CAPTION
+        // =====================================================================
+        /// <summary>Seconds (real time at 1x) the move-name caption stays up before fading.</summary>
+        public const float MoveCaptionSeconds = 1.5f;
+        /// <summary>Seconds of the caption's fade out.</summary>
+        public const float MoveCaptionFadeSeconds = 0.25f;
+        /// <summary>The caption's top sits this many layout px below the action's feet: on the mat under the pair, so it
+        /// never covers a lifted body (a suplex holds the man ~75 px up) and stays clear of the top bar and the banner.</summary>
+        public const int MoveCaptionBelowPx = 10;
+        /// <summary>Caption font size (HUD px at 1080p) for a regular move / a heavy (high-value) move.</summary>
+        public const int MoveCaptionFontSize = 30, MoveCaptionFontSizeHeavy = 36;
+        /// <summary>Never draw the caption closer than this to the top of the screen (HUD px at 1080p: below the top bar).</summary>
+        public const float MoveCaptionMinTop = 210f;
+        /// <summary>Keep the caption's bottom this far above the bottom of the screen (HUD px: clear of the commentary feed).</summary>
+        public const float MoveCaptionMinBottom = 172f;
+    }
+}
