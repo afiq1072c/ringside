@@ -34,6 +34,7 @@ namespace Ringside.UI
             if (Motion.InputLocked) return;
             bool changed = tab != Tab;
             Tab = tab;
+            if (changed) ResetScrollOnNextRefresh();
             Refresh();
             if (changed)
             {

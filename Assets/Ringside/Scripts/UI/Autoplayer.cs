@@ -19,6 +19,11 @@ namespace Ringside.UI
     {
         public const string FlagKey = "Ringside.Autoplay";
         public const string StepsKey = "Ringside.AutoplaySteps";
+        /// <summary>Watch mode: matches play through at 3x (no skipping) and a stuck match is reported as FREEZE.</summary>
+        public const string WatchKey = "Ringside.AutoplayWatch";
+        bool _watch;
+        int _matchStill;
+        bool _set3x;
 
         static readonly string[] Avoid =
         {
@@ -92,6 +97,8 @@ namespace Ringside.UI
         IEnumerator Start()
         {
             int steps = Mathf.Clamp(PlayerPrefs.GetInt(StepsKey, 160), 10, 2000);
+            _watch = PlayerPrefs.GetInt(WatchKey, 0) == 1;
+            if (_watch) Write("WATCH MODE: matches play through at 3x");
             yield return new WaitForSecondsRealtime(1.5f);
             for (int step = 0; step < steps; step++)
             {
@@ -110,6 +117,20 @@ namespace Ringside.UI
                 }
                 else _sameSig++;
                 _lastSig = sig;
+                bool inMatch = buttons.Any(b => b.text.Trim() == "3x");
+                if (!inMatch) _set3x = false;
+                if (_watch && inMatch)
+                {
+                    // The match clock is part of the screen text: unchanged for ~20 s of real time means it is stuck.
+                    _matchStill = changed ? 0 : _matchStill + 1;
+                    if (_matchStill == 20)
+                    {
+                        Write("FREEZE: match screen unchanged for 20 steps: " + Trim(string.Join(" / ", texts.Distinct().Take(14)), 600));
+                        _errors++;
+                        Shot("freeze_s" + step.ToString("000"));
+                    }
+                }
+                else _matchStill = 0;
 
                 var pick = Choose(buttons);
                 if (pick != null && (_sameSig == 0 || _sameSig % 3 == 0 || buttons.Count > 0))
@@ -171,6 +192,16 @@ namespace Ringside.UI
 
         Button Choose(List<Button> buttons)
         {
+            if (_watch)
+            {
+                var x3 = buttons.FirstOrDefault(b => b.text.Trim() == "3x");
+                if (x3 != null)
+                {
+                    if (_set3x) return null; // let the match play
+                    _set3x = true;
+                    return x3;
+                }
+            }
             var ok = buttons.Where(b => !Avoid.Any(a => Matches(b.text, a))).ToList();
             foreach (var p in Priority)
             {

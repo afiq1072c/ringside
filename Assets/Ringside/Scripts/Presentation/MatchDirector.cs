@@ -428,6 +428,53 @@ namespace Ringside.Presentation
             b.Anim.WalkTarget = center + (aLeft ? half : -half);
         }
 
+        /// <summary>
+        /// Runs a presentation coroutine (and everything it yields into) so that an exception can't kill the match:
+        /// Unity stops the whole coroutine chain on an exception, which froze the match on screen. The error is
+        /// logged, the stage is reset to a clean picture and the match carries on with the next tick.
+        /// </summary>
+        IEnumerator Guarded(IEnumerator inner)
+        {
+            var stack = new Stack<IEnumerator>();
+            stack.Push(inner);
+            while (stack.Count > 0)
+            {
+                var top = stack.Peek();
+                object current;
+                try
+                {
+                    if (!top.MoveNext()) { stack.Pop(); continue; }
+                    current = top.Current;
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e);
+                    RecoverStage();
+                    yield break;
+                }
+                if (current is IEnumerator nested) stack.Push(nested);
+                else yield return current;
+            }
+        }
+
+        /// <summary>After a presentation error: drop any lock or scripted path and put everyone back where the sim says.</summary>
+        void RecoverStage()
+        {
+            try
+            {
+                _scripted = false;
+                if (_pixel) ReleaseGrapple();
+                _lock = null;
+                _stage.ClearHitStop();
+                _refCount?.Hide();
+                _hud.HideBanner();
+                foreach (var v in _views) if (v != null) v.Path = null;
+                if (_sim != null) { _legal[0] = _sim.LegalSlot(0); _legal[1] = _sim.LegalSlot(1); }
+                PlaceAll(spread: false);
+            }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+
         IEnumerator WaitScaled(float seconds1x)
         {
             float t = 0f;
@@ -465,7 +512,7 @@ namespace Ringside.Presentation
                 _sim.Step();
                 var events = new List<MatchEvent>(_buffer);
                 float tickStart = Time.time;
-                yield return PresentTick(events);
+                yield return Guarded(PresentTick(events));
                 if (_sim.IsOver) break;
                 yield return HoldBeat(events, (Time.time - tickStart) * _speed); // MatchPacing: ~7:00 at 1x
             }
@@ -885,7 +932,7 @@ namespace Ringside.Presentation
                     _buffer.Clear();
                     _sim.Step();
                     float before = Time.time;
-                    yield return PresentTick(new List<MatchEvent>(_buffer));
+                    yield return Guarded(PresentTick(new List<MatchEvent>(_buffer)));
                     float rest = _sim.CurrentTick < target ? (float)Balance.SecondsPerTick * 0.6f : Mathf.Max(0.8f, perMoment - spent - Balance.HighlightCardSeconds);
                     yield return WaitScaled(rest);
                     spent += (Time.time - before) * _speed;

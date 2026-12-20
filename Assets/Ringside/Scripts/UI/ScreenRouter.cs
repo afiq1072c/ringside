@@ -37,9 +37,31 @@ namespace Ringside.UI
         public void Refresh()
         {
             if (Root == null) return;
+            // Keep each list's scroll position across the rebuild: pressing a button (train, book, a toggle)
+            // rebuilds the page, and it shouldn't jump back to the top. A tab switch asks for a reset instead.
+            var offsets = new List<Vector2>();
+            if (!_resetScroll) Root.Query<ScrollView>().ForEach(sv => offsets.Add(sv.scrollOffset));
+            _resetScroll = false;
             Root.Clear();
             Build(Root);
+            if (offsets.Count == 0) return;
+            var views = Root.Query<ScrollView>().ToList();
+            for (int i = 0; i < views.Count && i < offsets.Count; i++)
+            {
+                var sv = views[i];
+                var off = offsets[i];
+                if (off.sqrMagnitude < 0.5f) continue;
+                sv.scrollOffset = off; // content may not be laid out yet: apply again once it is
+                EventCallback<GeometryChangedEvent> once = null;
+                once = _ => { sv.scrollOffset = off; sv.contentContainer.UnregisterCallback(once); };
+                sv.contentContainer.RegisterCallback(once);
+            }
         }
+
+        bool _resetScroll;
+
+        /// <summary>The next Refresh starts its lists at the top (new tab or page).</summary>
+        protected void ResetScrollOnNextRefresh() => _resetScroll = true;
     }
 
     /// <summary>

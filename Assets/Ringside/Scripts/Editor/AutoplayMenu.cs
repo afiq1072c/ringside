@@ -32,7 +32,8 @@ namespace Ringside.EditorTools
             {
                 case "refresh": Refresh(); UnityEditor.Compilation.CompilationPipeline.RequestScriptCompilation(); break;
                 case "stop": Stop(); break;
-                case "autoplay": Run(parts.Length > 1 && int.TryParse(parts[1], out var n) ? n : 90); break;
+                case "autoplay": PlayerPrefs.SetInt(Ringside.UI.Autoplayer.WatchKey, 0); Run(parts.Length > 1 && int.TryParse(parts[1], out var n) ? n : 90); break;
+                case "autoplay-watch": PlayerPrefs.SetInt(Ringside.UI.Autoplayer.WatchKey, 1); Run(parts.Length > 1 && int.TryParse(parts[1], out var w) ? w : 120); break;
                 case "play": PlayGame(); break;
             }
         }
