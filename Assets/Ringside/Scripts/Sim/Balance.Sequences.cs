@@ -36,5 +36,9 @@ namespace Ringside
         public const int SeqQuickStrikesMin = 2, SeqQuickStrikesSpan = 3;
         /// <summary>Hit bonus when a wrestler goes back to a big move that was countered earlier (he learned).</summary>
         public const double SeqCallbackBonus = 0.10;
+        /// <summary>Commentary: chance a named counter gets its own line, and that the start of a known sequence is called.</summary>
+        /// <summary>Highlights: an exchange's score is links + depth x weight (+ bonus for a whole recipe); it makes the reel from the min score.</summary>
+        public const double HighlightSequenceDepthWeight = 1.5, HighlightSequenceRecipeBonus = 1.0, HighlightSequenceMinScore = 5.0;
+        public const double CommentarySequenceCounterChance = 0.7, CommentarySequenceRecipeChance = 0.45;
     }
 }
