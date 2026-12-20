@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 
 namespace Ringside.UI
 {
-    /// <summary>New Career: name, look, archetype (stat/trait preview), manager framing, difficulty, simple mode.</summary>
+    /// <summary>New Career: name, look, archetype (stat preview + starting-trait pick), manager framing, difficulty, simple mode.</summary>
     public sealed class NewCareerScreen : UiScreen
     {
         public override bool OnBack() { App.ShowTitle(); return true; }
@@ -18,6 +18,7 @@ namespace Ringside.UI
         string _signature = "";
         int _look;
         Archetype _arch = Archetype.Powerhouse;
+        Trait _trait = StartingTraits.Default(Archetype.Powerhouse);
         ManagerFraming _framing = ManagerFraming.NeverGoodEnough;
         Difficulty _difficulty;
         bool _simple;
@@ -133,7 +134,7 @@ namespace Ringside.UI
             foreach (Archetype a in Enum.GetValues(typeof(Archetype)))
             {
                 var aa = a;
-                archRow.Add(UiKit.Button(UiFormat.ArchetypeName(a), () => { _arch = aa; Refresh(); }, a == _arch ? UiKit.Red : UiKit.PaperDim, a == _arch ? UiKit.Paper : UiKit.Ink, 20));
+                archRow.Add(UiKit.Button(UiFormat.ArchetypeName(a), () => { if (_arch != aa) { _arch = aa; _trait = StartingTraits.Default(aa); } Refresh(); }, a == _arch ? UiKit.Red : UiKit.PaperDim, a == _arch ? UiKit.Paper : UiKit.Ink, 20));
             }
             archCard.Add(archRow);
             archCard.Add(UiKit.Text(UiFormat.ArchetypeBlurb(_arch), 17));
@@ -144,11 +145,16 @@ namespace Ringside.UI
                 stats.Add(UiKit.Bar(UiFormat.StatName(st), pw.Stat(st) / 100f, UiFormat.StatColor(st), 220, pw.Stat(st).ToString()));
             statsRow.Add(stats);
             var traits = UiKit.Column();
-            traits.Add(UiKit.Section("Starting trait"));
-            foreach (var t in pw.Traits)
+            traits.style.flexShrink = 1;
+            traits.Add(UiKit.Section("Starting trait (pick one)"));
+            foreach (var t in StartingTraits.For(_arch))
             {
-                traits.Add(UiKit.Chip(UiFormat.TraitName(t), UiKit.Yellow));
-                traits.Add(UiKit.Text(UiFormat.TraitBlurb(t), 14, UiKit.Muted));
+                var tt = t;
+                bool on = t == _trait;
+                var tb = UiKit.Button(UiFormat.TraitName(t), () => { _trait = tt; Refresh(); }, on ? UiKit.Yellow : UiKit.PaperDim, null, 17);
+                tb.style.unityTextAlign = TextAnchor.MiddleLeft;
+                traits.Add(tb);
+                traits.Add(UiKit.Text(UiFormat.TraitBlurb(t), 14, on ? UiKit.Ink : UiKit.Muted));
             }
             traits.Add(UiKit.Section("Finish"));
             traits.Add(UiKit.Text(pw.FinisherType == FinishType.Submission ? "Submission" : "Pinfall", 15));
@@ -200,6 +206,7 @@ namespace Ringside.UI
                 FinisherName = (_finisher ?? "").Trim(),
                 SignatureName = (_signature ?? "").Trim(),
                 Archetype = _arch,
+                StartingTrait = _trait,
                 LookVariant = _look,
                 Framing = _framing,
                 Difficulty = _difficulty,

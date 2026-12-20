@@ -517,6 +517,13 @@ namespace Ringside.Sim.Commentary
                 case "Mentor": return "The mentor lifts his partner!|Teacher and student, in sync!|That's years of guidance paying off!";
                 case "OldLion": return "The Old Lion still has teeth!|Never poke an old lion!|Age is just a number tonight!";
                 case "RingGeneral": return "Ring General! He saw that coming a mile away!|He's dictating every second of this!|Total ring control!";
+                case "BruteForce": return "Pure brute force!|That's raw power, nothing pretty about it!|He just ran right through him!";
+                case "Juggernaut": return "He didn't even flinch!|You can't knock a juggernaut off course!|That bounced right off him!";
+                case "SubmissionSpecialist": return "Once he locks it in, it's over!|A true submission specialist!|The ropes look a mile away!";
+                case "CounterWrestler": return "Countered! He was waiting for that!|Miss against him and you pay for it!|He reads you like a book!";
+                case "Daredevil": return "No fear whatsoever!|A daredevil if there ever was one!|He risks it all, and it pays off!";
+                case "SpringboardArtist": return "What athleticism!|He uses every inch of those ropes!|Picture perfect off the springboard!";
+                case "MicWorker": return "He's in his opponent's head!|Those words cut deeper than any chop!|The mind games are working!";
                 default: return "";
             }
         }
@@ -695,6 +702,13 @@ namespace Ringside.Sim.Commentary
             c.Register("trait.Showman", "{a} hams it up, and it works!", "The showman is in his element!", "{a} plays to the cameras, and it fires him up!");
             c.Register("trait.RingGeneral", "Ring General! {a} saw the finish coming!", "{a} is controlling the pace like a general!", "{a} shuts it down. Pure veteran savvy!");
             c.Register("trait.OldLion", "The Old Lion still bites!", "{a} digs deep into years of experience!", "Don't poke an old lion!");
+            c.Register("trait.BruteForce", "Brute force! {a} just runs through him!", "{a} doesn't do subtle!", "That's raw power from {a}!");
+            c.Register("trait.Juggernaut", "{a} barely felt that!", "You can't knock {a} off course!", "{a} keeps coming like a freight train!");
+            c.Register("trait.SubmissionSpecialist", "{a} has it locked in deep!", "Nobody wrenches a hold like {a}!", "Once {a} has you, the ropes are a mile away!");
+            c.Register("trait.CounterWrestler", "{a} saw it coming and made him pay!", "Miss against {a} and it costs you!", "{a} reads him like a book!");
+            c.Register("trait.Daredevil", "{a} has no fear!", "Daredevil! {a} throws caution away!", "{a} risks it all, and it lands!");
+            c.Register("trait.SpringboardArtist", "{a} uses every inch of those ropes!", "Picture perfect from {a}!", "{a} is moving like nobody else in this business!");
+            c.Register("trait.MicWorker", "{a} is in his head now!", "The mind games from {a} are working!", "{a} talks trash, and it lands!");
             c.Register("trait.Mentor", "The mentor and his student, in perfect sync!", "{a} is lifting his partner!", "Years of teaching, paying off right now!");
             c.Register("phase.finish",
                 "We're in the closing stretch now! {stakesLine}",

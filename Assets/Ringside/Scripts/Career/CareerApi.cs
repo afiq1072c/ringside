@@ -22,6 +22,9 @@ namespace Ringside.Career
         public string FinisherName = "";
         /// <summary>Named signature move ("" = a default from the name and archetype).</summary>
         public string SignatureName = "";
+        /// <summary>Starting trait picked on the new career screen (one of <see cref="StartingTraits.For"/>);
+        /// None or a trait the archetype doesn't offer = the archetype default.</summary>
+        public Trait StartingTrait = Trait.None;
 
         /// <summary>When true, a booked match pauses the week as <see cref="PendingMatch"/> until the UI calls CompleteMatch.
         /// When false (headless / simple mode) matches resolve immediately.</summary>
