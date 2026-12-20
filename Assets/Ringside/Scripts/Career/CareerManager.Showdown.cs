@@ -52,7 +52,7 @@ namespace Ringside.Career
             bool forced = _forcedShowdown;
             _forcedShowdown = false;
             bool ok = ShowdownRules.Qualifies(_s.ShowdownPlayed, pm.OpponentId == _s.Rival.NpcId, pm.IsTag, pm.IsTutorialMatch, _s.Player.Tier,
-                pm.IsTitleMatch, pm.IsGrudge, pm.IsFinalMatch, forced);
+                pm.IsTitleMatch, pm.IsGrudge, pm.IsFinalMatch, forced, _s.Week - _s.Player.WeekEnteredTier);
             if (!ok) return;
             pm.IsShowdown = true;
             // It is the big one: the career-moment flag (+0.4 hype) says so unless it is already the Final Match.

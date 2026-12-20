@@ -150,15 +150,15 @@ namespace Ringside
         public const int TierDebutPopularity = 15;
         public const int TierDebutPopularityBeenThere = 30;
         /// <summary>Popularity floor at the tier you land on after a fall / release.</summary>
-        public const int FallLandingPopularity = 12;
+        public const int FallLandingPopularity = 8;
 
         // =====================================================================
         // BEEN THERE (Anti-annoyance #4/#5)
         // =====================================================================
-        /// <summary>Popularity/prestige gain multiplier while re-climbing a tier already reached (+50%).</summary>
+        /// <summary>Popularity/prestige gain multiplier while re-climbing a tier already reached (+45%, spec 40-60%).</summary>
         public const double BeenThereGainMultiplier = 1.45;
         /// <summary>Requirement multiplier on the second climb: the progress bar is VISIBLY SHORTER.</summary>
-        public const double BeenThereRequirementMultiplier = 0.85;
+        public const double BeenThereRequirementMultiplier = 0.9;
 
         // =====================================================================
         // OFFERS
@@ -201,8 +201,8 @@ namespace Ringside
         public const int WearPerMatch = 4;
         public const int WearPerHardMatch = 3;
         public const int WearMax = 100;
-        public const double InjuryBaseChance = 0.01;
-        public const double InjuryPerWear = 0.0009;
+        public const double InjuryBaseChance = 0.006;
+        public const double InjuryPerWear = 0.0006;
         /// <summary>Tier 0 lawless: more injuries.</summary>
         public const double InjuryLawlessMultiplier = 1.4;
         public const int InjuryWeeksMin = 2;
