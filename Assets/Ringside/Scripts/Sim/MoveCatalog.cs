@@ -92,13 +92,15 @@ namespace Ringside.Sim
         public static readonly MoveDef Cutter          = new MoveDef { Name = "Cutter",            Kind = MoveKind.Slam,     HitFrame = 9,  Stat = MoveStat.Speed,     Value = 6, Debt = 5 };
         public static readonly MoveDef ElbowDrop       = new MoveDef { Name = "Elbow Drop",        Kind = MoveKind.Aerial,   HitFrame = 14, Stat = MoveStat.Power,     Value = 4, Debt = 2 };
         public static readonly MoveDef Moonsault       = new MoveDef { Name = "Moonsault",         Kind = MoveKind.Aerial,   HitFrame = 33, Stat = MoveStat.Speed,     Value = 7, Debt = 6 };
+        /// <summary>From the corner (near-fall stretch only): sit him on the top turnbuckle, climb up and suplex him off. The hit frame is its sequence's.</summary>
+        public static readonly MoveDef Superplex       = new MoveDef { Name = "Superplex",         Kind = MoveKind.Slam,     HitFrame = 25, Stat = MoveStat.Power,     Value = 7, Debt = 6 };
 
         /// <summary>The sequence moves (position-graph links and named counters).</summary>
         public static readonly MoveDef[] Sequence =
         {
             IrishWhip, CornerWhip, HeadlockTakeover, ArmWringer, Waistlock, Snapmare, Leapfrog, DropDown, DropToeHold, PushOff,
             Headscissors, Duck, Sidestep, Lariat, GutKick, CornerChops, Stomp, CornerSplash, BigBoot, Superkick, Enzuigiri, KneeStrike,
-            Spinebuster, BackBodyDrop, Ddt, GermanSuplex, BackSuplex, Cutter, ElbowDrop, Moonsault,
+            Spinebuster, BackBodyDrop, Ddt, GermanSuplex, BackSuplex, Cutter, ElbowDrop, Moonsault, Superplex,
         };
 
         /// <summary>Every in-ring move the sim can emit: All + Chain + Forearm + Sequence.</summary>

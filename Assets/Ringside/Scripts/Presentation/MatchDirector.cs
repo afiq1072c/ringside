@@ -230,6 +230,8 @@ namespace Ringside.Presentation
             public MoveDef Move;
             public bool Finisher;
             public MatchEvent Counter;
+            /// <summary>The named move that answers a blocked finisher (MatchDirector.Sequences), null for any other move.</summary>
+            public MatchEvent Answer;
             public string SellName;
             /// <summary>Outside spot type (Dive, FloorBrawl, BarricadeWhip, ApronSpot) or null for in-ring moves.</summary>
             public MatchEventType? Spot;
@@ -708,6 +710,7 @@ namespace Ringside.Presentation
             foreach (var line in _commentator.LinesFor(events, _sim.CurrentCrowd))
                 _hud.AddCommentary(line);
             _signatureAnim = null; _signatureActor = -1;
+            _tickEvents = events;
 
             MatchEvent corner = null;
             MatchEvent main = null, counter = null, nearFall = null, kickout = null, end = null, hotTag = null, doubleTeam = null;
@@ -741,6 +744,7 @@ namespace Ringside.Presentation
                 if (e.Type == MatchEventType.Tag)
                     yield return TagSequence(e, hotTag != null);
 
+            if (main == null || main.Exchange <= 0 || main.Link == 0) ReleaseAllLazy(); // a corner hold lasts only as long as its exchange
             if (main != null)
             {
                 if (_pixel) yield return EnsureInRing(main);
@@ -775,7 +779,7 @@ namespace Ringside.Presentation
         {
             var atk = View(main.Actor); var def = View(main.Target);
             if (atk == null || def == null || (!atk.InRing && !_pixel)) return;
-            var seq = Db.Moves.Move(sequence ?? SequenceFor(main));
+            var seq = SeqSustain(main, Db.Moves.Move(sequence ?? SequenceFor(main))); // a hold that goes on into the next link stays on
             var move = MoveCatalog.ByName(main.MoveName);
             bool finisher = main.MoveName == MoveCatalog.FinisherMoveId;
             string sellName = seq.Sell;
@@ -788,7 +792,7 @@ namespace Ringside.Presentation
             var sell = main.Hit ? Db.Moves.Sell(sellName) : null;
             if (ExtraMoves.TargetDown(seq.Name)) sell = GroundSell.ForDowned(sell); // he is already on the mat: no pop up to his feet
             var ex = _stage.PlayExchange(atk.Core, def.Core, seq, sell, main.Hit, hitStop);
-            var info = new ImpactInfo { Atk = atk, Def = def, Move = move, Finisher = finisher, Counter = main.Hit ? null : counter, SellName = sellName, Landed = main.Hit };
+            var info = new ImpactInfo { Atk = atk, Def = def, Move = move, Finisher = finisher, Counter = main.Hit ? null : counter, Answer = main.Hit ? null : SeqAnswerFor(main), SellName = sellName, Landed = main.Hit };
             ex.Tag = info;
             bool lockup = (move != null && move.Kind == MoveKind.RestHold) || IsTieUp(main.MoveName);
             if (_pixel && (main.Hit || lockup) && Animation.Pixel.PixelGrapplePairs.IsGrappleMove(seq)) LockGrapple(info);
@@ -812,7 +816,8 @@ namespace Ringside.Presentation
             if (!ex.Landed)
             {
                 info.Atk.Anim.Knockback(dir * Balance.WhiffStumble * KnockScale);
-                if (info.Counter != null) StartCoroutine(CounterAfterWhiff(info));
+                if (info.Answer != null) StartCoroutine(AnswerAfterWhiff(info)); // the named answer to a blocked finisher
+                else if (info.Counter != null) StartCoroutine(CounterAfterWhiff(info));
                 return;
             }
             bool taunt = info.Move != null && (info.Move.Kind == MoveKind.Taunt || (info.Move.Kind == MoveKind.Chain && info.SellName == SellNames.None));
@@ -869,6 +874,7 @@ namespace Ringside.Presentation
         IEnumerator CoverSequence(WrestlerView atk, WrestlerView def)
         {
             _scripted = true;
+            ReleaseLazy(atk); ReleaseLazy(def);
             // A dive's flight path (top rope, springboard, running start) or a grapple lock may still own the bodies:
             // let them land first. This was the freeze after a dive and a cover: the walk below read WalkTarget.Value
             // while ApplyPath cleared WalkTarget every frame of the still-running flight path, and the exception

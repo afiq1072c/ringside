@@ -22,6 +22,10 @@ namespace Ringside.Animation
         RopeRun,
         /// <summary>The defender sells to the mat first (the move hits a body that is down).</summary>
         Grounded,
+        /// <summary>Sit the man on the top turnbuckle, climb up beside him, and suplex him off it.</summary>
+        Superplex,
+        /// <summary>The corner whip as a link of an exchange: the victim runs into the corner, hits the buckle and slumps there.</summary>
+        CornerSend,
     }
 
     /// <summary>
@@ -78,6 +82,39 @@ namespace Ringside.Animation
             return seq;
         }
 
+        // A hold that is not the end of its exchange stays on screen (looping its struggle) until the next link takes over:
+        // sequence name -> its two struggle frames and the shove (rig units) each way.
+        static readonly Dictionary<string, (string A, string B)> HoldFrames = new Dictionary<string, (string A, string B)>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Side Headlock", (PixelPosesExtra.Headlock, PixelPosesExtra.HeadlockB) },
+            { "Wristlock", (PixelPosesExtra.Wristlock, PixelPosesExtra.Wristlock) },
+            { "Arm Wringer", (PixelPosesExtra.Wristlock, PixelPosesExtra.Wristlock) },
+            { "Waistlock", (PixelPosesExtra.GermanHold, PixelPosesExtra.GermanHold) },
+            { "Lock-Up", (PoseNames.Lockup, PoseNames.LockupB) },
+        };
+
+        /// <summary>The sequence is a hold that <see cref="HoldLoop"/> can keep on.</summary>
+        public static bool IsHoldLink(string sequence) => sequence != null && HoldFrames.ContainsKey(sequence);
+
+        /// <summary>
+        /// A hold kept on until the next link of its exchange takes over (no "release and reset" between links): the keys
+        /// through the hit, then the hold's two struggle frames alternating (small shoves each way) for up to
+        /// <paramref name="frames"/>, then the usual release. Unknown sequences are returned unchanged.
+        /// </summary>
+        public static MoveSequence HoldLoop(MoveSequence hold, int frames)
+        {
+            if (hold == null || !HoldFrames.TryGetValue(hold.Name, out var hf)) return hold;
+            var seq = new MoveSequence { Name = hold.Name + " (held)", Sell = hold.Sell };
+            bool hit = false;
+            foreach (var k in hold.Keys) { seq.Keys.Add(k); if (k.IsHit) { hit = true; break; } }
+            if (!hit) return hold;
+            int step = Balance.SeqHoldStruggleFrames;
+            for (int f = 0, i = 0; f < frames; f += step, i++)
+                seq.Add(i % 2 == 0 ? hf.A : hf.B, step, EaseType.Snap, false, (i % 2 == 0 ? 1f : -1f) * Balance.SeqHoldStruggleLunge);
+            seq.Add(PoseNames.Recover, 6, EaseType.Snap).Add(PoseNames.Idle, 1, EaseType.Snap);
+            return seq;
+        }
+
         /// <summary>A sell that stays on the feet (rocked back a step: light knockback).</summary>
         public static bool IsStandingSell(string sell) => sell == SellGut || sell == SellHead || sell == SellBack;
 
@@ -123,6 +160,7 @@ namespace Ringside.Animation
             Move("Back Suplex", SellNames.SlammedLong, "german-hold 8 >0.2", "german-lift 6", "bridge 1 !", "bridge 16", "kneel 6", "get-up 8", "idle 1");
             Move("Cutter", SellNames.Slammed, "ready 2", "jump 3 >0.3", "ddt-fall 3 >0.2", "ddt-fall 1 !", "ddt-fall 14", "roll 6", "get-up 6", "idle 1");
             Setups["Stomp"] = MoveSetup.Grounded;
+            Setups["Corner Whip"] = MoveSetup.CornerSend;
 
             // ------------------------------------------------ strikes
             Move("Chop", SellBack, "ready 2", "chop-raise 5 >0.2", "chop 1 !", "chop 10", "follow 4", "recover 5", "idle 1");
@@ -160,6 +198,9 @@ namespace Ringside.Animation
             Move("Piledriver", SellNames.SlammedLong, "pb-hook 8 >0.3", "pd-hold 10", "pd-hold 12", "pd-sit 1 !", "pd-sit 18", "kneel 6", "get-up 8", "idle 1");
             Move("DDT", SellNames.Slammed, "headlock 8 >0.3", "headlock-b 8", "ddt-fall 1 !", "ddt-fall 16", "roll 6", "kneel 6", "get-up 6", "idle 1");
             Move("Neckbreaker", SellNames.Slammed, "headlock 8 >0.3", "headlock-b 6", "suplex-fall 1 !", "suplex-fall 14", "kneel 6", "get-up 6", "idle 1");
+            // Superplex: perched beside the man sat on the top turnbuckle, heave him up, fall into the ring with him (hit = the landing).
+            Move("Superplex", SellNames.SlammedLong, "perch 4", "superplex 12", "superplex 8", "suplex-fall 1 !", "suplex-fall 16", "kneel 6", "get-up 8", "recover 4", "idle 1");
+            Setups["Superplex"] = MoveSetup.Superplex;
             Move("Spinebuster Slam", SellNames.Slammed, "grapple-start 8 >0.3", "lift 8", "spinebuster 1 !", "spinebuster 14", "recover 10", "idle 1");
 
             // ------------------------------------------------ aerial (top rope dives are flown on a path from the turnbuckle)

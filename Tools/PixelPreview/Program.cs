@@ -54,6 +54,24 @@ namespace PixelPreview
                 ReadablePreview.Run(Looks, Path.Combine(outDir, "readable"), args.Length > 2 ? args[2].Split(',') : null);
                 return 0;
             }
+            if (args.Length > 1 && args[1] == "flow")
+            {
+                string media = args.Length > 2 ? args[2] : null;
+                string only = args.Length > 3 ? args[3] : null;
+                MovesPreview.UseMotionAssets();
+                string G(string n) => media == null ? null : Path.Combine(media, n + ".gif");
+                if (only == null || only == "chain") MovesPreview.SaveGif(FlowPreview.Chain(Looks), Path.Combine(outDir, "flow_chain"), G("flow_chain"));
+                if (only == null || only == "corner") MovesPreview.SaveGif(FlowPreview.Corner(Looks), Path.Combine(outDir, "flow_corner"), G("flow_corner"));
+                if (only == null || only == "superplex") MovesPreview.SaveGif(FlowPreview.Superplex(Looks), Path.Combine(outDir, "flow_superplex"), G("flow_superplex"));
+                return 0;
+            }
+            if (args.Length > 2 && args[1] == "pick")
+            {
+                MovesPreview.UseMotionAssets();
+                var pick = new System.Collections.Generic.List<string>(args[2].Split(','));
+                for (int i = 0; i < 2; i++) MovesPreview.Sheet(Path.Combine(outDir, "pick" + i + ".png"), pick, Looks[i], 8, 3);
+                return 0;
+            }
             if (args.Length > 1 && args[1] == "extras")
             {
                 var names = new System.Collections.Generic.List<string>();

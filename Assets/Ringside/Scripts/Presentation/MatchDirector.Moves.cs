@@ -65,6 +65,7 @@ namespace Ringside.Presentation
         {
             string seqName = PickSequence(main);
             var atk = View(main.Actor); var def = View(main.Target);
+            ReleaseLazy(atk); ReleaseLazy(def); // a corner hold from the last link ends where it stands
             var setup = _pixel ? ExtraMoves.SetupFor(seqName) : MoveSetup.None;
             bool canStage = atk != null && def != null && atk.Loc == RingLocation.InRing && def.Loc == RingLocation.InRing && atk.Path == null && def.Path == null;
             if (setup == MoveSetup.None || !canStage)

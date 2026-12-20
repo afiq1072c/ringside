@@ -136,6 +136,7 @@ namespace Ringside.Sim
             L(MoveCatalog.CornerChops, C, C, 10, 10, 8, 16),
             L(MoveCatalog.CornerSplash, C, D, 16, 8, 10, 12),
             L(M_Punch, C, C, 8, 4, 4, 8),
+            L(MoveCatalog.Superplex, C, D, 5, 4, 3, 6, min: MatchBeat.NearFall),
             // ---- Down (the other man on the mat)
             L(MoveCatalog.Stomp, D, D, 14, 8, 8, 14),
             L(MoveCatalog.ElbowDrop, D, D, 10, 8, 6, 10),
