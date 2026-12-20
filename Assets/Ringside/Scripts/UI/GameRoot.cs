@@ -257,13 +257,9 @@ namespace Ringside.UI
             Ringside.Presentation.Music.SetVolume(Settings.MusicVolume);
         }
 
-        /// <summary>The speed bar's pick becomes the speed of the next match.</summary>
-        void RememberMatchSpeed(float speed)
-        {
-            if (Settings == null || Mathf.Approximately(Settings.MatchSpeed, speed)) return;
-            Settings.MatchSpeed = speed;
-            Settings.Save();
-        }
+        /// <summary>afiq (20 Dec): every match starts at 1x. The speed bar only changes the match on screen;
+        /// the default speed is the one picked in Settings.</summary>
+        void RememberMatchSpeed(float speed) { }
 
         public void SaveSettings()
         {

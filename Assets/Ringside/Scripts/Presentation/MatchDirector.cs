@@ -299,7 +299,7 @@ namespace Ringside.Presentation
             _bellRung = false; _skipEntrance = false; _inEntrance = false; _lock = null;
             _tactics = Tactics.Balanced;
             _frameAccum = 0;
-            _paceScale = MatchPacing.ScaleFor(_opts.ResolveIsTitle(_cfg)); MatchPacing.CurrentScale = _paceScale; _pacer = new MatchPacer(_paceScale); _signatureAnim = null; _signatureActor = -1;
+            _paceScale = MatchPacing.ScaleFor(_opts.ResolveIsBig(_cfg)); MatchPacing.CurrentScale = _paceScale; _pacer = new MatchPacer(_paceScale); _signatureAnim = null; _signatureActor = -1;
 
             _world = new GameObject("MatchWorld").transform;
             _world.SetParent(transform, false);
@@ -446,6 +446,7 @@ namespace Ringside.Presentation
         void Update()
         {
             if (_stage == null) return;
+            if (_bellRung && _running && !_highlightMode && !_skipRequested) _watched1x += Time.deltaTime * _speed;
             _frameAccum += Time.deltaTime * Balance.AnimFramesPerSecond * _speed;
             int steps = 0;
             while (_frameAccum >= 1f && steps < 32)
@@ -583,6 +584,7 @@ namespace Ringside.Presentation
             _hud.Banner(_cfg.IsTag ? "TAG TEAM!" : "FIGHT!", TeamName(0) + "  vs  " + TeamName(1), Color.white, Real(1.6f));
             if (!_bellRung) _audio.RingBell();
             _bellRung = true;
+            _watched1x = 0f;
             Music.PlayFightBed();
             if (_opts.ResolveIsTitle(_cfg)) _audio.Fanfare();
             _hud.AddCommentary(OpeningLine(), UiKit.Gold);
@@ -636,8 +638,12 @@ namespace Ringside.Presentation
             return list;
         }
 
+        /// <summary>Seconds of the match from the bell, converted to 1x (logged at the end so real length can be checked).</summary>
+        float _watched1x;
+
         void Finish()
         {
+            if (!_highlightMode) Debug.Log("[Ringside] MATCH LENGTH " + Mathf.RoundToInt(_watched1x) + " s at 1x (big=" + _opts.ResolveIsBig(_cfg) + ", clock " + MatchPacing.FormatClock(MatchPacing.ClockSeconds(_sim.CurrentTick, _paceScale)) + ")");
             Music.PlaySting();
             _running = false;
             _skipRequested = false;

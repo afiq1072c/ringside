@@ -122,7 +122,7 @@ namespace Ringside.UI
             card.Add(UiKit.Spacer(8));
             card.Add(UiKit.Text(Career.Save.SimpleMode
                 ? "Simple mode: the match plays itself and you'll see the result, the stars and the highlights."
-                : "Your first match is a tutorial: the commentary explains what you're seeing, and you'll get a chance to shout FIRE UP! from the corner.", 17, UiKit.Muted));
+                : "Your first match is a tutorial: the commentary explains what you're seeing as it happens.", 17, UiKit.Muted));
             var row = UiKit.Row(); row.style.marginTop = 14;
             row.Add(UiKit.Button("Warm up and wrestle", () =>
             {
@@ -151,7 +151,7 @@ namespace Ringside.UI
                 card.Add(UiKit.Headline("TUTORIAL", 52));
                 card.Add(UiKit.Text("Before the bell: the TALE OF THE TAPE. It's the only place you'll ever see real odds (it simulates the match 200 times). Offers never show odds.", 18));
                 card.Add(UiKit.Spacer(6));
-                card.Add(UiKit.Text("During the match: watch the MOMENTUM bars. Finishers only land when momentum is high; a low-momentum wrestler kicks out. Your corner (bottom-left) is optional: shouts light up when they matter. FIRE UP! (2 uses, P), GO FOR THE FINISH! (F), WATCH THE COUNTER! (C), WORK THE [PART]! (W), and a stance: AGGRESSIVE / BALANCED / DEFENSIVE (T). The speed bar at the top (1x / 2x / 3x, keys 1-3) and SKIP (S) are always there.", 18));
+                card.Add(UiKit.Text("During the match: watch the MOMENTUM bars. Finishers only land when momentum is high; a low-momentum wrestler kicks out. The speed bar at the top (1x / 2x / 3x, keys 1-3) and SKIP (S) are always there.", 18));
                 var row = UiKit.Row(); row.style.marginTop = 12;
                 row.Add(UiKit.Button("Got it", () => { Router.CloseModal(modal); ShowTape(pm, looks, kind); }, UiKit.Red, UiKit.Paper, 22));
                 card.Add(row);
@@ -194,7 +194,7 @@ namespace Ringside.UI
                 IsTitle = pm.IsTitleMatch,
                 Speed = Settings.SpeedOverride,
                 PlayerTeam = 0,
-                AllowInterventions = true,
+                AllowInterventions = Balance.MatchCornerEnabled,
                 ShowResultsPanel = true,
                 Looks = looks,
                 ArenaName = pm.ArenaName ?? "",
@@ -209,7 +209,7 @@ namespace Ringside.UI
             catch (Exception e) { Debug.LogException(e); }
 
             ApplyAudioSettings();
-            _tutorialActive = pm.IsTutorialMatch;
+            _tutorialActive = pm.IsTutorialMatch && Balance.MatchCornerEnabled;
             _tutorialPepStart = -1;
             try
             {

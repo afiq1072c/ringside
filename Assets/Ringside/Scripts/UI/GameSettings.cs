@@ -17,6 +17,8 @@ namespace Ringside.UI
         public bool DefaultSimpleMode;
         /// <summary>Match speed: 1, 2 or 3 (the speed bar's last pick). Older settings (0 = Auto, 4x) are normalized on load.</summary>
         public float MatchSpeed = Balance.DefaultMatchSpeed;
+        /// <summary>Bumped when the stored match speed is reset to 1x (the speed bar used to persist its last pick).</summary>
+        public int SpeedDefaultVersion;
         public float MasterVolume = Balance.UiDefaultMasterVolume;
         public float CrowdVolume = Balance.UiDefaultCrowdVolume;
         public float MusicVolume = Balance.MusicDefaultVolume;
@@ -36,7 +38,12 @@ namespace Ringside.UI
                 if (!string.IsNullOrEmpty(json))
                 {
                     var s = JsonUtility.FromJson<GameSettings>(json);
-                    if (s != null) { s.MatchSpeed = MatchSpeeds.Normalize(s.MatchSpeed); return s; }
+                    if (s != null)
+                    {
+                        if (s.SpeedDefaultVersion < 1) { s.MatchSpeed = Balance.DefaultMatchSpeed; s.SpeedDefaultVersion = 1; }
+                        s.MatchSpeed = MatchSpeeds.Normalize(s.MatchSpeed);
+                        return s;
+                    }
                 }
             }
             catch (Exception e) { Debug.LogWarning("[Ringside] Settings unreadable, using defaults: " + e.Message); }

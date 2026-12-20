@@ -31,7 +31,7 @@ namespace Ringside.Presentation
         public float? Speed;
         /// <summary>Which team the player manages (interventions apply to it).</summary>
         public int PlayerTeam = 0;
-        public bool AllowInterventions = true;
+        public bool AllowInterventions = Ringside.Balance.MatchCornerEnabled;
         /// <summary>Show the results panel at the end (Watch Highlights / Replay / Continue). Continue calls onFinished.</summary>
         public bool ShowResultsPanel = true;
         /// <summary>Looks by slot (0,1 team A; 2,3 team B). Null entries = derived from the name.</summary>
@@ -50,12 +50,14 @@ namespace Ringside.Presentation
 
         public bool ResolveIsTitle(MatchConfig cfg) => IsTitle ?? cfg.Stakes == Stakes.Title;
 
+        /// <summary>A big match: title, grudge or tournament (about 5:00 to watch instead of 3:00).</summary>
+        public bool ResolveIsBig(MatchConfig cfg) => ResolveIsTitle(cfg) || cfg.Stakes == Stakes.Title || cfg.Stakes == Stakes.Grudge ||
+                       cfg.Stakes == Stakes.TournamentEarly || cfg.Stakes == Stakes.TournamentLate;
+
         public float ResolveSpeed(MatchConfig cfg)
         {
             if (Speed.HasValue) return Speed.Value;
-            bool big = ResolveIsTitle(cfg) || cfg.Stakes == Stakes.Title || cfg.Stakes == Stakes.Grudge ||
-                       cfg.Stakes == Stakes.TournamentEarly || cfg.Stakes == Stakes.TournamentLate;
-            return big ? Balance.DefaultSpeedBigMatch : Balance.DefaultSpeedStandard;
+            return ResolveIsBig(cfg) ? Balance.DefaultSpeedBigMatch : Balance.DefaultSpeedStandard;
         }
 
         public MatchPresentationOptions CloneForReplay(List<RecordedIntervention> interventions)
