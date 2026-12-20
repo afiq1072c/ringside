@@ -1,0 +1,50 @@
+CAREER BALANCE REPORT | Balance v2/career v1 | 288 careers x 600 weeks | 41.9s
+
+== First-climb week (per career, gen 0): p10 / p50 / p90, never-reached count ==
+  Tier 1: 33 / 39 / 48   never: 0/288
+  Tier 2: 58 / 69 / 83   never: 0/288
+  Tier 3: 97 / 133 / 162   never: 0/288
+
+== Time share per tier (% of all career weeks) ==
+  T0 8.4%  T1 10.4%  T2 22.4%  T3 58.8%
+
+== Climb durations in weeks (first climbs): p10 / p50 / p90 ==
+  10 / 30 / 44  (n=1656)
+  re-climbs after a fall: 10 / 14 / 18  (n=1111)
+  into T1: first 6 / 31 / 44 (n=560)   re-climb 9 / 11 / 21 (n=16)
+  into T2: first 20 / 27 / 36 (n=550)   re-climb 10 / 13 / 17 (n=186)
+  into T3: first 19 / 34 / 50 (n=546)   re-climb 10 / 14 / 19 (n=909)
+  longest stall without a tier change: 85 / 114 / 184 (p50/p90/p99)
+
+== Falls ==
+  careers with >=1 fall: 288/288   falls per 100 weeks: 0.81   total 1404 (knee 528, headline 439, torch 437)
+  first fall week p10/p50/p90: 98 / 119 / 162   generations (retirements): avg 1.95, careers that retired 271/288
+  tier-downs total 1130, releases 61, contract breaks 1938, expiries 7554
+
+== Offers per 100 weeks at each tier (all / contract+re-sign / safety-net share / expired) ==
+  T0: 68.8 / 5.8 / 79% / 1.0
+  T1: 80.0 / 16.9 / 60% / 7.4
+  T2: 81.3 / 13.6 / 55% / 8.8
+  T3: 81.6 / 4.1 / 57% / 6.8
+
+== The Showdown (gen 0 and later; first one per career) ==
+  booked in 288/288 careers; played 288; won 177
+  booked-week p10/p50/p90: 116 / 153 / 192   at tier: T2=23, T3=265
+  weeks from first Tier 3 to Showdown: 3 / 23 / 40
+
+== Results ==
+  win rate 57.7%  avg stars 2.76  titles won/career 24.6  defenses 12.8  injuries/career 17.4
+  Tier 3 matches that are not a plain weekly show: 62%   weeks between featured matches p50/p90/p99: 2 / 4 / 21
+  Dream matches: offers 839, accepted 732, played 637 (won 367), fell through 87; per career 2.21, careers with >=1: 281/288
+  title wins per career by tier: T0 2.0  T1 1.8  T2 5.4  T3 15.5
+  injuries per 100 weeks / share of weeks lost, by tier: T0 3.5 / 12.3%   T1 2.9 / 9.9%   T2 2.8 / 9.9%   T3 2.8 / 9.9%
+  zero-action weeks: 0
+
+== By archetype / difficulty: median week of first Tier 3, careers never reaching T3, showdowns booked ==
+  Powerhouse T3 p50 142  never 0/72  showdown 72/72  falls/100w 0.81
+  Technician T3 p50 133  never 0/72  showdown 72/72  falls/100w 0.81
+  HighFlyer  T3 p50 130  never 0/72  showdown 72/72  falls/100w 0.82
+  Showman    T3 p50 117  never 0/72  showdown 72/72  falls/100w 0.81
+  Forgiving  T3 p50 109  never 0/96  showdown 96/96  falls/100w 0.75
+  Standard   T3 p50 130  never 0/96  showdown 96/96  falls/100w 0.84
+  Harsh      T3 p50 151  never 0/96  showdown 96/96  falls/100w 0.84

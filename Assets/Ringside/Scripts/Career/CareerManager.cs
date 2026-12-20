@@ -526,6 +526,7 @@ namespace Ringside.Career
                 case BookingKind.TournamentSlot: return 55;
                 case BookingKind.OldRivalRematch: return 50;
                 case BookingKind.LegendReturns: return 45;
+                case BookingKind.DreamMatch: return 62;
                 case BookingKind.IndieSpot: return 0; // the safety net is there when needed; quick-week prefers training
             }
             return 0;
