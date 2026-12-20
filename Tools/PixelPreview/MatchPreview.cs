@@ -49,6 +49,39 @@ namespace PixelPreview
         /// <summary>Extra rope contacts held by a script (kept across frames until cleared).</summary>
         public readonly List<RopeFlex> ExtraRopes = new List<RopeFlex>();
         readonly Random _rng = new Random(5);
+        /// <summary>The referee (null: none), his sprites, a running pin count and the count banner at the top.</summary>
+        public RefereeBrain Ref;
+        Dictionary<string, PixelCanvas> _refSprites;
+        public PinCount Count;
+        public string Banner; public int BannerLeft;
+
+        public void AddReferee(float x, float y, int facing = 1)
+        {
+            Ref = new RefereeBrain();
+            _refSprites = PixelRefereePoses.PaintAll();
+            Ref.Place(x, y, facing);
+        }
+
+        static bool OverMat(W w) => w.Visible && !w.Partner && w.FeetY >= Balance.PixelRingBackY && w.FeetY <= Balance.PixelRingFrontY
+                                    && Math.Abs(w.FeetPx - Balance.PixelRingCenterX) <= PixelLayout.MatHalfAt(w.FeetY);
+
+        void TickReferee()
+        {
+            if (Ref == null) return;
+            for (int i = 0; i < 4; i++)
+            {
+                if (i >= Ws.Count) { Ref.SetBody(i, false, 0, 0); continue; }
+                var w = Ws[i];
+                Ref.SetBody(i, OverMat(w), (float)Math.Round(w.FeetPx), w.FeetY, w.Lift);
+            }
+            Ref.Tick();
+            if (Count != null)
+            {
+                int before = Count.Shown;
+                Count.Tick();
+                if (Count.Shown != before) { Banner = Count.Shown >= 3 ? "3!" : Count.Shown == 2 && Count.End == PinCountEnd.KickoutAtTwoNine ? "2..." : Count.Shown.ToString(); BannerLeft = 27; }
+            }
+        }
 
         public W Add(PixelLook look, float x, int facing)
         {
@@ -180,6 +213,8 @@ namespace PixelPreview
                         if (w.Path != null) w.PathFrame++;
                     }
                     if (_barShake > 0) _barShake--;
+                    TickReferee();
+                    if (BannerLeft > 0) BannerLeft--;
                     for (int k = _fx.Count - 1; k >= 0; k--) { _fx[k].Age++; if (_fx[k].Age / _fx[k].Hold >= _fx[k].Frames.Length) _fx.RemoveAt(k); }
                 }
                 UpdateLock();
@@ -239,6 +274,7 @@ namespace PixelPreview
             float fx = Balance.PixelRingCenterX, fy = Balance.PixelFeetY - Balance.PixelCameraFeetBias;
             if (focus.HasValue) { fx = focus.Value.X; fy = focus.Value.Y; }
             else if (vis.Count >= 2) { fx = (vis[0].FeetPx + vis[1].FeetPx) / 2f; fy = (vis[0].FeetY + vis[1].FeetY) / 2f - Balance.PixelCameraFeetBias; }
+            if (!focus.HasValue && Ref != null && Ref.WantsFraming) Ref.KeepInView(ref fx, ref fy);
             Cam.Update(fx, fy, 1f / 60f);
             int bdy = _barShake > 0 ? ((_barShake / 2) % 2 == 0 ? (_barShake > Balance.PixelBarricadeShakeFrames / 2 ? Balance.PixelBarricadeShakePx : 1) : -1) : 0;
             var sc = new Scene { Arena = Arena, CrowdFrame = _crowdFrame, TitantronTint = Titan, BarricadeDy = bdy, RefCount = RefCount };
@@ -257,8 +293,22 @@ namespace PixelPreview
                 if (shake == 0 && Math.Abs(w.Core.ShakeOffset) > 1e-4f) shake = w.Core.ShakeOffset > 0 ? 1 : -1;
                 sc.Actors.Add(new Scene.Actor { Sprite = canvas, Sx = (float)Math.Round(w.FeetPx) + shake, Sy = w.FeetY - w.Lift, Flip = w.Facing < 0, Shadow = w.Shadow, ShadowY = w.FeetY, Order = w.Partner ? 5 : w.Order, Front = w.FeetY > Balance.PixelOutsideSortY });
             }
+            if (Ref != null)
+            {
+                float sum = 0; int n = 0;
+                foreach (var w in Ws) if (OverMat(w)) { sum += w.FeetY; n++; }
+                int order = n > 0 && Ref.Y < sum / n - 0.5f ? -1 : 4;
+                var spr = _refSprites.TryGetValue(Ref.Sprite, out var rc) ? rc : _refSprites[PixelRefereePoses.Idle];
+                sc.Actors.Add(new Scene.Actor { Sprite = spr, Sx = (float)Math.Round(Ref.X), Sy = (float)Math.Round(Ref.Y) - Ref.Lift, ShadowY = (float)Math.Round(Ref.Y), Flip = Ref.Facing < 0, Shadow = true, Order = order, Front = Ref.Y > Balance.PixelOutsideSortY });
+            }
             foreach (var f in _fx) sc.Fx.Add(new Scene.Actor { Sprite = f.Frames[Math.Min(f.Frames.Length - 1, f.Age / f.Hold)], Sx = f.X, Sy = f.Y });
-            return sc.Render();
+            var frame = sc.Render();
+            if (BannerLeft > 0 && Banner != null)
+            {
+                var g = PixelGlyphs.Paint(Banner, 3, Banner.StartsWith("3") ? Rgba.Hex(0xF2C230) : Rgba.Hex(0xF4F4F8), Rgba.Hex(0x140E1C));
+                frame.Draw(g, Balance.PixelRefWidth / 2 - g.Width / 2, 30);
+            }
+            return frame;
         }
     }
 

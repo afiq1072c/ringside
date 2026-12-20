@@ -30,6 +30,17 @@ namespace PixelPreview
                 }
                 return 0;
             }
+            if (args.Length > 1 && args[1] == "referee")
+            {
+                string media = args.Length > 2 ? args[2] : null;
+                string only = args.Length > 3 ? args[3] : null;
+                MovesPreview.UseMotionAssets();
+                if (only == null || only == "sheet") RefPreview.Sheet(Path.Combine(outDir, "referee_sheet.png"));
+                string G(string n) => media == null ? null : Path.Combine(media, n + ".gif");
+                if (only == null || only == "pin") MovesPreview.SaveGif(RefPreview.PinCount(Looks), Path.Combine(outDir, "ref_pin"), G("ref_pin_count"));
+                if (only == null || only == "outside") MovesPreview.SaveGif(RefPreview.OutsideCount(Looks), Path.Combine(outDir, "ref_outside"), G("ref_outside_count"));
+                return 0;
+            }
             if (args.Length > 1 && args[1] == "extras")
             {
                 var names = new System.Collections.Generic.List<string>();

@@ -78,7 +78,7 @@ namespace Ringside.Animation
             string key = look.Key;
             if (_wrestlers.TryGetValue(key, out var set) && set.Poses.TryGetValue(PoseNames.Idle, out var idle) && idle != null) return set;
             PixelMotionAssets.EnsureLoaded();
-            set = new WrestlerSet { Canvases = PixelWrestlerPainter.PaintAll(look) };
+            set = new WrestlerSet { Canvases = look.Referee ? PixelRefereePoses.PaintAll(look) : PixelWrestlerPainter.PaintAll(look) };
             foreach (var kv in set.Canvases) set.Poses[kv.Key] = ToSprite(kv.Value, kv.Key, PivotOf(kv.Value));
             _wrestlers[key] = set;
             return set;

@@ -176,6 +176,7 @@ namespace Ringside.Presentation
                 {
                     case MatchEventType.RefCount:
                         _refCount?.Show((int)e.Value);
+                        _ref?.OutsideCount((int)e.Value, OutsideX());
                         if (e.Value >= Balance.PixelRefCountHotFrom) _audio.Pop(0.3f);
                         break;
                     case MatchEventType.RollOut:
@@ -212,6 +213,7 @@ namespace Ringside.Presentation
             {
                 yield return SlideBackIn(returners);
                 _refCount?.Show(0);
+                _ref?.Watch();
             }
         }
 

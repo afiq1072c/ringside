@@ -41,6 +41,8 @@ namespace Ringside.Animation.Pixel
         public bool ToesDown;
         /// <summary>Secondary motion: long hair / mohawk tips trail by this many px (x forward, y up).</summary>
         public Pt HairTrail;
+        /// <summary>Raised fingers on the front / back hand (the referee's counts and signals); 0 = none.</summary>
+        public int FingersF, FingersB;
 
         public static PixelSkeleton FromInts(string name, bool hurt, params int[] v)
         {
@@ -60,7 +62,7 @@ namespace Ringside.Animation.Pixel
             Pt S(Pt p) => new Pt((float)Math.Round(p.X * k), (float)Math.Round(p.Y * k));
             return new PixelSkeleton
             {
-                Name = Name, Hurt = Hurt, View = View, FaceDown = FaceDown, ToesDown = ToesDown, HairTrail = HairTrail, Head = S(Head), Neck = S(Neck), Pelvis = S(Pelvis),
+                Name = Name, Hurt = Hurt, View = View, FaceDown = FaceDown, ToesDown = ToesDown, HairTrail = HairTrail, FingersF = FingersF, FingersB = FingersB, Head = S(Head), Neck = S(Neck), Pelvis = S(Pelvis),
                 ShB = S(ShB), ElB = S(ElB), HaB = S(HaB), ShF = S(ShF), ElF = S(ElF), HaF = S(HaF),
                 HipB = S(HipB), KnB = S(KnB), AnB = S(AnB), HipF = S(HipF), KnF = S(KnF), AnF = S(AnF),
             };
@@ -72,7 +74,7 @@ namespace Ringside.Animation.Pixel
             var d = new Pt(dx, dy);
             return new PixelSkeleton
             {
-                Name = name, Hurt = Hurt, View = View, FaceDown = FaceDown, ToesDown = ToesDown, HairTrail = HairTrail + new Pt(-dx, 0), Head = Head + d, Neck = Neck + d, Pelvis = Pelvis,
+                Name = name, Hurt = Hurt, View = View, FaceDown = FaceDown, ToesDown = ToesDown, HairTrail = HairTrail + new Pt(-dx, 0), FingersF = FingersF, FingersB = FingersB, Head = Head + d, Neck = Neck + d, Pelvis = Pelvis,
                 ShB = ShB + d, ElB = ElB + d, HaB = HaB + d, ShF = ShF + d, ElF = ElF + d, HaF = HaF + d,
                 HipB = HipB, KnB = KnB, AnB = AnB, HipF = HipF, KnF = KnF, AnF = AnF,
             };
