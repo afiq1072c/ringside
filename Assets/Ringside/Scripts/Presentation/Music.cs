@@ -16,11 +16,16 @@ namespace Ringside.Presentation
         static readonly string[] EntranceThemes = { "entrance_hard_rock_fireman", "entrance_heavy_hard_rock", "entrance_motivation_epic_rock" };
 
         static Music _i;
-        AudioSource _a, _b;
+        // Three sources so a track change that lands during a crossfade never cuts the one still fading out.
+        AudioSource[] _src;
+        int _active = -1;             // index of the source holding the current track (-1 = silence)
+        float[] _gain;                // each source's fade gain 0..1 (moves toward 1 for the active one, 0 for the rest)
+        float[] _rate;                // gain change per second for each source
         string _current;
-        float _level = 1f;      // this track's level (bed under the match is quieter)
-        float _target = 1f;     // fade target for the active source (0..1 of _level)
+        float _level = 1f;            // current track's level (bed under the match is quieter)
         static float _volume = Balance.MusicDefaultVolume;
+        /// <summary>Where each looping background track was when it faded out, so coming back resumes instead of restarting.</summary>
+        readonly System.Collections.Generic.Dictionary<string, float> _resume = new System.Collections.Generic.Dictionary<string, float>();
 
         static Music I
         {
@@ -31,8 +36,10 @@ namespace Ringside.Presentation
                     var go = new GameObject("Music");
                     DontDestroyOnLoad(go);
                     _i = go.AddComponent<Music>();
-                    _i._a = _i.MakeSource();
-                    _i._b = _i.MakeSource();
+                    _i._src = new AudioSource[3];
+                    _i._gain = new float[3];
+                    _i._rate = new float[3];
+                    for (int k = 0; k < 3; k++) _i._src[k] = _i.MakeSource();
                 }
                 return _i;
             }
@@ -49,14 +56,29 @@ namespace Ringside.Presentation
         public static void SetVolume(float v)
         {
             _volume = Mathf.Clamp01(v);
-            if (_i != null && _i._a != null && _i._a.isPlaying) _i._a.volume = _volume * _i._level * _i._target;
         }
 
         public static void PlayMenu() => Play(MenuTitle);
         public static void PlayHub() => Play(MenuHub);
         public static void PlayTraining() => Play(Training);
         public static void PlayFightIntro() => Play(FightIntro);
-        /// <summary>A wrestler's entrance theme: picked by name, so everyone keeps the same song.</summary>
+
+        /// <summary>The entrance song for an archetype: every Powerhouse walks out to the same song, and so on.</summary>
+        public static string EntranceThemeFor(Ringside.Sim.Archetype a)
+        {
+            switch (a)
+            {
+                case Ringside.Sim.Archetype.Powerhouse: return "entrance_heavy_hard_rock";
+                case Ringside.Sim.Archetype.Technician: return "entrance_hard_rock_fireman";
+                case Ringside.Sim.Archetype.HighFlyer: return "entrance_motivation_epic_rock";
+                default: return MenuTitle; // Showman: the swagger of the hip-hop track
+            }
+        }
+
+        public static void PlayEntrance(Ringside.Sim.Archetype archetype) =>
+            Play(EntranceThemeFor(archetype), 1f, Balance.MusicCrossfadeSeconds * 0.5f);
+
+        /// <summary>Older call: a song picked by name (kept for callers without an archetype).</summary>
         public static void PlayEntrance(string wrestlerName)
         {
             uint h = 2166136261;
@@ -64,53 +86,74 @@ namespace Ringside.Presentation
             Play(EntranceThemes[h % (uint)EntranceThemes.Length], 1f, Balance.MusicCrossfadeSeconds * 0.5f);
         }
         /// <summary>THE SHOWDOWN's song (final_showdown.mp3; falls back to an existing dramatic track if the file is missing). Loops through the entrances.</summary>
-        public static void PlayShowdown()
+        public static void PlayShowdown(float level = 1f)
         {
             string track = Resources.Load<AudioClip>("Ringside/Music/" + Balance.ShowdownTrack) != null ? Balance.ShowdownTrack : Balance.ShowdownFallbackTrack;
-            Play(track, 1f, Balance.MusicCrossfadeSeconds);
+            Play(track, level, Balance.MusicCrossfadeSeconds);
         }
         /// <summary>The bell: a quiet bed under the crowd for the match itself.</summary>
         public static void PlayFightBed() => Play(FightBed, Balance.MusicMatchBedLevel);
         public static void PlaySting() => Play(Sting, 1f, 0.3f, loop: false);
-        public static void Stop(float fade = -1f) { if (_i != null) _i.FadeTo(null, fade < 0 ? Balance.MusicCrossfadeSeconds : fade); }
+        public static void Stop(float fade = -1f) { if (_i != null) _i.FadeTo(null, fade < 0 ? Balance.MusicCrossfadeSeconds : fade, 1f, true); }
+
+        static bool Resumable(string track) => track == MenuTitle || track == MenuHub || track == Training;
 
         public static void Play(string track, float level = 1f, float fade = -1f, bool loop = true)
         {
             try
             {
                 var m = I;
-                if (track == m._current && m._a.isPlaying) { m._level = level; return; }
-                m._level = level;
-                m.FadeTo(track, fade < 0 ? Balance.MusicCrossfadeSeconds : fade, loop);
+                if (track == m._current && m._active >= 0 && m._src[m._active].isPlaying) { m._level = level; return; }
+                m.FadeTo(track, fade < 0 ? Balance.MusicCrossfadeSeconds : fade, level, loop);
             }
             catch (System.Exception e) { Debug.LogWarning("[Ringside] music: " + e.Message); }
         }
 
-        float _fade = 1f, _fadeT = 1f;
-
-        void FadeTo(string track, float seconds, bool loop = true)
+        void FadeTo(string track, float seconds, float level, bool loop)
         {
-            // The old track moves to B and fades out; the new one starts on A and fades in.
-            var t = _a; _a = _b; _b = t;
+            seconds = Mathf.Max(0.05f, seconds);
+            // Remember where a background loop was, then fade the outgoing source out over the same time.
+            if (_active >= 0)
+            {
+                var old = _src[_active];
+                if (_current != null && Resumable(_current) && old.clip != null && old.isPlaying) _resume[_current] = old.time;
+                _rate[_active] = 1f / seconds;
+            }
             _current = track;
-            _fade = Mathf.Max(0.01f, seconds); _fadeT = 0f;
-            _a.Stop();
-            if (track == null) return;
+            _level = level;
+            if (track == null) { _active = -1; return; }
             var clip = Resources.Load<AudioClip>("Ringside/Music/" + track);
-            if (clip == null) { Debug.LogWarning("[Ringside] music missing: " + track); return; }
-            _a.clip = clip; _a.loop = loop; _a.volume = 0f; _a.time = 0f;
-            _a.Play();
+            if (clip == null) { Debug.LogWarning("[Ringside] music missing: " + track); _active = -1; return; }
+            // The new track takes the quietest source so nothing audible is cut.
+            int pick = 0; float best = float.MaxValue;
+            for (int k = 0; k < _src.Length; k++)
+            {
+                if (k == _active) continue;
+                float g = _src[k].isPlaying ? _gain[k] : -1f;
+                if (g < best) { best = g; pick = k; }
+            }
+            var a = _src[pick];
+            a.Stop();
+            a.clip = clip; a.loop = loop; a.volume = 0f;
+            float t = 0f;
+            if (Resumable(track) && _resume.TryGetValue(track, out var pos) && pos > 0f && pos < clip.length - 2f) t = pos;
+            a.time = t;
+            a.Play();
+            _gain[pick] = 0f; _rate[pick] = 1f / seconds;
+            _active = pick;
         }
 
         void Update()
         {
-            if (_fadeT < 1f) _fadeT = Mathf.Min(1f, _fadeT + Time.unscaledDeltaTime / _fade);
-            _target = _fadeT;
-            if (_a != null && _a.isPlaying) _a.volume = _volume * _level * _target;
-            if (_b != null && _b.isPlaying)
+            for (int k = 0; k < _src.Length; k++)
             {
-                _b.volume = Mathf.Min(_b.volume, _volume * (1f - _fadeT));
-                if (_fadeT >= 1f) _b.Stop();
+                var a = _src[k];
+                if (!a.isPlaying) continue;
+                float goal = k == _active ? 1f : 0f;
+                _gain[k] = Mathf.MoveTowards(_gain[k], goal, _rate[k] * Time.unscaledDeltaTime);
+                float lvl = k == _active ? _level : 1f;
+                a.volume = _volume * lvl * _gain[k];
+                if (k != _active && _gain[k] <= 0f) a.Stop();
             }
         }
     }

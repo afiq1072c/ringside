@@ -42,6 +42,8 @@ namespace Ringside.Animation.Pixel
         readonly Dictionary<string, PairInfo> _pairs = new Dictionary<string, PairInfo>(StringComparer.OrdinalIgnoreCase);
         /// <summary>Shown sprite name -> frame id (sub-frames and defender cuts included).</summary>
         readonly Dictionary<string, string> _shown = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Per-archetype replacements for single-frame sprites (entrance, taunt, celebrate...): archetype -> shown name -> frame id.</summary>
+        readonly Dictionary<string, Dictionary<string, string>> _arch = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
         PixelMotionAtlas _short, _long;
         /// <summary>Optional light/heavy body atlases (same frame rects and anchors as the standard ones); null = use standard.</summary>
         PixelMotionAtlas _lightShort, _lightLong, _heavyShort, _heavyLong;
@@ -113,6 +115,19 @@ namespace Ringside.Animation.Pixel
                             lib._shown[shown + DefenderSuffix] = pi.Def;
                     }
                 }
+                if (root.TryGetValue("archetype_sprites", out var ao) && MiniJson.Obj(ao) != null)
+                    foreach (var ak in MiniJson.Obj(ao))
+                    {
+                        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                        foreach (var sk in MiniJson.Obj(ak.Value))
+                        {
+                            var arr = MiniJson.Arr(sk.Value);
+                            var id = arr != null && arr.Count > 0 ? MiniJson.Str(MiniJson.Obj(arr[0]), "frame") : "";
+                            if (lib._frames.ContainsKey(id)) map[sk.Key] = id;
+                            else errors?.Add("archetype sprite " + ak.Key + "/" + sk.Key + ": missing frame " + id);
+                        }
+                        lib._arch[ak.Key] = map;
+                    }
                 return lib._sprites.Count > 0 ? lib : null;
             }
             catch (Exception e)
@@ -168,8 +183,11 @@ namespace Ringside.Animation.Pixel
         /// <summary>Paint a shown sprite for one look (null when not covered). Same palette as the procedural painter.</summary>
         public PixelCanvas Paint(PixelLook look, string shownName)
         {
-            if (shownName == null || !_shown.TryGetValue(shownName, out var id) || !_frames.TryGetValue(id, out var f)) return null;
+            if (shownName == null || !_shown.TryGetValue(shownName, out var id)) return null;
             look = look ?? new PixelLook();
+            // entrance / taunt / celebrate poses differ per archetype
+            if (_arch.Count > 0 && _arch.TryGetValue(look.Archetype.ToString(), out var byName) && byName.TryGetValue(shownName, out var archId)) id = archId;
+            if (!_frames.TryGetValue(id, out var f)) return null;
             var atlas = AtlasFor(look);
             var pal = PixelWrestlerPainter.Palette(look);
             var c = new PixelCanvas(f.W, f.H) { OriginX = f.Ox, OriginY = f.Oy };
