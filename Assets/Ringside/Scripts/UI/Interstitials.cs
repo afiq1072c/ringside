@@ -185,7 +185,8 @@ namespace Ringside.UI
                 {
                     Motion.SetScale(promo, Mathf.LerpUnclamped(1.6f, 1f, t));
                     promo.style.opacity = Mathf.Clamp01(t * 2f);
-                }, null, Motion.OutBack, Balance.UiCelebrateSweepMs);
+                }, () => UiSound.Play(UiSfx.Fanfare, 0.5f), Motion.OutBack, Balance.UiCelebrateSweepMs);
+                UiSound.Play(UiSfx.Whoosh, 0.6f);
             });
             return modal;
         }

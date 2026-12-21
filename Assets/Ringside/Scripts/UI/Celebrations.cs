@@ -262,10 +262,12 @@ namespace Ringside.UI
             col.Add(cont);
 
             app.Router.SetDismiss(overlay, done);
+            overlay.RegisterCallback<DetachFromPanelEvent>(_ => Ringside.Presentation.Music.Duck(1f));
 
             // Motion: everything is created in its final state; the tweens below only animate towards it.
             overlay.RegisterCallback<AttachToPanelEvent>(_ =>
             {
+                Ringside.Presentation.Music.Duck(Balance.UiCelebrateMusicDuck);
                 UiSound.Play(UiSfx.Fanfare);
                 Motion.Run(rays, 900f, t => { Motion.SetScale(rays, Mathf.Lerp(0.2f, 1f, t)); rays.style.opacity = t; }, null, Motion.OutCubic);
                 if (!Motion.Reduced)

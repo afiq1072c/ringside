@@ -106,7 +106,9 @@ namespace Ringside
         /// <summary>Boot intro: three shots (ms), crossfade between them (ms), fade to title (ms). Total ≈ 7.6 s.</summary>
         public const float UiIntroShotAMs = 2800f, UiIntroShotBMs = 2800f, UiIntroShotCMs = 3200f, UiIntroCrossfadeMs = 700f, UiIntroOutMs = 450f;
         /// <summary>Boot intro: logo slam delay into the last shot (ms), slam length (ms), start scale; shake (ms, px).</summary>
-        public const float UiIntroLogoDelayMs = 700f, UiIntroLogoSlamMs = 420f, UiIntroLogoFromScale = 2.6f, UiIntroShakeMs = 380f, UiIntroShakePx = 10f;
+        public const float UiIntroLogoDelayMs = 700f, UiIntroLogoSlamMs = 420f, UiIntroLogoFromScale = 2.6f, UiIntroShakeMs = 380f, UiIntroShakePx = 4f;
+        /// <summary>Seconds from the start of fight_intro_energetic to its first drum hit (measured), so the hit can land on the logo slam.</summary>
+        public const float UiIntroMusicLeadSeconds = 0.35f;
         /// <summary>Boot intro: logo size, "Press any key" hint delay (ms) and blink speed (cycles/s), letterbox height (% of screen).</summary>
         public const int UiIntroLogoSize = 150;
         public const float UiIntroHintDelayMs = 400f, UiIntroHintBlinkHz = 1.1f, UiIntroLetterboxPct = 7f;
@@ -120,6 +122,8 @@ namespace Ringside
 
         /// <summary>Celebration / tier intro backdrop: pan length (s) and darkening alpha.</summary>
         public const float UiCelebrateStillPanSeconds = 16f, UiCelebrateStillDim = 0.55f, UiTierIntroStillDim = 0.45f;
+        /// <summary>Music level (fraction of the music volume) under the fall screen and under a celebration fanfare.</summary>
+        public const float UiFallMusicDuck = 0.15f, UiCelebrateMusicDuck = 0.4f;
 
         /// <summary>The Fall: still push-in length (s) and rain (streaks on screen, speed px/s, length in still pixels, slant px per px fallen).</summary>
         public const float UiFallStillPushSeconds = 24f;

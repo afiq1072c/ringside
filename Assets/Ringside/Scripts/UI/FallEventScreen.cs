@@ -43,6 +43,8 @@ namespace Ringside.UI
             s._audio.volume = 0.6f;
             s._audio.Play();
             UiSound.Play(UiSfx.Rumble);
+            // Near-silence for the fall: the song drops away so the sting and the choice carry the moment.
+            Ringside.Presentation.Music.Duck(Balance.UiFallMusicDuck);
             s.BuildChoose();
             return s;
         }
@@ -192,7 +194,7 @@ namespace Ringside.UI
         /// <summary>The Fall screen on show, if any (cheap check for keyboard shortcuts).</summary>
         public static FallEventScreen Open { get; private set; }
 
-        void OnDestroy() { if (Open == this) Open = null; }
+        void OnDestroy() { if (Open == this) Open = null; Ringside.Presentation.Music.Duck(1f); }
 
         void Update()
         {
