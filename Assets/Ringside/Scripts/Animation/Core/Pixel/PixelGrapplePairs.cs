@@ -66,10 +66,22 @@ namespace Ringside.Animation.Pixel
             [X.Crab] = new GrapplePair { Defender = X.Crabbed, Dx = -5, DefenderInFront = true },
             [X.CrabB] = new GrapplePair { Defender = X.CrabbedB, Dx = -5, DefenderInFront = true },
             [X.Sleeper] = new GrapplePair { Defender = X.Choked, Dx = 4, DefenderInFront = true },
-            [X.Crossface] = new GrapplePair { Defender = X.ProneHeld, Dx = 2 },
-            [X.CrossfaceB] = new GrapplePair { Defender = X.ProneHeld, Dx = 2 },
+            [X.Crossface] = new GrapplePair { Defender = X.ProneHeld, Dx = 2, FacesAttacker = true }, // head in his hands, not his feet
+            [X.CrossfaceB] = new GrapplePair { Defender = X.ProneHeld, Dx = 2, FacesAttacker = true },
             [X.Superplex] = new GrapplePair { Defender = X.SuplexedUp, Dx = 0, Lift = 26, FacesAttacker = true, Carried = true },
         };
+
+        static PixelGrapplePairs()
+        {
+            // Each struggle frame pairs like its hold (same placement, the defender's matching frame).
+            for (int i = 0; i < X.HoldBases.Length; i++)
+                foreach (var suffix in X.HoldSuffixes)
+                {
+                    var p = Pairs[X.HoldBases[i]];
+                    p.Defender = X.HoldDefenders[i] + suffix;
+                    Pairs[X.HoldBases[i] + suffix] = p;
+                }
+        }
 
         public static bool TryGet(string attackerSprite, out GrapplePair pair)
         {

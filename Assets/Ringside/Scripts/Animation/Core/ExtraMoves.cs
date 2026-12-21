@@ -75,10 +75,21 @@ namespace Ringside.Animation
                 seq.Keys.Add(k);
                 if (k.IsHit) { a = k.PoseName; break; }
             }
-            foreach (var k in hold.Keys) if (k.PoseName != a && PixelGrapplePairs.TryGet(k.PoseName, out _)) b = k.PoseName;
             if (a == null) return hold;
-            b = b ?? a;
-            for (int f = 0, i = 0; f < frames; f += 12, i++) seq.Add(i % 2 == 0 ? a : b, 12, EaseType.Snap);
+            string stem = a.EndsWith("-b", StringComparison.Ordinal) ? a.Substring(0, a.Length - 2) : a;
+            b = a != stem ? stem : PixelGrapplePairs.TryGet(a + "-b", out _) ? a + "-b" : a;
+            if (!PixelGrapplePairs.TryGet(stem + PixelPosesExtra.TapSuffix, out _))
+            {
+                for (int f = 0, i = 0; f < frames; f += 12, i++) seq.Add(i % 2 == 0 ? a : b, 12, EaseType.Snap);
+                return seq;
+            }
+            // The struggle tells a story over the same length: strain, reach for the ropes, dragged back, fading, the tap.
+            int beat = Math.Max(1, frames / 7);
+            foreach (var pose in new[] { a, b, stem + PixelPosesExtra.ReachSuffix, b, stem + PixelPosesExtra.FadeSuffix })
+                seq.Add(pose, beat, EaseType.Snap);
+            int tap = Math.Max(1, beat / 2);
+            for (int f = beat * 5, i = 0; f < frames; f += tap, i++)
+                seq.Add(stem + (i % 2 == 0 ? PixelPosesExtra.TapSuffix : PixelPosesExtra.TapBSuffix), Math.Min(tap, frames - f), EaseType.Snap);
             return seq;
         }
 
@@ -184,7 +195,7 @@ namespace Ringside.Animation
             Move("Whip Shoulder Block", SellNames.Heavy, "ready 3", "shoulder 4", "shoulder 1 !", "shoulder 12", "recover 6", "idle 1");
             foreach (var n in new[] { "Whip Clothesline", "Whip Dropkick", "Back Body Drop", "Whip Hip Toss", "Spinebuster", "Whip Shoulder Block" })
                 Setups[n] = MoveSetup.IrishWhip;
-            Move("Corner Splash", SellCorner, "run-a 4", "run-b 4", "run-c 4", "avalanche 1 !", "avalanche 14", "recover 8", "idle 1");
+            Move("Corner Splash", SellCorner, "run-a 4", "run-b 4", "splash-leap 4", "splash-hit 1 !", "splash-hit 8", "splash-land 6", "recover 8", "idle 1");
             Move("Corner Clothesline", SellCorner, "run-a 4", "run-b 4", "lariat 4", "lariat 1 !", "lariat 14", "recover 8", "idle 1");
             Setups["Corner Splash"] = MoveSetup.CornerWhip; Setups["Corner Clothesline"] = MoveSetup.CornerWhip;
 
@@ -220,11 +231,11 @@ namespace Ringside.Animation
             Setups["Elbow Drop"] = MoveSetup.Grounded; Setups["Leg Drop"] = MoveSetup.Grounded;
 
             // ------------------------------------------------ holds and submissions (RestHold variants; the defender is locked)
-            Move("Armbar", SellHold, "whip-grab 4 >0.3", "armdrag 3", "armbar 1 !", "armbar 14", "armbar-b 10", "armbar 10", "armbar-b 10", "kneel 6", "get-up 6", "idle 1");
-            Move("Boston Crab", SellHold, "ready 2", "crab 5", "crab 1 !", "crab 14", "crab-b 10", "crab 10", "crab-b 10", "recover 8", "idle 1");
-            Move("Sharpshooter", SellHold, "ready 2", "crab-b 5", "crab-b 1 !", "crab-b 14", "crab 10", "crab-b 12", "crab 10", "recover 8", "idle 1");
-            Move("Sleeper", SellHold, "ready 2", "headlock 5 >0.2", "sleeper 1 !", "sleeper 18", "sleeper 18 >0.03", "sleeper 12", "get-up 8", "idle 1");
-            Move("Crossface", SellHold, "ready 2", "kneel 5", "crossface 1 !", "crossface 12", "crossface-b 10", "crossface 10", "crossface-b 10", "kneel 6", "get-up 6", "idle 1");
+            Move("Armbar", SellHold, "whip-grab 4 >0.3", "armdrag 3", "armbar 1 !", "armbar 14", "armbar-b 10", "armbar-reach 10", "armbar-b 10", "kneel 6", "get-up 6", "idle 1");
+            Move("Boston Crab", SellHold, "ready 2", "crab 5", "crab 1 !", "crab 14", "crab-b 10", "crab-reach 10", "crab-b 10", "recover 8", "idle 1");
+            Move("Sharpshooter", SellHold, "ready 2", "crab-b 5", "crab-b 1 !", "crab-b 14", "crab-reach 10", "crab-b 12", "crab 10", "recover 8", "idle 1");
+            Move("Sleeper", SellHold, "ready 2", "headlock 5 >0.2", "sleeper 1 !", "sleeper 18", "sleeper-reach 18 >0.03", "sleeper 12", "get-up 8", "idle 1");
+            Move("Crossface", SellHold, "ready 2", "kneel 5", "crossface 1 !", "crossface 12", "crossface-b 10", "crossface-reach 10", "crossface-b 10", "kneel 6", "get-up 6", "idle 1");
             Move("Submission Takedown", SellHold, "ready 2", "headlock 8 >0.3", "kneel 6", "crossface 1 !", "crossface 14", "crossface-b 12", "crossface 12", "crossface-b 12", "kneel 6", "get-up 8", "idle 1");
 
             // ------------------------------------------------ taunts
