@@ -127,6 +127,10 @@ namespace Ringside
 
         /// <summary>The Fall: still push-in length (s) and rain (streaks on screen, speed px/s, length in still pixels, slant px per px fallen).</summary>
         public const float UiFallStillPushSeconds = 24f;
+        /// <summary>How long the fall screen holds on the still alone before the title drops.</summary>
+        public const float UiFallHoldMs = 1400f;
+        /// <summary>Celebration cold open (tier promotion, title win): seconds per shot and the dissolve between them.</summary>
+        public const float UiColdOpenShotSeconds = 1.8f, UiColdOpenCrossfadeSeconds = 0.45f;
         public const int UiRainStreaks = 90;
         public const float UiRainSpeedMin = 620f, UiRainSpeedMax = 980f, UiRainLenMin = 5f, UiRainLenMax = 12f, UiRainSlant = 0.12f, UiRainAlpha = 0.38f;
 

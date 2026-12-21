@@ -54,6 +54,10 @@ namespace Ringside.UI
             float total = cursor + x;
             frame.Add(cardLayer);
             frame.Add(Bar(true)); frame.Add(Bar(false));
+            var flash = UiKit.Fill(new VisualElement { pickingMode = PickingMode.Ignore });
+            flash.style.backgroundColor = Color.white;
+            flash.style.opacity = 0f;
+            root.Add(flash);
 
             var hint = UiKit.Text("CLICK / SPACE: NEXT     ESC: SKIP", 14, new Color(1f, 1f, 1f, 0.7f), true);
             hint.style.position = Position.Absolute; hint.style.left = 22; hint.style.bottom = 10; hint.pickingMode = PickingMode.Ignore;
@@ -132,7 +136,20 @@ namespace Ringside.UI
                     {
                         vsShook = true;
                         UiSound.Play(UiSfx.Fanfare, 0.7f);
-                        if (!reduced) Motion.Shake(frame, 360f, 9f);
+                        if (!reduced)
+                        {
+                            Motion.Shake(frame, Balance.UiIntroShakeMs, Balance.UiIntroShakePx);
+                            Cinematics.Loop(flash, ft => { flash.style.opacity = Mathf.Clamp01(0.6f * (1f - ft / 0.3f)); return ft < 0.3f; });
+                        }
+                    }
+                    // The two sides of the face-off come in from opposite edges and meet at the VS.
+                    if (!reduced)
+                    {
+                        float k = 1f - Motion.OutCubic(Mathf.Clamp01((clock - fo.Start - 0.1f) / 0.45f));
+                        var l = fo.Card.Q("SideLeft");
+                        var r = fo.Card.Q("SideRight");
+                        if (l != null) Motion.SetTranslate(l, -700f * k, 0f);
+                        if (r != null) Motion.SetTranslate(r, 700f * k, 0f);
                     }
                     return true;
                 });
@@ -260,7 +277,7 @@ namespace Ringside.UI
 
         static VisualElement Side(string name, string record, Color c, bool left)
         {
-            var col = new VisualElement { pickingMode = PickingMode.Ignore };
+            var col = new VisualElement { name = left ? "SideLeft" : "SideRight", pickingMode = PickingMode.Ignore };
             col.style.width = 440; col.style.alignItems = left ? Align.FlexEnd : Align.FlexStart;
             col.style.backgroundColor = new Color(0.03f, 0.02f, 0.06f, 0.7f);
             col.style.paddingLeft = col.style.paddingRight = 20; col.style.paddingTop = col.style.paddingBottom = 16;
@@ -297,6 +314,13 @@ namespace Ringside.UI
             var view = new StillView(e.Won ? Cinematics.TitleWinRaise : Cinematics.TheFall,
                 e.Won ? new Shot(1.0f, 0.5f, 0.55f, 1.25f, 0.5f, 0.5f) : new Shot(1.0f, 0.5f, 0.6f, 1.3f, 0.45f, 0.62f));
             root.Add(view);
+            // A win opens on their knees, then dissolves to the belt held high.
+            StillView kneel = null;
+            if (e.Won && !Motion.Reduced)
+            {
+                kneel = new StillView(Cinematics.TitleWinKneel, new Shot(1.05f, 0.5f, 0.52f, 1.22f, 0.5f, 0.45f));
+                if (kneel.HasImage) root.Add(kneel); else kneel = null;
+            }
             root.Add(Cinematics.Dim(e.Won ? 0.25f : 0.5f));
             var col = UiKit.Fill(new VisualElement { pickingMode = PickingMode.Ignore });
             col.style.justifyContent = Justify.FlexEnd; col.style.alignItems = Align.Center;
@@ -332,6 +356,11 @@ namespace Ringside.UI
                     if (finished) return false;
                     if (opened < 0f) opened = t;
                     if (!Motion.Reduced) view.Set(Mathf.Clamp01(t / Balance.ShowdownEndingSeconds));
+                    if (kneel != null)
+                    {
+                        kneel.Set(Mathf.Clamp01(t / 2.8f));
+                        kneel.style.opacity = 1f - Mathf.Clamp01((t - 2.2f) / 0.6f);
+                    }
                     if (!Motion.Reduced) Motion.SetScale(head, Mathf.LerpUnclamped(e.Won ? 2.2f : 0.6f, 1f, Motion.OutBack(Mathf.Clamp01(t / 0.45f))));
                     head.style.opacity = Mathf.Clamp01(t * 3f);
                     panel.style.opacity = Mathf.Clamp01((t - 0.5f) * 2f);
