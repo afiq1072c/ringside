@@ -137,8 +137,8 @@ namespace Ringside.Tests
 
         // ================================================================== pacing and speed
 
-        [TestCase(true, 270.0, 330.0)]   // big matches (title, grudge, tournament): about 5:00
-        [TestCase(false, 160.0, 200.0)]  // normal matches: about 3:00
+        [TestCase(true, 340.0, 410.0)]   // big matches (title, grudge, tournament): about 6:15 (375 s)
+        [TestCase(false, 203.0, 247.0)]  // normal matches: about 3:45 (225 s)
         public void MatchLength_AtOneX_AndOnTheClock(bool title, double lo, double hi)
         {
             var rng = new Random(3);
@@ -159,8 +159,8 @@ namespace Ringside.Tests
             Assert.That(clock / n, Is.InRange(lo, hi), "average clock at the bell");
         }
 
-        [TestCase(true, 390.0, 450.0)]   // big tag matches: about 7:00
-        [TestCase(false, 270.0, 330.0)]  // normal tag matches: about 5:00
+        [TestCase(true, 475.0, 575.0)]   // big tag matches: about 8:45 (525 s)
+        [TestCase(false, 340.0, 410.0)]  // normal tag matches: about 6:15 (375 s)
         public void TagMatchLength_AtOneX_AndOnTheClock(bool big, double lo, double hi)
         {
             var rng = new Random(5);

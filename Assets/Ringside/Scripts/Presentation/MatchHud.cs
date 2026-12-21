@@ -24,6 +24,7 @@ namespace Ringside.Presentation
         readonly VisualElement _momA, _momB, _crowdFill;
         readonly Button _skip, _skipEntrance;
         readonly CornerPanel _corner;
+        readonly SubmissionCue _submission;
         bool _cornerAllowed = true;
         readonly VisualElement _card, _cardAccent;
         readonly Label _cardName, _cardLine2, _cardLine3;
@@ -39,6 +40,8 @@ namespace Ringside.Presentation
         public VisualElement Root => _root;
         /// <summary>The corner panel: wire its OnFireUp / OnFinish / OnBrace / OnWork / OnStance.</summary>
         public CornerPanel Corner => _corner;
+        /// <summary>The struggle meter shown while a submission hold is on (SubmissionCue).</summary>
+        public SubmissionCue Submission => _submission;
 
         public MatchHud()
         {
@@ -161,6 +164,7 @@ namespace Ringside.Presentation
 
             // ---- the corner (bottom-left): shouts + stance, speech bubble, "what changed" floaters
             _corner = new CornerPanel(_root);
+            _submission = new SubmissionCue(_root);
 
             // ---- skip entrance (bottom-right; the speed bar and Skip live in the top bar)
             _controls = UiKit.Column(Align.FlexEnd);

@@ -25,6 +25,8 @@ namespace Ringside.Presentation
         {
             public ImpactInfo Info;
             public bool Engaged;
+            /// <summary>0..1: the man in the hold shakes one pixel (a submission).</summary>
+            public float Strain;
         }
         GrappleLock _lock;
 
@@ -83,7 +85,7 @@ namespace Ringside.Presentation
         IEnumerator DustWhenDown(WrestlerView v)
         {
             float t = 0f;
-            while (t < 0.6f && v != null && v.Anim != null && v.Anim.ShownSprite != PoseNames.Down) { t += Time.deltaTime * _speed; yield return null; }
+            while (t < 0.6f && v != null && v.Anim != null && v.Anim.ShownSprite != PoseNames.Down) { t += Time.deltaTime * PlayRate; yield return null; }
             if (v?.Anim != null && _pfx != null && v.Anim.ShownSprite == PoseNames.Down)
             {
                 _pfx.Spawn(PixelFxKind.Dust, v.Anim.FeetPosition + new Vector3(0f, 2f / Balance.PixelPPU, 0f));
@@ -136,6 +138,7 @@ namespace Ringside.Presentation
             _lock.Engaged = true;
             float atkPx = PixelLayout.ScreenX(PixelLayout.Snap(atk.FeetX));
             PixelGrapplePairs.Place(pair, atkPx, atk.Facing, out float defPx, out int defFacing);
+            if (_lock.Strain > 0.01f && ((int)(_frameAccum / Balance.SubmissionShakeFrames) & 1) == 0) defPx += atk.Facing; // pained: one pixel, never more
             def.CancelKnockback();
             def.WalkTarget = null;
             def.HomeX = Mathf.Clamp(PixelLayout.WorldX(defPx), -RingHalf - 1f, RingHalf + 1f);
@@ -226,7 +229,7 @@ namespace Ringside.Presentation
 
             while (frame < tl.TotalFrames && !_skipEntrance && !_skipRequested)
             {
-                frame += Time.deltaTime * Balance.AnimFramesPerSecond * _speed;
+                frame += Time.deltaTime * Balance.AnimFramesPerSecond * PlayRate;
                 int f = Mathf.Min((int)frame, tl.TotalFrames);
                 for (int k = 0; k < 2; k++)
                 {

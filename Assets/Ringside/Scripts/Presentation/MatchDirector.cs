@@ -50,7 +50,7 @@ namespace Ringside.Presentation
         public void SetSpeed(float speed)
         {
             _speed = MatchSpeeds.Normalize(speed);
-            MatchTime.Speed = _speed;
+            MatchTime.Speed = PlayRate;
             _hud?.SetSpeed(_speed);
         }
 
@@ -454,7 +454,7 @@ namespace Ringside.Presentation
         {
             if (_stage == null) return;
             if (_bellRung && _running && !_highlightMode && !_skipRequested) _watched1x += Time.deltaTime * _speed;
-            _frameAccum += Time.deltaTime * Balance.AnimFramesPerSecond * _speed;
+            _frameAccum += Time.deltaTime * Balance.AnimFramesPerSecond * PlayRate;
             int steps = 0;
             while (_frameAccum >= 1f && steps < 32)
             {
@@ -574,7 +574,7 @@ namespace Ringside.Presentation
             float t = 0f;
             while (t < seconds1x && !_skipRequested)
             {
-                t += Time.deltaTime * _speed;
+                t += Time.deltaTime * PlayRate;
                 yield return null;
             }
         }
@@ -582,10 +582,10 @@ namespace Ringside.Presentation
         IEnumerator WaitUntilIdle(PoseAnimatorCore core, float maxSeconds1x)
         {
             float t = 0f;
-            while (core.IsPlaying && t < maxSeconds1x && !_skipRequested) { t += Time.deltaTime * _speed; yield return null; }
+            while (core.IsPlaying && t < maxSeconds1x && !_skipRequested) { t += Time.deltaTime * PlayRate; yield return null; }
         }
 
-        float Real(float seconds1x) => seconds1x / Mathf.Max(0.01f, _speed);
+        float Real(float seconds1x) => seconds1x / Mathf.Max(0.01f, PlayRate);
 
         // ================================================================== live match
 
@@ -611,7 +611,7 @@ namespace Ringside.Presentation
                 float tickStart = Time.time;
                 yield return Guarded(PresentTick(events));
                 if (_sim.IsOver) break;
-                yield return HoldBeat(events, (Time.time - tickStart) * _speed); // MatchPacing: ~7:00 at 1x
+                yield return HoldBeat(events, (Time.time - tickStart) * PlayRate); // MatchPacing: ~7:00 at 1x
             }
             if (!_sim.IsOver || _skipRequested) SkipToEnd();
             Finish();
@@ -706,8 +706,13 @@ namespace Ringside.Presentation
 
         IEnumerator PresentTick(List<MatchEvent> events)
         {
+            bool subEnd = events.Exists(ev => ev.Type == MatchEventType.Submission);
+            _heldFinishLine = null;
             foreach (var line in _commentator.LinesFor(events, _sim.CurrentCrowd))
-                _hud.AddCommentary(line);
+            {
+                if (subEnd && _heldFinishLine == null) _heldFinishLine = line; // "X TAPS OUT": after the struggle, not before
+                else _hud.AddCommentary(line);
+            }
             _signatureAnim = null; _signatureActor = -1;
             _tickEvents = events;
 
@@ -858,7 +863,7 @@ namespace Ringside.Presentation
         {
             yield return WaitScaled(0.12f);
             float guard = 0f;
-            while (_lock != null && guard < 2f && !_skipRequested) { guard += Time.deltaTime * _speed; yield return null; }
+            while (_lock != null && guard < 2f && !_skipRequested) { guard += Time.deltaTime * PlayRate; yield return null; }
             if (_stage == null || _skipRequested) yield break;
             bool reversal = info.Counter.Type == MatchEventType.Reversal;
             var counterMove = reversal ? MoveCatalog.Clothesline : MoveCatalog.Punch;
@@ -881,7 +886,7 @@ namespace Ringside.Presentation
             // killed the match coroutine (now also caught by Guarded, which would drop the count).
             if (atk.Path != null || def.Path != null) yield return WaitPaths(atk, def);
             float g = 0f;
-            while (_lock != null && g < 1f && !_skipRequested) { g += Time.deltaTime * _speed; yield return null; }
+            while (_lock != null && g < 1f && !_skipRequested) { g += Time.deltaTime * PlayRate; yield return null; }
             if (_lock != null) ReleaseGrapple();
             yield return WaitScaled(0.35f);
             def.Core.BlendTo(PoseNames.Down, 8, EaseType.EaseIn);
@@ -892,7 +897,7 @@ namespace Ringside.Presentation
             atk.Anim.WalkTarget = target;
             atk.Core.BlendTo(PoseNames.Idle, 6);
             float t = 0;
-            while (Mathf.Abs(atk.Anim.HomeX - target) > 0.05f && t < 0.8f && !_skipRequested) { t += Time.deltaTime * _speed; yield return null; }
+            while (Mathf.Abs(atk.Anim.HomeX - target) > 0.05f && t < 0.8f && !_skipRequested) { t += Time.deltaTime * PlayRate; yield return null; }
             atk.Anim.WalkTarget = null;
             atk.Anim.Facing = -side;
             atk.Anim.Rebase();
@@ -903,6 +908,7 @@ namespace Ringside.Presentation
         {
             var atk = View(nf.Actor); var def = View(nf.Target);
             if (atk == null || def == null) yield break;
+            if (kickout != null && kickout.Detail == "ropes") { yield return SubmissionScene(atk, def, false); yield break; } // a submission finisher: struggle, then the rope break
             yield return CoverSequence(atk, def);
             _audio.Gasp();
             _arena.Pop(0.5f);
@@ -934,13 +940,7 @@ namespace Ringside.Presentation
             bool submission = end.Type == MatchEventType.Submission;
             if (submission)
             {
-                _scripted = true;
-                if (_pixel && _ref != null) { _refAutoCheck = false; _ref.CheckHold(Sx(loser.Anim), Sy(loser.Anim), loser.Anim.Facing); }
-                yield return WaitScaled(0.35f);
-                loser.Core.BlendTo(PoseNames.Down, 8);
-                PlaySubmissionFinish(winner, loser); // MatchDirector.Moves: the finisher's hold, locked
-                _hud.Banner("HE TAPS!", loser.W.Name + " submits", new Color(1f, 0.45f, 0.3f), Real(1.2f));
-                yield return WaitScaled(1.0f);
+                yield return SubmissionScene(winner, loser, true); // MatchDirector.Submission: the hold, the struggle, the tap
             }
             else
             {
@@ -981,7 +981,7 @@ namespace Ringside.Presentation
             old.Anim.WalkTarget = corner;
             old.Core.BlendTo(PoseNames.Idle, 4);
             float t = 0;
-            while (Mathf.Abs(old.Anim.HomeX - corner) > 0.05f && t < 1.0f && !_skipRequested) { t += Time.deltaTime * _speed; yield return null; }
+            while (Mathf.Abs(old.Anim.HomeX - corner) > 0.05f && t < 1.0f && !_skipRequested) { t += Time.deltaTime * PlayRate; yield return null; }
             old.Anim.Facing = side; // face the corner for the hand slap
             old.Core.Play(Db.Moves.Move("Tag"));
             incoming.Core.Play(Db.Moves.Move("Tag"));
@@ -1072,7 +1072,7 @@ namespace Ringside.Presentation
                     yield return Guarded(PresentTick(new List<MatchEvent>(_buffer)));
                     float rest = _sim.CurrentTick < target ? (float)Balance.SecondsPerTick * 0.6f : Mathf.Max(0.8f, perMoment - spent - Balance.HighlightCardSeconds);
                     yield return WaitScaled(rest);
-                    spent += (Time.time - before) * _speed;
+                    spent += (Time.time - before) * PlayRate;
                 }
             }
 

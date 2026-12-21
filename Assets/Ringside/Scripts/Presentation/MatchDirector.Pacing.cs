@@ -22,6 +22,10 @@ namespace Ringside.Presentation
         string _signatureAnim;
         int _signatureActor = -1;
 
+        /// <summary>The play rate: the speed bar's pick times Balance.PlayRate1x. Every animation, hold and wait that follows the
+        /// match speed multiplies its time by this, so 1x is a single factor slower while 2x and 3x keep their ratios.</summary>
+        float PlayRate => _speed * (float)Balance.PlayRate1x;
+
         /// <summary>Speed bar / keyboard: set the speed and remember it.</summary>
         void PickSpeed(float speed)
         {

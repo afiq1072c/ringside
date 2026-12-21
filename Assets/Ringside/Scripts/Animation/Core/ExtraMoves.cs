@@ -104,6 +104,55 @@ namespace Ringside.Animation
             { "Lock-Up", (PoseNames.Lockup, PoseNames.LockupB) },
         };
 
+        /// <summary>The struggle loop of a submission hold at <paramref name="frame"/> of <paramref name="total"/>: how long the victim's
+        /// frame (strain) and the attacker's frame (the crank) last in this cycle, and the crank's shove.</summary>
+        public static void StruggleStep(int frame, int total, out int strain, out int crank, out float lunge)
+        {
+            float p = total <= 0 ? 1f : Math.Min(1f, Math.Max(0f, frame / (float)total));
+            strain = (int)Math.Round(Balance.SubmissionStrainFramesStart + (Balance.SubmissionStrainFramesEnd - Balance.SubmissionStrainFramesStart) * p);
+            crank = (int)Math.Round(Balance.SubmissionCrankFramesStart + (Balance.SubmissionCrankFramesEnd - Balance.SubmissionCrankFramesStart) * p);
+            lunge = Balance.SubmissionCrankLungeStart + (Balance.SubmissionCrankLungeEnd - Balance.SubmissionCrankLungeStart) * p;
+        }
+
+        /// <summary>The frames (after the hit) at which each crank of <see cref="StruggleHold"/> starts.</summary>
+        public static List<int> StruggleCranks(int frames)
+        {
+            var list = new List<int>();
+            for (int f = 0; f < frames;)
+            {
+                StruggleStep(f, frames, out int strain, out int crank, out _);
+                f += strain; list.Add(f); f += crank;
+            }
+            return list;
+        }
+
+        /// <summary>
+        /// A submission hold on screen for <paramref name="frames"/> after the hit: the victim strains in the hold's first frame for a
+        /// while, then the attacker cranks it (its second frame, a shove into him) in pulses that come faster and harder. With
+        /// <paramref name="release"/> the hold lets go at the end (a rope break); without, the last frame stays for the tap.
+        /// </summary>
+        public static MoveSequence StruggleHold(MoveSequence hold, int frames, bool release)
+        {
+            var seq = new MoveSequence { Name = hold.Name + " (struggle)", Sell = SellNames.None };
+            string a = null, b = null;
+            foreach (var k in hold.Keys)
+            {
+                seq.Keys.Add(k);
+                if (k.IsHit) { a = k.PoseName; break; }
+            }
+            if (a == null) return hold;
+            foreach (var k in hold.Keys) if (k.PoseName != a && PixelGrapplePairs.TryGet(k.PoseName, out _)) b = k.PoseName;
+            b = b ?? a;
+            for (int f = 0; f < frames;)
+            {
+                StruggleStep(f, frames, out int strain, out int crank, out float lunge);
+                seq.Add(a, strain, EaseType.Snap); f += strain;
+                seq.Add(b, crank, EaseType.Snap, false, lunge); f += crank;
+            }
+            if (release) seq.Add(PoseNames.Recover, 6, EaseType.Snap).Add(PoseNames.Idle, 1, EaseType.Snap);
+            return seq;
+        }
+
         /// <summary>The sequence is a hold that <see cref="HoldLoop"/> can keep on.</summary>
         public static bool IsHoldLink(string sequence) => sequence != null && HoldFrames.ContainsKey(sequence);
 

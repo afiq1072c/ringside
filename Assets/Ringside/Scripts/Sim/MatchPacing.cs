@@ -127,13 +127,17 @@ namespace Ringside.Sim
         {
             double s = 0;
             if (events == null) return s;
-            bool hot = false;
-            foreach (var e in events) if (e.Type == MatchEventType.HotTag) hot = true;
+            bool hot = false, ropes = false;
+            foreach (var e in events)
+            {
+                if (e.Type == MatchEventType.HotTag) hot = true;
+                if (e.Type == MatchEventType.Kickout && e.Detail == "ropes") ropes = true;
+            }
             foreach (var e in events)
             {
                 switch (e.Type)
                 {
-                    case MatchEventType.NearFall: s += Balance.EstNearFallSeconds; break;
+                    case MatchEventType.NearFall: s += ropes ? Balance.EstRopeBreakSeconds : Balance.EstNearFallSeconds; break;
                     case MatchEventType.Pin: s += Balance.EstPinSeconds; break;
                     case MatchEventType.Submission: s += Balance.EstSubmissionSeconds; break;
                     case MatchEventType.Tag: s += hot ? Balance.EstHotTagSeconds : Balance.EstTagSeconds; break;
@@ -149,7 +153,7 @@ namespace Ringside.Sim
             return s;
         }
 
-        /// <summary>Headless estimate of a whole match at 1x: (before = the old fixed 2 s gap + sequences, after = paced).</summary>
+        /// <summary>Headless estimate of a whole match at 1x: (before = the old fixed 2 s gap + sequences, in old-1x units; after = paced, in real seconds at 1x).</summary>
         public static (double before, double after) EstimateMatchSeconds(MatchResult r) => EstimateMatchSeconds(r, Balance.PaceScaleTitle);
 
         public static (double before, double after) EstimateMatchSeconds(MatchResult r, double scale)
@@ -170,7 +174,8 @@ namespace Ringside.Sim
                 before += spent + (last ? 0 : Balance.SecondsPerTick);
                 after += spent + (last ? 0 : pacer.HoldAfter(ev, spent));
             }
-            return (before, after);
+            // beats and Est* are in old-1x units; the real 1x watch time is stretched by the play rate
+            return (before, after / Balance.PlayRate1x);
         }
     }
 

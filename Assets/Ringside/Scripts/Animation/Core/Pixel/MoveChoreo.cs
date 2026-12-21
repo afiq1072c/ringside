@@ -252,7 +252,16 @@ namespace Ringside.Animation.Pixel
         public static PixelPath CornerCharge(MoveSequence seq, float ax, float ay, float vx, float vy)
         {
             int dir = vx >= ax ? 1 : -1;
-            return new PixelPath(ax, ay).To(vx - dir * 12f, vy + 1f, Math.Max(1, seq.HitFrame)).Face(dir);
+            int frames = Math.Max(1, seq.HitFrame);
+            var path = new PixelPath(ax, ay);
+            if (seq.Name != "Corner Splash" || frames <= Balance.PixelSplashLeapFrames) return path.To(vx - dir * 12f, vy + 1f, frames).Face(dir);
+            // A straight run in along the mat, then he leaves the ground for the last few frames and crashes chest first into the man in
+            // the buckle (the ropes shake on the contact), and rolls off the body a few pixels as the man slumps.
+            InCorner(vx, vy, out int corner);
+            float t = (frames - Balance.PixelSplashLeapFrames) / (float)frames, takeX = vx - dir * Balance.PixelSplashTakeoffPx;
+            return path.To(takeX, ay + (vy + 1f - ay) * t, frames - Balance.PixelSplashLeapFrames).Face(dir)
+                       .To(vx - dir * 10f, vy + 1f, Balance.PixelSplashLeapFrames).Lifted(0, Balance.PixelSplashLiftPx).Face(dir)
+                       .To(vx - dir * 16f, vy + 1f, 14).Lifted(Balance.PixelSplashLiftPx, 0).Face(dir).Ropes(RopeTouch.CornerHit(corner));
         }
 
         /// <summary>
