@@ -80,7 +80,7 @@ namespace Ringside
         /// <summary>At most this many celebration cards after one week (the rest go to toasts).</summary>
         public const int UiMaxCelebrationsPerWeek = 3;
         /// <summary>The Fall: fade to dark (ms), shake length (ms) and amplitude (px).</summary>
-        public const float UiFallFadeMs = 1600f, UiFallShakeMs = 700f, UiFallShakePx = 14f;
+        public const float UiFallFadeMs = 1600f, UiFallShakeMs = 700f, UiFallShakePx = 4f;
         /// <summary>Title screen: logo pulse speed (cycles/s) and scale, spotlight drift speed.</summary>
         public const float UiTitlePulseHz = 0.6f, UiTitlePulseScale = 0.035f, UiSpotlightDriftHz = 0.07f;
         /// <summary>UI sound volume (relative to master).</summary>

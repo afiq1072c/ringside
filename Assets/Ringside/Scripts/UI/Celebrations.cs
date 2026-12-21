@@ -303,7 +303,7 @@ namespace Ringside.UI
                 {
                     Motion.SetScale(head, Mathf.LerpUnclamped(2.4f, 1f, t));
                     head.style.opacity = Mathf.Clamp01(t * 2.5f);
-                }, () => Motion.Shake(col, 260f, 6f), Motion.OutBack, Balance.UiCelebrateSweepMs * 0.6f);
+                }, () => Motion.Shake(col, 260f, 3f), Motion.OutBack, Balance.UiCelebrateSweepMs * 0.6f);
                 if (sub != null) Motion.FadeSlideIn(sub, 0, 24, 320f, Balance.UiCelebrateSweepMs + 200f);
                 Motion.FadeSlideIn(card, 0, 30, 360f, Balance.UiCelebrateSweepMs + 320f);
                 float countDelay = Balance.UiCelebrateSweepMs + 600f;
