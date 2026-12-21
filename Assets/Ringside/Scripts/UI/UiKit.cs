@@ -33,6 +33,9 @@ namespace Ringside.UI
         public static readonly Color Disabled = new Color(0.70f, 0.67f, 0.70f);
         public static readonly Color Focus = new Color(0.35f, 0.80f, 1.00f);
 
+        /// <summary>True while the player is moving around with Tab / arrows (focus rings show); a mouse press clears it.</summary>
+        public static bool KeyboardNav;
+
         static PanelSettings _panelSettings;
         static Font _font;
 
@@ -182,7 +185,7 @@ namespace Ringside.UI
         {
             var l = new Label(text ?? "");
             l.enableRichText = false;
-            l.style.fontSize = size;
+            l.style.fontSize = Mathf.Max(size, Balance.UiMinTextSize);
             l.style.color = color ?? Ink;
             l.style.whiteSpace = WhiteSpace.Normal;
             UseFont(l, bold ? FontRole.Bold : FontRole.Body);
@@ -301,7 +304,12 @@ namespace Ringside.UI
             b.RegisterCallback<PointerDownEvent>(_ => { st.Down = true; ApplyButton(b); }, TrickleDown.TrickleDown);
             b.RegisterCallback<PointerUpEvent>(_ => { st.Down = false; ApplyButton(b); });
             b.RegisterCallback<PointerCancelEvent>(_ => { st.Down = false; ApplyButton(b); });
-            b.RegisterCallback<FocusInEvent>(e => { st.Focus = e.direction != FocusChangeDirection.unspecified && e.direction != FocusChangeDirection.none; ApplyButton(b); });
+            b.RegisterCallback<FocusInEvent>(_ =>
+            {
+                st.Focus = KeyboardNav;
+                ApplyButton(b);
+                if (KeyboardNav) b.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(b);
+            });
             b.RegisterCallback<FocusOutEvent>(_ => { st.Focus = false; ApplyButton(b); });
             return b;
         }

@@ -42,8 +42,18 @@ namespace Ringside.UI
             var offsets = new List<Vector2>();
             if (!_resetScroll) Root.Query<ScrollView>().ForEach(sv => offsets.Add(sv.scrollOffset));
             _resetScroll = false;
+            // Keyboard players: remember which button had the focus, so a rebuild doesn't lose their place.
+            var focused = UiKit.KeyboardNav ? Root.panel?.focusController.focusedElement as Button : null;
+            int focusIndex = focused != null ? Root.Query<Button>().ToList().IndexOf(focused) : -1;
+            string focusText = focused?.text;
             Root.Clear();
             Build(Root);
+            if (focusIndex >= 0)
+            {
+                var buttons = Root.Query<Button>().ToList();
+                var again = focusIndex < buttons.Count && buttons[focusIndex].text == focusText ? buttons[focusIndex] : buttons.Find(b => b.text == focusText);
+                again?.schedule.Execute(() => again.Focus()).StartingIn(30);
+            }
             if (offsets.Count == 0) return;
             var views = Root.Query<ScrollView>().ToList();
             for (int i = 0; i < views.Count && i < offsets.Count; i++)
@@ -103,6 +113,24 @@ namespace Ringside.UI
             _root.Add(_fxLayer);
             _root.Add(_tipLayer);
             InstallTooltips();
+            _root.RegisterCallback<PointerDownEvent>(_ => UiKit.KeyboardNav = false, TrickleDown.TrickleDown);
+            // Enter must never press a button hidden behind an open card.
+            _root.RegisterCallback<NavigationSubmitEvent>(e =>
+            {
+                var top = TopModal;
+                if (top != null && e.target is VisualElement t && !top.Contains(t)) e.StopImmediatePropagation();
+            }, TrickleDown.TrickleDown);
+        }
+
+        /// <summary>Tab / arrows were pressed: if the focus isn't on the top card (or page), put it on its first button.</summary>
+        public void EnsureFocus()
+        {
+            var scope = TopModal ?? Current?.Root;
+            if (scope == null || scope.panel == null) return;
+            var focused = scope.panel.focusController.focusedElement as VisualElement;
+            if (focused != null && scope.Contains(focused)) return;
+            var first = scope.Query<Button>().Where(b => b.enabledInHierarchy && b.resolvedStyle.display != DisplayStyle.None).First();
+            first?.Focus();
         }
 
         public T Show<T>(T screen) where T : UiScreen
@@ -184,6 +212,8 @@ namespace Ringside.UI
             HideTip();
             _modals.Add(modal);
             _modalLayer.Add(modal);
+            (modal.panel?.focusController.focusedElement as VisualElement)?.Blur(); // nothing behind the card stays focused
+            if (UiKit.KeyboardNav) modal.schedule.Execute(EnsureFocus).StartingIn(60);
             var card = modal.Q(className: UiKit.ModalCardClass);
             UiSound.Play(UiSfx.Open, 0.7f);
             Motion.LockInput(Balance.UiInputLockMs);

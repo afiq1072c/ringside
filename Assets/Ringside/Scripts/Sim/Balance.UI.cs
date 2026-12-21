@@ -25,6 +25,8 @@ namespace Ringside
         public const int UiTutorialPepHintTicks = 30;
         /// <summary>Tutorial highlight pulse speed (cycles per second).</summary>
         public const float UiTutorialPulseHz = 2.2f;
+        /// <summary>Smallest text the manager UI draws (px at the reference resolution): smaller sizes are raised to this.</summary>
+        public const int UiMinTextSize = 14;
         /// <summary>Wear at or above this shows the career-health readout as "worn" (amber).</summary>
         public const int UiWearWarn = 45;
         /// <summary>Wear at or above this shows the career-health readout as "danger" (red).</summary>

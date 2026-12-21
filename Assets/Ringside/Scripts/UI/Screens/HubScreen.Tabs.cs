@@ -70,7 +70,7 @@ namespace Ringside.UI
             sc.Add(UiKit.Section("Stats (tier cap " + Balance.TrainStatCap[p.Tier] + ")"));
             foreach (StatType st in Enum.GetValues(typeof(StatType)))
             {
-                var bar = UiKit.Bar(UiFormat.StatName(st), p.Stat(st) / 100f, UiFormat.StatColor(st), 260, p.Stat(st).ToString());
+                var bar = UiKit.Bar(UiFormat.StatName(st), p.Stat(st) / 100f, UiFormat.StatColor(st), 180, p.Stat(st).ToString());
                 bar.tooltip = UiFormat.StatName(st) + ": " + StatTip(st);
                 _statBars[st] = bar;
                 sc.Add(bar);
@@ -303,18 +303,20 @@ namespace Ringside.UI
                 int gain = UiFormat.TrainPreview(S, st, out int cap, out bool broke, out bool diminishing);
                 int cur = p.Stat(st);
                 var r = UiKit.Row(); r.style.flexWrap = Wrap.NoWrap;
-                var bar = UiKit.Bar(UiFormat.StatName(st), cur / 100f, UiFormat.StatColor(st), 260, cur.ToString());
+                var bar = UiKit.Bar(UiFormat.StatName(st), cur / 100f, UiFormat.StatColor(st), 200, cur.ToString());
+                bar.style.flexShrink = 0;
                 bar.tooltip = UiFormat.StatName(st) + ": " + StatTip(st);
                 _statBars[st] = bar;
                 r.Add(bar);
                 string preview = cur >= cap ? "At the tier cap" : "→ " + (cur + gain) + "  (+" + gain + ")" + (diminishing ? "  diminishing returns" : "") + (broke ? "  (can't afford the gym: smaller gain)" : "");
                 var pl = UiKit.Text(preview, 15, diminishing || broke || cur >= cap ? UiKit.Orange : UiKit.Green, true);
-                pl.style.width = 330; pl.style.marginLeft = 10;
+                pl.style.flexGrow = 1; pl.style.flexShrink = 1; pl.style.minWidth = 0; pl.style.marginLeft = 10; pl.style.marginRight = 8;
                 r.Add(pl);
                 var a = actions.Find(x => x.Type == CareerActionType.Train && x.Stat == st);
                 var b = UiKit.Button("Train", () => App.DoAction(CareerAction.Train(st)), UiKit.Yellow, null, 16);
                 b.tooltip = "Spend this week in the gym on " + UiFormat.StatName(st) + " (" + UiFormat.Money(Balance.TrainCost[p.Tier]) + ").";
                 if (a == null) UiKit.SetEnabled(b, false);
+                b.style.flexShrink = 0;
                 r.Add(b);
                 tc.Add(r);
             }
@@ -328,9 +330,11 @@ namespace Ringside.UI
                 if (a == null) continue;
                 var r = UiKit.Row(); r.style.flexWrap = Wrap.NoWrap;
                 var b = ActionButton(a, a.Label, t == CareerActionType.Presence ? UiKit.Purple : UiKit.Teal, UiKit.Paper);
-                b.style.width = 160;
+                b.style.width = 160; b.style.flexShrink = 0;
                 r.Add(b);
-                r.Add(UiKit.Text(a.Description + (t == CareerActionType.Rest ? " (wear -" + Balance.RestWearRecovery + ")" : t == CareerActionType.Rehab ? " (wear -" + Balance.RehabWearRecovery + ")" : ""), 15));
+                var about = UiKit.Text(a.Description + (t == CareerActionType.Rest ? " (wear -" + Balance.RestWearRecovery + ")" : t == CareerActionType.Rehab ? " (wear -" + Balance.RehabWearRecovery + ")" : ""), 15);
+                about.style.flexShrink = 1; about.style.minWidth = 0;
+                r.Add(about);
                 oc.Add(r);
             }
             page.Add(oc);
@@ -371,7 +375,7 @@ namespace Ringside.UI
 
         void EventsTab(VisualElement page)
         {
-            page.Add(PageTitle("EVENTS"));
+            page.Add(PageTitle("EVENTS", "Story moments that need a decision. Choosing one is your move for the week."));
             var fall = C.PendingFall;
             if (fall != null)
             {
@@ -401,9 +405,11 @@ namespace Ringside.UI
                     var o = e.Options[i];
                     var r = UiKit.Row(); r.style.flexWrap = Wrap.NoWrap; r.style.marginTop = 6;
                     var b = UiKit.Button(o.Label, () => App.DoAction(CareerAction.Resolve(e.Id, idx)), i == e.SafeOptionIndex ? UiKit.Yellow : UiKit.PaperDim, null, 17);
-                    b.style.minWidth = 220;
+                    b.style.width = 280; b.style.flexShrink = 0;
                     r.Add(b);
-                    r.Add(UiKit.Text(o.ConsequencePreview, 15, UiKit.Muted));
+                    var preview = UiKit.Text(o.ConsequencePreview, 15, UiKit.Muted);
+                    preview.style.flexShrink = 1; preview.style.minWidth = 0;
+                    r.Add(preview);
                     c.Add(r);
                 }
                 c.Add(UiKit.Text("Choosing is this week's action.", 13, UiKit.Muted));
@@ -499,9 +505,9 @@ namespace Ringside.UI
                 if (t == null) continue;
                 string holder = t.ChampionIsPlayer ? "YOU (" + C.Player.Name + ")" : t.Vacant ? "Vacant" : t.ChampionName;
                 var r = UiKit.Row(); r.style.flexWrap = Wrap.NoWrap;
-                var name = UiKit.Text(t.Name, 15, null, true); name.style.width = 300;
+                var name = UiKit.Text(t.Name, 15, null, true); name.style.width = 250; name.style.flexShrink = 1; name.style.minWidth = 0;
                 r.Add(name);
-                var h = UiKit.Text(holder, 15, t.ChampionIsPlayer ? UiKit.Red : UiKit.Ink, t.ChampionIsPlayer); h.style.width = 260;
+                var h = UiKit.Text(holder, 15, t.ChampionIsPlayer ? UiKit.Red : UiKit.Ink, t.ChampionIsPlayer); h.style.width = 200; h.style.flexShrink = 1; h.style.minWidth = 0;
                 r.Add(h);
                 r.Add(UiKit.Track(t.Prestige / 100f, UiKit.Yellow, 120, 12));
                 r.Add(UiKit.Text(" prestige " + t.Prestige, 13, UiKit.Muted));
@@ -524,7 +530,7 @@ namespace Ringside.UI
 
         void HistoryTab(VisualElement page)
         {
-            page.Add(PageTitle("CAREER HISTORY", "Every match can be replayed: same setup, same seed, same corner calls."));
+            page.Add(PageTitle("CAREER HISTORY", "Your matches and everything that happened, newest first. Any match can be replayed as highlights."));
             var tabs = UiKit.Row();
             tabs.Add(UiKit.Button("Matches (" + S.MatchHistory.Count + ")", () => { _historyTimeline = false; _historyPage = 0; Refresh(); }, !_historyTimeline ? UiKit.Yellow : UiKit.Paper));
             tabs.Add(UiKit.Button("Timeline (" + S.History.Count + ")", () => { _historyTimeline = true; _historyPage = 0; Refresh(); }, _historyTimeline ? UiKit.Yellow : UiKit.Paper));
