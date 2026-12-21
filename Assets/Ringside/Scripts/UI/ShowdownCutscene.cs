@@ -75,6 +75,7 @@ namespace Ringside.UI
 
             float clock = 0f, last = -1f, openedAt = -1f;
             bool vsShook = false;
+            int lastBeat = -1;
             Interstitials.OnAttach(root, () =>
             {
                 app.Router.SetDismiss(root, finish);
@@ -103,6 +104,12 @@ namespace Ringside.UI
 
                     bool reduced = Motion.Reduced;
                     int c = Current(beats, clock);
+                    if (c != lastBeat)
+                    {
+                        // Sound on each cut; the rival's lines arrive with a low rumble.
+                        if (lastBeat >= 0) UiSound.Play(beats[c].Data.Kind == ShowdownBeatKind.RivalTaunt ? UiSfx.Rumble : UiSfx.Whoosh, 0.5f);
+                        lastBeat = c;
+                    }
                     for (int i = 0; i < beats.Count; i++)
                     {
                         var bv = beats[i];
