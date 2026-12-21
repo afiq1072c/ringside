@@ -61,7 +61,7 @@ namespace Ringside.Presentation
             if (_pixel)
             {
                 cranks = ExtraMoves.StruggleCranks(frames);
-                winner.Core.Play(ExtraMoves.StruggleHold(hold, frames + (tap ? Mathf.RoundToInt(Balance.SubmissionTapBeatSeconds * Balance.AnimFramesPerSecond) : 0), release: !tap));
+                winner.Core.Play(ExtraMoves.StruggleHold(hold, frames, release: !tap));
                 LockGrapple(new ImpactInfo { Atk = winner, Def = loser, Landed = true, SellName = SellNames.None });
             }
             else

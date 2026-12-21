@@ -129,7 +129,7 @@ namespace Ringside.Animation
         /// <summary>
         /// A submission hold on screen for <paramref name="frames"/> after the hit: the victim strains in the hold's first frame for a
         /// while, then the attacker cranks it (its second frame, a shove into him) in pulses that come faster and harder. With
-        /// <paramref name="release"/> the hold lets go at the end (a rope break); without, the last frame stays for the tap.
+        /// <paramref name="release"/> the hold lets go at the end (a rope break); without, the tap beat follows the hold.
         /// </summary>
         public static MoveSequence StruggleHold(MoveSequence hold, int frames, bool release)
         {
@@ -143,11 +143,25 @@ namespace Ringside.Animation
             if (a == null) return hold;
             foreach (var k in hold.Keys) if (k.PoseName != a && PixelGrapplePairs.TryGet(k.PoseName, out _)) b = k.PoseName;
             b = b ?? a;
+            // Holds with the drawn struggle tell it in order: strain, a hand out for the ropes, fading, then the tap.
+            string stem = a.EndsWith("-b", StringComparison.Ordinal) ? a.Substring(0, a.Length - 2) : a;
+            bool drawn = PixelGrapplePairs.TryGet(stem + PixelPosesExtra.TapSuffix, out _);
             for (int f = 0; f < frames;)
             {
                 StruggleStep(f, frames, out int strain, out int crank, out float lunge);
-                seq.Add(a, strain, EaseType.Snap); f += strain;
+                float p = f / (float)frames;
+                string held = !drawn || p < 0.3f ? a
+                    : release || p < 0.65f ? stem + PixelPosesExtra.ReachSuffix
+                    : stem + PixelPosesExtra.FadeSuffix;
+                seq.Add(held, strain, EaseType.Snap); f += strain;
                 seq.Add(b, crank, EaseType.Snap, false, lunge); f += crank;
+            }
+            if (!release && drawn)
+            {
+                int beat = Math.Max(1, (int)Math.Round(Balance.SubmissionTapBeatSeconds * Balance.AnimFramesPerSecond));
+                int tap = Math.Max(1, beat / 4);
+                for (int f = 0, i = 0; f < beat; f += tap, i++)
+                    seq.Add(stem + (i % 2 == 0 ? PixelPosesExtra.TapSuffix : PixelPosesExtra.TapBSuffix), Math.Min(tap, beat - f), EaseType.Snap);
             }
             if (release) seq.Add(PoseNames.Recover, 6, EaseType.Snap).Add(PoseNames.Idle, 1, EaseType.Snap);
             return seq;
