@@ -59,8 +59,9 @@ namespace Ringside.Presentation
         }
 
         public static void PlayMenu() => Play(MenuTitle);
-        public static void PlayHub() => Play(MenuHub);
-        public static void PlayTraining() => Play(Training);
+        // One song across the title, the hub and every tab: afiq found the music changed too often.
+        public static void PlayHub() => Play(MenuTitle);
+        public static void PlayTraining() => Play(MenuTitle);
         public static void PlayFightIntro() => Play(FightIntro);
 
         /// <summary>The entrance song for an archetype: every Powerhouse walks out to the same song, and so on.</summary>
