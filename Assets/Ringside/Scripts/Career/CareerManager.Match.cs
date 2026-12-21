@@ -91,7 +91,7 @@ namespace Ringside.Career
             var b = _ctx.Booking;
             if (b != null && b.Kind == OfferKind.Booking && b.Booking != BookingKind.TournamentSlot) return PlanBooking(b, rng);
 
-            if (b == null && !_s.Tournament.Active && !_s.FinalRun.Active)
+            if (b == null && !_s.Tournament.Active && (!_s.FinalRun.Active || _s.FinalRun.WeeksRemaining > 0))
             {
                 var dm = PlanDreamMatch(rng, pd);
                 if (dm != null) return dm;
@@ -539,7 +539,7 @@ namespace Ringside.Career
         void WearAndInjury(PendingMatch pm)
         {
             var p = _s.Player;
-            bool hard = pm.IsTitleMatch || pm.IsGrudge || pm.IsTournament || pm.IsFinalMatch;
+            bool hard = pm.IsTitleMatch || pm.IsGrudge || pm.IsTournament || pm.IsFinalMatch || pm.IsDreamMatch;
             double w = Balance.WearPerMatch + (hard ? Balance.WearPerHardMatch : 0);
             w *= 1 + p.StubbornLevel * Balance.StubbornWearPerLevel;
             p.Wear = Math.Min(Balance.WearMax, p.Wear + (int)Math.Round(w));
@@ -608,6 +608,7 @@ namespace Ringside.Career
                 // One-time blow-off: permanent resolution, meter resets, history flag.
                 r.GrudgeAvailable = false;
                 r.GrudgesResolved++;
+                _s.Offers.RemoveAll(o => o.Booking == BookingKind.Grudge && o.OpponentId == opp.Id);
                 r.Meter = 0;
                 r.HasHistory = true;
                 AddNotable("grudge:" + opp.Id);

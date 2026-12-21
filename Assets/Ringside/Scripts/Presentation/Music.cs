@@ -21,6 +21,7 @@ namespace Ringside.Presentation
         int _active = -1;             // index of the source holding the current track (-1 = silence)
         float[] _gain;                // each source's fade gain 0..1 (moves toward 1 for the active one, 0 for the rest)
         float[] _rate;                // gain change per second for each source
+        float[] _lvl;                 // the level each source was last playing at, kept while it fades out
         string _current;
         float _level = 1f;            // current track's level (bed under the match is quieter)
         static float _volume = Balance.MusicDefaultVolume;
@@ -39,6 +40,7 @@ namespace Ringside.Presentation
                     _i._src = new AudioSource[3];
                     _i._gain = new float[3];
                     _i._rate = new float[3];
+                    _i._lvl = new float[3];
                     for (int k = 0; k < 3; k++) _i._src[k] = _i.MakeSource();
                 }
                 return _i;
@@ -159,7 +161,7 @@ namespace Ringside.Presentation
             if (Resumable(track) && _resume.TryGetValue(track, out var pos) && pos > 0f && pos < clip.length - 2f) t = pos;
             a.time = t;
             a.Play();
-            _gain[pick] = 0f; _rate[pick] = 1f / seconds;
+            _gain[pick] = 0f; _rate[pick] = 1f / seconds; _lvl[pick] = level;
             _active = pick;
         }
 
@@ -183,7 +185,7 @@ namespace Ringside.Presentation
             if (_bed != null && _bed.isPlaying)
             {
                 _bedGain = Mathf.MoveTowards(_bedGain, _bedGoal, _bedRate * Time.unscaledDeltaTime);
-                _bed.volume = _volume * _bedLevel * _bedGain;
+                _bed.volume = AudioLevels.Crowd * Balance.MusicDefaultVolume * _bedLevel * _bedGain; // crowd noise: the Crowd slider
                 if (_bedGoal <= 0f && _bedGain <= 0f) _bed.Stop();
             }
             for (int k = 0; k < _src.Length; k++)
@@ -192,8 +194,8 @@ namespace Ringside.Presentation
                 if (!a.isPlaying) continue;
                 float goal = k == _active ? 1f : 0f;
                 _gain[k] = Mathf.MoveTowards(_gain[k], goal, _rate[k] * Time.unscaledDeltaTime);
-                float lvl = k == _active ? _level : 1f;
-                a.volume = _volume * lvl * _gain[k];
+                if (k == _active) _lvl[k] = _level;
+                a.volume = _volume * _lvl[k] * _gain[k];
                 if (k != _active && _gain[k] <= 0f) a.Stop();
             }
         }

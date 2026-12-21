@@ -37,14 +37,16 @@ namespace Ringside.Career
         NpcWrestler PickDreamOpponent(Random rng, PromotionDef home)
         {
             var pool = new List<NpcWrestler>();
+            string partner = _s.Partner.Active ? _s.Partner.NpcId : "";
             foreach (var h in _s.HallOfFame)
             {
+                if (h.NpcId == partner) continue;
                 var n = _s.World.Npc(h.NpcId);
                 if (n != null && n.InjuredWeeks <= 0) pool.Add(n);
             }
             if (pool.Count > 0 && rng.NextDouble() < 0.6) return pool[rng.Next(pool.Count)];
             var top = new List<NpcWrestler>();
-            foreach (var n in _s.World.Available(home.Id)) if (!n.Retired && n.InjuredWeeks <= 0 && n.Id != _s.Rival.NpcId) top.Add(n);
+            foreach (var n in _s.World.Available(home.Id)) if (!n.Retired && n.InjuredWeeks <= 0 && n.Id != _s.Rival.NpcId && n.Id != partner) top.Add(n);
             top.Sort((a, b) => b.Popularity.CompareTo(a.Popularity));
             if (top.Count > 3) top.RemoveRange(3, top.Count - 3);
             if (top.Count > 0) return top[rng.Next(top.Count)];
@@ -77,6 +79,7 @@ namespace Ringside.Career
             if (opp.InjuredWeeks > 0) return null; // wait for the opponent to heal
             var pm = PlanSingles(rng, pd, opp, Ringside.Sim.Stakes.Grudge, MatchKind.Singles, "Dream match");
             pm.IsDreamMatch = true; pm.LegendMatch = opp.IsLegend;
+            pm.IsGrudge = false; // grudge-sized stakes, but not a grudge: it must not be billed as one or settle a feud
             SetMoment(pm, "Dream match");
             return pm;
         }

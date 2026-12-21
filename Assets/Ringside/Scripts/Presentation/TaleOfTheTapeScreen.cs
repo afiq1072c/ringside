@@ -22,7 +22,7 @@ namespace Ringside.Presentation
         public static void Show(MatchConfig cfg, double avgPopularity, string rivalryLine, Action onBell) =>
             Show(cfg, avgPopularity, rivalryLine, onBell, null);
 
-        public static void Show(MatchConfig cfg, double avgPopularity, string rivalryLine, Action onBell, WrestlerLook[] looks)
+        public static void Show(MatchConfig cfg, double avgPopularity, string rivalryLine, Action onBell, WrestlerLook[] looks, string billing = null)
         {
             Hide();
             HypeReport hype;
@@ -41,7 +41,7 @@ namespace Ringside.Presentation
             title.style.unityTextAlign = TextAnchor.MiddleCenter;
             title.style.unityTextOutlineColor = UiKit.Ink; title.style.unityTextOutlineWidth = 3;
             overlay.Add(title);
-            var sub = UiKit.Label(StakesLine(cfg), 26, UiKit.Muted, true);
+            var sub = UiKit.Label(StakesLine(cfg, billing), 26, UiKit.Muted, true);
             sub.style.marginBottom = 20;
             overlay.Add(sub);
 
@@ -63,10 +63,10 @@ namespace Ringside.Presentation
             _current = null;
         }
 
-        static string StakesLine(MatchConfig cfg)
+        static string StakesLine(MatchConfig cfg, string billing)
         {
             string[] tiers = { "Backyard", "Regional Indies", "Mid-size Promotion", "Big Promotion" };
-            string stakes = cfg.Stakes == Stakes.Standard ? (cfg.IsTag ? "Tag Team Match" : "Singles Match") :
+            string stakes = billing != null ? billing : cfg.Stakes == Stakes.Standard ? (cfg.IsTag ? "Tag Team Match" : "Singles Match") :
                 cfg.Stakes == Stakes.Title ? "TITLE MATCH" : cfg.Stakes == Stakes.Grudge ? "GRUDGE MATCH" : "Tournament";
             string arena = string.IsNullOrEmpty(cfg.ArenaName) ? "" : " | " + cfg.ArenaName;
             return tiers[Mathf.Clamp(cfg.Tier, 0, 3)] + " | " + stakes + arena;

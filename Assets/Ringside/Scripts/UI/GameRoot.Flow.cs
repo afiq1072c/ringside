@@ -170,7 +170,7 @@ namespace Ringside.UI
             string rivalryLine = RivalryLine(pm);
             try
             {
-                TaleOfTheTapeScreen.Show(pm.Config, pm.AvgPopularity, rivalryLine, () => BeforeBell(pm, looks, kind), looks);
+                TaleOfTheTapeScreen.Show(pm.Config, pm.AvgPopularity, rivalryLine, () => BeforeBell(pm, looks, kind), looks, pm.IsDreamMatch ? "DREAM MATCH" : null);
             }
             catch (Exception e)
             {
@@ -345,6 +345,7 @@ namespace Ringside.UI
                 ComputeWeekDeltas();
                 if (Hub == null || Router.Current != Hub) ShowHub(Hub != null ? Hub.Tab : HubTab.Career);
                 else Hub.Refresh();
+                Music.PlayHub(); // a watched match leaves the fight music, sting or silence behind
                 PlayWeekFeedback();
                 if (Career.PendingFall != null) OpenFall(Career.PendingFall);
             };

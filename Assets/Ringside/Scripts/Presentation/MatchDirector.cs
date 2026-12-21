@@ -562,6 +562,7 @@ namespace Ringside.Presentation
                 _refCount?.Hide();
                 _pinCount = null;
                 _hud.HideBanner();
+                _hud.Submission.Hide();
                 foreach (var v in _views) if (v != null) v.Path = null;
                 if (_sim != null) { _legal[0] = _sim.LegalSlot(0); _legal[1] = _sim.LegalSlot(1); }
                 PlaceAll(spread: false);
@@ -708,7 +709,10 @@ namespace Ringside.Presentation
         {
             bool subEnd = events.Exists(ev => ev.Type == MatchEventType.Submission);
             _heldFinishLine = null;
-            foreach (var line in _commentator.LinesFor(events, _sim.CurrentCrowd))
+            var spoken = events;
+            if (events.Exists(ev => ev.Type == MatchEventType.Kickout && ev.Detail == "ropes"))
+                spoken = events.FindAll(ev => ev.Type != MatchEventType.NearFall && ev.Type != MatchEventType.Kickout); // a rope break, not a cover
+            foreach (var line in _commentator.LinesFor(spoken, _sim.CurrentCrowd))
             {
                 if (subEnd && _heldFinishLine == null) _heldFinishLine = line; // "X TAPS OUT": after the struggle, not before
                 else _hud.AddCommentary(line);

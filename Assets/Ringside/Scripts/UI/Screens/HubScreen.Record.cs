@@ -22,12 +22,16 @@ namespace Ringside.UI
             var p = C.Player;
             page.Add(PageTitle("CAREER RECORD", "Your whole career on one page. Every match, feud and retired wrestler has its own tab for the detail."));
 
+            // the save keeps every generation's matches and reigns; this page is about the wrestler you are now
+            int since = 0;
+            foreach (var h in S.HallOfFame) since = Math.Max(since, h.RetiredWeek);
+            var matches = S.MatchHistory.FindAll(m => m.Week > since || m.Week == since && m.PlayerName == p.Name);
+            var reigns = S.TitleReigns.FindAll(r => r.StartWeek >= since && (r.EndWeek < 0 || r.EndWeek > since));
+
             // ---- the record
-            int played = S.MatchHistory.Count, wins = 0;
             var perTier = new int[Balance.TierCount, 2];
-            foreach (var m in S.MatchHistory)
+            foreach (var m in matches)
             {
-                if (m.Won) wins++;
                 int t = Mathf.Clamp(m.Tier, 0, Balance.TierCount - 1);
                 perTier[t, m.Won ? 0 : 1]++;
             }
@@ -50,10 +54,10 @@ namespace Ringside.UI
             // ---- title reigns
             var tc = UiKit.Card(UiKit.Paper, 14);
             tc.Add(UiKit.Section("Title reigns"));
-            if (S.TitleReigns.Count == 0) tc.Add(UiKit.Text("No titles yet. A title shot comes with prestige and a winning streak.", 15, UiKit.Muted));
-            for (int i = S.TitleReigns.Count - 1; i >= 0; i--)
+            if (reigns.Count == 0) tc.Add(UiKit.Text("No titles yet. A title shot comes with prestige and a winning streak.", 15, UiKit.Muted));
+            for (int i = reigns.Count - 1; i >= 0; i--)
             {
-                var r = S.TitleReigns[i];
+                var r = reigns[i];
                 bool open = r.EndWeek < 0;
                 int end = open ? C.Week : r.EndWeek;
                 var row = UiKit.Row(); row.style.flexWrap = Wrap.NoWrap;
@@ -70,7 +74,7 @@ namespace Ringside.UI
             // ---- best matches
             var bc = UiKit.Card(UiKit.Paper, 14);
             bc.Add(UiKit.Section("Best-rated matches"));
-            var best = new List<MatchRecord>(S.MatchHistory);
+            var best = new List<MatchRecord>(matches);
             best.Sort((a, b) => b.DisplayStars.CompareTo(a.DisplayStars));
             if (best.Count == 0) bc.Add(UiKit.Text("No matches yet.", 15, UiKit.Muted));
             for (int i = 0; i < Math.Min(5, best.Count); i++)
@@ -115,7 +119,7 @@ namespace Ringside.UI
             bool any = false;
             foreach (var e in S.History)
             {
-                if (!TierHistoryTypes.Contains(e.Type)) continue;
+                if (e.Week < since || !TierHistoryTypes.Contains(e.Type)) continue;
                 any = true;
                 hc.Add(LogRow(e));
             }

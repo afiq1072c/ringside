@@ -146,15 +146,21 @@ namespace Ringside.Animation
             // Holds with the drawn struggle tell it in order: strain, a hand out for the ropes, fading, then the tap.
             string stem = a.EndsWith("-b", StringComparison.Ordinal) ? a.Substring(0, a.Length - 2) : a;
             bool drawn = PixelGrapplePairs.TryGet(stem + PixelPosesExtra.TapSuffix, out _);
+            float shoved = 0f; // the last crank's shove, eased back on the next strain so the pair does not creep
             for (int f = 0; f < frames;)
             {
                 StruggleStep(f, frames, out int strain, out int crank, out float lunge);
+                strain = Math.Min(strain, frames - f);
+                crank = Math.Min(crank, frames - f - strain);
                 float p = f / (float)frames;
                 string held = !drawn || p < 0.3f ? a
                     : release || p < 0.65f ? stem + PixelPosesExtra.ReachSuffix
                     : stem + PixelPosesExtra.FadeSuffix;
-                seq.Add(held, strain, EaseType.Snap); f += strain;
+                seq.Add(held, strain, EaseType.Snap, false, -shoved); f += strain;
+                shoved = 0f;
+                if (crank <= 0) continue;
                 seq.Add(b, crank, EaseType.Snap, false, lunge); f += crank;
+                shoved = lunge;
             }
             if (!release && drawn)
             {

@@ -30,7 +30,6 @@ namespace Ringside.UI
         public WeekReport LastReport { get; private set; }
 
         UIDocument _doc;
-        readonly CrowdVolume _crowdVolume = new CrowdVolume();
 
         void Awake()
         {
@@ -263,8 +262,6 @@ namespace Ringside.UI
         public void ApplyAudioSettings()
         {
             AudioListener.volume = Mathf.Clamp01(Settings.MasterVolume);
-            var audio = MatchDirector.Instance != null ? MatchDirector.Instance.GetComponentInChildren<MatchAudio>() : null;
-            _crowdVolume.Apply(audio, Settings.CrowdVolume);
             Ringside.Presentation.Music.SetVolume(Settings.MusicVolume);
             Ringside.Presentation.AudioLevels.Master = Settings.MasterVolume;
             Ringside.Presentation.AudioLevels.Music = Settings.MusicVolume;
