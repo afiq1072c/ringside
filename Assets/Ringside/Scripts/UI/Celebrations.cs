@@ -19,6 +19,9 @@ namespace Ringside.UI
         public string Still;
         /// <summary>Its slow camera move.</summary>
         public Shot StillShot = new Shot(1.12f, 0.44f, 0.46f, 1.24f, 0.56f, 0.52f);
+        /// <summary>Full-screen shots played before the card (the moment first, the numbers second). Empty: straight to the card.</summary>
+        public readonly List<(string still, Shot move, float seconds, string caption)> ColdOpen =
+            new List<(string, Shot, float, string)>();
         public readonly List<(string label, int from, int to, int max, Func<int, string> format, Color color)> Counters =
             new List<(string, int, int, int, Func<int, string>, Color)>();
     }
@@ -58,6 +61,14 @@ namespace Ringside.UI
                             cel.Still = Cinematics.TierStill(p.Tier);
                             // Rise up over the new venue: from the crowd to the ring.
                             cel.StillShot = new Shot(1.24f, 0.42f, 0.60f, 1.10f, 0.55f, 0.46f);
+                            if (p.Tier > 0)
+                            {
+                                // The room they are leaving, then the room they have earned.
+                                cel.ColdOpen.Add((Cinematics.TierStill(p.Tier - 1), new Shot(1.22f, 0.50f, 0.50f, 1.06f, 0.50f, 0.50f),
+                                    Balance.UiColdOpenShotSeconds, "LAST STOP: " + UiFormat.TierName(p.Tier - 1).ToUpperInvariant()));
+                                cel.ColdOpen.Add((cel.Still, new Shot(1.05f, 0.50f, 0.52f, 1.24f, 0.50f, 0.48f),
+                                    Balance.UiColdOpenShotSeconds + 0.4f, "NEXT: " + UiFormat.TierName(p.Tier).ToUpperInvariant()));
+                            }
                             break;
                         case "TITLE_WIN":
                             cel.Kicker = "AND NEW";
@@ -67,6 +78,11 @@ namespace Ringside.UI
                             cel.Still = Cinematics.TitleWinRaise;
                             // Tilt up from the confetti on the canvas to the belt held high.
                             cel.StillShot = new Shot(1.30f, 0.50f, 0.62f, 1.12f, 0.50f, 0.40f);
+                            // Let it sink in on their knees, then the belt goes up.
+                            cel.ColdOpen.Add((Cinematics.TitleWinKneel, new Shot(1.06f, 0.50f, 0.52f, 1.26f, 0.50f, 0.44f),
+                                Balance.UiColdOpenShotSeconds + 0.4f, "THE BELL. IT'S OVER."));
+                            cel.ColdOpen.Add((Cinematics.TitleWinRaise, new Shot(1.34f, 0.50f, 0.64f, 1.10f, 0.50f, 0.42f),
+                                Balance.UiColdOpenShotSeconds, ""));
                             break;
                         case "TOURNAMENT_WIN":
                             cel.Kicker = "TOURNAMENT";
@@ -261,11 +277,17 @@ namespace Ringside.UI
             cont.style.marginRight = 0;
             col.Add(cont);
 
-            app.Router.SetDismiss(overlay, done);
-            overlay.RegisterCallback<DetachFromPanelEvent>(_ => Ringside.Presentation.Music.Duck(1f));
+            // While the cold open runs, Esc (like a click) jumps to the card instead of closing it.
+            Action skipCold = null;
+            app.Router.SetDismiss(overlay, () => { if (skipCold != null) skipCold(); else done(); });
+            overlay.RegisterCallback<DetachFromPanelEvent>(_ =>
+            {
+                Ringside.Presentation.Music.Duck(1f);
+                Ringside.Presentation.Music.StopCrowdBed();
+            });
 
             // Motion: everything is created in its final state; the tweens below only animate towards it.
-            overlay.RegisterCallback<AttachToPanelEvent>(_ =>
+            Action reveal = () =>
             {
                 Ringside.Presentation.Music.Duck(Balance.UiCelebrateMusicDuck);
                 UiSound.Play(UiSfx.Fanfare);
@@ -281,7 +303,7 @@ namespace Ringside.UI
                 {
                     Motion.SetScale(head, Mathf.LerpUnclamped(2.4f, 1f, t));
                     head.style.opacity = Mathf.Clamp01(t * 2.5f);
-                }, () => Motion.Shake(col, 260f, 6f), Motion.OutBack, Balance.UiCelebrateSweepMs * 0.6f);
+                }, () => Motion.Shake(col, 260f, 3f), Motion.OutBack, Balance.UiCelebrateSweepMs * 0.6f);
                 if (sub != null) Motion.FadeSlideIn(sub, 0, 24, 320f, Balance.UiCelebrateSweepMs + 200f);
                 Motion.FadeSlideIn(card, 0, 30, 360f, Balance.UiCelebrateSweepMs + 320f);
                 float countDelay = Balance.UiCelebrateSweepMs + 600f;
@@ -293,8 +315,104 @@ namespace Ringside.UI
                 }
                 Motion.FadeSlideIn(cont, 0, 20, 300f, Balance.UiCelebrateSweepMs + 300f);
                 Motion.Confetti(overlay, Balance.UiConfettiPieces, Balance.UiConfettiSeconds);
+            };
+            Interstitials.OnAttach(overlay, () =>
+            {
+                if (cel.ColdOpen.Count == 0 || Motion.Reduced) { reveal(); return; }
+                skipCold = PlayColdOpen(overlay, cel, () => { skipCold = null; reveal(); });
             });
             return overlay;
+        }
+
+        /// <summary>
+        /// The cel's shots, full screen with letterbox and a caption, crossfading under a murmuring crowd; then a white
+        /// flash into the card. Click, Space or Enter goes straight there. Returns the skip action; `then` runs once.
+        /// </summary>
+        static Action PlayColdOpen(VisualElement overlay, Celebration cel, Action then)
+        {
+            var stage = UiKit.Fill(new VisualElement { name = "ColdOpen", pickingMode = PickingMode.Position });
+            stage.style.backgroundColor = Color.black;
+            stage.style.overflow = Overflow.Hidden;
+            var layers = new List<(VisualElement layer, StillView view, float start, float length)>();
+            float cursor = 0f, x = Balance.UiColdOpenCrossfadeSeconds;
+            foreach (var shot in cel.ColdOpen)
+            {
+                var view = new StillView(shot.still, shot.move);
+                if (!view.HasImage) continue;
+                var layer = UiKit.Fill(new VisualElement { pickingMode = PickingMode.Ignore });
+                layer.style.opacity = 0f;
+                layer.Add(view);
+                if (!string.IsNullOrEmpty(shot.caption))
+                {
+                    var cap = UiKit.Headline(shot.caption, 40, UiKit.Paper);
+                    cap.style.position = Position.Absolute;
+                    cap.style.left = 0; cap.style.right = 0; cap.style.bottom = Length.Percent(12);
+                    cap.style.unityTextAlign = TextAnchor.MiddleCenter;
+                    cap.style.unityTextOutlineColor = UiKit.Ink;
+                    cap.style.unityTextOutlineWidth = 4;
+                    cap.style.letterSpacing = 6;
+                    layer.Add(cap);
+                }
+                stage.Add(layer);
+                layers.Add((layer, view, cursor, shot.seconds));
+                cursor += shot.seconds - x;
+            }
+            float total = cursor + x;
+            foreach (bool top in new[] { true, false })
+            {
+                var bar = new VisualElement { pickingMode = PickingMode.Ignore };
+                bar.style.position = Position.Absolute; bar.style.left = 0; bar.style.right = 0;
+                if (top) bar.style.top = 0; else bar.style.bottom = 0;
+                bar.style.height = Length.Percent(Balance.UiIntroLetterboxPct);
+                bar.style.backgroundColor = Color.black;
+                stage.Add(bar);
+            }
+            overlay.Add(stage);
+
+            bool finished = false;
+            Action finish = () =>
+            {
+                if (finished) return;
+                finished = true;
+                stage.RemoveFromHierarchy();
+                Ringside.Presentation.Music.StopCrowdBed(0.6f);
+                var flash = UiKit.Fill(new VisualElement { pickingMode = PickingMode.Ignore });
+                flash.style.backgroundColor = Color.white;
+                overlay.Add(flash);
+                Cinematics.Loop(flash, ft =>
+                {
+                    flash.style.opacity = Mathf.Clamp01(0.7f * (1f - ft / 0.3f));
+                    if (ft < 0.3f) return true;
+                    flash.RemoveFromHierarchy();
+                    return false;
+                });
+                then?.Invoke();
+            };
+            if (layers.Count == 0) { finish(); return null; }
+
+            Ringside.Presentation.Music.Duck(Balance.UiFallMusicDuck);
+            Ringside.Presentation.Music.PlayCrowdBed(0.7f, 0.4f);
+            float opened = -1f;
+            int lastShot = 0;
+            stage.RegisterCallback<PointerUpEvent>(_ => { if (opened >= 0f) finish(); });
+            Cinematics.Loop(stage, t =>
+            {
+                if (finished) return false;
+                if (opened < 0f) opened = t;
+                var kb = UnityEngine.InputSystem.Keyboard.current;
+                if (t - opened > 0.35f && kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) { finish(); return false; }
+                for (int i = 0; i < layers.Count; i++)
+                {
+                    var l = layers[i];
+                    float lt = t - opened - l.start;
+                    l.layer.style.opacity = Mathf.Clamp01(lt / x);
+                    if (lt >= 0f) l.view.Set(Mathf.Clamp01(lt / l.length));
+                    if (lt >= 0f && i > lastShot) { lastShot = i; UiSound.Play(UiSfx.Whoosh, 0.5f); }
+                }
+                if (t - opened >= total) { finish(); return false; }
+                return true;
+            });
+            return finish;
         }
     }
 }
