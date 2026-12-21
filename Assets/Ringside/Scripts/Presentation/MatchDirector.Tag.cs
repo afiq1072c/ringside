@@ -122,6 +122,7 @@ namespace Ringside.Presentation
                 _hud.Banner("HOT TAG!", incoming.W.Name, new Color(1f, 0.45f, 0.2f), Real(1.1f));
                 _cam.Shake(Balance.ShakeMedium * Juice());
                 _arena.Pop(1f);
+                _arena.Ovation(3f);
                 _audio.Pop(1f);
                 _audio.Roar(1f);
             }

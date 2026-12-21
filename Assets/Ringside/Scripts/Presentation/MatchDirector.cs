@@ -642,6 +642,7 @@ namespace Ringside.Presentation
             foreach (var l in lines) _hud.AddCommentary(l);
             _audio.RingBell();
             _arena.Pop(1f);
+            _arena.Ovation(10f); // the whole house on its feet for the finish
         }
 
         static List<MatchEvent> LastEvents(MatchResult r, int n)
@@ -755,6 +756,7 @@ namespace Ringside.Presentation
                     _hud.Banner((w?.FinisherName ?? "FINISHER").ToUpperInvariant() + "!", w?.Name ?? "", UiKit.Gold, Real(1.3f));
                     _audio.Sting();
                     _arena.Pop(1f);
+                    _arena.Ovation(2.5f);
                     _cam.PunchZoom(Balance.PunchZoomHeavy * Juice());
                 }
                 if (SeqHandles(events, main)) yield return PresentSequenceMove(events, main); // MatchDirector.Sequences: links flow
@@ -905,12 +907,14 @@ namespace Ringside.Presentation
             _audio.Gasp();
             _arena.Pop(0.5f);
             float step = Balance.PinCountStepSeconds;
+            _arena.HandsUp(step * 4f + 1f); // hands up through the count
             var end = PinCount.ForNearFall(nf.Detail);
             yield return RefereeCount(end); // the referee's slaps, the banner on each one (bounded)
             bool finisherKickout = nf.Value >= 1;
             string sub = finisherKickout ? "OUT OF THE FINISHER!" : end == PinCountEnd.KickoutAtTwoNine ? "AT 2.9!" : def.W.Name;
             _hud.Banner("KICKOUT!", sub, new Color(1f, 0.45f, 0.3f), Real(1.1f));
             _cam.Shake(Balance.ShakeMedium * Juice());
+            _arena.SettleCrowd();
             _arena.Pop(1f);
             _audio.Pop(1f);
             // Defender kicks out: attacker is pushed off, defender gets up.

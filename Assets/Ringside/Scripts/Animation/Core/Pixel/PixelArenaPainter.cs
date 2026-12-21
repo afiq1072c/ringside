@@ -103,7 +103,7 @@ namespace Ringside.Animation.Pixel
             {
                 Tier = tier, Sky = st.WallTop,
                 Background = new PixelCanvas(w, h), Lights = new PixelCanvas(w, h), RingBack = new PixelCanvas(w, h), RingFront = new PixelCanvas(w, h),
-                Crowd = new[] { new PixelCanvas(w, h), new PixelCanvas(w, h) },
+                Crowd = NewCrowdFrames(w, h),
             };
             Backdrop(L.Background, st, tier, seed);
             Stage(L.Background, st, tier);
@@ -115,9 +115,22 @@ namespace Ringside.Animation.Pixel
             L.RopesFront = new PixelCanvas(PixelRopes.Width, PixelRopes.Height);
             PaintRopes(L, null);
             Dress(L, st, tier, seed);
-            if (tier > 0) { L.Barricade = new PixelCanvas(w, h); FrontBarricade(L.Barricade, st); }
+            if (tier > 0) { L.Barricade = new PixelCanvas(w, h); FrontBarricade(L.Barricade, st, tier, seed); }
             return L;
         }
+
+        /// <summary>Crowd frames: calm, cheer and stand, two frames each (see <see cref="CrowdReactions"/>).</summary>
+        public const int CrowdFrameCount = 3 * CrowdReactions.FramesPerMood;
+
+        static PixelCanvas[] NewCrowdFrames(int w, int h)
+        {
+            var f = new PixelCanvas[CrowdFrameCount];
+            for (int i = 0; i < f.Length; i++) f[i] = new PixelCanvas(w, h);
+            return f;
+        }
+
+        /// <summary>Share of a tier's fans who throw their hands up when the crowd cheers / get to their feet when it stands.</summary>
+        static readonly float[] CheerShare = { 0.9f, 0.65f, 0.7f, 0.75f }, StandShare = { 0.6f, 0.4f, 0.5f, 0.6f };
 
         /// <summary>Repaint the rope layers bent by <paramref name="flex"/> (null or empty = straight).</summary>
         public static void PaintRopes(PixelArenaLayers L, IList<RopeFlex> flex) =>
@@ -147,6 +160,14 @@ namespace Ringside.Animation.Pixel
                     bg.FillEllipse(-50 + Mx, 150 + My, 30, 9, Rgba.Hex(0x2A2A34));
                     bg.FillEllipse(-50 + Mx, 149 + My, 27, 7, Rgba.Hex(0x14141C));
                     for (int k = -24; k <= 24; k += 12) Ln(bg, -50 + k, 156, -50 + k, 166, Rgba.Hex(0x3A6AD8));
+                    // Ringside clutter: a stack of tyres by the corner and a heap of folded chairs for the "hardcore" spots.
+                    for (int t = 0; t < 3; t++)
+                    {
+                        bg.FillEllipse(112 + Mx + 0.5f, 214 - t * 5 + My, 8, 3.2f, Rgba.Hex(0x1A1A20));
+                        bg.FillEllipse(112 + Mx + 0.5f, 213 - t * 5 + My, 5.5f, 1.8f, Rgba.Hex(0x4A4A54));
+                    }
+                    for (int k = 0; k < 4; k++) { Ln(bg, 362 + k * 3, 208, 366 + k * 3, 192, Rgba.Hex(0xC8C8D2)); Ln(bg, 363 + k * 3, 208, 367 + k * 3, 192, Rgba.Hex(0x7A7A88)); }
+                    Rect(bg, 360, 206, 18, 2, Rgba.Hex(0x7A7A88));
                     break;
                 }
                 case 1:
@@ -173,6 +194,7 @@ namespace Ringside.Animation.Pixel
                         Fan(L.Crowd, tx + 22, 176, 0.9f, rng, 1, false);
                     }
                     Announcer(L.Crowd, 392, 236, Rgba.Hex(0x1A1A22));
+                    Timekeeper(bg, L.Crowd, 92, 240, rng, 1);
                     break;
                 }
                 case 2:
@@ -183,6 +205,7 @@ namespace Ringside.Animation.Pixel
                     lights.FillEllipse(240 + Mx, 150 + My, 140, 44, new Rgba(200, 220, 255, 16));
                     Crane(bg, -70, 236, true); Crane(bg, 548, 236, false);
                     Desk(bg, L.Crowd, 402, 240, Rgba.Hex(0x3C6CF0), rng);
+                    Timekeeper(bg, L.Crowd, 92, 240, rng, 2);
                     int cx = Balance.PixelCurtainX, cy = Balance.PixelCurtainY;
                     Rect(bg, cx - 34, cy - 74, 68, 18, Rgba.Hex(0x0A0A12));
                     for (int y = cy - 72; y < cy - 58; y += 2) for (int x = cx - 32; x < cx + 32; x += 2)
@@ -214,7 +237,7 @@ namespace Ringside.Animation.Pixel
                         foreach (var f in L.Crowd) { Rect(f, sx - 5, sy - 6, 10, 6, Rgba.White); Rect(f, sx - 3, sy - 4, 6, 2, i % 2 == 0 ? Rgba.Hex(0xD83A3A) : Rgba.Hex(0x3A6AD8)); }
                     }
                     Desk(bg, L.Crowd, 402, 240, Rgba.Hex(0xF5C842), rng);
-                    Timekeeper(bg, L.Crowd, 92, 240, rng);
+                    Timekeeper(bg, L.Crowd, 92, 240, rng, 3);
                     break;
                 }
             }
@@ -254,13 +277,27 @@ namespace Ringside.Animation.Pixel
             }
         }
 
-        static void Timekeeper(PixelCanvas bg, PixelCanvas[] frames, int x, int y, Random rng)
+        /// <summary>The timekeeper's table by the ring: indie = folding table, a stopwatch and a hand bell; TV = a desk with a timer
+        /// monitor; arena = a lit desk with a big timer and the gold bell.</summary>
+        static void Timekeeper(PixelCanvas bg, PixelCanvas[] frames, int x, int y, Random rng, int tier = 3)
         {
-            Fan(frames, x, y - 2, 0.9f, rng, 3, false);
+            Fan(frames, x, y - 2, 0.9f, rng, Math.Max(1, tier), false);
+            var gold = Rgba.Hex(0xF5C842);
             foreach (var c in frames)
             {
-                Rect(c, x - 8, y - 7, 16, 7, Rgba.Hex(0x14141C)); Rect(c, x - 8, y - 7, 16, 1, Rgba.Hex(0xF5C842));
-                c.FillEllipse(x + 5 + Mx + 0.5f, y - 9 + My, 2.5f, 2f, Rgba.Hex(0xE8C83A)); // the bell
+                if (tier == 1)
+                {
+                    Rect(c, x - 9, y - 7, 18, 3, Rgba.Hex(0xE8E8EE)); Rect(c, x - 9, y - 4, 18, 1, Rgba.Hex(0x8A8A98));
+                    Ln(c, x - 7, y - 3, x - 8, y, Rgba.Hex(0x4A4A58)); Ln(c, x + 7, y - 3, x + 8, y, Rgba.Hex(0x4A4A58));
+                    Rect(c, x - 6, y - 9, 3, 2, Ink); Px(c, x - 5, y - 9, Rgba.White);              // stopwatch
+                    c.FillEllipse(x + 5 + Mx + 0.5f, y - 9 + My, 2f, 1.6f, Rgba.Hex(0xB8B8C0));      // hand bell
+                    continue;
+                }
+                Rect(c, x - 10, y - 7, 20, 7, Rgba.Hex(0x14141C)); Rect(c, x - 10, y - 7, 20, 1, tier == 3 ? gold : Rgba.Hex(0x3C6CF0));
+                Rect(c, x - 7, y - 11, 8, 4, Ink); Rect(c, x - 6, y - 10, 6, 2, Rgba.Hex(0x1E3A18));   // timer display
+                for (int k = 0; k < 3; k++) Rect(c, x - 6 + k * 2, y - 10, 1, 2, Rgba.Hex(0x58F070));
+                c.FillEllipse(x + 6 + Mx + 0.5f, y - 9 + My, 2.5f, 2f, tier == 3 ? Rgba.Hex(0xE8C83A) : Rgba.Hex(0xC8C8D0)); // the bell
+                if (tier == 3) { Rect(c, x - 10, y - 1, 20, 1, gold); Px(c, x + 9, y - 12, Rgba.Hex(0xFF3A3A)); }
             }
         }
 
@@ -371,7 +408,7 @@ namespace Ringside.Animation.Pixel
         }
 
         /// <summary>The front guard rail: a top rail, posts and a kick panel, between the floor and the front rows.</summary>
-        static void FrontBarricade(PixelCanvas c, Style st)
+        static void FrontBarricade(PixelCanvas c, Style st, int tier, int seed)
         {
             int fb = Balance.PixelFrontBarricadeY, x0 = -Mx, w = Balance.PixelRefWidth + Mx * 2;
             Rect(c, x0, fb - 5, w, 9, new Rgba(0, 0, 0, 60));
@@ -379,6 +416,29 @@ namespace Ringside.Animation.Pixel
             Rect(c, x0, fb - 4, w, 1, st.Rail.Shade(0.6f));
             for (int x = x0; x < x0 + w; x += 24) Rect(c, x, fb - 4, 2, 8, st.Rail.Shade(0.75f));
             Rect(c, x0, fb, w, 4, st.Rail); Rect(c, x0, fb + 3, w, 1, st.Rail.Shade(0.6f));
+            switch (tier)
+            {
+                case 1: // indie hall: the rail is plain steel; a strip of hazard tape marks the fan line
+                    for (int x = x0; x < x0 + w; x += 6) Rect(c, x, fb + 4, 3, 1, Rgba.Hex(0xF2E640));
+                    break;
+                case 2: // TV: padded barricade with sponsor panels between the posts
+                    for (int x = x0 + 2; x < x0 + w - 22; x += 24)
+                    {
+                        int k = (x / 24 + seed) & 3;
+                        Rect(c, x, fb + 4, 22, 6, new Rgba(0, 0, 0, 90)); Rect(c, x, fb + 4, 22, 5, k % 2 == 0 ? st.Pad : st.Rail.Shade(0.55f));
+                        Rect(c, x + 2, fb + 6, 18, 1, Rgba.White); if (k >= 2) Rect(c, x + 6, fb + 5, 4, 3, Rgba.Hex(0xF2E640));
+                    }
+                    break;
+                case 3: // arena: LED ad boards along the barricade
+                    for (int x = x0 + 2; x < x0 + w - 22; x += 24)
+                    {
+                        Rect(c, x, fb + 4, 22, 5, Ink); // kept shallow so front-row heads stay visible
+                        for (int lx = x + 1; lx < x + 21; lx++)
+                            for (int ly = fb + 5; ly < fb + 8; ly++)
+                                if (((lx * 3 + ly * 5 + (x / 24) * 7 + seed) % 5) < 2) Px(c, lx, ly, (lx / 5 + x / 24) % 2 == 0 ? Rgba.Hex(0xF5C842) : Rgba.Hex(0xE04848));
+                    }
+                    break;
+            }
         }
 
         // ------------------------------------------------------------------ entrance stage + ramp
@@ -391,6 +451,16 @@ namespace Ringside.Animation.Pixel
             int by = Balance.PixelRampBottomY;
             Poly(c, st.RampEdge, rx0 - 2, cy, rx1 + 2, cy, bx + 16, by + 4, bx - 16, by + 4);
             Poly(c, st.Ramp, rx0, cy, rx1, cy, bx + 14, by + 2, bx - 14, by + 2);
+            if (tier >= 1)
+            {
+                // Crowd rail along both sides of the aisle.
+                foreach (int side in new[] { -1, 1 })
+                {
+                    Ln(c, (int)(cx + side * 17), cy, (int)(bx + side * 20), by + 4, st.Rail);
+                    Ln(c, (int)(cx + side * 17) + side, cy + 1, (int)(bx + side * 20) + side, by + 5, st.Rail.Shade(0.6f));
+                    for (int k = 1; k <= 4; k++) { float t = k / 4f; int px = (int)(cx + side * 17 + (bx + side * 20 - cx - side * 17) * t), py = (int)(cy + (by + 4 - cy) * t); Rect(c, px, py, 1, 5, st.Rail.Shade(0.75f)); }
+                }
+            }
             if (tier == 3)
                 for (int y = cy + 6; y < by; y += 10) { float t = (y - cy) / (float)(by - cy); int x = (int)(cx + (bx - cx) * t); Rect(c, x - 1, y, 3, 2, st.RampEdge); }
             if (tier == 0)
@@ -448,6 +518,7 @@ namespace Ringside.Animation.Pixel
                         if (rng.NextDouble() > Math.Min(1f, st.CrowdDensity + 0.15f)) continue;
                     {
                         int fx = x + rng.Next(-1, 2), fy = Balance.PixelFrontBarricadeY + 20 + r * 14;
+                        if (tier >= 2 && r == 0 && ((x + 8) / 8) % 9 == 0) { Guard(frames, fx, fy); continue; }
                         Fan(frames, fx, fy, 0.55f + r * 0.1f, rng, tier, true);
                         if (tier == 1) foreach (var c in frames) ChairFromBehind(c, fx, fy);
                     }
@@ -458,8 +529,20 @@ namespace Ringside.Animation.Pixel
                 for (int i = 0; i < 10 + tier * 6; i++)
                 {
                     int fx = rng.Next(-Mx, right), fy = rng.Next(40, 92);
-                    Px(frames[1], fx, fy, Rgba.White); Px(frames[1], fx + 1, fy, Rgba.Hex(0xFFF6C8)); Px(frames[1], fx, fy - 1, Rgba.Hex(0xFFF6C8));
+                    foreach (int fi in new[] { 1, 3, 5 }) { Px(frames[fi], fx, fy, Rgba.White); Px(frames[fi], fx + 1, fy, Rgba.Hex(0xFFF6C8)); Px(frames[fi], fx, fy - 1, Rgba.Hex(0xFFF6C8)); }
                 }
+        }
+
+        /// <summary>A security guard facing the crowd (back to us): black shirt, yellow band, arms crossed; he never reacts.</summary>
+        static void Guard(PixelCanvas[] frames, int x, int y)
+        {
+            foreach (var c in frames)
+            {
+                Rect(c, x - 3, y - 7, 7, 7, Rgba.Hex(0x1A1A22)); Rect(c, x - 3, y - 4, 7, 1, Rgba.Hex(0xF2E640));
+                Rect(c, x - 2, y - 11, 5, 4, Skins[3].Shade(0.7f)); Rect(c, x - 2, y - 11, 5, 3, Rgba.Hex(0x14141C));
+                Rect(c, x - 4, y - 6, 1, 4, Rgba.Hex(0x1A1A22)); Rect(c, x + 4, y - 6, 1, 4, Rgba.Hex(0x1A1A22));
+                Rect(c, x - 2, y, 2, 3, Rgba.Hex(0x14141C)); Rect(c, x + 1, y, 2, 3, Rgba.Hex(0x14141C));
+            }
         }
 
         /// <summary>Grey folding chair seen from behind: the backrest bar across the shoulders, legs to the floor.</summary>
@@ -566,40 +649,51 @@ namespace Ringside.Animation.Pixel
             for (int k = 0; k < 3; k++) Px(c, x - 1 + k, y - 14 - k * 2, new Rgba(220, 220, 230, 120));
         }
 
-        /// <summary>Someone sitting in a chair (front view). Frame 1: some cheer with both arms up, some bounce.</summary>
+        /// <summary>Someone sitting in a chair (front view). Calm frame 1: some cheer with both arms up, some bounce. Cheer: the eager
+        /// ones throw their arms up; stand: they get out of the chair.</summary>
         static void Sitter(PixelCanvas[] frames, int x, int y, Random rng)
         {
             var shirt = Shirts[rng.Next(Shirts.Length)]; var skin = Skins[rng.Next(Skins.Length)]; var hair = Hairs[rng.Next(Hairs.Length)];
             var pants = rng.Next(2) == 0 ? Rgba.Hex(0x34508C) : Rgba.Hex(0x6E6458);
             int mode = rng.Next(6);
+            float eager = (float)rng.NextDouble();
             for (int f = 0; f < frames.Length; f++)
             {
                 var c = frames[f];
-                int dy = f == 1 && mode == 1 ? -1 : 0;
-                bool arms = f == 1 && mode == 0;
+                int mood = f / CrowdReactions.FramesPerMood, ph = f % CrowdReactions.FramesPerMood;
+                bool cheer = mood == 1 && eager < CheerShare[0], stand = mood == 2 && eager < StandShare[0];
+                int dy = ph == 1 && (mode == 1 || cheer) ? -1 : 0;
+                bool arms = (ph == 1 && mode == 0) || cheer || stand;
+                int up = stand ? 4 + ph : 0;
                 Rect(c, x - 3, y - 4, 6, 2, pants); Rect(c, x - 3, y - 2, 2, 2, pants); Rect(c, x + 1, y - 2, 2, 2, pants);
-                Rect(c, x - 3, y - 10 + dy, 6, 6, shirt); Rect(c, x - 3, y - 10 + dy, 1, 6, shirt.Shade(0.75f));
-                Rect(c, x - 2, y - 14 + dy, 4, 4, skin); Rect(c, x - 2, y - 14 + dy, 4, 1, hair);
-                Px(c, x - 3, y - 13 + dy, Ink); Px(c, x + 2, y - 13 + dy, Ink); Px(c, x - 1, y - 15 + dy, Ink); Px(c, x, y - 15 + dy, Ink);
-                if (arms) { Rect(c, x - 4, y - 17, 1, 7, skin); Rect(c, x + 3, y - 17, 1, 7, skin); }
+                if (stand) { Rect(c, x - 3, y - 8 - up + 4, 6, 4 + up - 4 + 4, pants); Rect(c, x - 3, y - 4, 2, 4, pants); Rect(c, x + 1, y - 4, 2, 4, pants); }
+                Rect(c, x - 3, y - 10 + dy - up, 6, 6, shirt); Rect(c, x - 3, y - 10 + dy - up, 1, 6, shirt.Shade(0.75f));
+                Rect(c, x - 2, y - 14 + dy - up, 4, 4, skin); Rect(c, x - 2, y - 14 + dy - up, 4, 1, hair);
+                Px(c, x - 3, y - 13 + dy - up, Ink); Px(c, x + 2, y - 13 + dy - up, Ink); Px(c, x - 1, y - 15 + dy - up, Ink); Px(c, x, y - 15 + dy - up, Ink);
+                if (arms) { Rect(c, x - 4, y - 17 - up, 1, 7, skin); Rect(c, x + 3, y - 17 - up, 1, 7, skin); }
                 else { Rect(c, x - 4, y - 9 + dy, 1, 4, skin); Rect(c, x + 3, y - 9 + dy, 1, 4, skin); }
             }
         }
 
-        /// <summary>A kid sitting cross-legged on the grass, back to the camera.</summary>
+        /// <summary>A kid sitting cross-legged on the grass, back to the camera. Cheer: arms up; stand: jumps up and down.</summary>
         static void Kid(PixelCanvas[] frames, int x, int y, Random rng)
         {
             var shirt = Shirts[rng.Next(Shirts.Length)]; var hair = Hairs[rng.Next(Hairs.Length)]; var skin = Skins[rng.Next(Skins.Length)];
             int mode = rng.Next(3);
+            float eager = (float)rng.NextDouble();
             for (int f = 0; f < frames.Length; f++)
             {
                 var c = frames[f];
-                int dy = f == 1 && mode == 1 ? -1 : 0;
+                int mood = f / CrowdReactions.FramesPerMood, ph = f % CrowdReactions.FramesPerMood;
+                bool cheer = mood == 1 && eager < CheerShare[0], stand = mood == 2 && eager < StandShare[0];
+                int dy = (ph == 1 && mode == 1) || cheer ? -ph : 0;
+                if (stand) dy = -2 - 2 * ph;
                 Rect(c, x - 3, y - 2, 6, 2, Rgba.Hex(0x34508C));
+                if (stand) Rect(c, x - 2, y - 4 + dy, 4, 2 - dy - 2 + 2, Rgba.Hex(0x34508C));
                 Rect(c, x - 2, y - 6 + dy, 4, 4, shirt);
                 Rect(c, x - 2, y - 9 + dy, 4, 3, hair);
                 Px(c, x - 3, y - 8 + dy, Ink); Px(c, x + 2, y - 8 + dy, Ink);
-                if (f == 1 && mode == 0) { Px(c, x - 3, y - 10, skin); Px(c, x - 3, y - 11, skin); Px(c, x + 2, y - 10, skin); Px(c, x + 2, y - 11, skin); }
+                if ((ph == 1 && mode == 0 && mood == 0) || cheer || stand) { Px(c, x - 3, y - 10 + dy, skin); Px(c, x - 3, y - 11 + dy, skin); Px(c, x + 2, y - 10 + dy, skin); Px(c, x + 2, y - 11 + dy, skin); }
             }
         }
 
@@ -611,7 +705,11 @@ namespace Ringside.Animation.Pixel
         static readonly Rgba[] Skins = { Rgba.Hex(0xF6CCA6), Rgba.Hex(0xE0A878), Rgba.Hex(0xB57A50), Rgba.Hex(0x8A5634), Rgba.Hex(0x5E3A24) };
         static readonly Rgba[] Hairs = { Rgba.Hex(0x2A1A10), Rgba.Hex(0x5A3A1C), Rgba.Hex(0xD8B860), Rgba.Hex(0x1A1A1A), Rgba.Hex(0x9A3A20), Rgba.Hex(0xB8B8C0) };
 
-        /// <summary>One fan: 4x4 head + 6x5 shirt. Frame 1: some bob up 1 px, some throw their arms up.</summary>
+        /// <summary>
+        /// One fan: 4x4 head + 6x5 shirt. Frames come in pairs per mood: calm (some bob up 1 px, some throw their arms up),
+        /// cheer (the eager share of the tier have both hands up and bounce) and stand (the eager share are on their feet,
+        /// taller, hands up, bouncing).
+        /// </summary>
         static void Fan(PixelCanvas[] frames, int x, int y, float dark, Random rng, int tier, bool fromBehind)
         {
             var shirt = Shirts[rng.Next(Shirts.Length)].Shade(dark);
@@ -619,25 +717,61 @@ namespace Ringside.Animation.Pixel
             var hair = Hairs[rng.Next(Hairs.Length)].Shade(dark);
             var ink = Ink;
             int mode = rng.Next(10); // 0..3 arms up on frame 1, 4..6 bob, rest still
+            float eager = (float)rng.NextDouble();
+            int t = Math.Max(0, Math.Min(3, tier));
             for (int f = 0; f < frames.Length; f++)
             {
                 var c = frames[f];
-                int dy = f == 1 && mode >= 4 && mode <= 6 ? -1 : 0;
-                bool arms = f == 1 && mode <= 3;
+                int mood = f / CrowdReactions.FramesPerMood, ph = f % CrowdReactions.FramesPerMood;
+                bool cheer = mood == 1 && eager < CheerShare[t], stand = mood == 2 && eager < StandShare[t];
+                int dy = 0, arm = 0;
+                bool arms;
+                if (stand) { dy = -3 - ph; arms = true; arm = ph; }
+                else if (cheer) { dy = -ph; arms = true; arm = ph; }
+                else { int cp = ph; dy = cp == 1 && mode >= 4 && mode <= 6 ? -1 : 0; arms = cp == 1 && mode <= 3; }
                 int by = y + dy;
-                // Shirt.
-                Rect(c, x - 3, by - 5, 6, 5, shirt);
-                Rect(c, x - 3, by - 5, 1, 5, shirt.Shade(0.75f));
+                // Shirt (a standing fan's reaches down to where he was sitting).
+                int shirtH = stand ? 5 - dy : 5;
+                Rect(c, x - 3, by - 5, 6, shirtH, shirt);
+                Rect(c, x - 3, by - 5, 1, shirtH, shirt.Shade(0.75f));
                 // Head.
                 Rect(c, x - 2, by - 9, 4, 4, skin);
                 if (fromBehind) Rect(c, x - 2, by - 9, 4, 3, hair);
                 else { Rect(c, x - 2, by - 9, 4, 1, hair); Px(c, x - 2, by - 8, hair); }
                 Px(c, x - 3, by - 8, ink); Px(c, x + 2, by - 8, ink); Px(c, x - 1, by - 10, ink); Px(c, x, by - 10, ink);
-                if (arms) { Rect(c, x - 4, by - 12, 1, 6, skin); Rect(c, x + 3, by - 12, 1, 6, skin); }
+                if (arms) { Rect(c, x - 4, by - 12 - arm, 1, 6 + arm, skin); Rect(c, x + 3, by - 12 - (1 - arm), 1, 6 + (1 - arm), skin); }
             }
         }
 
         // ------------------------------------------------------------------ ring
+
+        /// <summary>The padded cover over a corner post, from just under the bottom rope to just over the top one.
+        /// Backyard: foam pool noodle taped on; indie: plain pad; TV: pad with a stripe; arena: pad with a trim stripe and logo block.</summary>
+        static void TurnbuckleCover(PixelCanvas c, int x, int y, int[] ropeH, Style st, int tier)
+        {
+            int lo = int.MaxValue, hi = 0;
+            foreach (int rh in ropeH) { lo = Math.Min(lo, rh); hi = Math.Max(hi, rh); }
+            int top = y - hi - 4, h = hi - lo + 8;
+            var pad = tier == 0 ? Rgba.Hex(0x3AA0E0) : st.Pad;
+            Rect(c, x - 4, top - 1, 9, h + 2, Ink);
+            Rect(c, x - 3, top, 7, h, pad);
+            Rect(c, x - 3, top, 1, h, pad.Lighten(0.25f));
+            Rect(c, x + 3, top, 1, h, pad.Shade(0.7f));
+            Rect(c, x - 3, top, 7, 1, pad.Lighten(0.15f));
+            switch (tier)
+            {
+                case 0:
+                    for (int ty = top + 3; ty < top + h - 2; ty += 6) Rect(c, x - 3, ty, 7, 1, Rgba.Hex(0xE8E0C8)); // duct tape
+                    break;
+                case 2:
+                    Rect(c, x - 3, top + h / 2 - 1, 7, 2, Rgba.White);
+                    break;
+                case 3:
+                    Rect(c, x - 3, top + 2, 7, 1, Rgba.Hex(0xF5C842)); Rect(c, x - 3, top + h - 3, 7, 1, Rgba.Hex(0xF5C842));
+                    Rect(c, x - 2, top + h / 2 - 2, 5, 4, Rgba.Hex(0xF5C842)); Rect(c, x - 1, top + h / 2 - 1, 3, 2, pad.Shade(0.6f));
+                    break;
+            }
+        }
 
         static void Ring(PixelCanvas back, PixelCanvas front, Style st, int tier)
         {
@@ -665,6 +799,21 @@ namespace Ringside.Animation.Pixel
             else
             {
                 for (int x = (int)fl + 4; x < fr - 4; x += 12) Rect(back, x, (int)fy + 6, 6, sk - 12, Rgba.Hex(0x264E90));
+                // Backyard apron: an old tarp with duct tape patches.
+                foreach (int tx in new[] { (int)fl + 30, (int)cx + 20, (int)fr - 50 }) Rect(back, tx, (int)fy + 3, 16, 3, Rgba.Hex(0xB4B4BC));
+                for (int x = (int)fl + 8; x < fr - 8; x += 22) Px(back, x, (int)fy + sk - 6, Rgba.Hex(0x1C3A70));
+            }
+            if (tier >= 2)
+            {
+                // Logo blocks on the side skirts and a lighting strip along the apron edge.
+                foreach (int side in new[] { 0, 1 })
+                {
+                    float sx0 = side == 0 ? fl : fr, sx1 = side == 0 ? bl : br;
+                    int mx = (int)((sx0 + sx1) / 2f), my = (int)((fy + by) / 2f);
+                    Rect(back, mx - 5, my + 6, 10, 5, st.SkirtTrim); Rect(back, mx - 3, my + 7, 6, 3, st.Skirt.Shade(0.6f));
+                }
+                for (int x = (int)fl + 3; x < fr - 2; x += 4)
+                    Px(back, x, (int)fy + sk - 2, tier == 3 ? (x / 4 % 2 == 0 ? Rgba.Hex(0xFFD860) : Rgba.Hex(0xA88420)) : (x / 4 % 2 == 0 ? Rgba.Hex(0x9CB8FF) : Rgba.Hex(0x3C6CF0)));
             }
             // Mat with an apron edge band and a darker outline.
             Poly(back, Ink, fl - 1, fy + 1, fr + 1, fy + 1, br + 1, by - 1, bl - 1, by - 1);
@@ -683,7 +832,7 @@ namespace Ringside.Animation.Pixel
             }
 
             // Posts: 0 BL, 1 BR (back layer), 2 FL, 3 FR (front layer). Ropes between post tops.
-            var ropeH = Balance.PixelRopeHeights;
+            int[] ropeH = Balance.PixelRopeHeights;
             int[] px = new int[4], py = new int[4];
             for (int i = 0; i < 4; i++) PixelLayout.PostBase(i, out px[i], out py[i]);
             void Post(PixelCanvas c, int i)
@@ -692,6 +841,7 @@ namespace Ringside.Animation.Pixel
                 Rect(c, px[i] - 2, py[i] - ph, 5, ph + 1, Ink);
                 Rect(c, px[i] - 1, py[i] - ph + 1, 3, ph - 1, st.Post);
                 Rect(c, px[i] + 1, py[i] - ph + 1, 1, ph - 1, st.Post.Shade(0.75f));
+                TurnbuckleCover(c, px[i], py[i], ropeH, st, tier);
                 foreach (int rh in ropeH)
                 {
                     Rect(c, px[i] - 3, py[i] - rh - 2, 7, 5, Ink);
