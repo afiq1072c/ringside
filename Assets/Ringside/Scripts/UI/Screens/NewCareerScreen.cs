@@ -17,6 +17,8 @@ namespace Ringside.UI
         string _finisher = "";
         string _signature = "";
         int _look;
+        string _nick = "";
+        LookChoice _choice = WrestlerLook.ChoiceFromVariant(0);
         Archetype _arch = Archetype.Powerhouse;
         Trait _trait = StartingTraits.Default(Archetype.Powerhouse);
         ManagerFraming _framing = ManagerFraming.NeverGoodEnough;
@@ -86,6 +88,16 @@ namespace Ringside.UI
             nameField.RegisterValueChangedCallback(e => _name = e.newValue);
             left.Add(nameField);
             left.Add(UiKit.Text("Leave blank for a random ring name.", 13, UiKit.Muted));
+            left.Add(UiKit.Spacer(6));
+            left.Add(UiKit.Section("Nickname (optional)"));
+            var nickField = UiKit.Field(_nick, 24);
+            nickField.RegisterValueChangedCallback(e => _nick = e.newValue);
+            left.Add(nickField);
+            var nickRow = UiKit.Row();
+            nickRow.Add(UiKit.Button("Roll a nickname", () => { var n = PresetWrestlers.Nicknames; _nick = n[UnityEngine.Random.Range(0, n.Length)]; Refresh(); }, UiKit.PaperDim, null, 15));
+            if (!string.IsNullOrEmpty(_nick)) nickRow.Add(UiKit.Button("Clear", () => { _nick = ""; Refresh(); }, UiKit.PaperDim, null, 15));
+            left.Add(nickRow);
+            left.Add(UiKit.Text("Shows under your name on the hub, like \u201C" + (string.IsNullOrEmpty(_nick) ? "The Hammer" : _nick) + "\u201D.", 13, UiKit.Muted));
             left.Add(UiKit.Spacer(8));
             left.Add(UiKit.Section("Finisher name (optional)"));
             var finField = UiKit.Field(_finisher, 28);
@@ -99,20 +111,6 @@ namespace Ringside.UI
             string example = SignatureMoves.DefaultName(string.IsNullOrWhiteSpace(_name) ? "Rookie" : _name, _arch, _finisher);
             left.Add(UiKit.Text("Their trademark big move, called on the HUD and by the commentators. Leave blank for a " +
                                 UiFormat.ArchetypeName(_arch) + " default (like \u201C" + example + "\u201D).", 13, UiKit.Muted));
-
-            left.Add(UiKit.Spacer(10));
-            left.Add(UiKit.Section("Look"));
-            var lookRow = UiKit.Row();
-            lookRow.style.flexWrap = Wrap.NoWrap;
-            lookRow.Add(UiKit.Button("<", () => { _look = (_look + 5) % 6; Refresh(); }, UiKit.Paper, null, 24));
-            var stage = new VisualElement();
-            stage.style.backgroundColor = new Color(0.86f, 0.82f, 0.95f);
-            UiKit.Border(stage, 3, UiKit.Ink); UiKit.Radius(stage, 10); UiKit.Pad(stage, 10);
-            stage.Add(LookPreview.Build(WrestlerLook.Variant(_look)));
-            lookRow.Add(stage);
-            lookRow.Add(UiKit.Button(">", () => { _look = (_look + 1) % 6; Refresh(); }, UiKit.Paper, null, 24));
-            left.Add(lookRow);
-            left.Add(UiKit.Text("Look " + (_look + 1) + " of 6 (placeholder art)", 13, UiKit.Muted));
 
             left.Add(UiKit.Spacer(10));
             left.Add(UiKit.Section("Their story"));
@@ -137,7 +135,18 @@ namespace Ringside.UI
                 archRow.Add(UiKit.Button(UiFormat.ArchetypeName(a), () => { if (_arch != aa) { _arch = aa; _trait = StartingTraits.Default(aa); } Refresh(); }, a == _arch ? UiKit.Red : UiKit.PaperDim, a == _arch ? UiKit.Paper : UiKit.Ink, 20));
             }
             archCard.Add(archRow);
-            archCard.Add(UiKit.Text(UiFormat.ArchetypeBlurb(_arch), 17));
+            var blurbRow = UiKit.Row(); blurbRow.style.flexWrap = Wrap.NoWrap; blurbRow.style.alignItems = Align.FlexStart;
+            var blurb = UiKit.Column(); blurb.style.flexShrink = 1; blurb.style.flexGrow = 1;
+            blurb.Add(UiKit.Text(UiFormat.ArchetypeBlurb(_arch), 17));
+            blurb.Add(UiKit.Text("Body: " + BodyName(_arch, WrestlerLook.FromChoice(_choice, 0).Body) + ". Pick your gear and colours below; the sprite follows.", 14, UiKit.Muted));
+            blurbRow.Add(blurb);
+            var archStage = new VisualElement();
+            archStage.style.backgroundColor = new Color(0.86f, 0.82f, 0.95f);
+            UiKit.Border(archStage, 3, UiKit.Ink); UiKit.Radius(archStage, 10); UiKit.Pad(archStage, 8);
+            archStage.style.marginLeft = 12;
+            archStage.Add(LookPreview.Build(WrestlerLook.FromChoice(_choice, 0), 0.9f, _arch));
+            blurbRow.Add(archStage);
+            archCard.Add(blurbRow);
             var pw = Preview(_arch);
             var statsRow = UiKit.Row(); statsRow.style.alignItems = Align.FlexStart; statsRow.style.marginTop = 8;
             var stats = UiKit.Column(); stats.style.marginRight = 24;
@@ -160,6 +169,8 @@ namespace Ringside.UI
             traits.Add(UiKit.Text(pw.FinisherType == FinishType.Submission ? "Submission" : "Pinfall", 15));
             statsRow.Add(traits);
             archCard.Add(statsRow);
+
+            right.Add(GearCard());
 
             var frameCard = UiKit.Card(UiKit.Paper, 18);
             right.Add(frameCard);
@@ -194,6 +205,105 @@ namespace Ringside.UI
             right.Add(go);
         }
 
+        static string BodyName(Archetype a, BodyKind k)
+        {
+            if (k == BodyKind.Auto) k = a == Archetype.Powerhouse ? BodyKind.Heavy : a == Archetype.HighFlyer ? BodyKind.Light : BodyKind.Standard;
+            return k == BodyKind.Heavy ? "heavy" : k == BodyKind.Light ? "light and quick" : "standard";
+        }
+
+        // ------------------------------------------------------------------ gear and colours
+
+        VisualElement GearCard()
+        {
+            var card = UiKit.Card(UiKit.Paper, 18);
+            card.Add(UiKit.Section("Gear and colours"));
+            var look = WrestlerLook.FromChoice(_choice, 0);
+            var top = UiKit.Row(); top.style.flexWrap = Wrap.NoWrap; top.style.alignItems = Align.FlexStart;
+            var stage = new VisualElement();
+            stage.style.backgroundColor = new Color(0.86f, 0.82f, 0.95f);
+            UiKit.Border(stage, 3, UiKit.Ink); UiKit.Radius(stage, 10); UiKit.Pad(stage, 10);
+            stage.Add(LookPreview.Build(look, 1.15f, _arch));
+            top.Add(stage);
+
+            var col = UiKit.Column(); col.style.marginLeft = 16; col.style.flexGrow = 1; col.style.flexShrink = 1;
+            col.Add(UiKit.Text("Start from a preset, then tweak.", 14, UiKit.Muted));
+            var presets = UiKit.Row();
+            for (int i = 0; i < 6; i++)
+            {
+                int ii = i;
+                presets.Add(UiKit.Button((i + 1).ToString(), () => { _choice = WrestlerLook.ChoiceFromVariant(ii); _look = ii; Refresh(); }, UiKit.PaperDim, null, 16));
+            }
+            presets.Add(UiKit.Button("Randomise", RandomiseLook, UiKit.Yellow, null, 16));
+            col.Add(presets);
+
+            col.Add(UiKit.Section("Head"));
+            col.Add(Choices(new[] { "Bald", "Short hair", "Mohawk", "Long hair", "Mask" }, _choice.Head, i => _choice.Head = i));
+            col.Add(UiKit.Section("Gear"));
+            col.Add(Choices(new[] { "Auto", "Trunks", "Tights", "Singlet", "Bodysuit" }, _choice.Gear, i => _choice.Gear = i));
+            col.Add(UiKit.Section("Body"));
+            col.Add(Choices(new[] { "Auto", "Light", "Standard", "Heavy" }, _choice.Body, i => _choice.Body = i));
+            top.Add(col);
+            card.Add(top);
+
+            card.Add(UiKit.Section("Main colour (trunks, tights, singlet)"));
+            card.Add(Swatches(WrestlerLook.GearColorCount, WrestlerLook.GearColorAt, _choice.Primary, i => _choice.Primary = i));
+            card.Add(UiKit.Section("Trim colour (boots, tape, mask)"));
+            card.Add(Swatches(WrestlerLook.GearColorCount, WrestlerLook.GearColorAt, _choice.Secondary, i => _choice.Secondary = i));
+            card.Add(UiKit.Section("Skin"));
+            card.Add(Swatches(WrestlerLook.SkinCount, WrestlerLook.SkinAt, _choice.Skin, i => _choice.Skin = i));
+            card.Add(UiKit.Section("Hair"));
+            card.Add(Swatches(WrestlerLook.HairCount, WrestlerLook.HairAt, _choice.Hair, i => _choice.Hair = i));
+            card.Add(UiKit.Section("Knee pads"));
+            var padRow = UiKit.Row();
+            padRow.Add(UiKit.Button("Match boots", () => { _choice.CustomPads = false; Refresh(); }, !_choice.CustomPads ? UiKit.Yellow : UiKit.PaperDim, null, 15));
+            padRow.Add(UiKit.Button("Pick a colour", () => { _choice.CustomPads = true; Refresh(); }, _choice.CustomPads ? UiKit.Yellow : UiKit.PaperDim, null, 15));
+            card.Add(padRow);
+            if (_choice.CustomPads) card.Add(Swatches(WrestlerLook.GearColorCount, WrestlerLook.GearColorAt, _choice.Pads, i => _choice.Pads = i));
+            return card;
+        }
+
+        VisualElement Choices(string[] labels, int current, Action<int> set)
+        {
+            var row = UiKit.Row();
+            for (int i = 0; i < labels.Length; i++)
+            {
+                int ii = i;
+                bool on = i == current;
+                row.Add(UiKit.Button(labels[i], () => { set(ii); _choice.Custom = true; Refresh(); }, on ? UiKit.Red : UiKit.PaperDim, on ? UiKit.Paper : UiKit.Ink, 15));
+            }
+            return row;
+        }
+
+        VisualElement Swatches(int count, Func<int, Color> colorAt, int current, Action<int> set)
+        {
+            var row = UiKit.Row();
+            for (int i = 0; i < count; i++)
+            {
+                int ii = i;
+                var b = UiKit.Button("", () => { set(ii); _choice.Custom = true; Refresh(); }, colorAt(i), null, 12);
+                b.style.width = 34; b.style.height = 34; b.style.minHeight = 34; b.style.minWidth = 34;
+                b.style.paddingLeft = 0; b.style.paddingRight = 0; b.style.paddingTop = 0; b.style.paddingBottom = 0;
+                b.style.marginLeft = 3; b.style.marginRight = 3; b.style.marginTop = 3; b.style.marginBottom = 3;
+                UiKit.Border(b, i == current ? 6 : 3, i == current ? UiKit.Red : UiKit.Ink);
+                row.Add(b);
+            }
+            return row;
+        }
+
+        void RandomiseLook()
+        {
+            var r = new System.Random(Environment.TickCount);
+            _choice = new LookChoice
+            {
+                Custom = true,
+                Skin = r.Next(WrestlerLook.SkinCount), Hair = r.Next(WrestlerLook.HairCount),
+                Primary = r.Next(WrestlerLook.GearColorCount), Secondary = r.Next(WrestlerLook.GearColorCount),
+                Head = r.Next(5), Gear = r.Next(5), Body = r.Next(4),
+            };
+            if (_choice.Secondary == _choice.Primary) _choice.Secondary = (_choice.Primary + 5) % WrestlerLook.GearColorCount;
+            Refresh();
+        }
+
         void StartCareer()
         {
             App.Settings.DefaultDifficulty = _difficulty;
@@ -208,6 +318,8 @@ namespace Ringside.UI
                 Archetype = _arch,
                 StartingTrait = _trait,
                 LookVariant = _look,
+                Look = _choice,
+                Nickname = (_nick ?? "").Trim(),
                 Framing = _framing,
                 Difficulty = _difficulty,
                 SimpleMode = _simple,

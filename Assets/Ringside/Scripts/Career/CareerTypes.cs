@@ -53,6 +53,20 @@ namespace Ringside.Career
         public string Description = "";
     }
 
+    /// <summary>
+    /// The look picked on the new-career screen: indexes into the WrestlerLook palettes, so it saves as plain ints.
+    /// Custom = false means "use the preset look (LookVariant)", which is what older saves get.
+    /// </summary>
+    [Serializable]
+    public sealed class LookChoice
+    {
+        public bool Custom;
+        public int Skin, Primary, Secondary, Hair;
+        public int Head, Gear, Body;
+        public bool CustomPads;
+        public int Pads;
+    }
+
     /// <summary>The player's wrestler: template + all mutable career numbers.</summary>
     [Serializable]
     public sealed class WrestlerState
@@ -60,6 +74,10 @@ namespace Ringside.Career
         public string Id = "player";
         public string Name = "Rookie";
         public int LookVariant;
+        /// <summary>Custom gear and colours from character creation (Custom = false: the preset look).</summary>
+        public LookChoice Look = new LookChoice();
+        /// <summary>Ring nickname picked at creation ("" = none), shown on the hub.</summary>
+        public string Nickname = "";
         public Archetype Archetype = Archetype.Powerhouse;
         public int Power = 40, Speed = 40, Toughness = 40, Charisma = 40, Stamina = 40;
         public List<Trait> Traits = new List<Trait>();

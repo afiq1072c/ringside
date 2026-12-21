@@ -453,6 +453,7 @@ namespace Ringside.Career
             }
             rookie.TierPopularity[0] = Math.Min(Balance.LegacyPopularityHeadStartMax, (int)Math.Round(old.Legacy * Balance.LegacyPopularityPerLegacy));
             rookie.LookVariant = old.LookVariant;
+            rookie.Look = old.Look;
             rookie.Id = "player" + (_s.Generation + 1);
             rookie.WeekEnteredTier = _s.Week;
             _s.Generation++;
