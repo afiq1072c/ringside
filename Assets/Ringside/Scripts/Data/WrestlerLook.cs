@@ -1,4 +1,5 @@
 using System;
+using Ringside.Career;
 using Ringside.Sim;
 using UnityEngine;
 
@@ -83,6 +84,44 @@ namespace Ringside.Data
             if (archetype == Archetype.HighFlyer && look.Head == HeadVariant.Bald) look.Head = HeadVariant.Mask;
             if (archetype == Archetype.Powerhouse && look.Head == HeadVariant.Mask) look.Head = HeadVariant.Bald;
             return look;
+        }
+
+        // ---- character creation: the palettes the picker offers, and saving the pick
+        public static int SkinCount => Skins.Length;
+        public static int GearColorCount => GearColors.Length;
+        public static int HairCount => Hairs.Length;
+        public static Color SkinAt(int i) => Skins[((i % Skins.Length) + Skins.Length) % Skins.Length];
+        public static Color GearColorAt(int i) => GearColors[((i % GearColors.Length) + GearColors.Length) % GearColors.Length];
+        public static Color HairAt(int i) => Hairs[((i % Hairs.Length) + Hairs.Length) % Hairs.Length];
+
+        /// <summary>The look for a saved pick (Custom = false falls back to the preset variant).</summary>
+        public static WrestlerLook FromChoice(LookChoice c, int variantFallback)
+        {
+            if (c == null || !c.Custom) return Variant(variantFallback);
+            var look = new WrestlerLook
+            {
+                Skin = SkinAt(c.Skin), Primary = GearColorAt(c.Primary), Secondary = GearColorAt(c.Secondary), Hair = HairAt(c.Hair),
+                Head = (HeadVariant)Mathf.Clamp(c.Head, 0, 4),
+                Gear = (GearStyle)Mathf.Clamp(c.Gear, 0, 4),
+                Body = (BodyKind)Mathf.Clamp(c.Body, 0, 3),
+                CustomPads = c.CustomPads,
+            };
+            if (c.CustomPads) look.Pads = GearColorAt(c.Pads);
+            return look;
+        }
+
+        /// <summary>The player's own look: their custom pick, else the preset variant.</summary>
+        public static WrestlerLook Of(WrestlerState p) => FromChoice(p?.Look, p != null ? p.LookVariant : 0);
+
+        /// <summary>A preset variant written out as a pick (the starting point of the gear picker).</summary>
+        public static LookChoice ChoiceFromVariant(int index)
+        {
+            index = ((index % 6) + 6) % 6;
+            return new LookChoice
+            {
+                Custom = true, Skin = index % Skins.Length, Primary = index, Secondary = (index + 4) % GearColors.Length,
+                Hair = index % Hairs.Length, Head = index % 5, Gear = (int)GearStyle.Auto, Body = (int)BodyKind.Auto,
+            };
         }
 
         /// <summary>Look variants offered at character creation.</summary>

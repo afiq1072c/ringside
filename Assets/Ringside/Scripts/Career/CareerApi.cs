@@ -15,6 +15,9 @@ namespace Ringside.Career
         public string Name = "";
         public Archetype Archetype = Archetype.Powerhouse;
         public int LookVariant;
+        /// <summary>Custom gear and colours (null = the preset look).</summary>
+        public LookChoice Look;
+        public string Nickname = "";
         public string Hometown = "Scranton";
         public string Dream = "main-event the Grand Dome";
         public string Fear = "ending up like his old man";

@@ -143,7 +143,7 @@ namespace Ringside.UI
             Busy = true;
             if (pm.IsTutorialMatch) pm.Config.Tutorial = true; // scripted-ish first match (same config object is stored for replay)
             var looks = new WrestlerLook[4];
-            looks[0] = WrestlerLook.Variant(Career.Player.LookVariant);
+            looks[0] = WrestlerLook.Of(Career.Player);
 
             if (pm.IsTutorialMatch)
             {
