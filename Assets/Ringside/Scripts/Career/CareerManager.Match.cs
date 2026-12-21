@@ -275,6 +275,14 @@ namespace Ringside.Career
             var me = PlayerSnapshot();
             var cfg = MatchConfig.Tag(me, partnerNpc.ToSnapshot(), OpponentSnapshot(o1, false), OpponentSnapshot(o2, false), _s.Player.Tier, MatchSeed());
             cfg.ArenaName = ArenaName(pd);
+            // A tag match carries the heat of the hotter rivalry across the ring (it used to be flat: no rivalry, no history).
+            foreach (var foe in new[] { o1, o2 })
+            {
+                var fr = Rivalry(foe.Id);
+                if (fr == null) continue;
+                cfg.RivalryMeter = Math.Max(cfg.RivalryMeter, fr.Meter);
+                cfg.HasHistory |= fr.HasHistory || fr.Meetings > 0;
+            }
             var pm = NewPending(cfg, pd, o1, MatchKind.Tag, tagTitle != null ? "Tag title shot: " + tagTitle.Name : "Tag match with " + partnerNpc.Name);
             pm.IsTag = true;
             pm.PartnerName = partnerNpc.Name;
@@ -356,8 +364,12 @@ namespace Ringside.Career
                 var pd = PresetWrestlers.Promotion(promotionId);
                 return _s.World.AddNpc(WorldState.FromTemplate(PresetWrestlers.Generate(rng, pd.Tier), pd.Tier, pd.Id, false), rng);
             }
+            // Variety: the last few opponents sit out (never leaving the pool empty); the Rival and hot rivalries skip only the last one.
+            var recent = RecentOpponentIds(Balance.OpponentRecentAvoid);
+            string lastId = recent.Count > 0 ? recent[0] : "";
+            var fresh = avail.FindAll(n => !recent.Contains(n.Id));
             var rnpc = _s.World.Npc(_s.Rival.NpcId);
-            if (rnpc != null && avail.Contains(rnpc) && rng.NextDouble() < Balance.RivalMeetChance) return rnpc;
+            if (rnpc != null && avail.Contains(rnpc) && rnpc.Id != lastId && rng.NextDouble() < Balance.RivalMeetChance) return rnpc;
             if (rng.NextDouble() < Balance.RivalryOpponentBias)
             {
                 var hot = new List<NpcWrestler>();
@@ -365,13 +377,24 @@ namespace Ringside.Career
                 {
                     if (r.GrudgeAvailable || r.Meter <= 0) continue;
                     var n = _s.World.Npc(r.OpponentId);
-                    if (n != null && avail.Contains(n)) hot.Add(n);
+                    if (n != null && avail.Contains(n) && n.Id != lastId) hot.Add(n);
                 }
                 if (hot.Count > 0) return hot[rng.Next(hot.Count)];
             }
             avail.Remove(rnpc);
+            fresh.Remove(rnpc);
+            if (fresh.Count > 0) return fresh[rng.Next(fresh.Count)];
             if (avail.Count == 0) return rnpc;
             return avail[rng.Next(avail.Count)];
+        }
+
+        /// <summary>Opponent ids of the last <paramref name="n"/> matches, most recent first.</summary>
+        List<string> RecentOpponentIds(int n)
+        {
+            var l = new List<string>();
+            for (int i = _s.MatchHistory.Count - 1; i >= 0 && l.Count < n; i--)
+                if (!string.IsNullOrEmpty(_s.MatchHistory[i].OpponentId)) l.Add(_s.MatchHistory[i].OpponentId);
+            return l;
         }
 
         NpcWrestler EnsurePartner(PromotionDef pd)

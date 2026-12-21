@@ -1,0 +1,63 @@
+CAREER BALANCE REPORT | Balance v2/career v1 | 288 careers x 600 weeks | 50.1s
+
+== First-climb week (per career, gen 0): p10 / p50 / p90, never-reached count ==
+  Tier 1: 32 / 38 / 48   never: 0/288
+  Tier 2: 58 / 67 / 84   never: 0/288
+  Tier 3: 93 / 123 / 158   never: 0/288
+
+== Time share per tier (% of all career weeks) ==
+  T0 8.4%  T1 10.2%  T2 21.8%  T3 59.5%
+
+== Climb durations in weeks (first climbs): p10 / p50 / p90 ==
+  10 / 29 / 44  (n=1678)
+  re-climbs after a fall: 10 / 13 / 18  (n=1100)
+  into T1: first 5 / 29 / 44 (n=567)   re-climb 9 / 14 / 21 (n=11)
+  into T2: first 20 / 27 / 35 (n=559)   re-climb 10 / 13 / 17 (n=167)
+  into T3: first 20 / 34 / 46 (n=552)   re-climb 10 / 13 / 18 (n=922)
+  longest stall without a tier change: 86 / 118 / 220 (p50/p90/p99)
+
+== Falls ==
+  careers with >=1 fall: 288/288   falls per 100 weeks: 0.81   total 1406 (knee 544, headline 444, torch 418)
+  first fall week p10/p50/p90: 98 / 122 / 162   generations (retirements): avg 1.99, careers that retired 279/288
+  tier-downs total 1124, releases 49, contract breaks 1940, expiries 7582
+
+== Offers per 100 weeks at each tier (all / contract+re-sign / safety-net share / expired) ==
+  T0: 68.8 / 5.9 / 80% / 0.9
+  T1: 79.0 / 16.8 / 61% / 7.1
+  T2: 81.5 / 13.7 / 55% / 8.8
+  T3: 81.7 / 4.1 / 56% / 7.0
+
+== The Showdown (gen 0 and later; first one per career) ==
+  booked in 288/288 careers; played 288; won 142
+  booked-week p10/p50/p90: 114 / 150 / 186   at tier: T2=20, T3=268
+  weeks from first Tier 3 to Showdown: 6 / 24 / 43
+  STUCK seed 5012 Powerhouse Forgiving: first reach T1/T2/T3 39/67/112 longest stall 300 | end tier 3 pop 100/0 prestige 2061/0 honor False fraction 1.00 gen 0 age 31
+  STUCK seed 5219 Showman Forgiving: first reach T1/T2/T3 34/64/128 longest stall 271 | end tier 3 pop 100/0 prestige 2046/0 honor False fraction 1.00 gen 0 age 31
+
+== Results ==
+  win rate 57.5%  avg stars 2.85  titles won/career 24.4  defenses 12.1  injuries/career 17.5
+  Tier 3 matches that are not a plain weekly show: 62%   weeks between featured matches p50/p90/p99: 2 / 4 / 20
+
+== Match variety ==
+  same opponent as the previous match: 5.8%   opponent seen in the last 5 matches: 32.4%   distinct opponents per 10 matches: 7.3
+  same match type as the previous match: 35.5%
+  match types: Weekly show 49%, Tag match 9%, Old rival rematch 9%, Tournament block 6%, Grudge Match 5%, Title defense 4%, Title shot 4%, Tournament knockout 4%
+  star ratings: avg 2.85  share per band: 0-1: 0%  1-2: 14%  2-3: 42%  3-4: 34%  4-5: 11%
+  stars p5/p25/p50/p75/p95: 1.5 / 2.3 / 2.8 / 3.5 / 4.2  stddev 0.81
+  avg stars (p10-p90) by tier: T0 1.60 (1.1-2.3)   T1 2.21 (1.7-2.9)   T2 2.61 (2.0-3.5)   T3 3.25 (2.4-4.1)
+  avg stars by match type: Old rival rematch 4.08, Grudge Match 3.71, Prove-it title shot: GPPW World Heavyweight Championship 3.55, Tag title shot 3.53, Title defense 3.52, Title shot 3.31, Tournament block 3.11, Tournament knockout 3.09, The legend returns 3.08, Tag match 2.66 (sd 0.48, 3+ stars 28%), Weekly show 2.37 (sd 0.61, 3+ stars 18%)
+  (the line below is the share outside the 2-3 band)
+  stars by tier at match time not tracked; 5-star share 0.9%, under 1.5: 4.3%
+  Dream matches: offers 860, accepted 750, played 650 (won 359), fell through 92; per career 2.26, careers with >=1: 273/288
+  title wins per career by tier: T0 2.0  T1 1.8  T2 5.2  T3 15.4
+  injuries per 100 weeks / share of weeks lost, by tier: T0 3.5 / 12.3%   T1 2.8 / 9.7%   T2 2.8 / 9.7%   T3 2.9 / 10.1%
+  zero-action weeks: 0
+
+== By archetype / difficulty: median week of first Tier 3, careers never reaching T3, showdowns booked ==
+  Powerhouse T3 p50 134  never 0/72  showdown 72/72  falls/100w 0.80
+  Technician T3 p50 114  never 0/72  showdown 72/72  falls/100w 0.81
+  HighFlyer  T3 p50 126  never 0/72  showdown 72/72  falls/100w 0.81
+  Showman    T3 p50 117  never 0/72  showdown 72/72  falls/100w 0.83
+  Forgiving  T3 p50 102  never 0/96  showdown 96/96  falls/100w 0.74
+  Standard   T3 p50 126  never 0/96  showdown 96/96  falls/100w 0.85
+  Harsh      T3 p50 150  never 0/96  showdown 96/96  falls/100w 0.85

@@ -26,6 +26,7 @@ namespace Ringside.Tools
             public List<int> ReClimbDurations = new List<int>();
             public List<int>[] FirstByTier = { new List<int>(), new List<int>(), new List<int>(), new List<int>() };
             public List<int>[] ReByTier = { new List<int>(), new List<int>(), new List<int>(), new List<int>() };
+            public Dictionary<string, List<double>> StarsByLabel = new Dictionary<string, List<double>>(); public double[][] StarsByTier = { new double[0], new double[0], new double[0], new double[0] }; public List<double>[] StarList = { new List<double>(), new List<double>(), new List<double>(), new List<double>() }; public int SameOppConsecutive, SameOppIn5, MatchCount; public double UniqueOppIn10Sum; public int UniqueOppIn10N; public int SameLabelConsecutive; public List<double> Stars = new List<double>(); public List<string> RecentOpp = new List<string>(); public string PrevLabel = ""; public Dictionary<string,int> LabelCounts = new Dictionary<string,int>();
             public int DreamOffers, DreamBuilds, DreamPlayed, DreamWon, DreamFellThrough; public List<int> DreamWeeks = new List<int>(); public int T3Matches, T3Featured; public List<int> FeaturedGaps = new List<int>(); public int LastFeatured = -1;
             public int[] TitleWinsByTier = new int[4]; public int[] InjuryCountByTier = new int[4], InjuryWeeksByTier = new int[4]; public int SameWeekUpDown;
             public int Falls, FallsInjury, FallsScandal, FallsTorch, FirstFallWeek = -1, TierDowns, Releases, ContractBreaks, ContractExpiries;
@@ -95,6 +96,28 @@ namespace Ringside.Tools
                         if (d.Contains("[safety net]")) r.SafetyNetByTier[t]++;
                         break;
                     case "MATCH":
+                    {
+                        var mm = System.Text.RegularExpressions.Regex.Match(d, @"^[WL] vs (.+?)(?: \(tag w/ .*?\))? \| (.+?) \| ([0-9.]+)★");
+                        if (mm.Success)
+                        {
+                            string opp = mm.Groups[1].Value, lab = mm.Groups[2].Value;
+                            if (lab.StartsWith("Title defense")) lab = "Title defense"; else if (lab.StartsWith("Title shot")) lab = "Title shot";
+                            else if (lab.StartsWith("Tag title shot")) lab = "Tag title shot"; else if (lab.StartsWith("Tag match")) lab = "Tag match";
+                            else if (lab.Contains("block match")) lab = "Tournament block"; else if (lab.Contains("quarterfinal") || lab.Contains("semifinal") || lab.EndsWith(" final") || lab.EndsWith("Final")) lab = "Tournament knockout";
+                            r.MatchCount++;
+                            r.StarList[t].Add(double.Parse(mm.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture));
+                            if (!r.StarsByLabel.TryGetValue(lab, out var sl)) r.StarsByLabel[lab] = sl = new List<double>();
+                            sl.Add(double.Parse(mm.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture));
+                            r.Stars.Add(double.Parse(mm.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture));
+                            if (r.RecentOpp.Count > 0 && r.RecentOpp[r.RecentOpp.Count - 1] == opp) r.SameOppConsecutive++;
+                            if (r.RecentOpp.Skip(Math.Max(0, r.RecentOpp.Count - 5)).Contains(opp)) r.SameOppIn5++;
+                            r.RecentOpp.Add(opp);
+                            if (r.RecentOpp.Count >= 10) { r.UniqueOppIn10Sum += r.RecentOpp.Skip(r.RecentOpp.Count - 10).Distinct().Count(); r.UniqueOppIn10N++; }
+                            if (lab == r.PrevLabel) r.SameLabelConsecutive++;
+                            r.PrevLabel = lab;
+                            r.LabelCounts[lab] = (r.LabelCounts.TryGetValue(lab, out var c0) ? c0 : 0) + 1;
+                        }
+                    }
                         if (t == 3)
                         {
                             r.T3Matches++;
@@ -200,6 +223,23 @@ namespace Ringside.Tools
             P(""); P("== Results ==");
             P($"  win rate {runs.Sum(r => r.Wins) * 100.0 / Math.Max(1, runs.Sum(r => r.Matches)):0.0}%  avg stars {runs.Average(r => r.AvgStars):0.00}  titles won/career {runs.Average(r => r.TitleWins):0.0}  defenses {runs.Average(r => r.TitleDefenses):0.0}  injuries/career {runs.Average(r => r.Injuries):0.0}");
             P($"  Tier 3 matches that are not a plain weekly show: {runs.Sum(r => r.T3Featured) * 100.0 / Math.Max(1, runs.Sum(r => r.T3Matches)):0}%   weeks between featured matches p50/p90/p99: {Pct(runs.SelectMany(r => r.FeaturedGaps).Select(x => (double)x), .5, .9, .99)}");
+            {
+                int tm = runs.Sum(r => r.MatchCount);
+                P("");
+                P("== Match variety ==");
+                P($"  same opponent as the previous match: {runs.Sum(r => r.SameOppConsecutive) * 100.0 / tm:0.0}%   opponent seen in the last 5 matches: {runs.Sum(r => r.SameOppIn5) * 100.0 / tm:0.0}%   distinct opponents per 10 matches: {runs.Sum(r => r.UniqueOppIn10Sum) / Math.Max(1, runs.Sum(r => r.UniqueOppIn10N)):0.0}");
+                P($"  same match type as the previous match: {runs.Sum(r => r.SameLabelConsecutive) * 100.0 / tm:0.0}%");
+                var labels = runs.SelectMany(r => r.LabelCounts).GroupBy(kv => kv.Key).Select(g => (g.Key, g.Sum(kv => kv.Value))).OrderByDescending(x => x.Item2).Take(8);
+                P("  match types: " + string.Join(", ", labels.Select(l => $"{l.Key} {l.Item2 * 100.0 / tm:0}%")));
+                var all = runs.SelectMany(r => r.Stars).ToList();
+                P("  star ratings: avg " + all.Average().ToString("0.00") + "  share per band: " + string.Join("  ", new[] { (0.0, 1.0), (1.0, 2.0), (2.0, 3.0), (3.0, 4.0), (4.0, 5.01) }.Select(b => $"{b.Item1:0}-{Math.Min(5, b.Item2):0}: {all.Count(x => x >= b.Item1 && x < b.Item2) * 100.0 / all.Count:0}%")));
+                var sorted = all.OrderBy(x => x).ToArray();
+                P($"  stars p5/p25/p50/p75/p95: {sorted[(int)(sorted.Length * .05)]:0.0} / {sorted[(int)(sorted.Length * .25)]:0.0} / {sorted[sorted.Length / 2]:0.0} / {sorted[(int)(sorted.Length * .75)]:0.0} / {sorted[(int)(sorted.Length * .95)]:0.0}  stddev {Math.Sqrt(all.Average(x => (x - all.Average()) * (x - all.Average()))):0.00}");
+                P("  avg stars (p10-p90) by tier: " + string.Join("   ", Enumerable.Range(0, 4).Select(t => { var l = runs.SelectMany(r => r.StarList[t]).OrderBy(x => x).ToArray(); return l.Length == 0 ? $"T{t} n/a" : $"T{t} {l.Average():0.00} ({l[(int)(l.Length * .1)]:0.0}-{l[(int)(l.Length * .9)]:0.0})"; })));
+                P("  avg stars by match type: " + string.Join(", ", runs.SelectMany(r => r.StarsByLabel).GroupBy(kv => kv.Key).Select(g => (g.Key, l: g.SelectMany(kv => kv.Value).ToList())).Where(x => x.l.Count > tm / 100).OrderByDescending(x => x.l.Average()).Select(x => $"{x.Key} {x.l.Average():0.00}" + (x.Key == "Weekly show" || x.Key == "Tag match" ? $" (sd {Math.Sqrt(x.l.Average(v => (v - x.l.Average()) * (v - x.l.Average()))):0.00}, 3+ stars {x.l.Count(v => v >= 3.0) * 100 / x.l.Count}%)" : ""))));
+                P("  (the line below is the share outside the 2-3 band)");
+                P("  stars by tier at match time not tracked; 5-star share " + (all.Count(x => x >= 4.5) * 100.0 / all.Count).ToString("0.0") + "%, under 1.5: " + (all.Count(x => x < 1.5) * 100.0 / all.Count).ToString("0.0") + "%");
+            }
             P($"  Dream matches: offers {runs.Sum(r => r.DreamOffers)}, accepted {runs.Sum(r => r.DreamBuilds)}, played {runs.Sum(r => r.DreamPlayed)} (won {runs.Sum(r => r.DreamWon)}), fell through {runs.Sum(r => r.DreamFellThrough)}; per career {runs.Average(r => r.DreamPlayed):0.00}, careers with >=1: {runs.Count(r => r.DreamPlayed > 0)}/{n}");
             P("  title wins per career by tier: " + string.Join("  ", Enumerable.Range(0, 4).Select(t => $"T{t} {runs.Average(r => r.TitleWinsByTier[t]):0.0}")));
             P("  injuries per 100 weeks / share of weeks lost, by tier: " + string.Join("   ", Enumerable.Range(0, 4).Select(t => { double w = Math.Max(1, runs.Sum(r => r.WeeksAtTier[t])); return $"T{t} {runs.Sum(r => r.InjuryCountByTier[t]) * 100 / w:0.0} / {runs.Sum(r => r.InjuryWeeksByTier[t]) * 100 / w:0.0}%"; })));

@@ -133,7 +133,7 @@ namespace Ringside.Tests
         {
             var cfg = Cfg(2, Stakes.TournamentLate, rivalry: 50, moment: true);
             var h = MatchQualityScorer.ComputeHype(cfg, 60);
-            Assert.That(h.Rivalry, Is.EqualTo(0.6 * 0.5).Within(1e-9));
+            Assert.That(h.Rivalry, Is.EqualTo(0.7 * 0.5).Within(1e-9));
             Assert.That(h.Stakes, Is.EqualTo(0.4).Within(1e-9));
             Assert.That(h.Crowd, Is.EqualTo(0.5 * (Balance.BaseCrowd[2] / 100.0) * 0.6).Within(1e-9));
             Assert.That(h.CareerMoment, Is.EqualTo(0.4).Within(1e-9));

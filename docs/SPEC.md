@@ -19,8 +19,8 @@ Pure C#, seeded System.Random, tick-based (~2s/tick, 150–210 ticks), momentum 
 Match Quality = clamp(PreMatchHype + InMatchPerformance, 1.0, 5.0), display rounded to nearest 0.5.
 
 Pre-Match Hype (0–2.0), computed BEFORE the match and SHOWN on the Tale of the Tape:
-- Rivalry heat (0.6): 0.6 * (rivalryMeter/100)
-- Stakes (0.5): Title 0.5, Grudge 0.5, Tournament semifinal+ 0.4, Tournament early 0.2, Standard 0
+- Rivalry heat (0.7): 0.7 * (rivalryMeter/100). Tag matches use the hotter opponent's meter.
+- Stakes (0.6): Title 0.6, Grudge 0.6, Tournament semifinal+ 0.4, Tournament early 0.2, Standard 0
 - Crowd investment (0.5): 0.5 * (tierCrowd/100) * (avgPopularity/100)
 - Career moment (0.4): 0.4 if a flag is set (first title shot, post-injury comeback, final match, tier debut, rival returns); only ONE counts
 Sum, clamp [0, 2.0].
