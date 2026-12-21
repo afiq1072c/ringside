@@ -88,7 +88,8 @@ namespace Ringside
         public const float DefaultSpeedStandard = DefaultMatchSpeed;
         public const float DefaultSpeedBigMatch = SpeedSlow;
         /// <summary>Extra hold (seconds at 1x) after a moment so the beat reads; divided by speed.</summary>
-        public const float NearFallHoldSeconds = 2.0f;
+        /// <summary>Near-fall length around the count (the cover, the count, the kickout, a breath); raised with the slower referee count.</summary>
+        public const float NearFallHoldSeconds = 2.6f;
         public const float FinisherHoldSeconds = 1.2f;
         public const float HotTagHoldSeconds = 1.0f;
         public const float TagHoldSeconds = 0.6f;
@@ -107,8 +108,10 @@ namespace Ringside
         public const float ApronScale = 0.75f;
         /// <summary>Feed length on screen.</summary>
         public const int CommentaryFeedLines = 4;
-        /// <summary>Seconds a pin count step lasts at 1x ("1... 2...").</summary>
-        public const float PinCountStepSeconds = 0.45f;
+        /// <summary>Real seconds a pin count step lasts at 1x ("1... 2...": afiq, 21 Dec: the referee counts too fast).</summary>
+        public const float PinCountRealSeconds = 0.95f;
+        /// <summary>The same step in the director's play-rate units (what WaitScaled and the PinCount clock take).</summary>
+        public const float PinCountStepSeconds = PinCountRealSeconds * (float)PlayRate1x;
 
         // =====================================================================
         // CROWD VISUALS AND AUDIO (read the sim's crowd channel; never recompute)

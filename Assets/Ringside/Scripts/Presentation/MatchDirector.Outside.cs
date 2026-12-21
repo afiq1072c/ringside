@@ -120,7 +120,7 @@ namespace Ringside.Presentation
                 bool any = false;
                 foreach (var v in views) if (v?.Path != null) any = true;
                 if (!any) yield break;
-                t += Time.deltaTime * _speed;
+                t += Time.deltaTime * PlayRate;
                 yield return null;
             }
             foreach (var v in views) if (v?.Path != null) { var e = v.Path.End; v.Path = null; v.Anim.HomeX = PixelLayout.WorldX(e.x); v.Anim.BaseY = PixelLayout.WorldY(e.y); v.Anim.SpriteOverride = null; v.Anim.LiftPx = 0; SetBounds(v); }
@@ -224,7 +224,7 @@ namespace Ringside.Presentation
             if (v == null) yield break;
             // Let the hit sell first (down on the mat), then roll under the bottom rope toward the camera.
             float t = 0f;
-            while (v.Core.IsPlaying && v.Anim.ShownSprite != PoseNames.Down && t < 1.2f && !_skipRequested) { t += Time.deltaTime * _speed; yield return null; }
+            while (v.Core.IsPlaying && v.Anim.ShownSprite != PoseNames.Down && t < 1.2f && !_skipRequested) { t += Time.deltaTime * PlayRate; yield return null; }
             StartPath(v, OutsideChoreo.RollOut(Sx(v.Anim), Sy(v.Anim)), idlePose: true);
             v.Loc = RingLocation.Floor; v.InRing = false;
             _audio.Pop(0.3f);

@@ -311,7 +311,7 @@ namespace Ringside.Presentation
         {
             yield return WaitScaled(0.12f);
             float guard = 0f;
-            while (_lock != null && guard < 2f && !_skipRequested) { guard += Time.deltaTime * _speed; yield return null; }
+            while (_lock != null && guard < 2f && !_skipRequested) { guard += Time.deltaTime * PlayRate; yield return null; }
             if (_stage == null || _skipRequested) yield break;
             var answer = info.Answer;
             var move = MoveCatalog.ByName(answer.MoveName);

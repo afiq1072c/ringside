@@ -74,8 +74,23 @@ namespace Ringside
         public const int PixelGroundedGapPx = 14;
         /// <summary>Dodging a dive: frames rolling away and px rolled.</summary>
         public const int PixelDodgeRollFrames = 14, PixelDodgeRollPx = 26;
-        /// <summary>Frames a match-ending submission is held (until the tap and the bell).</summary>
-        public const int PixelSubmissionHoldFrames = 84;
+        /// <summary>
+        /// A submission on screen (afiq, 21 Dec: "submission should last longer so you feel the struggle and pain"). Seconds are in
+        /// play-rate units like every wait (x1/PlayRate1x at 1x). Old: the lead plus the tap beat was about 1.35 s; now about
+        /// 2.5x that: the ref checks in, the victim claws toward the ropes in a struggle loop while the attacker cranks in pulses.
+        /// </summary>
+        public const float SubmissionLeadSeconds = 0.35f;
+        /// <summary>The held struggle before the tap, and before the rope break.</summary>
+        public const float SubmissionHoldSeconds = 2.7f, SubmissionRopeBreakSeconds = 2.4f;
+        /// <summary>The beat after the tap (the ref calls it) and after a rope break (relief).</summary>
+        public const float SubmissionTapBeatSeconds = 0.5f, SubmissionReliefSeconds = 0.9f;
+        /// <summary>How far (px) the held pair crawls toward the nearest rope at the most.</summary>
+        public const int SubmissionCrawlPx = 7;
+        /// <summary>The victim's pained shake is one pixel, flipping every this many animation frames.</summary>
+        public const int SubmissionShakeFrames = 3;
+        /// <summary>Struggle loop: the victim's frames (strain) shrink from the first to the last, the attacker's cranks grow.</summary>
+        public const int SubmissionStrainFramesStart = 24, SubmissionStrainFramesEnd = 10, SubmissionCrankFramesStart = 8, SubmissionCrankFramesEnd = 16;
+        public const float SubmissionCrankLungeStart = 0.03f, SubmissionCrankLungeEnd = 0.09f;
         /// <summary>A missed dive: frames crashed on the mat clutching the gut.</summary>
         public const int PixelCrashFrames = 26;
 

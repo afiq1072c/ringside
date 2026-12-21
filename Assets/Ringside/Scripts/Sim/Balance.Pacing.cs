@@ -1,7 +1,7 @@
 // Balance.Pacing.cs: how long a match takes to WATCH (presentation only; the sim never reads these).
 //
 // The sim's tick count is untouched (SPEC 150-210 ticks, about 168 on average). The on-screen clock and
-// the 1x beat per tick are set so a normal match reads about 3:00 at the bell and a big match about 5:00,
+// the 1x beat per tick are set so a normal match reads about 3:45 at the bell and a big match about 6:15 (afiq, 21 Dec: 25% slower),
 // and each takes that long to watch at 1x (Tools/MatchLogHarness "pace" estimates it). 2x and 3x divide
 // every wait, animation, camera move and crowd loop; Skip runs the sim to the end.
 //
@@ -12,12 +12,20 @@ namespace Ringside
     public static partial class Balance
     {
         // =====================================================================
+        // PLAY RATE (afiq, 21 Dec: "the fight is too fast paced even at 1x, make it slower")
+        // =====================================================================
+        /// <summary>How fast 1x plays compared with the old 1x (0.80 = 25% slower). The director multiplies it into the
+        /// speed (animation frames, holds, waits, camera and FX time), so 2x and 3x keep their ratios to 1x. Every
+        /// "seconds at 1x" constant in the beat and Est* tables is in old-1x units; the real watch time is units / PlayRate1x.</summary>
+        public const double PlayRate1x = 0.80;
+
+        // =====================================================================
         // ON-SCREEN MATCH CLOCK
         // =====================================================================
         /// <summary>Match-clock seconds per sim tick (HUD clock, results panel, interstitials). The sim's own
         /// <see cref="SecondsPerTick"/> stays 2.0 (5-7 minutes of sim time); the broadcast clock runs at 2.1 s
-        /// per tick times the match's pace scale (3:00 normal, 5:00 big).</summary>
-        public const double ClockSecondsPerTick = 2.1;
+        /// per tick (old 2.1 stretched by the play rate) times the match's pace scale (3:45 normal, 6:15 big).</summary>
+        public const double ClockSecondsPerTick = 2.1 / PlayRate1x;
         /// <summary>afiq (20 Dec): title matches average about 7:00 to watch at 1x and normal matches about 5:00.
         /// Title matches use the full beats and clock above; every other match scales both by this.</summary>
         /// <summary>Changed again (20 Dec, later): normal matches about 3:00, big matches (title, grudge,
@@ -82,9 +90,14 @@ namespace Ringside
         // ESTIMATES of the director's scripted sequences (seconds at 1x): only the headless
         // estimator uses these; the live director measures the real time it spent.
         // =====================================================================
-        public const double EstNearFallSeconds = 2.6;
-        public const double EstPinSeconds = 4.6;
-        public const double EstSubmissionSeconds = 3.6;
+        /// <summary>Near-fall: the cover, the referee's slower count (PinCountStepSeconds), the kickout and its breath.</summary>
+        public const double EstNearFallSeconds = 3.2;
+        /// <summary>A pinfall finish: cover, the slower count to three, the bell and the raised hand.</summary>
+        public const double EstPinSeconds = 5.6;
+        /// <summary>A submission finish: the longer held struggle (SubmissionLead + Hold + TapBeat = 3.55 instead of 1.35), the bell, the raised hand.</summary>
+        public const double EstSubmissionSeconds = 5.8;
+        /// <summary>A submission finisher the man escapes: the held struggle, then the rope break and relief.</summary>
+        public const double EstRopeBreakSeconds = 4.3;
         public const double EstFinisherSeconds = 1.2;
         public const double EstTagSeconds = 1.4;
         public const double EstHotTagSeconds = 2.6;

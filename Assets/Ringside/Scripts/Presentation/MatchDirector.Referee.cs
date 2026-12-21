@@ -178,7 +178,7 @@ namespace Ringside.Presentation
             while (!pc.Done && t < limit && !_skipRequested)
             {
                 if (pc.Shown > shown) { shown = pc.Shown; CountBanner(shown, end); }
-                t += Time.deltaTime * _speed;
+                t += Time.deltaTime * PlayRate;
                 yield return null;
             }
             if (_pinCount == pc) _pinCount = null;

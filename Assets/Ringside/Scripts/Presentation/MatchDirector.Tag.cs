@@ -95,7 +95,7 @@ namespace Ringside.Presentation
             var tagMove = Db.Moves.Move("Tag");
             old.Core.Play(tagMove);
             float t = 0f, hitAt = tagMove.HitFrame / (float)Balance.AnimFramesPerSecond;
-            while (t < hitAt && !_skipRequested) { t += Time.deltaTime * _speed; yield return null; }
+            while (t < hitAt && !_skipRequested) { t += Time.deltaTime * PlayRate; yield return null; }
             var hand = new Vector3((old.Anim.FeetPosition.x + incoming.Anim.FeetPosition.x) * 0.5f, old.Anim.FeetPosition.y + 30f / Balance.PixelPPU, 0f);
             _pfx.Spawn(PixelFxKind.Spark, hand);
             _audio.Impact(false);

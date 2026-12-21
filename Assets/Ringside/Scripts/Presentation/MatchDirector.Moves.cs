@@ -115,30 +115,5 @@ namespace Ringside.Presentation
                 StartPath(v, new PixelPath(x, y).To(x, Balance.PixelFeetY, frames, PixelPath.Walk), idlePose: false);
             }
         }
-
-        /// <summary>The submission that ends the match: the winner's finisher hold (by its name) or his style's, locked until the bell.</summary>
-        void PlaySubmissionFinish(WrestlerView winner, WrestlerView loser)
-        {
-            string name = MoveVariants.FinisherAnim(winner.W?.FinisherName);
-            var hold = name != null ? Db.Moves.Move(name) : null;
-            if (hold == null || hold.Sell != ExtraMoves.SellHold)
-            {
-                switch (winner.W != null ? winner.W.Archetype : Archetype.Showman)
-                {
-                    case Archetype.Technician: name = "Crossface"; break;
-                    case Archetype.Powerhouse: name = "Boston Crab"; break;
-                    case Archetype.HighFlyer: name = "Armbar"; break;
-                    default: name = "Sharpshooter"; break;
-                }
-                hold = Db.Moves.Move(name);
-            }
-            if (!_pixel)
-            {
-                winner.Core.Play(new MoveSequence { Name = "hold" }.Add(PoseNames.GrappleStart, 8, EaseType.EaseOut).Add(PoseNames.GrappleHold, 40));
-                return;
-            }
-            winner.Core.Play(ExtraMoves.Held(hold, Balance.PixelSubmissionHoldFrames));
-            LockGrapple(new ImpactInfo { Atk = winner, Def = loser, Landed = true, SellName = SellNames.None });
-        }
     }
 }
