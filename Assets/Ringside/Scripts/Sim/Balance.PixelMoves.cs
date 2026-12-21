@@ -55,7 +55,7 @@ namespace Ringside
         /// corner", how far he staggers out afterwards (px, frames) and how long he stays pinned there if nothing follows (frames).</summary>
         public const int PixelCornerWorkGapPx = 16, PixelCornerNearPx = 34, PixelCornerStaggerOutPx = 34, PixelCornerStaggerFrames = 18, PixelCornerHoldFrames = 150;
         /// <summary>A charge into the corner starts this far back (px) so there is a run to show.</summary>
-        public const int PixelCornerChargeBackPx = 56;
+        public const int PixelCornerChargeBackPx = 76;
         /// <summary>Superplex: lift (px) of the man sat on the top turnbuckle, frames he is lifted up there, and the gap (px) between the two on the corner.</summary>
         public const int PixelSuperplexSeatLiftPx = 22, PixelSuperplexSeatFrames = 10, PixelSuperplexGapPx = 14;
         /// <summary>Climbing the turnbuckle: frames per step (two steps), then the balance wobble frames.</summary>
@@ -74,6 +74,8 @@ namespace Ringside
         public const int PixelGroundedGapPx = 14;
         /// <summary>Dodging a dive: frames rolling away and px rolled.</summary>
         public const int PixelDodgeRollFrames = 14, PixelDodgeRollPx = 26;
+        /// <summary>Corner splash: frames airborne before the hit, takeoff distance from the man, and how high it flies.</summary>
+        public const int PixelSplashLeapFrames = 5, PixelSplashTakeoffPx = 30, PixelSplashLiftPx = 9;
         /// <summary>
         /// A submission on screen (afiq, 21 Dec: "submission should last longer so you feel the struggle and pain"). Seconds are in
         /// play-rate units like every wait (x1/PlayRate1x at 1x). Old: the lead plus the tap beat was about 1.35 s; now about
