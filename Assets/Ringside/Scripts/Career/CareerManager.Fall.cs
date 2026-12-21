@@ -466,6 +466,7 @@ namespace Ringside.Career
             _s.Tournament = new TournamentState();
             _s.FinalRun = new FinalRunState { TimesStarted = 0 };
             _s.MarkedMan = new MarkedManState();
+            _s.Dream = new DreamMatchState();
             _s.Partner = new TagPartnerState();
             _s.Protege = new ProtegeState();
             _s.Rivalries.Clear();

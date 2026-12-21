@@ -27,6 +27,8 @@ namespace Ringside.Presentation
             public bool Engaged;
             /// <summary>0..1: the man in the hold shakes one pixel (a submission).</summary>
             public float Strain;
+            /// <summary>Do not let go before this sequence frame (a hold whose set-up passes through unpaired poses).</summary>
+            public int KeepUntilFrame;
         }
         GrappleLock _lock;
 
@@ -132,13 +134,18 @@ namespace Ringside.Presentation
             string shown = PixelMotionLibrary.Active != null ? atk.PixelSpriteNow : PixelPoseMap.SpriteFor(atk.Core.DisplayPoseName);
             if (!atk.Core.IsPlaying || !PixelGrapplePairs.TryGet(shown, out var pair))
             {
+                if (atk.Core.IsPlaying && atk.Core.SequenceFrame < _lock.KeepUntilFrame)
+                {
+                    def.SpriteOverride = null; def.LiftPx = 0; def.ShowShadow = true;
+                    return;
+                }
                 if (_lock.Engaged || !atk.Core.IsPlaying) ReleaseGrapple();
                 return;
             }
             _lock.Engaged = true;
             float atkPx = PixelLayout.ScreenX(PixelLayout.Snap(atk.FeetX));
             PixelGrapplePairs.Place(pair, atkPx, atk.Facing, out float defPx, out int defFacing);
-            if (_lock.Strain > 0.01f && ((int)(_frameAccum / Balance.SubmissionShakeFrames) & 1) == 0) defPx += atk.Facing; // pained: one pixel, never more
+            if (_lock.Strain > 0.01f && ((_stage.Frame / Balance.SubmissionShakeFrames) & 1) == 0) defPx += atk.Facing; // pained: one pixel, never more
             def.CancelKnockback();
             def.WalkTarget = null;
             def.HomeX = Mathf.Clamp(PixelLayout.WorldX(defPx), -RingHalf - 1f, RingHalf + 1f);

@@ -106,7 +106,7 @@ namespace Ringside.Career
         internal BookingKind Booking;
         internal string RivalryKey = "";
         internal bool LegendMatch;
-        internal bool IsDreamMatch;
+        public bool IsDreamMatch;
     }
 
     [Serializable]

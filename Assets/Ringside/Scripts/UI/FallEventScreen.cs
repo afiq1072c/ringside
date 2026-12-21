@@ -40,7 +40,7 @@ namespace Ringside.UI
             s._doc = UiKit.CreateDocument(go, 50);
             s._audio = go.AddComponent<AudioSource>();
             s._audio.clip = ProceduralAudio.Sting(); // AUDIO SWAP POINT: replace with an authored music sting
-            s._audio.volume = 0.6f;
+            s._audio.volume = 0.6f * Ringside.Presentation.AudioLevels.Sfx;
             s._audio.Play();
             UiSound.Play(UiSfx.Rumble);
             // Near-silence for the fall: the song drops away so the sting and the choice carry the moment.

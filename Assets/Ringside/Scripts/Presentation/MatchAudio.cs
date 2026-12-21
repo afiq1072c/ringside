@@ -83,13 +83,13 @@ namespace Ringside.Presentation
         {
             if (_crowd == null) return;
             float k = 1f - Mathf.Exp(-Balance.CrowdAudioLerpPerSecond * Time.unscaledDeltaTime);
-            _crowd.volume = Mathf.Lerp(_crowd.volume, Mathf.Lerp(Balance.CrowdVolumeMin, Balance.CrowdVolumeMax, _crowdTarget), k);
+            _crowd.volume = Mathf.Lerp(_crowd.volume, Mathf.Lerp(Balance.CrowdVolumeMin, Balance.CrowdVolumeMax, _crowdTarget) * AudioLevels.Crowd, k);
             _crowd.pitch = Mathf.Lerp(_crowd.pitch, Mathf.Lerp(Balance.CrowdPitchMin, Balance.CrowdPitchMax, _crowdTarget), k);
             if (_roar != null && _roar.clip != null)
             {
                 // The roar layer fades in over the top half of the crowd channel (plus any pop).
                 float heat = Mathf.Clamp01((_crowdTarget - 0.45f) / 0.55f + _roarBoost);
-                _roar.volume = Mathf.Lerp(_roar.volume, heat * Balance.CrowdVolumeMax, k);
+                _roar.volume = Mathf.Lerp(_roar.volume, heat * Balance.CrowdVolumeMax * AudioLevels.Crowd, k);
                 _roarBoost = Mathf.MoveTowards(_roarBoost, 0f, Time.unscaledDeltaTime * 0.6f);
             }
         }

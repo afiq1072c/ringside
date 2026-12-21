@@ -34,6 +34,8 @@ namespace Ringside.UI
     /// </summary>
     public static class Celebrations
     {
+        static int _latest; // the newest card owns the music: an older one closing must not undo its duck
+
         /// <summary>Build celebrations from this week's career log (most important first).</summary>
         public static List<Celebration> FromLog(CareerManager c, List<CareerLogEntry> log, WeekSnapshot before)
         {
@@ -280,8 +282,10 @@ namespace Ringside.UI
             // While the cold open runs, Esc (like a click) jumps to the card instead of closing it.
             Action skipCold = null;
             app.Router.SetDismiss(overlay, () => { if (skipCold != null) skipCold(); else done(); });
+            int mine = ++_latest;
             overlay.RegisterCallback<DetachFromPanelEvent>(_ =>
             {
+                if (mine != _latest) return;
                 Ringside.Presentation.Music.Duck(1f);
                 Ringside.Presentation.Music.StopCrowdBed();
             });

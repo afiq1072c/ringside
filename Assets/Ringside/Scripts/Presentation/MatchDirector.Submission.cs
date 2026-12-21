@@ -57,12 +57,17 @@ namespace Ringside.Presentation
             List<int> cranks = null;
             float baseX = winner.Anim.HomeX;
             int dir = baseX >= 0f ? 1 : -1; // the nearest rope
-            float crawl = Balance.SubmissionCrawlPx / Balance.PixelPPU;
+            float crawl = Balance.SubmissionCrawlPx / (float)Balance.PixelPPU;
             if (_pixel)
             {
-                cranks = ExtraMoves.StruggleCranks(frames);
-                winner.Core.Play(ExtraMoves.StruggleHold(hold, frames, release: !tap));
+                // the set-up before the hold bites comes out of the hold's time, so the tap beat still lands inside the scene
+                int lead = hold.HitFrame;
+                int struggle = Mathf.Max(1, frames - lead);
+                cranks = ExtraMoves.StruggleCranks(struggle);
+                for (int i = 0; i < cranks.Count; i++) cranks[i] += lead;
+                winner.Core.Play(ExtraMoves.StruggleHold(hold, struggle, release: !tap));
                 LockGrapple(new ImpactInfo { Atk = winner, Def = loser, Landed = true, SellName = SellNames.None });
+                if (_lock != null) _lock.KeepUntilFrame = lead;
             }
             else
                 winner.Core.Play(new MoveSequence { Name = "hold" }.Add(PoseNames.GrappleStart, 8, EaseType.EaseOut).Add(PoseNames.GrappleHold, frames + 12));

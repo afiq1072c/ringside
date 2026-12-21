@@ -39,5 +39,23 @@ namespace Ringside.Tests
                     Assert.That(held.Last().PoseName, Does.Contain(PixelPosesExtra.TapSuffix), name + " ends on the tap");
                 }
         }
+
+        [Test]
+        public void TheStruggle_NeverRunsPastItsFrames_SoTheTapShowsInTime()
+        {
+            var lib = new MoveLibrary();
+            ExtraMoves.AddMissing(lib);
+            foreach (var name in Holds)
+                foreach (int frames in new[] { 84, 150, 151 })
+                    foreach (bool release in new[] { true, false })
+                    {
+                        var hold = lib.Move(name);
+                        var keys = ExtraMoves.StruggleHold(hold, frames, release).Keys;
+                        var held = keys.Skip(keys.FindIndex(k => k.IsHit) + 1).ToList();
+                        int beat = (int)System.Math.Round(Ringside.Balance.SubmissionTapBeatSeconds * Ringside.Balance.AnimFramesPerSecond);
+                        // release: get-off keys (6 + 1); tap: the tap beat
+                        Assert.That(held.Sum(k => k.Frames), Is.EqualTo(frames + (release ? 7 : beat)), name);
+                    }
+        }
     }
 }
