@@ -99,6 +99,13 @@ namespace Ringside.Animation.Pixel
         public const string Armbar = "armbar", ArmbarB = "armbar-b", Armbarred = "armbarred", ArmbarredB = "armbarred-b",
             Crab = "crab", CrabB = "crab-b", Crabbed = "crabbed", CrabbedB = "crabbed-b", Sleeper = "sleeper", Choked = "choked", ChokedB = "choked-b",
             Crossface = "crossface", CrossfaceB = "crossface-b", ProneHeld = "prone-held";
+        // A hold that hurts: straining for the ropes, fading, tapping out (attacker and defender frames share the suffix).
+        public const string ReachSuffix = "-reach", FadeSuffix = "-fade", TapSuffix = "-tap", TapBSuffix = "-tap-b";
+        public static readonly string[] HoldBases = { Armbar, Crab, Sleeper, Crossface };
+        public static readonly string[] HoldDefenders = { Armbarred, Crabbed, Choked, ProneHeld };
+        public static readonly string[] HoldSuffixes = { ReachSuffix, FadeSuffix, TapSuffix, TapBSuffix };
+        // ---- corner splash, side on: leap, chest to chest, land
+        public const string SplashLeap = "splash-leap", SplashHit = "splash-hit", SplashLand = "splash-land";
         // ---- selling, taunts
         public const string HurtGut = "hurt-gut", HurtHead = "hurt-head", HurtBack = "hurt-back", Point = "point", Flex = "flex", HandsUp = "hands-up";
         // ---- sequence links (docs/sequential_wrestling_research.md): rope-run hub, counters
@@ -118,6 +125,15 @@ namespace Ringside.Animation.Pixel
             Armbar, ArmbarB, Armbarred, ArmbarredB, Crab, CrabB, Crabbed, CrabbedB, Sleeper, Choked, ChokedB, Crossface, CrossfaceB, ProneHeld,
             HurtGut, HurtHead, HurtBack, Point, Flex, HandsUp,
             Leapfrog, ToeHold, Snapmare, Headscissors, Stomp, BigBoot,
+            SplashLeap, SplashHit, SplashLand,
+            Armbar + ReachSuffix, Armbar + FadeSuffix, Armbar + TapSuffix, Armbar + TapBSuffix,
+            Armbarred + ReachSuffix, Armbarred + FadeSuffix, Armbarred + TapSuffix, Armbarred + TapBSuffix,
+            Crab + ReachSuffix, Crab + FadeSuffix, Crab + TapSuffix, Crab + TapBSuffix,
+            Crabbed + ReachSuffix, Crabbed + FadeSuffix, Crabbed + TapSuffix, Crabbed + TapBSuffix,
+            Sleeper + ReachSuffix, Sleeper + FadeSuffix, Sleeper + TapSuffix, Sleeper + TapBSuffix,
+            Choked + ReachSuffix, Choked + FadeSuffix, Choked + TapSuffix, Choked + TapBSuffix,
+            Crossface + ReachSuffix, Crossface + FadeSuffix, Crossface + TapSuffix, Crossface + TapBSuffix,
+            ProneHeld + ReachSuffix, ProneHeld + FadeSuffix, ProneHeld + TapSuffix, ProneHeld + TapBSuffix,
         };
 
         /// <summary>Run cycle frame after <paramref name="framesRun"/> running frames (contact, flight, contact, flight).</summary>
@@ -266,6 +282,39 @@ namespace Ringside.Animation.Pixel
             Add(CrossfaceB, S, false, 5, 13, 2, 12, -9, 10, 1, 13, 6, 11, 10, 10, 2, 11, 7, 9, 11, 9, -9, 10, -15, 7, -20, 3, -8, 9, -14, 5, -19, 2).FaceDown = true;
             Add(ProneHeld, S, true, -16, 7, -12, 6, 2, 4, -10, 6, -13, 2, -17, 2, -10, 4, -14, 2, -18, 3, 2, 5, 9, 5, 16, 5, 3, 3, 10, 3, 17, 3).FaceDown = true;
             d[Crabbed].ToesDown = d[CrabbedB].ToesDown = d[ProneHeld].ToesDown = true;
+
+            // The attacker's side of the struggle: he leans into it as the man reaches, then holds through the tap.
+            void Alias(string name, string of) { var s = d[of].Scaled(1f); s.Name = name; d[name] = s; }
+            foreach (var h in new[] { (Armbar, ArmbarB), (Crab, CrabB), (Sleeper, Sleeper), (Crossface, CrossfaceB) })
+            {
+                Alias(h.Item1 + ReachSuffix, h.Item2); Alias(h.Item1 + FadeSuffix, h.Item1);
+                Alias(h.Item1 + TapSuffix, h.Item1); Alias(h.Item1 + TapBSuffix, h.Item2);
+            }
+
+            // The man in the hold: an arm stretched out for the ropes (head up), going limp (head and arm on the mat),
+            // and the free hand slapping (tap up, tap down).
+            Add(Armbarred + ReachSuffix, S, true, -17, 7, -13, 6, 2, 4, -10, 6, -10, 11, -10, 16, -11, 5, -17, 6, -23, 6, 2, 5, 9, 10, 14, 3, 3, 3, 10, 3, 17, 2);
+            Add(Armbarred + FadeSuffix, S, true, -16, 3, -12, 4, 2, 4, -10, 5, -10, 10, -10, 16, -10, 3, -14, 1, -18, 1, 2, 5, 8, 7, 14, 3, 3, 3, 10, 3, 17, 2);
+            Add(Armbarred + TapSuffix, S, true, -16, 5, -12, 5, 2, 4, -10, 6, -10, 11, -10, 16, -10, 4, -7, 9, -3, 13, 2, 5, 8, 9, 13, 3, 3, 3, 10, 3, 17, 2);
+            Add(Armbarred + TapBSuffix, S, true, -16, 5, -12, 5, 2, 4, -10, 6, -10, 11, -10, 16, -10, 4, -6, 3, -2, 1, 2, 5, 8, 9, 13, 3, 3, 3, 10, 3, 17, 2);
+            Add(Crabbed + ReachSuffix, S, true, -17, 9, -13, 7, 2, 5, -10, 7, -13, 2, -17, 2, -11, 6, -18, 5, -25, 5, 2, 6, 10, 8, 9, 19, 3, 5, 11, 6, 10, 18).FaceDown = true;
+            Add(Crabbed + FadeSuffix, S, true, -16, 2, -12, 3, 2, 5, -10, 4, -13, 1, -17, 1, -10, 2, -14, 1, -18, 1, 2, 6, 10, 8, 9, 19, 3, 5, 11, 6, 10, 18).FaceDown = true;
+            Add(Crabbed + TapSuffix, S, true, -16, 6, -12, 6, 2, 5, -10, 7, -13, 2, -17, 2, -10, 5, -13, 10, -17, 13, 2, 6, 10, 8, 9, 19, 3, 5, 11, 6, 10, 18).FaceDown = true;
+            Add(Crabbed + TapBSuffix, S, true, -16, 6, -12, 6, 2, 5, -10, 7, -13, 2, -17, 2, -10, 5, -14, 3, -18, 1, 2, 6, 10, 8, 9, 19, 3, 5, 11, 6, 10, 18).FaceDown = true;
+            Add(Choked + ReachSuffix, S, true, -1, 22, -2, 17, -3, 4, -3, 15, 1, 15, 1, 19, -1, 15, 5, 16, 12, 17, -3, 4, 4, 6, 11, 3, -2, 3, 5, 5, 12, 2);
+            Add(Choked + FadeSuffix, S, true, 1, 18, -2, 15, -3, 4, -3, 13, -1, 8, 1, 3, -2, 13, 2, 8, 5, 3, -3, 4, 4, 6, 11, 3, -2, 3, 5, 5, 12, 2);
+            Add(Choked + TapSuffix, S, true, -3, 22, -3, 17, -3, 4, -3, 15, 1, 15, 1, 19, -2, 14, 3, 11, 8, 13, -3, 4, 4, 6, 11, 3, -2, 3, 5, 5, 12, 2);
+            Add(Choked + TapBSuffix, S, true, -3, 22, -3, 17, -3, 4, -3, 15, 1, 15, 1, 19, -2, 14, 3, 9, 8, 5, -3, 4, 4, 6, 11, 3, -2, 3, 5, 5, 12, 2);
+            Add(ProneHeld + ReachSuffix, S, true, -17, 9, -13, 7, 2, 4, -10, 7, -13, 2, -17, 2, -11, 6, -18, 5, -25, 5, 2, 5, 9, 5, 16, 5, 3, 3, 10, 3, 17, 3).FaceDown = true;
+            Add(ProneHeld + FadeSuffix, S, true, -16, 3, -12, 3, 2, 4, -10, 4, -13, 1, -17, 1, -10, 2, -14, 1, -18, 1, 2, 5, 9, 5, 16, 5, 3, 3, 10, 3, 17, 3).FaceDown = true;
+            Add(ProneHeld + TapSuffix, S, true, -16, 7, -12, 6, 2, 4, -10, 6, -13, 2, -17, 2, -10, 5, -13, 10, -17, 13, 2, 5, 9, 5, 16, 5, 3, 3, 10, 3, 17, 3).FaceDown = true;
+            Add(ProneHeld + TapBSuffix, S, true, -16, 7, -12, 6, 2, 4, -10, 6, -13, 2, -17, 2, -10, 5, -14, 3, -18, 1, 2, 5, 9, 5, 16, 5, 3, 3, 10, 3, 17, 3).FaceDown = true;
+            foreach (var x in HoldSuffixes) d[Crabbed + x].ToesDown = d[ProneHeld + x].ToesDown = true;
+
+            // ================================================================ corner splash (side on, facing the buckle)
+            Add(SplashLeap, S, false, 3, 42, 2, 37, -1, 24, 1, 35, -2, 40, 1, 45, 2, 35, 6, 40, 10, 44, -2, 24, -6, 17, -12, 19, 0, 24, 7, 20, 3, 11);
+            Add(SplashHit, S, false, 8, 40, 6, 36, 1, 22, 4, 34, 9, 39, 14, 41, 5, 33, 11, 31, 16, 34, 0, 22, -4, 14, -10, 10, 2, 22, 7, 15, 3, 7);
+            Add(SplashLand, S, false, 2, 33, 2, 28, -2, 15, 0, 26, -4, 22, -5, 18, 2, 26, 7, 22, 11, 25, -4, 15, -7, 8, -10, 2, 0, 15, 7, 9, 8, 2);
 
             // ================================================================ selling, taunts
             Add(HurtGut, S, true, 7, 27, 5, 26, -1, 18, 3, 26, 4, 20, 5, 19, 4, 25, 5, 19, 6, 18, -2, 18, -4, 10, -6, 2, 1, 18, 4, 10, 4, 2);
