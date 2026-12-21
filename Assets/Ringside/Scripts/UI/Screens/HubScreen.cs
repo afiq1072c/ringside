@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 
 namespace Ringside.UI
 {
-    public enum HubTab { Career, Booking, Training, Events, World, History, Rivalries, HallOfFame, Saves }
+    public enum HubTab { Career, Booking, Training, Events, World, History, Rivalries, HallOfFame, Saves, Record }
 
     /// <summary>
     /// The career hub: top bar (week, quick week, skip time, simple-mode auto week), the telegraphed fall
@@ -45,6 +45,9 @@ namespace Ringside.UI
         }
 
         public override void OnShown() => AnimatePageIn();
+
+        /// <summary>Esc with nothing else open: the game menu.</summary>
+        public override bool OnBack() { App.ShowGameMenu(); return true; }
 
         void AnimatePageIn()
         {
@@ -106,6 +109,7 @@ namespace Ringside.UI
                 case HubTab.Rivalries: RivalriesTab(page); break;
                 case HubTab.HallOfFame: HallOfFameTab(page); break;
                 case HubTab.Saves: SavesTab(page); break;
+                case HubTab.Record: RecordTab(page); break;
             }
         }
 
@@ -258,8 +262,11 @@ namespace Ringside.UI
             Add(nav, HubTab.Rivalries, "Rivalries");
             Add(nav, HubTab.HallOfFame, "Hall of Fame");
             Add(nav, HubTab.Saves, "Save / Load");
+            Add(nav, HubTab.Record, "Record");
             return nav;
         }
+
+        static string KeyLabel(HubTab t) => (int)t == 9 ? "0" : ((int)t + 1).ToString();
 
         static string TabBlurb(HubTab t)
         {
@@ -273,6 +280,7 @@ namespace Ringside.UI
                 case HubTab.History: return "Past weeks and matches";
                 case HubTab.Rivalries: return "Your feuds and how they stand";
                 case HubTab.HallOfFame: return "Legends of past careers";
+                case HubTab.Record: return "Your whole career on one page: record, titles, best matches, rivals, tier history";
                 default: return "Save, load and manage your careers";
             }
         }
@@ -293,14 +301,14 @@ namespace Ringside.UI
                 b.style.borderLeftWidth = 8;
             }
             // Number-key hint (a child label: the button's own text stays the plain tab name).
-            var key = UiKit.Text(((int)tab + 1).ToString(), 12, UiKit.Muted, true);
+            var key = UiKit.Text(KeyLabel(tab), 12, UiKit.Muted, true);
             key.pickingMode = PickingMode.Ignore;
             key.style.position = Position.Absolute;
             key.style.right = 8; key.style.top = 0; key.style.bottom = 0;
             key.style.unityTextAlign = TextAnchor.MiddleCenter;
             key.style.opacity = 0.7f;
             b.Add(key);
-            b.tooltip = TabBlurb(tab) + " (key " + ((int)tab + 1) + ")";
+            b.tooltip = TabBlurb(tab) + " (key " + KeyLabel(tab) + ")";
             nav.Add(b);
         }
 

@@ -149,7 +149,8 @@ namespace Ringside.Animation.Pixel
             {
                 case EntranceStep.Curtain:
                     r.Sx = Balance.PixelCurtainX; r.Sy = Balance.PixelCurtainY;
-                    r.Sprite = u < 0.18f ? PoseNames.Idle : u < 0.5f ? PoseNames.Taunt : u < 0.82f ? PoseNames.Celebrate : PoseNames.Taunt;
+                    string stance = PixelPoseMap.SpriteFor(PixelPoseMap.Entrance);
+                    r.Sprite = u < 0.18f ? stance : u < 0.5f ? PoseNames.Taunt : u < 0.82f ? stance : PoseNames.Taunt;
                     r.Facing = 1;
                     break;
                 case EntranceStep.Walk:
@@ -210,7 +211,7 @@ namespace Ringside.Animation.Pixel
                     r.Sx = FinalX(team, member); r.Sy = FinalY(team, member);
                     r.Facing = CenterFacing(team);
                     r.Sprite = member == 1 ? (u < 0.5f ? PixelPoseMap.ApronClap : PixelPoseMap.ApronWait)
-                        : u < 0.4f ? PoseNames.Celebrate : u < 0.75f ? PoseNames.Taunt : PoseNames.Celebrate;
+                        : u < 0.4f ? PixelPoseMap.SpriteFor(PixelPoseMap.Entrance) : u < 0.75f ? PoseNames.Taunt : PixelPoseMap.SpriteFor(PixelPoseMap.Entrance);
                     break;
             }
             r.Sx = (float)Math.Round(r.Sx); r.Sy = (float)Math.Round(r.Sy);

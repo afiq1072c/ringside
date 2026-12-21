@@ -166,6 +166,7 @@ namespace Ringside.UI
         void ShowTape(PendingMatch pm, WrestlerLook[] looks, WeekKind kind)
         {
             Router.SetVisible(false);
+            Toasts?.Clear();
             string rivalryLine = RivalryLine(pm);
             try
             {
@@ -200,6 +201,7 @@ namespace Ringside.UI
             Router.PushModal(ShowdownCutscene.Intro(this, intro, () =>
             {
                 Router.SetVisible(false);
+            Toasts?.Clear();
                 StartMatch(pm, looks, kind);
             }));
         }
@@ -215,6 +217,7 @@ namespace Ringside.UI
 
         void StartMatch(PendingMatch pm, WrestlerLook[] looks, WeekKind kind)
         {
+            Toasts?.Clear();
             var opts = new MatchPresentationOptions
             {
                 Tutorial = pm.IsTutorialMatch,
@@ -398,6 +401,7 @@ namespace Ringside.UI
             if (rec.Config.TeamA == null || rec.Config.TeamA.Count == 0) { Router.Message("No replay", "This match has no stored setup."); return; }
             Busy = true;
             Router.SetVisible(false);
+            Toasts?.Clear();
             var ivs = new List<RecordedIntervention>();
             foreach (var iv in rec.Interventions) ivs.Add(new RecordedIntervention { Tick = iv.Tick, Team = iv.Team, Kind = iv.Kind, Arg = iv.Arg });
             var q = new QualityReport { Stars = rec.Stars, DisplayStars = rec.DisplayStars };

@@ -117,7 +117,7 @@ namespace Ringside.Presentation
 
         public void Play(AudioClip clip, float volume = 1f)
         {
-            if (clip != null && _sfx != null) _sfx.PlayOneShot(clip, volume);
+            if (clip != null && _sfx != null) _sfx.PlayOneShot(clip, volume * AudioLevels.Sfx);
         }
 
         public void Gasp() => Play(NearFallGasp, Balance.StingVolume);

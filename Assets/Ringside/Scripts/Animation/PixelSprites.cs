@@ -91,10 +91,14 @@ namespace Ringside.Animation
             uint h = 2166136261;
             foreach (char ch in name ?? "") { h ^= ch; h *= 16777619; }
             Rgba C(Color c) => Rgba.FromFloats(c.r, c.g, c.b);
+            bool tights = look.Gear == GearStyle.Auto ? (h >> 7) % 3 == 0 : look.Gear == GearStyle.Tights || look.Gear == GearStyle.Bodysuit;
             return new PixelLook
             {
                 Skin = C(look.Skin), Trunks = C(look.Primary), Boots = C(look.Secondary), Hair = C(look.Hair),
-                Head = (PixelHead)(int)look.Head, Archetype = archetype, Tights = (h >> 7) % 3 == 0,
+                Head = (PixelHead)(int)look.Head, Archetype = archetype, Tights = tights,
+                Singlet = look.Gear == GearStyle.Singlet || look.Gear == GearStyle.Bodysuit,
+                CustomPads = look.CustomPads, Pads = look.CustomPads ? C(look.Pads) : default,
+                Body = (PixelBody)(int)look.Body,
             };
         }
     }

@@ -27,7 +27,7 @@ namespace Ringside.UI
             var src = Source();
             if (src == null) return;
             var clip = Clip(s);
-            if (clip != null) src.PlayOneShot(clip, Balance.UiSfxVolume * volume);
+            if (clip != null) src.PlayOneShot(clip, Balance.UiSfxVolume * volume * Ringside.Presentation.AudioLevels.Sfx);
         }
 
         static AudioSource Source()

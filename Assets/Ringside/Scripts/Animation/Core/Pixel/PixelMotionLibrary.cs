@@ -22,12 +22,12 @@ namespace Ringside.Animation.Pixel
     /// are "name" then "name~1", "name~2".</item>
     /// <item>Locked pairs: the attacker frame is a whole body; the defender ("shown name@d") is the part of the
     /// rendered pair he owns, drawn in front at Dx along the attacker's facing, so the contact points line up.</item>
-    /// <item>Head styles: short and long hair are baked; bald / mohawk / mask and tights recolor flagged pixels.</item>
+    /// <item>Head styles: short and long hair are baked; bald / mohawk / mask, tights, singlet and knee pads recolor flagged pixels. Light and heavy bodies are separate atlases sharing the standard frame rects.</item>
     /// </list>
     /// </summary>
     public sealed class PixelMotionLibrary
     {
-        public const byte FlagHead = 1, FlagLeg = 2, FlagEyePatch = 4;
+        public const byte FlagHead = 1, FlagLeg = 2, FlagEyePatch = 4, FlagTorso = 8, FlagKneePad = 16;
         public const string DefenderSuffix = "@d", SubFrameMark = "~";
 
         /// <summary>The library the pixel renderer uses (null = procedural sprites only).</summary>
@@ -42,7 +42,11 @@ namespace Ringside.Animation.Pixel
         readonly Dictionary<string, PairInfo> _pairs = new Dictionary<string, PairInfo>(StringComparer.OrdinalIgnoreCase);
         /// <summary>Shown sprite name -> frame id (sub-frames and defender cuts included).</summary>
         readonly Dictionary<string, string> _shown = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Per-archetype replacements for single-frame sprites (entrance, taunt, celebrate...): archetype -> shown name -> frame id.</summary>
+        readonly Dictionary<string, Dictionary<string, string>> _arch = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
         PixelMotionAtlas _short, _long;
+        /// <summary>Optional light/heavy body atlases (same frame rects and anchors as the standard ones); null = use standard.</summary>
+        PixelMotionAtlas _lightShort, _lightLong, _heavyShort, _heavyLong;
 
         /// <summary>Every sprite name this library draws (pass to the painter's sprite set).</summary>
         public IEnumerable<string> ShownNames => _shown.Keys;
@@ -67,6 +71,10 @@ namespace Ringside.Animation.Pixel
                 lib._short = Checked(loadAtlas(MiniJson.Str(atl, "short")));
                 lib._long = Checked(loadAtlas(MiniJson.Str(atl, "long"))) ?? lib._short;
                 if (lib._short == null) throw new FormatException("short-hair atlas missing");
+                lib._lightShort = Checked(loadAtlas(MiniJson.Str(atl, "light_short")));
+                lib._lightLong = Checked(loadAtlas(MiniJson.Str(atl, "light_long"))) ?? lib._lightShort;
+                lib._heavyShort = Checked(loadAtlas(MiniJson.Str(atl, "heavy_short")));
+                lib._heavyLong = Checked(loadAtlas(MiniJson.Str(atl, "heavy_long"))) ?? lib._heavyShort;
 
                 foreach (var kv in MiniJson.Obj(root["frames"]))
                 {
@@ -107,6 +115,19 @@ namespace Ringside.Animation.Pixel
                             lib._shown[shown + DefenderSuffix] = pi.Def;
                     }
                 }
+                if (root.TryGetValue("archetype_sprites", out var ao) && MiniJson.Obj(ao) != null)
+                    foreach (var ak in MiniJson.Obj(ao))
+                    {
+                        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                        foreach (var sk in MiniJson.Obj(ak.Value))
+                        {
+                            var arr = MiniJson.Arr(sk.Value);
+                            var id = arr != null && arr.Count > 0 ? MiniJson.Str(MiniJson.Obj(arr[0]), "frame") : "";
+                            if (lib._frames.ContainsKey(id)) map[sk.Key] = id;
+                            else errors?.Add("archetype sprite " + ak.Key + "/" + sk.Key + ": missing frame " + id);
+                        }
+                        lib._arch[ak.Key] = map;
+                    }
                 return lib._sprites.Count > 0 ? lib : null;
             }
             catch (Exception e)
@@ -162,9 +183,12 @@ namespace Ringside.Animation.Pixel
         /// <summary>Paint a shown sprite for one look (null when not covered). Same palette as the procedural painter.</summary>
         public PixelCanvas Paint(PixelLook look, string shownName)
         {
-            if (shownName == null || !_shown.TryGetValue(shownName, out var id) || !_frames.TryGetValue(id, out var f)) return null;
+            if (shownName == null || !_shown.TryGetValue(shownName, out var id)) return null;
             look = look ?? new PixelLook();
-            var atlas = look.Head == PixelHead.LongHair ? _long : _short;
+            // entrance / taunt / celebrate poses differ per archetype
+            if (_arch.Count > 0 && _arch.TryGetValue(look.Archetype.ToString(), out var byName) && byName.TryGetValue(shownName, out var archId)) id = archId;
+            if (!_frames.TryGetValue(id, out var f)) return null;
+            var atlas = AtlasFor(look);
             var pal = PixelWrestlerPainter.Palette(look);
             var c = new PixelCanvas(f.W, f.H) { OriginX = f.Ox, OriginY = f.Oy };
             int stride = atlas.Width * 4;
@@ -182,9 +206,23 @@ namespace Ringside.Animation.Pixel
             return c;
         }
 
+        /// <summary>The atlas for a look's body type and hair length; a body atlas that is missing or a different size falls back to the standard one.</summary>
+        PixelMotionAtlas AtlasFor(PixelLook look)
+        {
+            bool lng = look.Head == PixelHead.LongHair;
+            PixelMotionAtlas a = null;
+            switch (look.BodyResolved)
+            {
+                case PixelBody.Light: a = lng ? _lightLong : _lightShort; break;
+                case PixelBody.Heavy: a = lng ? _heavyLong : _heavyShort; break;
+            }
+            if (a != null && a.Width == _short.Width && a.Height == _short.Height) return a;
+            return lng ? _long : _short;
+        }
+
         // Palette indices (PixelWrestlerPainter).
         const byte Outline = 1, Skin = 2, SkinShade = 3, SkinLight = 4, Trunk = 5, TrunkShade = 6, Boot = 7, BootShade = 8,
-            Hair = 9, HairShade = 10, White = 11, Pad = 13, TrunkLight = 14;
+            Hair = 9, HairShade = 10, White = 11, Pad = 13, TrunkLight = 14, PadCol = 17, PadColShade = 18;
 
         /// <summary>Head style and tights on top of the baked short/long-hair frame.</summary>
         static byte Restyle(byte i, byte flags, PixelLook look, byte above)
@@ -208,6 +246,17 @@ namespace Ringside.Animation.Pixel
                         if (i == SkinLight) return Pad;
                         break;
                 }
+            }
+            if ((flags & FlagKneePad) != 0)
+            {
+                if (i == Pad) return PadCol;
+                if (i == BootShade) return PadColShade;
+            }
+            if ((flags & FlagTorso) != 0 && look.Singlet)
+            {
+                if (i == Skin) return Trunk;
+                if (i == SkinShade) return TrunkShade;
+                if (i == SkinLight) return TrunkLight;
             }
             if ((flags & FlagLeg) != 0 && look.Tights)
             {

@@ -27,6 +27,7 @@ namespace Ringside.Tools
             public List<int>[] FirstByTier = { new List<int>(), new List<int>(), new List<int>(), new List<int>() };
             public List<int>[] ReByTier = { new List<int>(), new List<int>(), new List<int>(), new List<int>() };
             public Dictionary<string, List<double>> StarsByLabel = new Dictionary<string, List<double>>(); public double[][] StarsByTier = { new double[0], new double[0], new double[0], new double[0] }; public List<double>[] StarList = { new List<double>(), new List<double>(), new List<double>(), new List<double>() }; public int SameOppConsecutive, SameOppIn5, MatchCount; public double UniqueOppIn10Sum; public int UniqueOppIn10N; public int SameLabelConsecutive; public List<double> Stars = new List<double>(); public List<string> RecentOpp = new List<string>(); public string PrevLabel = ""; public Dictionary<string,int> LabelCounts = new Dictionary<string,int>(); public int T3Matches, T3Featured; public List<int> FeaturedGaps = new List<int>(); public int LastFeatured = -1;
+            public int DreamOffers, DreamBuilds, DreamPlayed, DreamWon, DreamFellThrough; public List<int> DreamWeeks = new List<int>(); public int T3Matches, T3Featured; public List<int> FeaturedGaps = new List<int>(); public int LastFeatured = -1;
             public int[] TitleWinsByTier = new int[4]; public int[] InjuryCountByTier = new int[4], InjuryWeeksByTier = new int[4]; public int SameWeekUpDown;
             public int Falls, FallsInjury, FallsScandal, FallsTorch, FirstFallWeek = -1, TierDowns, Releases, ContractBreaks, ContractExpiries;
             public int ShowdownBooked = -1, ShowdownPlayed = -1, ShowdownWon = -1, ShowdownTierAtBooking = -1;
@@ -89,6 +90,7 @@ namespace Ringside.Tools
                 switch (e.Type)
                 {
                     case "OFFER":
+                        if (d.StartsWith("DREAM MATCH")) r.DreamOffers++;
                         r.OffersByTier[t]++;
                         if (d.StartsWith("Contract:") || d.StartsWith("Re-sign")) r.ContractOffersByTier[t]++;
                         if (d.Contains("[safety net]")) r.SafetyNetByTier[t]++;
@@ -126,6 +128,11 @@ namespace Ringside.Tools
                                 r.LastFeatured = e.Week;
                             }
                         }
+                        break;
+                    case "DREAM_BUILDUP": r.DreamBuilds++; break;
+                    case "DREAM_MATCH":
+                        if (d.Contains("fell through")) r.DreamFellThrough++;
+                        else { r.DreamPlayed++; r.DreamWeeks.Add(e.Week); if (d.Contains("won vs")) r.DreamWon++; }
                         break;
                     case "OFFER_EXPIRED": r.OfferExpiredByTier[t]++; break;
                     case "FALL_CHOICE":
@@ -233,6 +240,7 @@ namespace Ringside.Tools
                 P("  (the line below is the share outside the 2-3 band)");
                 P("  stars by tier at match time not tracked; 5-star share " + (all.Count(x => x >= 4.5) * 100.0 / all.Count).ToString("0.0") + "%, under 1.5: " + (all.Count(x => x < 1.5) * 100.0 / all.Count).ToString("0.0") + "%");
             }
+            P($"  Dream matches: offers {runs.Sum(r => r.DreamOffers)}, accepted {runs.Sum(r => r.DreamBuilds)}, played {runs.Sum(r => r.DreamPlayed)} (won {runs.Sum(r => r.DreamWon)}), fell through {runs.Sum(r => r.DreamFellThrough)}; per career {runs.Average(r => r.DreamPlayed):0.00}, careers with >=1: {runs.Count(r => r.DreamPlayed > 0)}/{n}");
             P("  title wins per career by tier: " + string.Join("  ", Enumerable.Range(0, 4).Select(t => $"T{t} {runs.Average(r => r.TitleWinsByTier[t]):0.0}")));
             P("  injuries per 100 weeks / share of weeks lost, by tier: " + string.Join("   ", Enumerable.Range(0, 4).Select(t => { double w = Math.Max(1, runs.Sum(r => r.WeeksAtTier[t])); return $"T{t} {runs.Sum(r => r.InjuryCountByTier[t]) * 100 / w:0.0} / {runs.Sum(r => r.InjuryWeeksByTier[t]) * 100 / w:0.0}%"; })));
             P($"  zero-action weeks: {runs.Sum(r => r.ZeroActionWeeks)}");

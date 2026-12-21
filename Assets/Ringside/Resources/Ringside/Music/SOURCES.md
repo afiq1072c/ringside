@@ -11,3 +11,6 @@ License: https://pixabay.com/service/license/
 - menu_hiphop_power.mp3 <- https://cdn.pixabay.com/download/audio/2026/10/04/audio_bf23ca6523.mp3?filename=kulakovka-hip-hop-power-614899.mp3
 - training_oldschool_workout.mp3 <- https://cdn.pixabay.com/download/audio/2026/06/09/audio_034efce462.mp3?filename=prettyjohn1-workout-workout-music-540854.mp3
 - final_showdown.mp3 <- "Final Boss: Before It Has Begun", by afiq (made with Treblo), owned by afiq. Used for THE SHOWDOWN cutscene (Balance.ShowdownTrack).
+- final_showdown.mp3 = "Final boss: before it has begun", made by afiq on Treblo (160 kbps copy of media/music/treblo/final_boss_before_it_has_begun.mp3). Plays for THE SHOWDOWN cutscene, entrances and the final match.
+
+Where each track plays: menu_hiphop_sport = title and Showman entrances; menu_hiphop_power = hub; training_oldschool_workout = Training tab; fight_intro_energetic = intro and Tale of the Tape; entrance_heavy_hard_rock = Powerhouse, entrance_hard_rock_fireman = Technician, entrance_motivation_epic_rock = High Flyer; fight_action_rock_trailer = quiet bed under normal matches; sting_rock_power = end of a match the player wins.

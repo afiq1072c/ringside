@@ -3,261 +3,393 @@
  "about": "Blender-rendered wrestler frames (sprite-pipeline export_game.py). Palette indices of PixelWrestlerPainter.",
  "atlases": {
   "short": "pixel_motion_short",
-  "long": "pixel_motion_long"
+  "long": "pixel_motion_long",
+  "light_short": "pixel_motion_light_short",
+  "light_long": "pixel_motion_light_long",
+  "heavy_short": "pixel_motion_heavy_short",
+  "heavy_long": "pixel_motion_heavy_long"
  },
  "frames": {
   "bump.1": [
-   125,
-   53,
-   41,
-   28,
-   17,
-   37
+   214,
+   102,
+   42,
+   27,
+   16,
+   35
   ],
   "bump.2": [
-   291,
-   53,
-   43,
+   384,
+   102,
+   44,
    22,
-   21,
-   17
+   20,
+   16
   ],
   "bump.3": [
-   383,
-   53,
-   45,
-   18,
-   21,
-   14
+   429,
+   102,
+   46,
+   20,
+   20,
+   15
   ],
   "forearm.0": [
-   30,
    0,
-   28,
-   50,
-   14,
-   45
+   55,
+   31,
+   46,
+   16,
+   42
   ],
   "forearm.1": [
-   85,
-   0,
-   23,
-   48,
-   5,
-   43
+   32,
+   55,
+   24,
+   46,
+   6,
+   41
   ],
   "getup.2": [
-   261,
-   53,
-   29,
-   24,
-   13,
-   19
+   257,
+   102,
+   30,
+   27,
+   14,
+   22
   ],
   "getup.3": [
-   444,
-   0,
-   24,
-   44,
-   11,
+   128,
+   55,
+   26,
+   45,
+   12,
    40
   ],
   "headlock.0": [
-   109,
-   0,
-   17,
-   48,
-   8,
-   43
-  ],
-  "headlock.0@d": [
-   47,
-   53,
-   25,
-   39,
-   11,
-   33
-  ],
-  "headlock.1": [
-   225,
-   0,
-   17,
+   57,
+   55,
+   23,
    46,
-   7,
+   11,
    41
   ],
+  "headlock.0@d": [
+   85,
+   102,
+   25,
+   36,
+   13,
+   31
+  ],
+  "headlock.1": [
+   288,
+   55,
+   23,
+   44,
+   10,
+   39
+  ],
   "headlock.1@d": [
-   98,
-   53,
-   26,
-   34,
+   141,
+   102,
+   25,
+   33,
    12,
-   29
+   28
   ],
   "kickf.0": [
-   127,
-   0,
-   21,
-   47,
-   9,
-   46
+   155,
+   55,
+   24,
+   45,
+   12,
+   44
   ],
   "kickf.1": [
-   313,
-   0,
-   36,
-   45,
-   15,
-   45
+   422,
+   55,
+   38,
+   43,
+   16,
+   43
   ],
   "lockup.1": [
-   149,
-   0,
-   23,
-   47,
-   6,
-   43
+   180,
+   55,
+   26,
+   45,
+   8,
+   41
   ],
   "lockup.1@d": [
-   173,
-   0,
+   207,
+   55,
    26,
-   47,
-   8,
-   43
+   45,
+   9,
+   41
   ],
   "lockup.2": [
-   243,
-   0,
-   26,
-   46,
+   312,
+   55,
+   27,
+   44,
    9,
-   42
+   40
   ],
   "lockup.2@d": [
-   200,
-   0,
+   340,
+   55,
    24,
-   47,
-   8,
-   44
+   44,
+   9,
+   41
   ],
   "punch.1": [
-   350,
+   417,
    0,
-   21,
-   45,
+   22,
+   47,
    7,
-   44
+   45
   ],
   "punch.3": [
-   469,
-   0,
-   29,
+   365,
+   55,
+   32,
    44,
-   6,
+   7,
    42
   ],
   "punch.4": [
-   372,
-   0,
-   26,
+   234,
+   55,
+   28,
    45,
-   6,
+   7,
    43
   ],
-  "slam.0": [
-   399,
+  "show_flyer.0": [
+   440,
    0,
-   23,
-   45,
-   8,
-   41
+   27,
+   47,
+   14,
+   42
   ],
-  "slam.0@d": [
+  "show_flyer.1": [
    0,
+   0,
+   27,
+   54,
+   12,
+   50
+  ],
+  "show_flyer.2": [
+   264,
+   0,
+   37,
+   48,
+   21,
+   44
+  ],
+  "show_flyer.3": [
+   183,
+   0,
+   28,
+   49,
+   12,
+   45
+  ],
+  "show_power.0": [
+   302,
    0,
    29,
-   52,
-   13,
+   48,
+   14,
+   44
+  ],
+  "show_power.1": [
+   332,
+   0,
+   28,
+   48,
+   12,
+   44
+  ],
+  "show_power.2": [
+   154,
+   0,
+   28,
+   50,
+   12,
    46
+  ],
+  "show_power.3": [
+   62,
+   0,
+   29,
+   53,
+   12,
+   49
+  ],
+  "show_show.0": [
+   212,
+   0,
+   26,
+   49,
+   11,
+   45
+  ],
+  "show_show.1": [
+   361,
+   0,
+   31,
+   48,
+   11,
+   44
+  ],
+  "show_show.2": [
+   92,
+   0,
+   33,
+   53,
+   15,
+   49
+  ],
+  "show_show.3": [
+   126,
+   0,
+   27,
+   51,
+   12,
+   47
+  ],
+  "show_tech.0": [
+   239,
+   0,
+   24,
+   49,
+   12,
+   45
+  ],
+  "show_tech.1": [
+   393,
+   0,
+   23,
+   48,
+   11,
+   44
+  ],
+  "show_tech.2": [
+   57,
+   102,
+   27,
+   40,
+   11,
+   34
+  ],
+  "show_tech.3": [
+   461,
+   55,
+   27,
+   43,
+   12,
+   37
+  ],
+  "slam.0": [
+   0,
+   102,
+   27,
+   42,
+   12,
+   38
+  ],
+  "slam.0@d": [
+   28,
+   0,
+   33,
+   54,
+   16,
+   48
   ],
   "slam.1": [
-   59,
+   468,
    0,
-   25,
-   50,
-   9,
-   46
+   29,
+   47,
+   13,
+   43
   ],
   "slam.1@d": [
-   167,
-   53,
+   288,
+   102,
    46,
    27,
-   21,
+   19,
    41
   ],
   "slam.2": [
-   0,
-   53,
-   23,
-   44,
-   7,
-   40
+   28,
+   102,
+   28,
+   42,
+   11,
+   38
   ],
   "slam.2@d": [
-   214,
-   53,
+   167,
+   102,
    46,
-   27,
-   21,
+   28,
+   19,
    26
   ],
   "slam.3": [
-   73,
-   53,
-   24,
-   36,
-   7,
-   31
+   111,
+   102,
+   29,
+   34,
+   11,
+   29
   ],
   "slam.3@d": [
    335,
-   53,
-   47,
-   21,
-   23,
-   13
+   102,
+   48,
+   25,
+   22,
+   14
   ],
   "walk.0": [
-   24,
-   53,
-   22,
+   398,
+   55,
+   23,
    44,
    9,
    43
   ],
   "walk.1": [
-   423,
-   0,
-   20,
+   263,
+   55,
+   24,
    45,
-   10,
+   11,
    43
   ],
   "walk.2": [
-   270,
-   0,
-   21,
+   81,
+   55,
+   23,
    46,
-   8,
+   9,
    43
   ],
   "walk.3": [
-   292,
-   0,
-   20,
+   105,
+   55,
+   22,
    46,
    9,
    43
@@ -407,18 +539,42 @@
     "frame": "headlock.1",
     "hold": 0
    }
+  ],
+  "entrance": [
+   {
+    "frame": "show_tech.0",
+    "hold": 0
+   }
+  ],
+  "taunt": [
+   {
+    "frame": "show_tech.1",
+    "hold": 0
+   }
+  ],
+  "celebrate": [
+   {
+    "frame": "show_tech.2",
+    "hold": 0
+   }
+  ],
+  "celebrate-b": [
+   {
+    "frame": "show_tech.3",
+    "hold": 0
+   }
   ]
  },
  "pairs": {
   "lockup.1": {
    "def": "lockup.1@d",
-   "dx": 18,
+   "dx": 16,
    "faces": true,
    "carried": false
   },
   "lockup.2": {
    "def": "lockup.2@d",
-   "dx": 16,
+   "dx": 15,
    "faces": true,
    "carried": false
   },
@@ -448,7 +604,7 @@
   },
   "headlock.0": {
    "def": "headlock.0@d",
-   "dx": -10,
+   "dx": -9,
    "faces": false,
    "carried": false
   },
@@ -457,6 +613,112 @@
    "dx": -9,
    "faces": false,
    "carried": false
+  }
+ },
+ "archetype_sprites": {
+  "powerhouse": {
+   "entrance": [
+    {
+     "frame": "show_power.0",
+     "hold": 0
+    }
+   ],
+   "taunt": [
+    {
+     "frame": "show_power.1",
+     "hold": 0
+    }
+   ],
+   "celebrate": [
+    {
+     "frame": "show_power.2",
+     "hold": 0
+    }
+   ],
+   "celebrate-b": [
+    {
+     "frame": "show_power.3",
+     "hold": 0
+    }
+   ]
+  },
+  "technician": {
+   "entrance": [
+    {
+     "frame": "show_tech.0",
+     "hold": 0
+    }
+   ],
+   "taunt": [
+    {
+     "frame": "show_tech.1",
+     "hold": 0
+    }
+   ],
+   "celebrate": [
+    {
+     "frame": "show_tech.2",
+     "hold": 0
+    }
+   ],
+   "celebrate-b": [
+    {
+     "frame": "show_tech.3",
+     "hold": 0
+    }
+   ]
+  },
+  "highflyer": {
+   "entrance": [
+    {
+     "frame": "show_flyer.0",
+     "hold": 0
+    }
+   ],
+   "taunt": [
+    {
+     "frame": "show_flyer.1",
+     "hold": 0
+    }
+   ],
+   "celebrate": [
+    {
+     "frame": "show_flyer.2",
+     "hold": 0
+    }
+   ],
+   "celebrate-b": [
+    {
+     "frame": "show_flyer.3",
+     "hold": 0
+    }
+   ]
+  },
+  "showman": {
+   "entrance": [
+    {
+     "frame": "show_show.0",
+     "hold": 0
+    }
+   ],
+   "taunt": [
+    {
+     "frame": "show_show.1",
+     "hold": 0
+    }
+   ],
+   "celebrate": [
+    {
+     "frame": "show_show.2",
+     "hold": 0
+    }
+   ],
+   "celebrate-b": [
+    {
+     "frame": "show_show.3",
+     "hold": 0
+    }
+   ]
   }
  }
 }
