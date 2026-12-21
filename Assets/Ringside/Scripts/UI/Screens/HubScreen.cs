@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 
 namespace Ringside.UI
 {
-    public enum HubTab { Career, Booking, Training, Events, World, History, Rivalries, HallOfFame, Saves, Record }
+    public enum HubTab { Career, Booking, Training, Events, World, History, Rivalries, HallOfFame, Record, Saves }
 
     /// <summary>
     /// The career hub: top bar (week, quick week, skip time, simple-mode auto week), the telegraphed fall
@@ -174,7 +174,7 @@ namespace Ringside.UI
             }
             var skip = UiKit.Row();
             skip.style.flexWrap = Wrap.NoWrap;
-            var skipLabel = UiKit.Text("SKIP", 13, UiKit.PaperDim, true);
+            var skipLabel = UiKit.Text("SKIP WEEKS", 14, UiKit.PaperDim, true);
             skipLabel.style.letterSpacing = 1.5f; skipLabel.style.marginBottom = Balance.UiSpaceS;
             skip.Add(skipLabel);
             foreach (int w in Balance.UiSkipWeekChoices)
@@ -193,7 +193,9 @@ namespace Ringside.UI
                 if (App.Autosave()) App.Toasts.Show("Saved", UiFormat.Week(C.Week), UiKit.Green, Balance.UiShortToastSeconds);
             }, UiKit.Paper, null, 16));
             actions.Add(UiKit.Button("Settings", () => App.ShowSettings(() => App.ShowHub(Tab)), UiKit.Paper, null, 16));
-            actions.Add(UiKit.Button("Menu", App.QuitToTitle, UiKit.Paper, null, 16));
+            var menu = UiKit.Button("Menu", App.ShowGameMenu, UiKit.Paper, null, 16);
+            menu.tooltip = "Save, settings, save slots, quit (Esc)";
+            actions.Add(menu);
             bar.Add(actions);
             return bar;
         }
@@ -261,8 +263,8 @@ namespace Ringside.UI
             Add(nav, HubTab.History, "History");
             Add(nav, HubTab.Rivalries, "Rivalries");
             Add(nav, HubTab.HallOfFame, "Hall of Fame");
-            Add(nav, HubTab.Saves, "Save / Load");
             Add(nav, HubTab.Record, "Record");
+            Add(nav, HubTab.Saves, "Save / Load");
             return nav;
         }
 

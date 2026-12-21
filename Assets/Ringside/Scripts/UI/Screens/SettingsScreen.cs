@@ -82,7 +82,7 @@ namespace Ringside.UI
                 mRow.Add(UiKit.Button(label, () => { s.MatchSpeed = v; App.SaveSettings(); Refresh(); }, on ? UiKit.Blue : UiKit.PaperDim, on ? UiKit.Paper : UiKit.Ink));
             }
             mc.Add(mRow);
-            mc.Add(UiKit.Text("A match runs about 7 minutes at 1x. The speed bar at the top of every match switches 1x / 2x / 3x (keys 1, 2, 3) or skips to the result (S); your last pick is kept for the next match.", 14, UiKit.Muted));
+            mc.Add(UiKit.Text("Every match starts at this speed. During a match, the bar at the top switches 1x / 2x / 3x (keys 1, 2, 3) or skips to the result (S).", 14, UiKit.Muted));
 
             // Volume
             var vc = UiKit.Card(UiKit.Paper, 18);
@@ -139,7 +139,8 @@ namespace Ringside.UI
             {
                 "Mouse: click everything. Hover a button or chip for a tip.",
                 "Esc: back / close a card. On the hub it opens the menu (save, settings, save slots, quit).",
-                "Space: quick week (play week in simple mode).    1-9: hub tabs.",
+                "Space: quick week (play week in simple mode).    1-9 and 0: hub tabs.",
+                "Tab or arrows: move between buttons.    Enter: press the highlighted one.",
                 "In a match: Esc or P pauses.  1 / 2 / 3 speed.  S skip to the result.",
                 "Entrances: Space, Enter or a click skips the walk-in.",
                 "F11: fullscreen / windowed.",
