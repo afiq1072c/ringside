@@ -126,7 +126,7 @@ namespace Ringside.Career
                 var tag = PlanTagMatch(rng, pd, null);
                 if (tag != null) return tag;
             }
-            return PlanSingles(rng, pd, PickOpponent(rng, pd.Id), Stakes.Standard, MatchKind.Singles, _s.FinalRun.Active ? "Farewell tour" : "");
+            return _s.FinalRun.Active ? PlanSingles(rng, pd, PickOpponent(rng, pd.Id), Stakes.Standard, MatchKind.Singles, "Farewell tour") : PlanWeekly(rng, pd);
         }
 
         PendingMatch PlanTutorial(Random rng, PromotionDef pd)
