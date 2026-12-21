@@ -22,9 +22,10 @@ namespace Ringside
         public const float PixelCameraFollowPerSecond = 5f;
         /// <summary>The follow point sits this many px above the feet (frames bodies, not floors).</summary>
         public const int PixelCameraFeetBias = 22;
+        // afiq (20 Dec): "too much screen shake, make it minimal": camera shake is now at most 1 px and only on heavy hits and finishers.
         /// <summary>Camera shake: world amplitude (Shake*) x this = pixels, rounded, clamped to [1, PixelShakeMaxPx].</summary>
         public const float PixelShakePxPerUnit = 10f;
-        public const int PixelShakeMaxPx = 4;
+        public const int PixelShakeMaxPx = 1;
         /// <summary>The arena world is wider than the screen: this many px past the home frame on each side
         /// (ringside floor, barricade, aisle). The follow camera pans inside it.</summary>
         public const int PixelArenaMarginX = 112;
@@ -47,7 +48,7 @@ namespace Ringside
         public const float PixelKnockbackScale = 0.7f;
         /// <summary>Defender hit-stop shake: rig-unit offset x this = pixels (0.06 -> 1 px, 0.18 -> 3 px).</summary>
         public const float PixelDefenderShakePxPerUnit = 16f;
-        public const int PixelDefenderShakeMaxPx = 3;
+        public const int PixelDefenderShakeMaxPx = 1;
         /// <summary>Frames per walk-cycle frame (4-frame cycle: contact, passing, contact, passing).</summary>
         public const int PixelWalkStepFrames = 7;
         /// <summary>Secondary motion on held poses: idle weight shift, hit-react heave, stagger step (frames per image).</summary>

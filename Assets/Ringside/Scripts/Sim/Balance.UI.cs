@@ -25,6 +25,8 @@ namespace Ringside
         public const int UiTutorialPepHintTicks = 30;
         /// <summary>Tutorial highlight pulse speed (cycles per second).</summary>
         public const float UiTutorialPulseHz = 2.2f;
+        /// <summary>Smallest text the manager UI draws (px at the reference resolution): smaller sizes are raised to this.</summary>
+        public const int UiMinTextSize = 14;
         /// <summary>Wear at or above this shows the career-health readout as "worn" (amber).</summary>
         public const int UiWearWarn = 45;
         /// <summary>Wear at or above this shows the career-health readout as "danger" (red).</summary>
@@ -80,7 +82,7 @@ namespace Ringside
         /// <summary>At most this many celebration cards after one week (the rest go to toasts).</summary>
         public const int UiMaxCelebrationsPerWeek = 3;
         /// <summary>The Fall: fade to dark (ms), shake length (ms) and amplitude (px).</summary>
-        public const float UiFallFadeMs = 1600f, UiFallShakeMs = 700f, UiFallShakePx = 14f;
+        public const float UiFallFadeMs = 1600f, UiFallShakeMs = 700f, UiFallShakePx = 4f;
         /// <summary>Title screen: logo pulse speed (cycles/s) and scale, spotlight drift speed.</summary>
         public const float UiTitlePulseHz = 0.6f, UiTitlePulseScale = 0.035f, UiSpotlightDriftHz = 0.07f;
         /// <summary>UI sound volume (relative to master).</summary>
@@ -106,7 +108,9 @@ namespace Ringside
         /// <summary>Boot intro: three shots (ms), crossfade between them (ms), fade to title (ms). Total ≈ 7.6 s.</summary>
         public const float UiIntroShotAMs = 2800f, UiIntroShotBMs = 2800f, UiIntroShotCMs = 3200f, UiIntroCrossfadeMs = 700f, UiIntroOutMs = 450f;
         /// <summary>Boot intro: logo slam delay into the last shot (ms), slam length (ms), start scale; shake (ms, px).</summary>
-        public const float UiIntroLogoDelayMs = 700f, UiIntroLogoSlamMs = 420f, UiIntroLogoFromScale = 2.6f, UiIntroShakeMs = 380f, UiIntroShakePx = 10f;
+        public const float UiIntroLogoDelayMs = 700f, UiIntroLogoSlamMs = 420f, UiIntroLogoFromScale = 2.6f, UiIntroShakeMs = 380f, UiIntroShakePx = 4f;
+        /// <summary>Seconds from the start of fight_intro_energetic to its first drum hit (measured), so the hit can land on the logo slam.</summary>
+        public const float UiIntroMusicLeadSeconds = 0.35f;
         /// <summary>Boot intro: logo size, "Press any key" hint delay (ms) and blink speed (cycles/s), letterbox height (% of screen).</summary>
         public const int UiIntroLogoSize = 150;
         public const float UiIntroHintDelayMs = 400f, UiIntroHintBlinkHz = 1.1f, UiIntroLetterboxPct = 7f;
@@ -120,9 +124,15 @@ namespace Ringside
 
         /// <summary>Celebration / tier intro backdrop: pan length (s) and darkening alpha.</summary>
         public const float UiCelebrateStillPanSeconds = 16f, UiCelebrateStillDim = 0.55f, UiTierIntroStillDim = 0.45f;
+        /// <summary>Music level (fraction of the music volume) under the fall screen and under a celebration fanfare.</summary>
+        public const float UiFallMusicDuck = 0.15f, UiCelebrateMusicDuck = 0.4f;
 
         /// <summary>The Fall: still push-in length (s) and rain (streaks on screen, speed px/s, length in still pixels, slant px per px fallen).</summary>
         public const float UiFallStillPushSeconds = 24f;
+        /// <summary>How long the fall screen holds on the still alone before the title drops.</summary>
+        public const float UiFallHoldMs = 1400f;
+        /// <summary>Celebration cold open (tier promotion, title win): seconds per shot and the dissolve between them.</summary>
+        public const float UiColdOpenShotSeconds = 1.8f, UiColdOpenCrossfadeSeconds = 0.45f;
         public const int UiRainStreaks = 90;
         public const float UiRainSpeedMin = 620f, UiRainSpeedMax = 980f, UiRainLenMin = 5f, UiRainLenMax = 12f, UiRainSlant = 0.12f, UiRainAlpha = 0.38f;
 

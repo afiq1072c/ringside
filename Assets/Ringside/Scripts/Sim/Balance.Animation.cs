@@ -52,10 +52,10 @@ namespace Ringside
         public const float CameraOrthoSize = 4.4f;
         public const float CameraFollowLerpPerSecond = 3.5f;
         public const float CameraYOffset = 1.4f;
-        public const float ShakeLight = 0.05f;
-        public const float ShakeMedium = 0.10f;
-        public const float ShakeHeavy = 0.20f;
-        public const float ShakeFinisher = 0.38f;
+        public const float ShakeLight = 0f;
+        public const float ShakeMedium = 0f;
+        public const float ShakeHeavy = 0.07f;
+        public const float ShakeFinisher = 0.10f;
         /// <summary>Shake trauma decays at this rate per second (trauma 1 = full amplitude).</summary>
         public const float ShakeDecayPerSecond = 3.0f;
         public const float ShakeFrequency = 28f;

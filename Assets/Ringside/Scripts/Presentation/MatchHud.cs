@@ -92,6 +92,9 @@ namespace Ringside.Presentation
                 float sp = s;
                 var b = UiKit.Button(MatchSpeeds.Label(sp), () => OnSpeed?.Invoke(sp), UiKit.ButtonBg, 20, 66);
                 b.tooltip = MatchSpeeds.Label(sp) + " speed  [" + (System.Array.IndexOf(MatchSpeeds.Options, sp) + 1) + "]";
+                // UiKit.Button's hover-leave resets the colour to the base one and would wipe the highlight: re-apply it after.
+                b.RegisterCallback<MouseLeaveEvent>(_ => ApplySpeedColors());
+                b.RegisterCallback<MouseEnterEvent>(_ => { if (Mathf.Approximately(_currentSpeed, sp)) UiKit.SetButtonColor(b, UiKit.ButtonHot); });
                 _speedButtons[sp] = b;
                 _speedBar.Add(b);
             }
@@ -241,9 +244,17 @@ namespace Ringside.Presentation
 
         public void SetSkipLabel(string text) => _skip.text = text;
 
+        float _currentSpeed = -1f;
+
         public void SetSpeed(float speed)
         {
-            foreach (var kv in _speedButtons) UiKit.SetButtonColor(kv.Value, Mathf.Approximately(kv.Key, speed) ? UiKit.ButtonHot : UiKit.ButtonBg);
+            _currentSpeed = speed;
+            ApplySpeedColors();
+        }
+
+        void ApplySpeedColors()
+        {
+            foreach (var kv in _speedButtons) UiKit.SetButtonColor(kv.Value, Mathf.Approximately(kv.Key, _currentSpeed) ? UiKit.ButtonHot : UiKit.ButtonBg);
         }
 
         public void ShowControls(bool speed, bool interventions)

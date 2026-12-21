@@ -43,6 +43,8 @@ namespace Ringside.UI
             s._audio.volume = 0.6f;
             s._audio.Play();
             UiSound.Play(UiSfx.Rumble);
+            // Near-silence for the fall: the song drops away so the sting and the choice carry the moment.
+            Ringside.Presentation.Music.Duck(Balance.UiFallMusicDuck);
             s.BuildChoose();
             return s;
         }
@@ -71,6 +73,9 @@ namespace Ringside.UI
             var tint = UiKit.Fill(new VisualElement { pickingMode = PickingMode.Ignore });
             tint.style.backgroundColor = new Color(0.55f, 0.06f, 0.16f, 0.32f);
             _root.Add(tint);
+            // First beat: only the still and the rain. The colour, then the words, arrive after it.
+            float words = Balance.UiFallFadeMs * 0.55f + Balance.UiFallHoldMs;
+            Motion.Run(tint, 700f, t => tint.style.opacity = t, () => tint.style.opacity = 1f, Motion.InOutSine, words - 500f);
             // Cinematic letterbox bars.
             var topBar = LetterBar(true);
             var botBar = LetterBar(false);
@@ -147,7 +152,7 @@ namespace Ringside.UI
                 Motion.Shake(_root, Balance.UiFallShakeMs, Balance.UiFallShakePx);
                 Motion.FadeSlideIn(prose, 0, 16, 500f, 150f);
                 for (int i = 0; i < reveal.Count; i++) Motion.FadeSlideIn(reveal[i], 0, 26, 420f, 450f + i * 140f);
-            }, Motion.OutCubic, fade * 0.55f);
+            }, Motion.OutCubic, words);
         }
 
         static VisualElement LetterBar(bool top)
@@ -192,7 +197,7 @@ namespace Ringside.UI
         /// <summary>The Fall screen on show, if any (cheap check for keyboard shortcuts).</summary>
         public static FallEventScreen Open { get; private set; }
 
-        void OnDestroy() { if (Open == this) Open = null; }
+        void OnDestroy() { if (Open == this) Open = null; Ringside.Presentation.Music.Duck(1f); }
 
         void Update()
         {

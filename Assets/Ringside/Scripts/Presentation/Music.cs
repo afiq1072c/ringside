@@ -59,8 +59,9 @@ namespace Ringside.Presentation
         }
 
         public static void PlayMenu() => Play(MenuTitle);
-        public static void PlayHub() => Play(MenuHub);
-        public static void PlayTraining() => Play(Training);
+        // One song across the title, the hub and every tab: afiq found the music changed too often.
+        public static void PlayHub() => Play(MenuTitle);
+        public static void PlayTraining() => Play(MenuTitle);
         public static void PlayFightIntro() => Play(FightIntro);
 
         /// <summary>The entrance song for an archetype: every Powerhouse walks out to the same song, and so on.</summary>
@@ -94,6 +95,25 @@ namespace Ringside.Presentation
         /// <summary>The bell: a quiet bed under the crowd for the match itself.</summary>
         public static void PlayFightBed() => Play(FightBed, Balance.MusicMatchBedLevel);
         public static void PlaySting() => Play(Sting, 1f, 0.3f, loop: false);
+        /// <summary>Quiet crowd murmur under the boot intro, before the music's first hit (level 0..1, fade in seconds).</summary>
+        public static void PlayCrowdBed(float level = 0.5f, float fadeSeconds = 1.5f)
+        {
+            try { I.StartBed(level, fadeSeconds); }
+            catch (System.Exception e) { Debug.LogWarning("[Ringside] music: " + e.Message); }
+        }
+
+        public static void StopCrowdBed(float fadeSeconds = 0.8f)
+        {
+            if (_i == null) return;
+            _i._bedGoal = 0f; _i._bedRate = 1f / Mathf.Max(0.05f, fadeSeconds);
+        }
+
+        /// <summary>Turn the current track down (or back to 1) for a dramatic screen, without restarting it.</summary>
+        public static void Duck(float level)
+        {
+            if (_i != null) _i._level = Mathf.Clamp01(level);
+        }
+
         public static void Stop(float fade = -1f) { if (_i != null) _i.FadeTo(null, fade < 0 ? Balance.MusicCrossfadeSeconds : fade, 1f, true); }
 
         static bool Resumable(string track) => track == MenuTitle || track == MenuHub || track == Training;
@@ -143,8 +163,29 @@ namespace Ringside.Presentation
             _active = pick;
         }
 
+        AudioSource _bed; float _bedGain, _bedGoal, _bedRate = 1f, _bedLevel = 0.5f;
+
+        void StartBed(float level, float fadeSeconds)
+        {
+            if (_bed == null)
+            {
+                _bed = gameObject.AddComponent<AudioSource>();
+                _bed.playOnAwake = false; _bed.loop = true; _bed.volume = 0f; _bed.spatialBlend = 0f;
+                _bed.clip = Resources.Load<AudioClip>("Ringside/Audio/crowd_murmur_loop");
+            }
+            if (_bed.clip == null) return;
+            _bedLevel = level; _bedGoal = 1f; _bedRate = 1f / Mathf.Max(0.05f, fadeSeconds);
+            if (!_bed.isPlaying) { _bedGain = 0f; _bed.Play(); }
+        }
+
         void Update()
         {
+            if (_bed != null && _bed.isPlaying)
+            {
+                _bedGain = Mathf.MoveTowards(_bedGain, _bedGoal, _bedRate * Time.unscaledDeltaTime);
+                _bed.volume = _volume * _bedLevel * _bedGain;
+                if (_bedGoal <= 0f && _bedGain <= 0f) _bed.Stop();
+            }
             for (int k = 0; k < _src.Length; k++)
             {
                 var a = _src[k];

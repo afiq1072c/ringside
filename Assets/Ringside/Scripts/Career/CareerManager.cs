@@ -84,6 +84,8 @@ namespace Ringside.Career
             s.World = WorldState.Create(rng, s.Rival, Balance.DifficultyVariance[(int)o.Difficulty]);
             s.Player = MakeRookie(rng, o.Name, o.Archetype, o.Hometown, o.Dream, o.Fear, o.Taunt, o.FinisherName, 0, null, o.StartingTrait);
             s.Player.LookVariant = o.LookVariant;
+            if (o.Look != null) s.Player.Look = o.Look;
+            s.Player.Nickname = (o.Nickname ?? "").Trim();
             if (!string.IsNullOrWhiteSpace(o.SignatureName)) s.Player.SignatureName = o.SignatureName.Trim();
             s.HomePromotionId = "backyard";
             var cm = new CareerManager(s, o);

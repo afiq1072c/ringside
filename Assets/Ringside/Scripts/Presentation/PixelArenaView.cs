@@ -13,6 +13,12 @@ namespace Ringside.Presentation
         void SetIntensity(float crowd);
         /// <summary>A big moment: the crowd jumps.</summary>
         void Pop(float strength = 1f);
+        /// <summary>Hands up for a while (a near-fall count). Optional: arenas without a reacting crowd ignore it.</summary>
+        void HandsUp(float seconds) { }
+        /// <summary>On their feet for a while (finisher, hot tag, the finish, a new champion). Optional.</summary>
+        void Ovation(float seconds) { }
+        /// <summary>The near-fall is over: hands down. Optional.</summary>
+        void SettleCrowd() { }
     }
 
     /// <summary>
@@ -41,7 +47,8 @@ namespace Ringside.Presentation
         int _barricadeShake;
         Sprite[] _crowdFrames;
         float _intensity, _pop, _crowdClock;
-        int _crowdIndex;
+        int _crowdToggle;
+        readonly CrowdReactions _reactions = new CrowdReactions();
 
         static readonly Dictionary<long, PixelArenaLayers> _cache = new Dictionary<long, PixelArenaLayers>();
 
@@ -161,7 +168,18 @@ namespace Ringside.Presentation
 
         public void SetIntensity(float crowd) => _intensity = Mathf.Clamp(crowd, 0f, 100f) / 100f;
 
-        public void Pop(float strength = 1f) => _pop = Mathf.Max(_pop, strength);
+        public void Pop(float strength = 1f)
+        {
+            _pop = Mathf.Max(_pop, strength);
+            _reactions.Pop(strength);
+        }
+
+        public void HandsUp(float seconds) => _reactions.HandsUp(seconds);
+        public void Ovation(float seconds) => _reactions.Ovation(seconds);
+        public void SettleCrowd() => _reactions.Settle();
+
+        /// <summary>The crowd's mood right now (for tests and debug HUDs).</summary>
+        public CrowdMood Mood => _reactions.Mood;
 
         /// <summary>Someone was whipped into the guard rail: it wobbles a couple of whole pixels.</summary>
         public void ShakeBarricade() => _barricadeShake = Balance.PixelBarricadeShakeFrames;
@@ -184,15 +202,16 @@ namespace Ringside.Presentation
         {
             float dt = MatchTime.DeltaTime;
             _pop = Mathf.MoveTowards(_pop, 0f, dt * 0.8f);
-            // Crowd frame swaps per second: a slow sway when quiet, a frenzy on a pop.
-            float rate = Mathf.Lerp(Balance.CrowdBobMinHz, Balance.CrowdBobMaxHz, Mathf.Clamp01(_intensity + _pop)) * 2f;
-            _crowdClock += dt * rate;
-            if (_crowdClock >= 1f)
+            // The crowd's mood (calm / cheer / stand) picks the pair of frames; the pair alternates faster the more excited it is.
+            _reactions.Tick(dt, _intensity);
+            _crowdClock += dt;
+            if (_crowdClock >= CrowdReactions.SwapSeconds(_reactions.Mood, Mathf.Clamp01(_intensity + _pop * 0.5f)))
             {
-                _crowdClock -= Mathf.Floor(_crowdClock);
-                _crowdIndex = (_crowdIndex + 1) % _crowdFrames.Length;
-                _crowd.sprite = _crowdFrames[_crowdIndex];
+                _crowdClock = 0f;
+                _crowdToggle ^= 1;
             }
+            int idx = Mathf.Min(CrowdReactions.FrameIndex(_reactions.Mood, _crowdToggle), _crowdFrames.Length - 1);
+            if (_crowd.sprite != _crowdFrames[idx]) _crowd.sprite = _crowdFrames[idx];
         }
     }
 }

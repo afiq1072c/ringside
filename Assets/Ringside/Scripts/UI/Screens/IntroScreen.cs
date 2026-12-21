@@ -31,7 +31,8 @@ namespace Ringside.UI
         Label _logo, _hint;
         VisualElement _flash, _frame;
         Button _skip;
-        bool _done, _slammed;
+        bool _done, _slammed, _musicStarted;
+        readonly bool[] _whooshed = new bool[8];
         float _end;
 
         protected override void Build(VisualElement root)
@@ -78,7 +79,7 @@ namespace Ringside.UI
             _flash.style.opacity = 0f;
             _frame.Add(_flash);
 
-            _hint = UiKit.Text("PRESS ANY KEY", 18, UiKit.Paper, true);
+            _hint = UiKit.Text("PRESS ANY KEY TO SKIP", 18, UiKit.Paper, true);
             _hint.style.letterSpacing = 5;
             _hint.style.position = Position.Absolute;
             _hint.style.left = 0; _hint.style.right = 0;
@@ -128,7 +129,9 @@ namespace Ringside.UI
 
         public override void OnShown()
         {
-            Ringside.Presentation.Music.PlayFightIntro();
+            // Silence and a murmuring crowd first; the music joins just before the logo slams (see MusicLeadSeconds).
+            Ringside.Presentation.Music.Stop(0.3f);
+            Ringside.Presentation.Music.PlayCrowdBed(0.5f, 1.8f);
             if (Root == null) return;
             bool reduced = Motion.Reduced;
             float x = Balance.UiIntroCrossfadeMs / 1000f;
@@ -137,9 +140,20 @@ namespace Ringside.UI
             float hintAt = Balance.UiIntroHintDelayMs / 1000f;
             foreach (var c in _cuts) c.View.Set(reduced ? 0.5f : 0f);
 
+            float musicAt = logoAt + slam - Balance.UiIntroMusicLeadSeconds;
             Cinematics.Loop(Root, t =>
             {
                 if (_done) return false;
+                // The song's first hit is MusicLeadSeconds after it starts, so that hit lands with the logo.
+                if (!_musicStarted && t >= musicAt)
+                {
+                    _musicStarted = true;
+                    Ringside.Presentation.Music.Play(Ringside.Presentation.Music.FightIntro, 1f, 0.05f);
+                    Ringside.Presentation.Music.StopCrowdBed(1.2f);
+                }
+                // A whoosh on each cut (the shot change).
+                for (int i = 1; i < _cuts.Length; i++)
+                    if (t >= _cuts[i].Start && !_whooshed[i]) { _whooshed[i] = true; UiSound.Play(UiSfx.Whoosh, 0.5f); }
                 if (AnyInput()) { Finish(); return false; }
 
                 for (int i = 0; i < _cuts.Length; i++)
@@ -213,6 +227,7 @@ namespace Ringside.UI
         {
             if (_done) return;
             _done = true;
+            Ringside.Presentation.Music.StopCrowdBed(0.6f);
             if (_skip != null) _skip.SetEnabled(false);
             App.ShowTitle();
         }

@@ -105,6 +105,12 @@ namespace Ringside.UI
             if (kb != null && kb.f11Key.wasPressedThisFrame) { ToggleFullscreen(); return; }
             if (kb == null || Router == null || !Router.Visible) return;
             if (FallEventScreen.Open != null) return;
+            if (kb.tabKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame ||
+                kb.leftArrowKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame)
+            {
+                UiKit.KeyboardNav = true;
+                Router.EnsureFocus();
+            }
             // Esc: close the top dismissable modal / celebration, or go back from a sub-screen.
             if (kb.escapeKey.wasPressedThisFrame) { Router.HandleBack(); return; }
             if (Career == null || Busy || Router.HasModal) return;

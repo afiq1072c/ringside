@@ -161,7 +161,8 @@ namespace Ringside.Tests.Animation
                 Assert.That(l.Background.CountOpaque(), Is.EqualTo(l.Width * l.Height), "background fills the frame");
                 Assert.That(l.RingBack.CountOpaque(), Is.GreaterThan(10000));
                 Assert.That(l.RingFront.CountOpaque(), Is.GreaterThan(300));
-                Assert.That(l.Crowd.Length, Is.EqualTo(2));
+                Assert.That(l.Crowd.Length, Is.EqualTo(PixelArenaPainter.CrowdFrameCount));
+                for (int f = 0; f < l.Crowd.Length; f++) Assert.That(l.Crowd[f].CountOpaque(), Is.GreaterThan(0), "crowd frame " + f);
             }
         }
 
