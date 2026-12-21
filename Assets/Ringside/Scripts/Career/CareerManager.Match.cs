@@ -275,6 +275,14 @@ namespace Ringside.Career
             var me = PlayerSnapshot();
             var cfg = MatchConfig.Tag(me, partnerNpc.ToSnapshot(), OpponentSnapshot(o1, false), OpponentSnapshot(o2, false), _s.Player.Tier, MatchSeed());
             cfg.ArenaName = ArenaName(pd);
+            // A tag match carries the heat of the hotter rivalry across the ring (it used to be flat: no rivalry, no history).
+            foreach (var foe in new[] { o1, o2 })
+            {
+                var fr = Rivalry(foe.Id);
+                if (fr == null) continue;
+                cfg.RivalryMeter = Math.Max(cfg.RivalryMeter, fr.Meter);
+                cfg.HasHistory |= fr.HasHistory || fr.Meetings > 0;
+            }
             var pm = NewPending(cfg, pd, o1, MatchKind.Tag, tagTitle != null ? "Tag title shot: " + tagTitle.Name : "Tag match with " + partnerNpc.Name);
             pm.IsTag = true;
             pm.PartnerName = partnerNpc.Name;

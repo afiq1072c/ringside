@@ -255,9 +255,9 @@ namespace Ringside
         public const double QualityMax = 5.0;
         // Pre-match hype (0 to 2.0)
         public const double HypeMax = 2.0;
-        public const double HypeRivalryWeight = 0.6;
-        public const double HypeStakesTitle = 0.5;
-        public const double HypeStakesGrudge = 0.5;
+        public const double HypeRivalryWeight = 0.7;
+        public const double HypeStakesTitle = 0.6;
+        public const double HypeStakesGrudge = 0.6;
         public const double HypeStakesTournamentLate = 0.4;
         public const double HypeStakesTournamentEarly = 0.2;
         public const double HypeStakesStandard = 0.0;

@@ -212,7 +212,7 @@ namespace Ringside
         public const bool TutorialFirstMatch = true;
         public const int HighlightCount = 8;
         /// <summary>Chance the weekly opponent is drawn from an existing rivalry (so meters build).</summary>
-        public const double RivalryOpponentBias = 0.35;
+        public const double RivalryOpponentBias = 0.45;
         public const double RivalMeetChance = 0.12;
         /// <summary>The last this-many opponents sit out of the weekly opponent pick (match variety).</summary>
         public const int OpponentRecentAvoid = 3;
