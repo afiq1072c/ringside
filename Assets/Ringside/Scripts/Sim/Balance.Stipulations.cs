@@ -8,7 +8,7 @@ namespace Ringside
     {
         /// <summary>Two out of three falls: each fall's length (target, earliest pin and ceiling) as a fraction of a
         /// one-fall match. A match that goes the distance runs about 1.65x as long.</summary>
-        public static readonly double[] TwoFallsLength = { 0.65, 0.45, 0.70 };
+        public static readonly double[] TwoFallsLength = { 0.65, 0.45, 0.85 };
         /// <summary>Near-fall ration per fall (never above the match's own cap): the big cover belongs to the decider.</summary>
         public static readonly int[] TwoFallsNearFallCap = { 2, 1, 99 };
         /// <summary>Second fall: the side a fall down digs in, so the match often goes to a decider.</summary>

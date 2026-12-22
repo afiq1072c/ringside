@@ -84,7 +84,7 @@ namespace Ringside.Career
             for (int i = _s.Events.Count - 1; i >= 0; i--)
             {
                 var e = _s.Events[i];
-                if (e.ExpiresWeek > _s.Week) continue;
+                if (e.ExpiresWeek > _s.Week || e.Kind == CareerEventKind.ExcursionReturn) continue;
                 Missed("event", e.Title + ": " + e.Options[e.SafeOptionIndex].Label + " (auto)");
                 ApplyEventOption(e, e.SafeOptionIndex, true);
             }

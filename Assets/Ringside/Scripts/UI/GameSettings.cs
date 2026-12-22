@@ -48,6 +48,7 @@ namespace Ringside.UI
                     {
                         if (s.SpeedDefaultVersion < 1) { s.MatchSpeed = Balance.DefaultMatchSpeed; s.SpeedDefaultVersion = 1; }
                         s.MatchSpeed = MatchSpeeds.Normalize(s.MatchSpeed);
+                        Presentation.MatchPresentationOptions.BloodPreference = s.Blood;
                         return s;
                     }
                 }
@@ -58,6 +59,7 @@ namespace Ringside.UI
 
         public void Save()
         {
+            Presentation.MatchPresentationOptions.BloodPreference = Blood;
             PlayerPrefs.SetString(Key, JsonUtility.ToJson(this));
             PlayerPrefs.Save();
         }

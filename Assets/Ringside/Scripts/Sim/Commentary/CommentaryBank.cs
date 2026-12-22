@@ -71,7 +71,7 @@ namespace Ringside.Sim.Commentary
         public static readonly string[] EventKeys =
         {
             "move.big", "move.small", "counter", "reversal", "reversal.finisher", "nearfall", "kickout", "kickout.finisher",
-            "finisher", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "weapon.chair", "weapon.table", "weapon.tablebreak", "blood", "timelimit", "overtime", "tag", "hottag", "comeback", "signature", "trait",
+            "finisher", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "fall.iron.pin", "fall.iron.submission", "fall.iron.next", "weapon.chair", "weapon.table", "weapon.tablebreak", "blood", "timelimit", "overtime", "tag", "hottag", "comeback", "signature", "trait",
             "phase.finish", "crowd.hot", "doubleteam", "intervention.PepTalk", "intervention.CallFinish", "intervention.Tactics", "intervention.Brace", "intervention.WorkPart",
             "color.control", "color.even", "color.crowd", "color.rivalry", "color.narrative", "color.late",
             "outside.rollout", "outside.dive", "outside.dive.miss", "outside.brawl", "outside.barricade", "outside.apron",
@@ -107,6 +107,8 @@ namespace Ringside.Sim.Commentary
                 default: return 0;
             }
         }
+
+        static bool IsIronMan(MatchCommentaryContext ctx) => ctx.Config != null && ctx.Config.Stipulation == MatchStipulation.IronMan;
 
         public static readonly string[] TutorialKeys =
         {
@@ -217,11 +219,11 @@ namespace Ringside.Sim.Commentary
                 }
 
                 case MatchEventType.Fall:
-                    line = Say(e.Detail == "submission" ? "fall.submission" : "fall.pin", e, ctx);
+                    line = Say((IsIronMan(ctx) ? "fall.iron." : "fall.") + (e.Detail == "submission" ? "submission" : "pin"), e, ctx);
                     break;
 
                 case MatchEventType.FallStart:
-                    line = Say((int)e.Value >= 3 ? "fall.decider" : "fall.second", e, ctx);
+                    line = Say(IsIronMan(ctx) ? "fall.iron.next" : (int)e.Value >= 3 ? "fall.decider" : "fall.second", e, ctx);
                     break;
 
                 case MatchEventType.TimeLimit:
@@ -774,6 +776,24 @@ namespace Ringside.Sim.Commentary
                 "The tap! {winner} is on the board, and {loser} is hurting.",
                 "{winner} wrenches it until {loser} quits. One fall.",
                 "Submission for the fall! {loser} will feel that one for the rest of this match.");
+            c.Register("fall.iron.pin",
+                "ONE, TWO, THREE! A fall for {winner}, and the clock is still running!",
+                "{winner} pins {loser}! That goes on the scoreboard.",
+                "Another one counted! {winner} adds a fall.",
+                "The referee counts three for {winner}. There is time left for an answer.",
+                "{loser} is caught, and {winner} takes the fall.");
+            c.Register("fall.iron.submission",
+                "{loser} taps! A fall for {winner}, and the clock keeps moving.",
+                "{loser} has to give it up. {winner} adds one to the score.",
+                "The tap! That is a fall to {winner}.",
+                "{winner} wrenches it until {loser} quits, and there is still time.",
+                "Submission for the fall! {loser} will feel that for the rest of this one.");
+            c.Register("fall.iron.next",
+                "The bell again, and the clock never stopped.",
+                "Straight back into it. Every second counts now.",
+                "No rest. The next fall is up for grabs.",
+                "Here they go again, and the {crowdNoun} {crowdReaction}!",
+                "Back to it. That scoreboard can still change.");
             c.Register("fall.second",
                 "The bell again! {winner} is a fall up and goes right after {loser}.",
                 "Here comes the next fall. {loser} has to win this one or it is all over.",

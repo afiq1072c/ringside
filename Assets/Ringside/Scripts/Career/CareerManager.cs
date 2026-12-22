@@ -476,9 +476,12 @@ namespace Ringside.Career
                     return Perform(CareerAction.Resolve(fall.Id, opt));
                 }
                 // Non-fall events: resolve inline (free) with the safe option.
-                while (_s.Events.Count > 0)
+                // The excursion choices are the player's own: a quick week leaves them waiting (tests and harnesses
+                // with an EventPolicy still answer them).
+                while (true)
                 {
-                    var e = _s.Events[0];
+                    var e = _s.Events.Find(x => _o.EventPolicy != null || !IsPersonalChoice(x.Kind));
+                    if (e == null) break;
                     int opt = _o.EventPolicy != null ? _o.EventPolicy(e) : e.SafeOptionIndex;
                     ApplyEventOption(e, Math.Max(0, Math.Min(e.Options.Count - 1, opt)), true);
                 }
@@ -486,6 +489,8 @@ namespace Ringside.Career
             }
             finally { _collectMissed = prev; }
         }
+
+        static bool IsPersonalChoice(CareerEventKind k) => k == CareerEventKind.ExcursionOffer || k == CareerEventKind.ExcursionReturn;
 
         CareerAction ChooseQuickAction()
         {

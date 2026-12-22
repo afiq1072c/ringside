@@ -52,6 +52,19 @@ namespace Ringside.Tests.Career
         }
 
         [Test]
+        public void QuickWeek_NeverDecidesTheExcursionForThePlayer()
+        {
+            var cm = Graduated(3);
+            cm.QuickWeek();
+            Assert.That(cm.IsOnExcursion, Is.False);
+            var offer = cm.Events.First(e => e.Kind == CareerEventKind.ExcursionOffer);
+            cm.ResolveEvent(offer.Id, 0);
+            while (cm.IsOnExcursion) cm.QuickWeek();
+            for (int w = 0; w < 6; w++) cm.QuickWeek();
+            Assert.That(cm.Events.Any(e => e.Kind == CareerEventKind.ExcursionReturn), Is.True, "the new identity waits for an answer");
+        }
+
+        [Test]
         public void StayingHome_KeepsTheNormalCareer()
         {
             var cm = Graduated(3);

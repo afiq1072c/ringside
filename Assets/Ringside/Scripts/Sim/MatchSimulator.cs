@@ -146,6 +146,7 @@ namespace Ringside.Sim
             else if (_cfg.Tutorial && _tick == Balance.TutorialNearFallTick) TutorialNearFall();
             else if (_cfg.Tutorial && _tick > Balance.TutorialFinishTick && !_over) TutorialFinish();
             else if (!_cfg.Tutorial && !_teaseDone && FallTick >= _maxTicks - Balance.ForcedTeaseTicksBeforeCeiling) ForcedTease();
+            else if (Falls && FallTick >= _maxTicks) ForceFinish();
             else if (_outside) ResolveOutsideTick();
             else if (_cfg.IsTag && TryTag()) { /* the tag was this tick's interaction */ }
             else ResolveInteraction();
@@ -154,7 +155,7 @@ namespace Ringside.Sim
             {
                 UpdateBeatClock();
                 ApplyDecayAndApronRecovery();
-                if (FallTick >= _maxTicks) ForceFinish();
+                if (!Falls && FallTick >= _maxTicks) ForceFinish();
             }
             if (!_over) CheckIronManClock();
 
@@ -688,6 +689,7 @@ namespace Ringside.Sim
             // 7:00 ceiling: no draws. Whoever has more momentum hits the finisher.
             int a = _legal[0], b = _legal[1];
             int team = _m[a] > _m[b] ? 0 : _m[b] > _m[a] ? 1 : (Roll() < 0.5 ? 0 : 1);
+            if (Falls && !CanWinTick(team)) team = Other(team);
             if (_outside) ReturnAll();
             ExecuteFinisher(team, _legal[team], _legal[Other(team)], forced: true);
         }

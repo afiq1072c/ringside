@@ -18,7 +18,7 @@ namespace Ringside.Career
         {
             AddEvent(CareerEventKind.ExcursionOffer, "An Excursion Abroad",
                 "The dojo wants to send " + _s.Player.Name + " overseas to learn: " + Balance.ExcursionWeeks + " weeks, far from the home crowd.",
-                new[] { Opt("Go abroad", "No home offers until you're back. Tougher opponents, and you come home changed."), Opt("Stay home", "Take bookings here right away.") }, 0, "");
+                new[] { Opt("Go abroad", "No home offers until you're back. Tougher opponents, and you come home changed."), Opt("Stay home", "Take bookings here right away.") }, 1, "");
         }
 
         void StartExcursion()
@@ -26,6 +26,7 @@ namespace Ringside.Career
             var x = _s.Excursion;
             x.Active = true;
             x.EndWeek = _s.Week + Balance.ExcursionWeeks;
+            VacatePlayerTitles("excursion"); // nobody defends a belt from the other side of the world
             _s.Offers.Clear();
             _s.Tournament = new TournamentState();
             _s.TournamentInvite = "";

@@ -20,6 +20,7 @@ namespace Ringside.Career
             var pm = PlanSingles(rng, pd, opp, Stakes.Standard, MatchKind.Singles, Balance.LabelYoungLion);
             pm.IsYoungLion = true;
             pm.Config.Venue = ArenaVenue.Dojo;
+            pm.ArenaName = pm.Config.ArenaName = Balance.YoungLionArena;
             var s = pm.Config.TeamB[0];
             int Up(int v) => Math.Max(Balance.StatMin, Math.Min(Balance.StatMax, v + Balance.YoungLionSeniorStatBonus));
             s.Power = Up(s.Power); s.Speed = Up(s.Speed); s.Toughness = Up(s.Toughness); s.Charisma = Up(s.Charisma); s.Stamina = Up(s.Stamina);

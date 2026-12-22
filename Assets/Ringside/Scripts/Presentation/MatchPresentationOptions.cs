@@ -46,7 +46,9 @@ namespace Ringside.Presentation
         /// <summary>Entrances + walk to the ring before the bell (skippable; highlights never show them).</summary>
         public bool Entrances = true;
         /// <summary>Blood in hardcore matches (the settings screen's switch). Off hides it and its commentary.</summary>
-        public bool ShowBlood = true;
+        public bool ShowBlood = BloodPreference;
+        /// <summary>The player's blood setting, for screens that build their own options (highlight replays).</summary>
+        public static bool BloodPreference = true;
         /// <summary>Optional extra name-card line per slot (e.g. "Record 12-3"). Null entries = popularity line.</summary>
         public string[] EntranceTaglines = new string[4];
         /// <summary>THE SHOWDOWN: the cutscene's song keeps playing through the entrances instead of each wrestler's theme.</summary>
