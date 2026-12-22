@@ -25,7 +25,7 @@ namespace Ringside.Presentation
             if (!_pixel || _hud == null || atk == null || _skipRequested || _inEntrance) return;
             _hud.EndCommentaryBefore(_tickFrom); // the booth is done with the last move
             string text = MoveCaptions.For(sequence, banner);
-            if (text == null) return;
+            if (text == null) { _hud.HideCaption(); return; } // the banner names this one: the last move's label must not stay over it
             Color accent = banner != null ? UiKit.Gold : atk.Team == 0 ? UiKit.TeamA : UiKit.TeamB;
             _captionA = atk; _captionB = def;
             _hud.MoveCaption(text, sub, accent, heavy || banner != null, Real(Balance.MoveCaptionSeconds));

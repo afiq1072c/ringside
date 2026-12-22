@@ -154,7 +154,7 @@ namespace Ringside.Tests.Animation
                 var r = Brain(240, 144);
                 r.CheckHold(240, Feet, side);
                 for (int f = 0; f < 120; f++) { Bodies(r, 240 - side * 5, 240); r.FollowHold(240, Feet, side); r.Tick(); }
-                Assert.That((r.X - 240) * side, Is.GreaterThan(20f), "beside the head");
+                Assert.That((r.X - 240) * side, Is.GreaterThan(45f), "a body width clear of the face");
                 Assert.That(r.Y, Is.LessThan(Feet - 10f), "behind them");
                 float x = 240;
                 for (int f = 0; f < 200; f++) { x += side * 0.4f; Bodies(r, x - side * 5, x); r.FollowHold(x, Feet, side); r.Tick(); }

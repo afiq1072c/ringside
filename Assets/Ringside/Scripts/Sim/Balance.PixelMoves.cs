@@ -89,6 +89,8 @@ namespace Ringside
         public const float SubmissionReachFrom = 0.18f, SubmissionRopesAt = 0.50f, SubmissionDraggedFrom = 0.61f, SubmissionDraggedBy = 0.72f;
         /// <summary>How far (px) from his feet the hand of the man in the hold reaches, how short of the rope the near-escape stops, and how far he can crawl.</summary>
         public const float SubmissionHandPx = 25f, SubmissionShortPx = 4f, SubmissionEscapeCrawlPx = 100f;
+        /// <summary>Dragged back he is hauled at least this far (px), also when the hold went on right by the ropes.</summary>
+        public const float SubmissionDragPx = 56f;
         /// <summary>He only gains ground between the cranks; this part of the time he is moving.</summary>
         public const float SubmissionCrawlDuty = 0.55f;
         /// <summary>The beat after the tap (the ref calls it) and after a rope break (relief).</summary>

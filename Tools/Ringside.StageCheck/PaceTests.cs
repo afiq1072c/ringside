@@ -1,10 +1,14 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
+using Ringside.Animation;
+using Ringside.Animation.Pixel;
 using Ringside.Presentation;
 using Ringside.Sim;
+using UnityEngine;
 
 namespace Ringside.StageCheck
 {
@@ -107,6 +111,80 @@ namespace Ringside.StageCheck
             TestContext.Progress.WriteLine($"{lines} booth lines, {stale} still up over a later move");
             Assert.That(errors, Is.Empty);
             Assert.That(stale, Is.Zero);
+        }
+
+        /// <summary>While a finisher is on, no label of another move is up: neither left over from the move before nor a late answer to it.</summary>
+        [Test]
+        public void NoOldLabelHangsOverAFinisher()
+        {
+            StageRunner.LoadArt();
+            var errors = new List<string>();
+            var wrong = new List<string>();
+            int finishers = 0, landed = 0;
+            for (int seed = 1; seed <= 60; seed++)
+            {
+                StageLog.Lines.Clear();
+                StageRunner.Play(seed, false, errors, out _);
+                var log = StageLog.Lines.ToList();
+                for (int i = 0; i < log.Count; i++)
+                {
+                    if (log[i].Kind != "banner" || !(log[i].Text.StartsWith("FINISHER!") || log[i].Text.Contains(" LOCK!") || log[i].Text.StartsWith("BOSTON CRAB!"))) continue;
+                    finishers++;
+                    int label = log.FindLastIndex(i, x => x.Kind == "move" || x.Kind == "unlabel");
+                    if (label >= 0 && log[label].Kind == "move" && log[i].At < log[label].At + Balance.MoveCaptionSeconds) wrong.Add($"seed {seed} {log[i].At:0.0} {log[label].Text} still up");
+                    // a landed finisher (the count or the tap follows in the same tick): nothing else is labelled before that. A blocked one is
+                    // answered by a named move, and that label is right.
+                    string tick = log.Skip(i + 1).FirstOrDefault(x => x.Kind == "next").Text;
+                    int end = log.FindIndex(i + 1, x => x.Kind == "banner" || (x.Kind == "next" && x.Text != tick));
+                    if (end < 0 || !(log[end].Text == "1" || log[end].Text.StartsWith("HE TAPS"))) continue;
+                    landed++;
+                    for (int k = i + 1; k < end; k++) if (log[k].Kind == "move") wrong.Add($"seed {seed} {log[k].At:0.0} {log[k].Text} during {log[i].Text}");
+                }
+            }
+            TestContext.Progress.WriteLine($"{finishers} finishers and signatures, {landed} landed, {wrong.Count} with another move's label");
+            foreach (var w in wrong.Take(20)) TestContext.Progress.WriteLine("  " + w);
+            Assert.That(errors, Is.Empty);
+            Assert.That(landed, Is.GreaterThan(20));
+            Assert.That(wrong, Is.Empty);
+        }
+
+        /// <summary>
+        /// The near-escape of a title match: the pair is seen going back to the middle when the booth says so, also when the hold went on
+        /// right by the ropes; and the referee asks from a body width away, not in front of the face.
+        /// </summary>
+        [Test]
+        public void ADraggedManIsSeenGoingBack_AndTheRefereeKeepsClearOfHisFace()
+        {
+            const BindingFlags any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            object Get(object o, string n) => o.GetType().GetField(n, any)?.GetValue(o) ?? o.GetType().GetProperty(n, any)?.GetValue(o);
+            StageRunner.LoadArt();
+            var errors = new List<string>();
+            var drags = new List<(int Seed, double At, double From, double Px, double Ref)>();
+            int seed = 0;
+            float start = 0f, last = 0f, near = 0f; double at = -1; int frames = 0;
+            StageRunner.OnFrame = (director, frame) =>
+            {
+                var now = StageLog.Lines.LastOrDefault(l => l.Kind == "hold").Text;
+                var hold = Get(director, "_lock");
+                if (hold == null) return;
+                float x = ((PoseAnimator)Get(Get(Get(hold, "Info"), "Atk"), "Anim")).HomeX * Balance.PixelPPU;
+                if (now == "Inches from the ropes!") { start = last = x; at = Time.time; near = float.MaxValue; frames = 0; }
+                else if (now == "Dragged back!") last = x;
+                else if (at >= 0) { drags.Add((seed, at, start, Math.Abs(last - start), near)); at = -1; }
+                var brain = (RefereeBrain)Get(director, "_ref");
+                if (at >= 0 && brain != null && frames++ > 20)
+                    near = Math.Min(near, Math.Abs(brain.X - (float)Get(brain, "_focusX")) + Math.Abs(brain.Y - (float)Get(brain, "_focusY")));
+            };
+            try
+            {
+                for (seed = 1; seed <= 200; seed++) { if (!StageRunner.Config(seed).Stakes.Equals(Stakes.Title)) continue; StageLog.Lines.Clear(); at = -1; StageRunner.Play(seed, false, errors, out _); }
+            }
+            finally { StageRunner.OnFrame = null; }
+            foreach (var d in drags) TestContext.Progress.WriteLine($"  seed {d.Seed} {d.At:0.0} s: from {d.From:0} dragged {d.Px:0} px, referee {d.Ref:0} px from him");
+            Assert.That(errors, Is.Empty);
+            Assert.That(drags, Is.Not.Empty);
+            Assert.That(drags.Where(d => d.Px < Balance.SubmissionDragPx * 0.8), Is.Empty, "the drag is seen");
+            Assert.That(drags.Where(d => d.Ref < 40), Is.Empty, "the referee keeps clear of the face");
         }
 
         /// <summary>A line that names a move names the one on screen: the label up as it is said, or the one right before.</summary>

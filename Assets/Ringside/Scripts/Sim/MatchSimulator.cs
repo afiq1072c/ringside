@@ -106,6 +106,9 @@ namespace Ringside.Sim
             SetUpPlans();
             _chemistry0 = TeamChemistry(0); _chemistry1 = TeamChemistry(1);
             _result.Seed = cfg.Seed;
+            // its own dice, so everything up to the first finisher plays out the same either way
+            _teaseDone = !cfg.Tutorial && new Random(cfg.Seed ^ 0x5F17A3).NextDouble() < Balance.NoTeaseChance;
+            _firstMayWin = _teaseDone;
         }
 
         // ------------------------------------------------------------------ public helpers
@@ -572,8 +575,8 @@ namespace Ringside.Sim
             && _nearFalls < _nearFallCap && !_finisherKickouts.Contains(PairKey(atk, def));
 
         /// <summary>
-        /// Finishers only come in the near-fall stretch (or past the target length). The first attempt of the
-        /// match is the tease (always blocked or escaped). After it, an attempt must come straight out of the
+        /// Finishers only come in the near-fall stretch (or past the target length). In most
+        /// matches the first attempt is a tease (always blocked or escaped). After it, or without one, an attempt must come straight out of the
         /// team's reversal, cut-off or counter (within FinishAfterTurnTicks), and before MinMatchTicks only if a
         /// kickout is still allowed (nothing ends a match early).
         /// </summary>
@@ -587,9 +590,9 @@ namespace Ringside.Sim
             if (_teaseDone)
             {
                 if (_tick - _lastFailedFinisherTick < Balance.FinisherBreatherTicks && !urgent) return false;
-                if (LateNearFallsOwed && !CanKickOutOfFinisher(atk, def)) return false;
+                if (LateNearFallsOwed && (_firstMayWin || !CanKickOutOfFinisher(atk, def))) return false;
                 if (_tick - _lastTurnTick[atkTeam] > Balance.FinishAfterTurnTicks && !urgent) return false;
-                if (FallTick < _minTicks && !urgent && !CanKickOutOfFinisher(atk, def)) return false;
+                if (FallTick < _minTicks && !urgent && (_firstMayWin || !CanKickOutOfFinisher(atk, def))) return false;
             }
             double chance = FallTick >= FinishWindowStart ? Balance.FinisherChanceFinishWindow : Balance.FinisherChanceEarly;
             if (spent) chance = Math.Max(chance, Balance.FinisherChanceSpent);
@@ -641,9 +644,12 @@ namespace Ringside.Sim
             var (name, ftype, part) = FinishFor(atk, def);
             Emit(new MatchEvent { Type = MatchEventType.Move, Actor = atk, Target = def, MoveName = MoveCatalog.FinisherMoveId, HitFrame = MoveCatalog.Finisher.HitFrame, Hit = true, Detail = name });
 
+            bool clean = _firstMayWin && !forced; // the first attempt of a match without a tease: countered, or it is over.
+            // Both men counter it equally often: a tease mostly cost the stronger man his first try, so without one the odds must not tip his way.
+            _firstMayWin = false;
             if (!forced && !_teaseDone)
             {
-                // Rule of three, part one: the first finisher attempt of the match is always blocked or escaped.
+                // Rule of three, part one: in a match with a tease the first finisher attempt is always blocked or escaped.
                 _teaseDone = true; _result.FinisherTeases++;
                 SpoilFinisher(atkTeam, atk, def);
                 Emit(new MatchEvent { Type = MatchEventType.FinisherTease, Actor = atk, Target = def, MoveName = name, Detail = TeaseFlavour(def) });
@@ -656,7 +662,7 @@ namespace Ringside.Sim
             if (!forced)
             {
                 double edge = CapEdge(_w[def].StatAverage - _w[atk].StatAverage, _cap);
-                double pCounter = Balance.FinisherCounterBase + _edgeScale * edge * 2.0 + BreakerBias(Other(atkTeam)) + CornerCounterBias(atkTeam);
+                double pCounter = Balance.FinisherCounterBase + _edgeScale * edge * (clean ? 0.0 : 2.0) + BreakerBias(Other(atkTeam)) + CornerCounterBias(atkTeam);
                 if (Desperate(atkTeam)) pCounter += Balance.IronManUrgencyCounter; // rushed, and seen coming
                 if (atkTeam == _heatTeam) pCounter -= Math.Min(PartCap(atkTeam, Balance.BodyPartCounterMax), _partDamage[def] * Balance.BodyPartCounterPerPoint);
                 if (Roll() < pCounter)
@@ -698,8 +704,8 @@ namespace Ringside.Sim
             if (subSpecialist) threshold += Balance.SubmissionSpecialistThresholdBonus;
             double ironWillThreshold = threshold;
             if (_w[def].Has(Trait.IronWill)) ironWillThreshold -= Balance.IronWillPinThresholdReduction;
-            bool tooEarly = (Balance.NoPinsBeforeMinTicks && FallTick < _minTicks) || (LateNearFallsOwed && CanKickOutOfFinisher(atk, def));
-            bool canKickOut = CanKickOutOfFinisher(atk, def);
+            bool tooEarly = (Balance.NoPinsBeforeMinTicks && FallTick < _minTicks) || (LateNearFallsOwed && !clean && CanKickOutOfFinisher(atk, def));
+            bool canKickOut = CanKickOutOfFinisher(atk, def) && !clean;
             // A landed finisher wins unless the defender is still strong AND a kickout is still in the budget
             // (protected finishers, the near-fall cap and "the first after a 2.9 wins" all end the match).
             bool pins = forced || (!tooEarly && (_m[def] < ironWillThreshold || !canKickOut));

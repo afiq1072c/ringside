@@ -531,7 +531,6 @@ namespace Ringside.Sim.Commentary
             if (e.Type == MatchEventType.GamePlan) slots["plan"] = PlanPhrase((GamePlan)(int)e.Value);
             if (e.Type == MatchEventType.TraitFired) slots["traitLine"] = TraitLine(e.Detail, slots["a"]);
             if (e.Type == MatchEventType.Tag || e.Type == MatchEventType.HotTag) { slots["in"] = ctx.NameOf(e.Type == MatchEventType.Tag ? target : actor); slots["out"] = ctx.NameOf(e.Type == MatchEventType.Tag ? actor : target); }
-            if (e.Type == MatchEventType.Comeback) slots["deficit"] = ((int)Math.Round(e.Value)).ToString();
             if (e.Type == MatchEventType.Intervention && e.Detail == "Tactics") slots["tactic"] = ((Tactics)(int)e.Value).ToString().ToLowerInvariant();
             slots["kickouts"] = target >= 0 ? _kickouts[target].ToString() : "0";
             if (e.Type == MatchEventType.RefCount || e.Type == MatchEventType.ReturnToRing) slots["count"] = CountWord((int)e.Value);
@@ -1089,7 +1088,7 @@ namespace Ringside.Sim.Commentary
             c.Register("comeback",
                 "{a} is fighting back! {d} is losing control!",
                 "Here comes {a}! The comeback is on!",
-                "{a} was down {deficit} and now leads the way! {beenThereLine}",
+                "{a} was in deep trouble, and now leads the way! {beenThereLine}",
                 "The tide has turned! {a} has {d} reeling! The {crowdNoun} {crowdReaction}!",
                 "Momentum shift! {a} takes over!",
                 "{a} refuses to lose! What a turnaround!");

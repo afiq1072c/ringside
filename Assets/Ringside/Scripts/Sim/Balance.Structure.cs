@@ -3,7 +3,7 @@
 // Every match follows one skeleton, "feeling out, shine, cut-off, heat, comeback, near-falls, finish":
 // tick 1 is a collar-and-elbow lock-up, the feeling-out beat is chain wrestling (holds and counters),
 // punches are saved for hope spots and the comeback, near-falls escalate (1, 2, 2.9) and are rationed
-// by billing, the first finisher attempt is always a tease, and the winning finisher comes straight
+// by billing, the first finisher attempt is a tease in most matches, and the winning finisher comes straight
 // out of a reversal, cut-off or counter. Tier decides how disciplined that layout is (TierStyles).
 //
 // Part of Ringside.Core (noEngineReferences = true): never reference UnityEngine.
@@ -234,6 +234,9 @@ namespace Ringside
         /// <summary>Moves the man off a hot tag gets to himself, and how much surer they are to land.</summary>
         public const int HotTagRunMoves = 3;
         public const double HotTagRunHitBonus = 0.25;
+        /// <summary>Share of matches with no tease in them: the first finisher may be the last. Some of those are still countered,
+        /// so about a third of all matches end on the first attempt, and the audience never knows which kind it is.</summary>
+        public const double NoTeaseChance = 0.42;
         /// <summary>No tease yet this late: a forced tease (somebody has to have tried it before the ceiling finish).</summary>
         public const int ForcedTeaseTicksBeforeCeiling = 6;
 

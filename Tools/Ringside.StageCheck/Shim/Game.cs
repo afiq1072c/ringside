@@ -166,7 +166,13 @@ namespace Ringside.Presentation
         public void Tick() { }
     }
 
-    public sealed class SubmissionCueStub { public void Hide() { } public void Set(float tension, float pulse, string line) { } }
+    public sealed class SubmissionCueStub
+    {
+        string _line;
+        public bool Visible => _line != null;
+        public void Hide() { if (_line != null) StageLog.Add("hold", ""); _line = null; }
+        public void Set(float tension, float pulse, string line) { if (_line != line) StageLog.Add("hold", line); _line = line; }
+    }
 
     /// <summary>What the player was told, and when (seconds from the start of the match): move names, banners, commentary.</summary>
     public static class StageLog
@@ -186,11 +192,12 @@ namespace Ringside.Presentation
         public void Banner(string text, string sub, Color color, float realSeconds) => StageLog.Add("banner", text + (string.IsNullOrEmpty(sub) ? "" : " / " + sub));
         public void MoveCaption(string text, string sub, Color accent, bool heavy, float realSeconds) => StageLog.Add("move", text + (string.IsNullOrEmpty(sub) ? "" : " / " + sub));
         public void PlaceCaption(Vector2 panelPos) { }
+        public void HideCaption() => StageLog.Add("unlabel", "");
         public void ClearCommentary() => StageLog.Add("clear", "");
         public void EndCommentaryBefore(float time) => StageLog.Add("next", time.ToString(System.Globalization.CultureInfo.InvariantCulture));
         public void Destroy() { }
         public void Flash(float alpha, float realSeconds) { }
-        public void HideBanner() { }
+        public void HideBanner() => StageLog.Add("unbanner", "");
         public void HideEntranceCard() { }
         public void ShowEntranceCard(string name, string line2, string line3, Color accent) { }
         public void SetClock(double seconds) { }
