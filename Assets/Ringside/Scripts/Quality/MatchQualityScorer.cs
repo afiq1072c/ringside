@@ -65,7 +65,9 @@ namespace Ringside.Quality
             r.Novelty = Novelty(cfg, log, notes);
 
             r.Performance = Clamp(r.InternalLogic + r.Shape + r.CrowdInvestment + r.FinishPayoff + r.Novelty, 0, Balance.PerformanceMax);
-            r.Stars = Clamp(r.Hype.Total + r.Performance, Balance.QualityMin, Balance.QualityMax);
+            double plan = Balance.PlanStars[(int)cfg.PlanA]; // the player's plan trades the show for safety, or back
+            if (plan != 0) notes.Add($"game plan {plan:+0.00;-0.00}");
+            r.Stars = Clamp(r.Hype.Total + r.Performance + plan, Balance.QualityMin, Balance.QualityMax);
             r.DisplayStars = RoundToHalf(r.Stars);
             r.Notes = string.Join("; ", notes);
             return r;
