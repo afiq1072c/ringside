@@ -212,9 +212,10 @@ namespace Ringside.Animation.Pixel
             Trail(PoseNames.Jump, 0, -2);
             Add(PoseNames.Aerial, false, -15, 24, -11, 24, 2, 22, -9, 26, -12, 30, -15, 33, -9, 22, -12, 17, -15, 14, 1, 23, 9, 25, 16, 27, 2, 21, 10, 22, 17, 23);
             Trail(PoseNames.Aerial, -2, 1);
-            Add(PoseNames.HitReact, true, -5, 37, -3, 32, -1, 18, -4, 30, -8, 32, -11, 36, -1, 30, 3, 34, 6, 38, -3, 18, -5, 10, -7, 2, 0, 18, 2, 10, 3, 2);
+            // Head snapped back, chest thrown out, arms flung behind him and the front foot jolted off the mat: the hit has to read at a glance.
+            Add(PoseNames.HitReact, true, -9, 35, -6, 31, 0, 18, -7, 29, -12, 29, -15, 34, -4, 29, -9, 24, -14, 23, -2, 18, -5, 10, -8, 2, 1, 18, 7, 12, 8, 5);
             Trail(PoseNames.HitReact, 2, 1);
-            Add(PoseNames.HitReactB, true, -6, 35, -4, 31, -2, 18, -5, 29, -8, 25, -9, 20, -2, 29, 0, 24, 2, 20, -4, 18, -6, 10, -8, 2, 0, 18, 1, 10, 2, 2);
+            Add(PoseNames.HitReactB, true, -8, 33, -5, 29, -1, 17, -6, 27, -10, 23, -11, 18, -3, 27, -3, 21, 1, 18, -3, 17, -6, 10, -8, 2, 1, 17, 4, 9, 4, 2);
             Trail(PoseNames.HitReactB, 1, -1);
             Add(PoseNames.Stagger, true, 5, 33, 3, 30, -1, 18, 0, 28, 2, 21, 3, 16, 3, 28, 5, 22, 6, 17, -3, 18, -2, 10, -5, 2, 1, 18, 4, 9, 3, 2);
             Add(PoseNames.StaggerB, true, 4, 32, 2, 29, -1, 17, -1, 27, 0, 20, 2, 15, 2, 27, 4, 21, 5, 16, -2, 17, 1, 9, 2, 2, 0, 17, -3, 9, -5, 2);
