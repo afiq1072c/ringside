@@ -543,7 +543,8 @@ namespace Ringside.Career
                 else if (stars >= Balance.TvRatingsGoodStars) { pop += Balance.TvRatingsPopSwing; if (ps != null) ps.Rating = Math.Min(100, ps.Rating + Balance.TvRatingStep); }
             }
             if (won && _s.Partner.CarryArc && !pm.IsTag) pop += Balance.CarryArcPopularityBonus;
-            AddPopularity(pop > 0 ? pop * mult : pop);
+            double draw = CharismaDraw(p.Charisma, pm.Tier);
+            AddPopularity(pop > 0 ? pop * mult * draw : pop);
             double prest = (won ? Balance.PrestigeWin[pm.Tier] : Balance.PrestigeLoss[pm.Tier]) + Math.Max(0, stars - Balance.StarsPivot) * Balance.PrestigePerStar;
             if (learning && !won) prest = Math.Max(0, stars - Balance.StarsPivot) * Balance.PrestigePerStar;
             AddPrestige(prest * mult);
@@ -551,6 +552,7 @@ namespace Ringside.Career
             else if (!streakCapped && !learning) AddConfidence(-Balance.ConfidenceLoss + StoryComfort);
             int pay = Balance.TierPay[pm.Tier];
             if (ComebackUnlocked && _s.NotableHistory.Count > 0) pay = (int)(pay * Balance.VeteranPayMultiplier);
+            pay = (int)(pay * draw);
             p.Money += pay;
 
             Log("MATCH", (won ? "W" : "L") + " vs " + pm.OpponentName + (pm.IsTag ? " (tag w/ " + pm.PartnerName + ")" : "") + " | " + pm.Label + " | " + StarText(stars)
@@ -575,6 +577,10 @@ namespace Ringside.Career
             _milestones.OnMatch(rec, p.Matches);
             if (won && pm.Kind == MatchKind.Grudge) { /* resolution handled in UpdateRivalry */ }
         }
+
+        /// <summary>A charismatic player draws: purse and popularity gains scale with Charisma above the tier's usual.</summary>
+        public static double CharismaDraw(int charisma, int tier) =>
+            1.0 + Math.Max(0, Math.Min(Balance.CharismaPayMax, (charisma - Balance.OpponentStatBase[tier]) * Balance.CharismaPayPerPoint));
 
         static string StarText(double stars) => stars.ToString("0.0") + "★";
 

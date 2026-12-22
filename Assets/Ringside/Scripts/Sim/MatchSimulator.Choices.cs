@@ -1,3 +1,4 @@
+using System;
 namespace Ringside.Sim
 {
     /// <summary>
@@ -8,6 +9,7 @@ namespace Ringside.Sim
     {
         readonly double[] _planFit = new double[2];
         readonly bool[] _planCalled = new bool[2];
+        bool _gasCalled, _crowdCalled;
 
         GamePlan PlanOf(int team) => team == 0 ? _cfg.PlanA : _cfg.PlanB;
 
@@ -33,6 +35,41 @@ namespace Ringside.Sim
 
         /// <summary>The attacker's plan helps or hurts the hit; a right defensive read works the other way.</summary>
         double PlanHitBias(int atkTeam) => Lean(_planFit[atkTeam]) - Lean(_planFit[Other(atkTeam)]) + PlanTiming(atkTeam);
+
+        /// <summary>
+        /// What Stamina and Charisma buy (Power, Speed and Toughness already decide moves and initiative): the fresher
+        /// man takes over late, and the more charismatic one is carried by the crowd when he is behind.
+        /// </summary>
+        double StatHitBias(int atkTeam, int atk, int def)
+        {
+            double bias = 0;
+            if (FallTick > _targetTicks * Balance.StaminaLateStart)
+                bias += _edgeScale * Balance.StaminaLateWeight * CapEdge(Engine(atk) - Engine(def), _cap);
+            if (_m[def] - _m[atk] >= Balance.CrowdBehindMomentumGap)
+                bias += _edgeScale * Balance.CrowdBehindWeight * CapEdge(Draw(atk) - Draw(def), _cap);
+            return bias;
+        }
+
+        // Measured against a wrestler's own average: an all-round better man already wins through the capped formula,
+        // so only a strength in this stat adds to it.
+        double Engine(int slot) => Math.Max(0, _w[slot].Stamina - _w[slot].StatAverage);
+        double Draw(int slot) => Math.Max(0, _w[slot].Charisma - _w[slot].StatAverage);
+
+        /// <summary>Once a match each, the booth names the edge the player can see: fresh legs late, or the crowd's help.</summary>
+        void CallStatEdge(int team, int atk, int def, bool hit)
+        {
+            if (!hit) return;
+            if (!_gasCalled && FallTick > _targetTicks * Balance.StaminaLateStart && Engine(atk) - Engine(def) >= Balance.StatCallGap)
+            {
+                _gasCalled = true;
+                Emit(new MatchEvent { Type = MatchEventType.StatEdge, Actor = atk, Target = def, Detail = "gas" });
+            }
+            else if (!_crowdCalled && _m[def] - _m[atk] >= Balance.CrowdBehindMomentumGap && Draw(atk) - Draw(def) >= Balance.StatCallGap)
+            {
+                _crowdCalled = true;
+                Emit(new MatchEvent { Type = MatchEventType.StatEdge, Actor = atk, Target = def, Detail = "crowd" });
+            }
+        }
 
         /// <summary>A slow burn or a fast start: the plan's own lean on its side's offense, by how far in we are.</summary>
         double PlanTiming(int team)

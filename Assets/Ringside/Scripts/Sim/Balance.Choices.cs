@@ -44,3 +44,27 @@ namespace Ringside
         public const int ForecastBatches = 8;
     }
 }
+
+namespace Ringside
+{
+    /// <summary>What Stamina and Charisma buy, so every stat is worth training.</summary>
+    public static partial class Balance
+    {
+        /// <summary>Share of the match after which the Stamina edge counts, and its weight on the hit roll.</summary>
+        public const double StaminaLateStart = 0.55;
+        public const double StaminaLateWeight = 1.2;
+        /// <summary>Momentum deficit at which the crowd gets behind a man, and the Charisma weight on his hit roll.</summary>
+        public const double CrowdBehindMomentumGap = 6;
+        public const double CrowdBehindWeight = 2.0;
+        /// <summary>Stat lead worth a word from the booth.</summary>
+        public const int StatCallGap = 12;
+        /// <summary>Stars per point of the match's average Charisma above (or below) the tier's usual, and the limit.</summary>
+        public const double CharismaStarsPerPoint = 0.02;
+        public const double CharismaStarsMax = 0.3;
+        /// <summary>Career casts run this far above the tier base in Charisma, so that is where the bonus is zero.</summary>
+        public const double CharismaStarsUsualAbove = 8;
+        /// <summary>Extra purse and popularity per point of the player's Charisma above the tier's usual, and the limit.</summary>
+        public const double CharismaPayPerPoint = 0.01;
+        public const double CharismaPayMax = 0.5;
+    }
+}
