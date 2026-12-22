@@ -29,6 +29,13 @@ namespace Ringside.UI
         Action<int> _onChosen;
         FallScreenModel _model;
         VisualElement _root;
+        // The keys are read here: the outline is ours to move, so it cannot sit on the hub behind.
+        readonly List<(Button button, Action act)> _choices = new List<(Button, Action)>(), _confirms = new List<(Button, Action)>();
+        int _aim;
+        float _shownAt;
+
+        /// <summary>The "Are you sure?" card is up.</summary>
+        public bool Confirming => _doc != null && _doc.rootVisualElement != null && _doc.rootVisualElement.childCount > 1;
 
         public static FallEventScreen Show(Transform parent, FallScreenModel model, Action<int> onChosen)
         {
@@ -53,7 +60,10 @@ namespace Ringside.UI
         {
             var root = _doc.rootVisualElement;
             root.Clear();
+            _choices.Clear();
+            _shownAt = Time.unscaledTime;
             _root = UiKit.Fill(new VisualElement());
+            Deafen(_root);
             _root.style.backgroundColor = UiKit.Night;
             _root.style.justifyContent = Justify.Center;
             _root.style.alignItems = Align.Center;
@@ -105,6 +115,7 @@ namespace Ringside.UI
             var prose = UiKit.Text(_model.Prose, 22, UiKit.Paper);
             prose.style.unityTextAlign = TextAnchor.MiddleCenter;
             prose.style.marginBottom = 18;
+            Backing(prose);
             col.Add(prose);
 
             var reveal = new List<VisualElement>();
@@ -127,7 +138,9 @@ namespace Ringside.UI
                 int idx = i;
                 var (label, preview) = _model.Options[i];
                 var card = UiKit.Card(UiKit.Paper, 14);
-                var b = UiKit.Button(label, () => BuildConfirm(idx), i == 0 ? UiKit.Yellow : UiKit.Paper, null, 22);
+                Action ask = () => BuildConfirm(idx);
+                var b = UiKit.Button(label, ask, i == 0 ? UiKit.Yellow : UiKit.Paper, null, 22);
+                _choices.Add((b, ask));
                 card.Add(b);
                 card.Add(UiKit.Text(preview, 17, UiKit.Muted));
                 card.style.flexGrow = 1; card.style.flexShrink = 1; card.style.flexBasis = 0; // equal widths
@@ -140,6 +153,7 @@ namespace Ringside.UI
             framing.style.unityFontStyleAndWeight = FontStyle.Italic;
             framing.style.unityTextAlign = TextAnchor.MiddleCenter;
             framing.style.marginTop = 10;
+            Backing(framing);
             col.Add(framing);
             reveal.Add(framing);
 
@@ -171,6 +185,40 @@ namespace Ringside.UI
                 Motion.FadeSlideIn(prose, 0, 16, 500f, 150f);
                 for (int i = 0; i < reveal.Count; i++) Motion.FadeSlideIn(reveal[i], 0, 26, 420f, 450f + i * 140f);
             }, Motion.OutCubic, words);
+            _root.schedule.Execute(() => Aim(_choices, 0)).StartingIn(50);
+        }
+
+        /// <summary>A dark backing for white words, which are lost over the picture's pale parts.</summary>
+        static void Backing(VisualElement words)
+        {
+            words.style.backgroundColor = new Color(0f, 0f, 0f, 0.68f);
+            words.style.alignSelf = Align.Center;
+            words.style.paddingLeft = 16; words.style.paddingRight = 16; words.style.paddingTop = 6; words.style.paddingBottom = 6;
+            UiKit.Radius(words, 8);
+        }
+
+        /// <summary>The panel's own keyboard moves and presses are not wanted here: <see cref="Update"/> does both.</summary>
+        static void Deafen(VisualElement layer)
+        {
+            layer.RegisterCallback<NavigationMoveEvent>(e => { e.StopImmediatePropagation(); layer.focusController?.IgnoreEvent(e); }, TrickleDown.TrickleDown);
+            layer.RegisterCallback<NavigationSubmitEvent>(e =>
+            {
+                var kb = UnityEngine.InputSystem.Keyboard.current;
+                if (kb == null || !kb.anyKey.isPressed) return; // the pad's A, sent by PadNav
+                e.StopImmediatePropagation();
+                layer.focusController?.IgnoreEvent(e);
+            }, TrickleDown.TrickleDown);
+        }
+
+        void Aim(List<(Button button, Action act)> items, int to)
+        {
+            if (items.Count == 0) return;
+            _aim = Mathf.Clamp(to, 0, items.Count - 1);
+            UiKit.KeyboardNav = true;
+            var b = items[_aim].button;
+            b.Blur(); // focusing what already has the focus would not draw the outline
+            b.Focus();
+            b.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(b);
         }
 
         static VisualElement LetterBar(bool top)
@@ -187,7 +235,10 @@ namespace Ringside.UI
         void BuildConfirm(int idx)
         {
             var root = _doc.rootVisualElement;
+            if (Confirming) return;
+            _confirms.Clear();
             var overlay = UiKit.Fill(new VisualElement());
+            Deafen(overlay);
             overlay.style.backgroundColor = new Color(0, 0, 0, 0.6f);
             overlay.style.justifyContent = Justify.Center;
             overlay.style.alignItems = Align.Center;
@@ -199,10 +250,14 @@ namespace Ringside.UI
             card.Add(UiKit.Text(_model.Options[idx].label, 22, null, true));
             card.Add(UiKit.Text(_model.Options[idx].preview, 18, UiKit.Muted));
             var row = UiKit.Row(); row.style.marginTop = 14;
-            row.Add(UiKit.Button("Yes, this is the story", () => { var cb = _onChosen; Destroy(gameObject); cb?.Invoke(idx); }, UiKit.Red, UiKit.Paper));
-            var goBack = UiKit.Button("Go back", () => overlay.RemoveFromHierarchy(), UiKit.Paper);
+            Action yes = () => { var cb = _onChosen; Destroy(gameObject); cb?.Invoke(idx); };
+            var yesButton = UiKit.Button("Yes, this is the story", yes, UiKit.Red, UiKit.Paper);
+            row.Add(yesButton);
+            var goBack = UiKit.Button("Go back", Back, UiKit.Paper);
             goBack.name = PadNav.DefaultFocusName;
             row.Add(goBack);
+            _confirms.Add((yesButton, yes));
+            _confirms.Add((goBack, Back));
             card.Add(row);
             overlay.Add(card);
             root.Add(overlay);
@@ -212,6 +267,7 @@ namespace Ringside.UI
                 overlay.style.opacity = Mathf.Clamp01(t * 1.6f);
                 Motion.SetScale(card, Mathf.LerpUnclamped(Balance.UiModalStartScale, 1f, t));
             }, () => { overlay.style.opacity = 1f; Motion.SetScale(card, 1f); }, Motion.OutBack);
+            overlay.schedule.Execute(() => Aim(_confirms, 1)); // on the safe answer
         }
 
         /// <summary>The Fall screen on show, if any (cheap check for keyboard shortcuts).</summary>
@@ -223,14 +279,25 @@ namespace Ringside.UI
         {
             // Esc on the confirmation = Go back (the fall itself can't be dismissed: it's this week's action).
             var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame) Back();
+            if (kb == null) return;
+            if (kb.escapeKey.wasPressedThisFrame) { Back(); return; }
+            var items = Confirming ? _confirms : _choices;
+            if (items.Count == 0) return;
+            int step = kb.rightArrowKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame ? 1 :
+                       kb.leftArrowKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame ? -1 : 0;
+            if (step != 0) { Aim(items, _aim + step); return; }
+            // Not in the first moment: the press that brought the Fall on must not answer it.
+            if (Time.unscaledTime - _shownAt > 1f && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
+                items[Mathf.Clamp(_aim, 0, items.Count - 1)].act();
         }
 
         /// <summary>Close the "Are you sure?" card, if it is up.</summary>
         public void Back()
         {
             var root = _doc != null ? _doc.rootVisualElement : null;
-            if (root != null && root.childCount > 1) root[root.childCount - 1].RemoveFromHierarchy();
+            if (root == null || root.childCount <= 1) return;
+            root[root.childCount - 1].RemoveFromHierarchy();
+            Aim(_choices, 0);
         }
 
         /// <summary>The layer taking input: the confirmation when it is up, else the choices.</summary>

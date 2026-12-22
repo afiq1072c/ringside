@@ -69,6 +69,18 @@ namespace Ringside.UI
 
         static void Block(EventBase e, VisualElement root)
         {
+            // On the hub the arrows are read in Update, so the panel's own arrow moves would be a second step.
+            if (_hubKeys && e is NavigationMoveEvent m && (m.direction == NavigationMoveEvent.Direction.Up || m.direction == NavigationMoveEvent.Direction.Down ||
+                                                          m.direction == NavigationMoveEvent.Direction.Left || m.direction == NavigationMoveEvent.Direction.Right))
+            {
+                var keys = Keyboard.current;
+                if (keys != null && keys.anyKey.isPressed)
+                {
+                    e.StopImmediatePropagation();
+                    root.focusController?.IgnoreEvent(e);
+                    return;
+                }
+            }
             var pad = Gamepad.current;
             if (_sending || pad == null || !InputHints.PadUsed(pad)) return;
             var kb = Keyboard.current;
@@ -78,6 +90,31 @@ namespace Ringside.UI
         }
 
         enum Place { None, Own, Pause, Overlay, Fall, Modal, Hub, Page, Match }
+
+        static bool _hubKeys;
+
+        /// <summary>
+        /// The keyboard's arrows on the hub: buttons only, and whatever gets the outline is scrolled into view. The panel's
+        /// own moves can land on a scroll bar, which shows no outline.
+        /// </summary>
+        void HubArrows(VisualElement scope)
+        {
+            var kb = Keyboard.current;
+            if (kb == null || scope == null || Motion.InputLocked) return;
+            int dx = kb.rightArrowKey.wasPressedThisFrame ? 1 : kb.leftArrowKey.wasPressedThisFrame ? -1 : 0;
+            int dy = kb.downArrowKey.wasPressedThisFrame ? 1 : kb.upArrowKey.wasPressedThisFrame ? -1 : 0;
+            if (dx == 0 && dy == 0) return;
+            UiKit.KeyboardNav = true;
+            var items = Buttons(scope);
+            if (items.Count == 0) return;
+            var focused = scope.panel?.focusController.focusedElement as VisualElement;
+            int at = focused != null ? items.IndexOf(focused as Button) : -1;
+            if (at < 0) { Focus(Preferred(items, Place.Hub)); return; }
+            var boxes = new List<NavBox>(items.Count);
+            foreach (var b in items) { var r = b.worldBound; boxes.Add(new NavBox(r.x, r.y, r.width, r.height)); }
+            int to = SpatialNav.Pick(boxes, at, dx, dy);
+            if (to != at) Focus(items[to]);
+        }
 
         void Update()
         {
@@ -89,6 +126,8 @@ namespace Ringside.UI
             // Picking up the pad after the mouse: drop the old focus so the ring is drawn afresh.
             if (InputHints.PadActive && !_wasPad) (scope?.panel?.focusController.focusedElement as VisualElement)?.Blur();
             _wasPad = InputHints.PadActive;
+            _hubKeys = place == Place.Hub;
+            if (_hubKeys) HubArrows(scope);
             if (pad == null || !InputHints.PadActive || place == Place.Own || Motion.InputLocked) return;
 
             if (scope != null)
@@ -233,8 +272,12 @@ namespace Ringside.UI
                 {
                     case Place.Hub: text = pad ? "A  select    X  quick week    LB / RB  tabs    START  menu" : "ENTER  select    SPACE  quick week    1-5  tabs    ESC  menu"; break;
                     case Place.Page:
-                    case Place.Modal:
-                    case Place.Fall: text = pad ? "A  select    B  back    RIGHT STICK  scroll" : "ENTER  select    ESC  back"; break;
+                    case Place.Modal: text = pad ? "A  select    B  back    RIGHT STICK  scroll" : "ENTER  select    ESC  back"; break;
+                    // A Fall must be answered: there is only something to go back from once an answer is picked.
+                    case Place.Fall:
+                        bool back = FallEventScreen.Open != null && FallEventScreen.Open.Confirming;
+                        text = pad ? "A  select" + (back ? "    B  back" : "") : "ENTER  select" + (back ? "    ESC  back" : "");
+                        break;
                     case Place.Overlay: text = pad ? "A  select" : "ENTER  select"; break;
                     case Place.Pause: text = pad ? "A  select    B / START  resume" : "ENTER  select    ESC  resume"; break;
                     case Place.Match: text = pad ? "A  skip entrance    LB / RB  speed    Y  skip to result    START  pause" : ""; break;
