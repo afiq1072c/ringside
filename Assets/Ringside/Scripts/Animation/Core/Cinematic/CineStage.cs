@@ -83,6 +83,8 @@ namespace Ringside.Animation.Pixel
         public int Crowd;
         /// <summary>A still moment to show when motion is reduced.</summary>
         public float Hero = 1f;
+        /// <summary>Seconds the scene opens on the whole ring (<see cref="PixelArenaPainter.WideRing"/>) before the cut.</summary>
+        public float Open;
         /// <summary>Where the camera looks (0..1 across the stage) and how close it starts: screen shots move around this.</summary>
         public float FocusU = 0.5f, FocusV = 0.52f, Zoom = 1.45f;
         /// <summary>Where a changing bench stands (its feet), or null for none.</summary>
@@ -118,7 +120,11 @@ namespace Ringside.Animation.Pixel
         public static PixelCanvas Render(CineScene s, float t, PixelCanvas into = null)
         {
             var c = into ?? new PixelCanvas(Width, Height);
-            if (PixelLargePainter.Ready) RenderLarge(c, s, t);
+            if (PixelLargePainter.Ready)
+            {
+                if (t < s.Open) RenderWide(c, s);
+                else RenderLarge(c, s, t - s.Open);
+            }
             else if (IsRing(s.Place)) RenderRing(c, s, t);
             else
             {
@@ -153,7 +159,29 @@ namespace Ringside.Animation.Pixel
                 case CinePlace.Road: c = PixelLargeScenery.Backdrop(CutsceneSet.CarPark); break;
                 default: c = PixelArenaPainter.CloseRing((int)p); break;
             }
+            if (p == CinePlace.TvStudio || p == CinePlace.BigArena) PixelCineDressing.StageLight(c);
             return _sets[p] = c;
+        }
+
+        /// <summary>The opening shot: the whole ring, the scene's people in it at match size.</summary>
+        static void RenderWide(PixelCanvas c, CineScene s)
+        {
+            int tier = s.Place <= CinePlace.BigArena ? (int)s.Place : 3;
+            var set = PixelArenaPainter.WideRing(tier, ring =>
+            {
+                // Referee at the back, then the two corners.
+                for (int i = s.Actors.Count - 1; i >= 0; i--)
+                {
+                    var look = s.Actors[i].Look;
+                    bool referee = look.Referee;
+                    bool flip = !referee && i == 1;
+                    var sp = Sprite(look, referee ? PixelRefereePoses.Idle : "ready");
+                    int x = referee ? 240 : i == 0 ? 192 : 288, y = referee ? PixelArenaPainter.WideBackFeet : PixelArenaPainter.WideFrontFeet - 6;
+                    ring.FillEllipse(x, y, 13f, 3f, new Rgba(0, 0, 0, 80), true);
+                    ring.Draw(sp, x - (flip ? sp.Width - 1 - sp.OriginX : sp.OriginX), y - sp.OriginY, flip);
+                }
+            });
+            Array.Copy(set.Pixels, c.Pixels, c.Pixels.Length);
         }
 
         /// <summary>One frame with life-size wrestlers, drawn 1:1 (scene keys are already in large coordinates).</summary>
@@ -179,11 +207,13 @@ namespace Ringside.Animation.Pixel
                 c.FillEllipse(ix, iy, 34f, 7f, new Rgba(0, 0, 0, 70), true);
                 // Street clothes on the road; the ring gear everywhere else.
                 var outfit = (s.Place == CinePlace.Airport || s.Place == CinePlace.Road) && !actor.Look.Referee ? PixelOutfit.Tracksuit : PixelOutfit.Gear;
-                string key = actor.Look.Key + PixelLargePainter.Resolve(actor.Look, pose, held) + "/" + pose + (int)actor.Face + (int)outfit;
+                bool lit = s.Place == CinePlace.TvStudio || s.Place == CinePlace.BigArena;
+                string key = (lit ? "r" : "") + actor.Look.Key + PixelLargePainter.Resolve(actor.Look, pose, held) + "/" + pose + (int)actor.Face + (int)outfit;
                 if (!_large.TryGetValue(key, out var sp))
                 {
                     if (_large.Count > 120) _large.Clear();
-                    _large[key] = sp = PixelLargePainter.Paint(actor.Look, pose, held, actor.Face, outfit);
+                    sp = PixelLargePainter.Paint(actor.Look, pose, held, actor.Face, outfit);
+                    _large[key] = sp = lit ? PixelCineDressing.Rim(sp, Rgba.Hex(0xFFE7B8)) : sp;
                 }
                 if (pose == PixelCutsceneArt.ActCarry) Prop(c, _bigBag ?? (_bigBag = PixelLargeScenery.Bag()), ix + (flip ? 24 : -24), iy - 108);
                 int left = ix - (flip ? sp.Width - 1 - sp.OriginX : sp.OriginX);
