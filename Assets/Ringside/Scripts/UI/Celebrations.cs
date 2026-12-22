@@ -307,10 +307,16 @@ namespace Ringside.UI
             Action skipCold = null;
             app.Router.SetDismiss(overlay, () => { if (skipCold != null) skipCold(); else done(); });
             int mine = ++_latest;
+            bool tierUp = cel.Kicker == "PROMOTION";
             overlay.RegisterCallback<DetachFromPanelEvent>(_ =>
             {
                 if (mine != _latest) return;
                 Ringside.Presentation.Music.Duck(1f);
+                if (tierUp) // the fanfare is over: back to the hub, in its new tier's song
+                {
+                    if (app.Career != null) Ringside.Presentation.Music.HubTier = app.Career.Player.Tier;
+                    Ringside.Presentation.Music.PlayHub();
+                }
                 Ringside.Presentation.Music.StopCrowdBed();
             });
 
@@ -318,7 +324,8 @@ namespace Ringside.UI
             Action reveal = () =>
             {
                 cont.schedule.Execute(() => { cont.SetEnabled(true); if (UiKit.KeyboardNav) cont.Focus(); }).ExecuteLater(100);
-                Ringside.Presentation.Music.Duck(Balance.UiCelebrateMusicDuck);
+                if (tierUp) Ringside.Presentation.Music.PlayTierUp(); // promotion: the score's own fanfare, full volume
+                else Ringside.Presentation.Music.Duck(Balance.UiCelebrateMusicDuck);
                 UiSound.Play(UiSfx.Fanfare);
                 Motion.Run(rays, 900f, t => { Motion.SetScale(rays, Mathf.Lerp(0.2f, 1f, t)); rays.style.opacity = t; }, null, Motion.OutCubic);
                 if (!Motion.Reduced)

@@ -30,10 +30,9 @@ namespace Ringside.UI
             scroll.Add(col);
 
             Section(col, "Music",
-                "Ringside score (theme, menus, match music, comeback, stings) by afiq, made with Treblo. Treblo's terms give the maker the songs and allow commercial use; they don't promise they can be copyrighted.",
+                "Ringside score (theme, menus, entrance themes, match music, comeback, stings) by afiq, made with Treblo. Treblo's terms give the maker the songs and allow commercial use; they don't promise they can be copyrighted.",
                 "\"Final Boss: Before It Has Begun\" by afiq, made with Treblo.",
                 "Pixabay Content License (commercial use allowed, credit not required):",
-                "Entrances: alexgrohl, \"Motivation Sport Epic Rock Anthem\" and \"Fireman Hard Rock\"; atlasaudio, \"Hard Rock\"; the_mountain, \"Hip Hop Sport\"",
                 "Fight intro: audioera, \"Sport Rock Energetic Intro\"");
             Section(col, "Sound effects",
                 "Bell, impacts, crowd and finisher sting: made in code for Ringside. No third-party samples.");

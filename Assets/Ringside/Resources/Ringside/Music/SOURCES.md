@@ -26,12 +26,14 @@ Untrimmed originals: C:\Users\afiq\Desktop\Claude Assets\Treblo\raw\.
 - match_comeback.ogg <- Treblo "Champion's Resolve", 18.69-70.42 s (52 s loop). Crossfades in once per match at MatchBeat.Comeback.
 - sting_victory.ogg <- Treblo "Championship Grapple Stage", last 11 s (the theme's ending). A match the player wins.
 - entrance_rival.ogg <- afiq's "Before It Has Begun" (final_showdown.mp3), 182.14-227.15 s, the climax (45 s loop, 250 ms crossfade). The Rival's entrance in normal matches.
+- hub_tier1.ogg <- Treblo "Career Management", 16.90-76.33 s (59 s loop). Hub at tier 1 (indie).
+- hub_tier2.ogg <- Treblo "The Indie Grind", 24.57-107.69 s (83 s loop). Hub at tier 2 and up (until a big-league take is made).
+- entrance_powerhouse.ogg <- Treblo "Unstoppable Juggernaut", 0-72 s, faded on a bar line. Powerhouse entrances.
+- entrance_technician.ogg <- Treblo "Technical Knockout", 0-74 s. Technician entrances.
+- entrance_highflyer.ogg <- Treblo "Top Rope High Flyer", 0-74 s. High Flyer entrances.
+- entrance_showman.ogg <- Treblo "The Showman's Swagger", 0-77 s. Showman entrances.
+- sting_tier_up.ogg <- Treblo "Promoted to Higher Promotion" (whole 40 s fanfare). The promotion card.
 - sting_defeat.ogg <- Treblo "Career Menu", last 10 s, at -16 LUFS. A match the player loses.
 
-Where the Pixabay tracks still play: menu_hiphop_sport = Showman entrances; fight_intro_energetic = intro and Tale of the
-Tape; entrance_heavy_hard_rock = Powerhouse, entrance_hard_rock_fireman = Technician, entrance_motivation_epic_rock = High
-Flyer. menu_hiphop_power, training_oldschool_workout, fight_action_rock_trailer and sting_rock_power are no longer played.
-
-**Licences checked 22 Dec 2026.** Treblo: https://treblo.com/tos section 8 says the maker owns the output and the commercial limits
-elsewhere in the terms do not apply to it; no promise that it is copyrightable. The in-game Credits screen
-(`Scripts/UI/Screens/CreditsScreen.cs`) lists these tracks: update it when they change.
+Where the Pixabay tracks still play: fight_intro_energetic = intro and Tale of the Tape; entrance_motivation_epic_rock =
+Showdown fallback if final_showdown.mp3 is missing. The other Pixabay files are no longer played and can be deleted.
