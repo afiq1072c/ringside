@@ -41,6 +41,57 @@ namespace Ringside.Animation.Pixel
             return big;
         }
 
+        /// <summary>
+        /// What reads as detail on a small figure and as dirt on a big one: short ink ticks on the chest, the hard ink of the
+        /// ear, and the shadow all round the nose, which makes a ball of it.
+        /// </summary>
+        public static void Tidy(PixelCanvas f, Rgba skin, Rgba shadow)
+        {
+            f.OpaqueBounds(out int x0, out int y0, out int x1, out _);
+            int w = f.Width, l = w, r = 0, end = Math.Min(f.Height, y0 + 70);
+            for (int y = y0; y < y0 + 20; y++) for (int x = x0; x <= x1; x++) if (f.Get(x, y).A != 0) { l = Math.Min(l, x); r = Math.Max(r, x); }
+            for (int y = y0 + 14; y < y0 + 21; y++) for (int x = r - 5; x <= r; x++) if (f.Get(x, y).Equals(shadow)) f.Set(x, y, skin);
+            var done = new bool[w * end]; var blot = new List<int>();
+            for (int i = y0 * w; i < w * end; i++)
+            {
+                if (done[i] || !Ink(f.Pixels[i])) continue;
+                blot.Clear(); blot.Add(i); done[i] = true; bool open = false; int right = 0;
+                for (int k = 0; k < blot.Count; k++)
+                {
+                    int x = blot[k] % w, y = blot[k] / w; right = Math.Max(right, x);
+                    for (int dy = -1; dy <= 1; dy++)
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            int nx = x + dx, ny = y + dy; if (nx < 0 || nx >= w || ny < 0 || ny >= end) { open = true; continue; }
+                            int n = ny * w + nx; if (f.Pixels[n].A == 0) open = true; else if (!done[n] && Ink(f.Pixels[n])) { done[n] = true; blot.Add(n); }
+                        }
+                }
+                if (open || blot.Count > 16) continue;
+                int top = i / w - y0; bool chest = top > 32, ear = top > 11 && top < 26 && right < (l + r) / 2 - 2;
+                if (ear) foreach (int n in blot) f.Pixels[n] = shadow;
+                else if (chest) foreach (int n in blot) f.Pixels[n] = Beside(f, n, w);
+            }
+        }
+
+        static bool Ink(Rgba p) => p.A != 0 && p.R + p.G + p.B < 96;
+        static Rgba Beside(PixelCanvas f, int n, int w)
+        {
+            for (int k = 1; k < 8; k++) if (n - k >= 0 && f.Pixels[n - k].A != 0 && !Ink(f.Pixels[n - k])) return f.Pixels[n - k];
+            return f.Pixels[Math.Max(0, n - w)];
+        }
+
+        /// <summary>A figure as one unbroken shape.</summary>
+        public static void Solid(PixelCanvas f, Rgba k)
+        {
+            for (int y = 0; y < f.Height; y++)
+                for (int x = 4; x < f.Width - 4; x++)
+                    if (f.Get(x, y).A == 0)
+                    {
+                        bool a = false, b = false; for (int i = 1; i <= 4; i++) { a |= f.Get(x - i, y).A != 0; b |= f.Get(x + i, y).A != 0; }
+                        if (a && b) f.Set(x, y, k);
+                    }
+        }
+
         /// <summary>Light from one side, and the other side falling into the dark of the place.</summary>
         static void Light(PixelCanvas c, Rgba rim, int side, Rgba shade)
         {
@@ -50,7 +101,7 @@ namespace Ringside.Animation.Pixel
                 {
                     var p = was[y * w + x]; if (p.A == 0) continue;
                     float across = (x - c.OriginX) / 90f * -side; // 0 in the middle of the face, up to 1 on the dark side
-                    if (across > -0.2f) p = p.Mix(shade, Math.Min(0.55f, 0.18f + 0.4f * Math.Max(0f, across)));
+                    float turn = Math.Max(0f, Math.Min(1f, (across + 0.75f) / 1.75f)); p = p.Mix(shade, 0.55f * turn * turn * (3f - 2f * turn)); // round, not two halves
                     for (int k = 1; k <= 5; k++)
                     {
                         int nx = x + side * k;

@@ -48,6 +48,30 @@ namespace Ringside.UI
             Run(app, films, 0f, 0f, next);
         }
 
+        /// <summary>A short scene between two chapters. When it asks something, the answer is applied as it is given; either way it is marked as told.</summary>
+        public static void Beat(GameRoot app, StoryBeat beat, Action next)
+        {
+            if (beat == null) { next?.Invoke(); return; }
+            var career = app.Career;
+            string name = career.Player.Name, friend = career.StoryFriend(beat);
+            void Told(int answer) { career.MarkBeat(beat, answer); app.Autosave(); }
+            if (Off) { Told(beat.Answers.Length == 0 ? -1 : career.CanAnswer(beat.Answers[0]) ? 0 : 1); next?.Invoke(); return; }
+            app.TipsQuiet = true;
+            var film = StoryScript.BuildBeat(beat, name, friend);
+            if (beat.Answers.Length == 0) { Told(-1); Run(app, new List<StorySequence> { film }, 0f, 0f, next, friend); return; }
+            var ask = new Question();
+            foreach (var a in beat.Answers) ask.Answers.Add((StoryScript.AnswerLabel(a, name, friend), career.AnswerEffects(a), career.CanAnswer(a)));
+            ask.Pick = i => { Told(i); StoryScript.Reply(film, beat.Answers[i], name, friend); };
+            Run(app, new List<StorySequence> { film }, 0f, 0f, next, friend, ask);
+        }
+
+        /// <summary>The question at the end of a scene: what can be answered, what each answer does, and whether it can be paid for.</summary>
+        sealed class Question
+        {
+            public readonly List<(string label, string effects, bool can)> Answers = new List<(string, string, bool)>();
+            public Action<int> Pick;
+        }
+
         /// <summary>A chapter again, from the hub.</summary>
         public static void Again(GameRoot app, StoryChapter c)
         {
@@ -58,10 +82,10 @@ namespace Ringside.UI
 
         // ------------------------------------------------------------------ the film
 
-        static void Run(GameRoot app, List<StorySequence> films, float fadeOut, float hold, Action done)
+        static void Run(GameRoot app, List<StorySequence> films, float fadeOut, float hold, Action done, string friend = null, Question ask = null)
         {
             Cinematics.FoeName = null; // the Rival of these scenes is Grant Sterling, not last week's opponent
-            Cinematics.FriendName = null;
+            Cinematics.FriendName = friend;
             var root = UiKit.Fill(new VisualElement { name = "Story", pickingMode = PickingMode.Position });
             root.AddToClassList(PadNav.OwnPadClass);
             root.style.backgroundColor = Color.black;
@@ -114,12 +138,32 @@ namespace Ringside.UI
                 catch (Exception e) { Debug.LogException(e); }
                 app.Router.CloseModal(root, true);
             };
-            var skip = UiKit.Button("Skip", finish, new Color(0f, 0f, 0f, 0.55f), UiKit.Paper, 15);
+            float last = -1f, lead = fadeOut + hold, t = 0f, hintUntil = lead + HintSeconds, now = 0f;
+            bool asking = false;
+            // A scene that asks can be skipped up to its question, not past it: the answer is the player's.
+            Action leave = () => { if (ask == null) finish(); else if (!asking) t = 1e6f; };
+            var choice = new VisualElement { name = "Choice", pickingMode = PickingMode.Ignore };
+            choice.style.position = Position.Absolute; choice.style.left = 0; choice.style.right = 0; choice.style.bottom = 22;
+            choice.style.flexDirection = FlexDirection.Row; choice.style.justifyContent = Justify.Center; choice.style.alignItems = Align.Stretch;
+            strip.Add(choice);
+            Action<int> pick = i =>
+            {
+                if (!asking) return;
+                string effects = ask.Answers[i].effects; var answered = ask;
+                asking = false; ask = null;
+                root.AddToClassList(PadNav.OwnPadClass);
+                choice.Clear();
+                answered.Pick(i);
+                var did = UiKit.Text(effects, 22, UiKit.Yellow, true); // what it did, while the reply is said
+                did.style.backgroundColor = new Color(0f, 0f, 0f, 0.6f); did.style.paddingLeft = did.style.paddingRight = 14; did.style.paddingTop = did.style.paddingBottom = 4;
+                choice.Add(did);
+            };
+
+            var skip = UiKit.Button("Skip", leave, new Color(0f, 0f, 0f, 0.55f), UiKit.Paper, 15);
             skip.style.position = Position.Absolute; skip.style.right = 18; skip.style.bottom = 8; skip.style.marginRight = 0;
             UiKit.SetButtonBorder(skip, UiKit.Paper, 2);
             root.Add(skip);
 
-            float last = -1f, lead = fadeOut + hold, t = 0f, hintUntil = lead + HintSeconds, now = 0f;
             root.RegisterCallback<PointerMoveEvent>(e => { if (e.deltaPosition.sqrMagnitude > 4f) hintUntil = Mathf.Max(hintUntil, now + 2.5f); });
             int film = 0, shot = -1, sfxShot = -1;
             var open = new Dictionary<int, StillView>();
@@ -127,15 +171,15 @@ namespace Ringside.UI
 
             Interstitials.OnAttach(root, () =>
             {
-                app.Router.SetDismiss(root, finish);
+                app.Router.SetDismiss(root, leave);
                 Cinematics.Loop(root, clock =>
                 {
                     if (finished) return false;
                     float dt = last < 0f ? 0f : Mathf.Min(0.1f, clock - last);
                     last = clock; now += dt;
                     var press = now > 0.35f ? ShowdownCutscene.ReadInput() : ShowdownCutscene.Press.None;
-                    if (press == ShowdownCutscene.Press.Skip) { finish(); return false; }
-                    float h = Mathf.Clamp01((hintUntil - now) / 0.6f);
+                    if (press == ShowdownCutscene.Press.Skip) { leave(); if (finished) return false; }
+                    float h = asking ? 0f : Mathf.Clamp01((hintUntil - now) / 0.6f);
                     hint.style.opacity = h; skip.style.opacity = h;
 
                     if (now < lead)
@@ -148,8 +192,19 @@ namespace Ringside.UI
                     root.style.opacity = 1f;
 
                     var q = films[film];
-                    if (press == ShowdownCutscene.Press.Next) t = StoryTimeline.NextBeat(q, t);
+                    if (asking) { }
+                    else if (press == ShowdownCutscene.Press.Next) t = StoryTimeline.NextBeat(q, t);
                     else t += dt;
+                    if (ask != null && t >= q.Seconds - EndFade)
+                    {
+                        t = q.Seconds - EndFade; // the picture waits
+                        if (!asking)
+                        {
+                            asking = true;
+                            root.RemoveFromClassList(PadNav.OwnPadClass); // the pad moves between the answers
+                            Ask(choice, ask, pick);
+                        }
+                    }
                     if (t >= q.Seconds)
                     {
                         if (++film >= films.Count) { finish(); return false; }
@@ -184,6 +239,7 @@ namespace Ringside.UI
                     }
 
                     var l = StoryTimeline.LineAt(s, m.Local, out float la);
+                    if (asking && s.Lines.Count > 0) { l = s.Lines[s.Lines.Count - 1]; la = 1f; } // the last thing said stays up
                     who.style.opacity = la; line.style.opacity = la;
                     if (l != null && line.text != l.Text)
                     {
@@ -194,6 +250,28 @@ namespace Ringside.UI
                 });
             });
             app.Router.PushModal(root, true);
+        }
+
+        static void Ask(VisualElement row, Question ask, Action<int> pick)
+        {
+            Button first = null;
+            for (int i = 0; i < ask.Answers.Count; i++)
+            {
+                int n = i; var a = ask.Answers[i];
+                var b = UiKit.Button("", () => pick(n), UiKit.Ink, UiKit.Paper, 20);
+                b.style.width = 470; b.style.marginLeft = b.style.marginRight = 12; b.style.paddingTop = b.style.paddingBottom = 10;
+                b.style.flexDirection = FlexDirection.Column; b.style.alignItems = Align.Center; b.style.justifyContent = Justify.Center;
+                UiKit.SetButtonBorder(b, UiKit.Paper, 2);
+                var say = UiKit.Text(a.label, 23, UiKit.Paper, true); say.style.whiteSpace = WhiteSpace.Normal; say.style.unityTextAlign = TextAnchor.MiddleCenter;
+                var does = UiKit.Text(a.effects, 16, UiKit.Yellow); does.style.whiteSpace = WhiteSpace.Normal; does.style.unityTextAlign = TextAnchor.MiddleCenter;
+                say.pickingMode = does.pickingMode = PickingMode.Ignore;
+                b.Add(say); b.Add(does);
+                b.SetEnabled(a.can);
+                row.Add(b);
+                if (first == null && a.can) first = b;
+            }
+            var focus = first;
+            row.schedule.Execute(() => focus?.Focus()).ExecuteLater(60);
         }
 
         static void Show(VisualElement host, Dictionary<int, StillView> open, StorySequence q, int i, float local, float alpha)

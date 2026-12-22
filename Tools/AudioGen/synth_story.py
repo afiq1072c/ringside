@@ -4,7 +4,7 @@ Usage: python3 Tools/AudioGen/synth_story.py [out_dir]   (needs numpy and ffmpeg
 story_kite   the kite melody: a felt piano and a music box in A minor, 3/4; strings join the second time round (loops)
 story_crane  Silas Crane: a low drone, a semitone that will not resolve, a watch ticking (loops)
 story_phone  four rings of an old wall phone    story_fall   a body on the mat, then one bell
-story_snap   a kite string going                story_wind, story_rain, story_room, story_clock   loops"""
+story_snap   a kite string going                story_wind, story_rain, story_room, story_clock, story_van   loops"""
 import os, subprocess, sys, tempfile, wave
 import numpy as np
 
@@ -181,6 +181,18 @@ def clock():
     return y
 
 
+def van():
+    """The back seat of an old van at night: the engine, the tyres, and the joints in the road."""
+    n = 16; tt = t(n)[:, None]; y = loop_noise(n, 80, 1100, 0.15, 0.10)
+    wobble = 1 + 0.18 * np.sin(2 * np.pi * tt * 3 / n) + 0.10 * np.sin(2 * np.pi * tt * 7 / n)
+    for f, a in ((46, 0.045), (92, 0.040), (138, 0.022), (184, 0.012), (276, 0.005)): y += a * wobble * np.sin(2 * np.pi * f * tt + f)
+    for k in range(6):  # front wheels, then the back ones
+        for d, g in ((0.0, 0.10), (0.16, 0.08)):
+            s = filt(rng.standard_normal(int(0.25 * SR)), 50, 380) * np.exp(-t(0.25) * 26) * g
+            i = int((0.9 + k * n / 6 + d) * SR); y[i:i + len(s)] += s[:, None]
+    return y
+
+
 def save(name, y, folder):
     y = np.clip(y, -1, 1); os.makedirs(folder, exist_ok=True)
     with tempfile.NamedTemporaryFile(suffix=".wav") as f:
@@ -197,3 +209,4 @@ if __name__ == "__main__":
     save("story_phone", phone(), audio); save("story_fall", fall(), audio); save("story_snap", snap(), audio)
     save("story_wind", loop_noise(16, 120, 900, 0.55, 0.22), audio); save("story_rain", rain(), audio)
     save("story_room", room(), audio); save("story_clock", clock(), audio)
+    save("story_van", van(), audio)

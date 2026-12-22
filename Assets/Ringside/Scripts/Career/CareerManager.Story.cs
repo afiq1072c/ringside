@@ -21,6 +21,7 @@ namespace Ringside.Career
             _s.Story.Seen.Add((int)c);
             _s.Story.LastWeek = _s.Week;
             if (c == StoryChapter.LearnToFall) _s.Story.FirstMatchWon = won;
+            BondAfter(c);
         }
 
         /// <summary>Saves from before the story join it where they are: what has already happened counts as told.</summary>
