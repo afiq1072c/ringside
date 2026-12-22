@@ -239,7 +239,7 @@ namespace Ringside.UI
             name.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) StartCareer(); }, TrickleDown.TrickleDown);
             middle.Add(name);
             middle.Add(UiKit.Text("Your name. Leave it empty and one is picked for you.", 14, UiKit.PaperDim));
-            if (UnityEngine.InputSystem.Gamepad.current == null) name.schedule.Execute(() => { if (name.panel != null) name.Focus(); }).StartingIn(Balance.UiScreenInMs);
+            if (UnityEngine.InputSystem.Gamepad.current == null) name.schedule.Execute(() => { if (name.panel != null) name.Focus(); }).StartingIn((long)Balance.UiScreenInMs);
 
             var wrestler = LookPreview.Build(WrestlerLook.FromChoice(_choice, 0), 1.35f, _arch, _name?.Trim());
             wrestler.style.marginTop = 10; wrestler.style.marginBottom = 10;
