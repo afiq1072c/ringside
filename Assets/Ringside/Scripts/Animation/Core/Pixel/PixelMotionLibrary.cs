@@ -328,7 +328,7 @@ namespace Ringside.Animation.Pixel
             if ((baked == White || baked == WhiteShade) && (flags & (FlagTorso | FlagSleeve)) == 0) return (flags & (FlagLeg | FlagShaft)) != 0 ? Trunk : Boot;
             bool shade = (flags & FlagDetail) == 0 && (baked == SkinShade || baked == TrunkShade || baked == BootShade || baked == HairShade);
             byte shirt = x / RefStripe % 2 == 0 ? Stripe : shade ? WhiteShade : White;
-            byte trousers = shade ? TrunkShade : Trunk; // no highlights: cloth, not tights
+            byte trousers = shade && (flags & FlagKneePad) == 0 ? TrunkShade : Trunk; // no highlights: cloth, not tights
             if ((flags & FlagSleeve) != 0)
                 return (flags & FlagShaft) == 0 && (flags & FlagUpperArm) != 0 ? shirt : i;
             bool leg = (flags & (FlagLeg | FlagKneePad)) != 0;
@@ -341,6 +341,7 @@ namespace Ringside.Animation.Pixel
         /// <summary>The black collar, sleeve cuffs and belt that make the kit read as a uniform.</summary>
         static void RefereeTrim(byte[] idx, byte[] flags, int w, int h)
         {
+            StraightTrousers(idx, flags, w, h);
             bool Shirt(byte i) => i == White || i == WhiteShade || i == Stripe;
             var trim = new List<(int at, byte to)>();
             for (int y = 0; y < h; y++)
@@ -361,6 +362,48 @@ namespace Ringside.Animation.Pixel
                             if (Shirt(idx[at - k * w]) && (flags[at - k * w] & FlagSleeve) == 0) { trim.Add((at, Outline)); break; }
                 }
             foreach (var (at, to) in trim) idx[at] = to;
+        }
+
+        /// <summary>
+        /// Trousers, not boots and pads: the lines around the knee pad and boot top go, and the shin keeps the
+        /// width of the leg above it instead of tapering to an ankle.
+        /// </summary>
+        static void StraightTrousers(byte[] idx, byte[] flags, int w, int h)
+        {
+            bool Cloth(byte i) => i == Trunk || i == TrunkShade;
+            const byte LegBits = FlagLeg | FlagKneePad | FlagShaft;
+            bool IsLeg(int at) => (flags[at] & FlagSleeve) == 0 && (flags[at] & LegBits) != 0;
+
+            var seams = new List<int>();
+            for (int y = 3; y < h - 3; y++)
+                for (int x = 3; x < w - 3; x++)
+                {
+                    int at = y * w + x;
+                    if (idx[at] != Outline || idx[at - 1] == 0 || idx[at + 1] == 0 || idx[at - w] == 0 || idx[at + w] == 0) continue;
+                    bool above = Cloth(idx[at - w]) || Cloth(idx[at - 2 * w]);
+                    bool below = Cloth(idx[at + w]) || Cloth(idx[at + 2 * w]);
+                    bool knee = false;
+                    for (int dy = -2; dy <= 2; dy++)
+                        for (int dx = -2; dx <= 2; dx++)
+                            knee |= (flags[at + dy * w + dx] & (FlagSleeve | FlagKneePad)) == FlagKneePad;
+                    if (knee || above && below && IsLeg(at)) seams.Add(at);
+                }
+            foreach (int at in seams) idx[at] = Trunk;
+
+            for (int y = 1; y < h; y++)
+                for (int x = 2; x < w - 2; x++)
+                {
+                    int at = y * w + x, up = at - w;
+                    // An outline pixel on the side of a shin with cloth straight above it: move the line outwards.
+                    if (idx[at] != Outline || !Cloth(idx[up])) continue;
+                    foreach (int side in new[] { -1, 1 })
+                        if (idx[at + side] == 0 && Cloth(idx[at - side]) && (flags[at - side] & FlagShaft) != 0 && IsLeg(at - side))
+                        {
+                            idx[at] = idx[up];
+                            flags[at] = flags[at - side];
+                            idx[at + side] = Outline;
+                        }
+                }
         }
 
         // Palette indices (PixelWrestlerPainter).

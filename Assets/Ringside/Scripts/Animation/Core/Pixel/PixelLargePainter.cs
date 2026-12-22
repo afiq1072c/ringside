@@ -127,7 +127,7 @@ namespace Ringside.Animation.Pixel
         static PixelLook RefereeLook(PixelLook r) => new PixelLook
         {
             Skin = r.Skin, Trunks = r.Trunks, Boots = r.Boots, Hair = r.Hair, Head = r.Head, Archetype = r.Archetype,
-            Referee = true, Body = PixelBody.Standard, Tights = true, Singlet = true,
+            Referee = true, Body = PixelBody.Light, Tights = true, Singlet = true,
         };
     }
 }
