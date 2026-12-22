@@ -248,6 +248,7 @@ namespace Ringside.Sim
             if (callback) { _countered[atk] = null; if (hit) _result.Callbacks++; }
             CallPlan(atkTeam, atk, def, move, hit);
             CallStatEdge(atkTeam, atk, def, hit);
+            CallHabit(atk, def, move, hit);
 
             int tickWinnerTeam;
             if (hit)
@@ -280,7 +281,7 @@ namespace Ringside.Sim
                 {
                     // The comeback peaks with its signature: the first cover since the fire-up (a clear two).
                     _comebackPeaked = true;
-                    covered = _nearFalls + 1 < _nearFallCap && Roll() < Balance.ComebackPeakNearFallChance;
+                    covered = _nearFalls + (LateNearFallsOwed ? 0 : 1) < NearFallsAllowed && Roll() < Balance.ComebackPeakNearFallChance;
                     if (covered) EmitNearFall(atk, def, move.Name, Balance.CountTwo, finisher: false);
                 }
                 else covered = TryNearFall(atk, def, move) || TryHopeSpotRollUp(atkTeam, atk, def, move);
@@ -480,8 +481,9 @@ namespace Ringside.Sim
         bool TryNearFall(int atk, int def, MoveDef move)
         {
             if (TryDesperateCover(atk, def, move)) return true;
-            if (!move.IsBig || _nearFalls >= _nearFallCap) return false;
-            if (_tick - _lastNearFallTick < _style.NearFallCooldownTicks) return false;
+            if (!move.IsBig || _nearFalls >= NearFallsAllowed) return false;
+            bool owed = LateNearFallsOwed && LateStretch;
+            if (_tick - _lastNearFallTick < (owed ? Math.Min(Balance.NearFallOwedCooldownTicks, _style.NearFallCooldownTicks) : _style.NearFallCooldownTicks)) return false;
             double chance; string count;
             switch (_beat)
             {
@@ -493,11 +495,12 @@ namespace Ringside.Sim
                 case MatchBeat.NearFall:
                 case MatchBeat.Finish:
                     chance = Balance.NearFallChanceStretch * (FallTick >= _targetTicks ? 1.5 : 1.0);
+                    if (owed) chance = Balance.NearFallChanceOwed;
                     count = _stretchNearFalls > 0 ? Balance.CountClose : Balance.CountTwo;
                     break;
                 default: return false;
             }
-            if (_m[atk] < Balance.NearFallMomentumThreshold) return false;
+            if (!owed && _m[atk] < Balance.NearFallMomentumThreshold) return false;
             if (Roll() >= chance) return false;
             if (TrySurprisePin(atk, def, move)) return true;
             EmitNearFall(atk, def, move.Name, count, finisher: false);
@@ -512,7 +515,7 @@ namespace Ringside.Sim
         bool TrySurprisePin(int atk, int def, MoveDef move)
         {
             int team = TeamOf(atk);
-            if (_cfg.Tutorial || Falls || !_teaseDone || _outside || FallTick < _minTicks) return false;
+            if (_cfg.Tutorial || Falls || !_teaseDone || _outside || FallTick < _minTicks || LateNearFallsOwed) return false;
             if (_beat < MatchBeat.NearFall || _tick - _lastTurnTick[team] > Balance.FinishAfterTurnTicks) return false;
             if (Roll() >= Balance.SurprisePinChance[(int)_result.Billing]) return false;
             Pop(1.0);
@@ -536,6 +539,7 @@ namespace Ringside.Sim
         {
             _nearFalls++;
             if (_beat >= MatchBeat.NearFall) _stretchNearFalls++;
+            if (LateStretch) _lateNearFalls++;
             _lastNearFallTick = _tick; _nearFallWindow = Balance.NearFallWindowTicks;
             Pop(count == Balance.CountOne ? Balance.CrowdNearFallLevelOne : count == Balance.CountTwo ? Balance.CrowdNearFallLevelTwo : Balance.CrowdNearFallLevelClose);
             if (!finisher) Shift(def, -Balance.NearFallDefenderDrop);
@@ -547,6 +551,16 @@ namespace Ringside.Sim
         }
 
         int FinishWindowStart => (int)(_targetTicks * Balance.FinishWindowStartFraction);
+
+        /// <summary>A main event still short of the near-falls its last stretch promises.</summary>
+        bool LateNearFallsOwed => _result.Billing == MatchBilling.MainEvent && !Falls && !_cfg.Tutorial
+            && _lateNearFalls < Balance.MainEventLateNearFalls && FallTick <= _targetTicks + Balance.NearFallOwedOverrunTicks;
+
+        /// <summary>The part of a main event that has to deliver them (it starts this late so they are not all spent before the end).</summary>
+        bool LateStretch => _beat >= MatchBeat.NearFall && FallTick >= _targetTicks * Balance.LateStretchFraction;
+
+        /// <summary>Near-falls that may be used now: a main event keeps the ones it owes its last stretch.</summary>
+        int NearFallsAllowed => LateNearFallsOwed && !LateStretch ? _nearFallCap - Balance.MainEventLateNearFalls : _nearFallCap;
 
         /// <summary>Momentum needed to attempt a finisher. Drops past the target length (fatigue: someone has to go home).</summary>
         double FinisherThreshold => FallTick <= _targetTicks ? Balance.FinisherMomentumThreshold
@@ -566,12 +580,14 @@ namespace Ringside.Sim
         bool TryFinisher(int atkTeam, int atk, int def)
         {
             // every near-fall is used up: the match has peaked, so go home rather than trade moves with nothing at stake
-            bool spent = _teaseDone && _nearFalls >= _nearFallCap && FallTick >= _minTicks;
+            bool spent = _teaseDone && FallTick >= _minTicks && (_nearFalls >= _nearFallCap || (_lateNearFalls >= Balance.MainEventLateNearFalls && _result.Billing == MatchBilling.MainEvent));
             bool urgent = Desperate(atkTeam); // he throws it the moment he can, whatever the story was doing
             if (_m[atk] <= FinisherThreshold - (urgent ? Balance.IronManUrgencyThreshold : 0)) return false;
             if (_beat < MatchBeat.NearFall && FallTick <= _targetTicks && !urgent) return false;
             if (_teaseDone)
             {
+                if (_tick - _lastFailedFinisherTick < Balance.FinisherBreatherTicks && !urgent) return false;
+                if (LateNearFallsOwed && !CanKickOutOfFinisher(atk, def)) return false;
                 if (_tick - _lastTurnTick[atkTeam] > Balance.FinishAfterTurnTicks && !urgent) return false;
                 if (FallTick < _minTicks && !urgent && !CanKickOutOfFinisher(atk, def)) return false;
             }
@@ -603,7 +619,7 @@ namespace Ringside.Sim
             var w = _w[atk];
             if (w.FinisherType == FinishType.Pinfall && !_cfg.Tutorial && !Hardcore
                 && TeamOf(atk) == _heatTeam && _targetPart != BodyPart.None && _partDamage[def] >= Balance.SubmissionFinishMinDamage
-                && Roll() < _styles[atk].HoldFinish)
+                && Roll() < _styles[atk].HoldFinish + HabitHoldFinish(atk))
                 return (SubmissionName(_targetPart), FinishType.Submission, _targetPart);
             return (w.FinisherName, w.FinisherType, TeamOf(atk) == _heatTeam ? _targetPart : BodyPart.None);
         }
@@ -682,7 +698,7 @@ namespace Ringside.Sim
             if (subSpecialist) threshold += Balance.SubmissionSpecialistThresholdBonus;
             double ironWillThreshold = threshold;
             if (_w[def].Has(Trait.IronWill)) ironWillThreshold -= Balance.IronWillPinThresholdReduction;
-            bool tooEarly = Balance.NoPinsBeforeMinTicks && FallTick < _minTicks;
+            bool tooEarly = (Balance.NoPinsBeforeMinTicks && FallTick < _minTicks) || (LateNearFallsOwed && CanKickOutOfFinisher(atk, def));
             bool canKickOut = CanKickOutOfFinisher(atk, def);
             // A landed finisher wins unless the defender is still strong AND a kickout is still in the budget
             // (protected finishers, the near-fall cap and "the first after a 2.9 wins" all end the match).
@@ -709,6 +725,7 @@ namespace Ringside.Sim
             if (!tooEarly && _w[def].Has(Trait.IronWill) && _m[def] < threshold) FireTrait(def, Trait.IronWill, mattered: true);
             _finisherKickouts.Add(PairKey(atk, def));
             _finisherKickoutsUsed++;
+            _lastFailedFinisherTick = _tick;
             EmitNearFall(atk, def, name, Balance.CountClose, finisher: true, kickoutDetail: ftype == FinishType.Submission ? "ropes" : Balance.CountClose);
             Turn(Other(atkTeam));
             RecordTickWinner(Other(atkTeam));
@@ -729,6 +746,7 @@ namespace Ringside.Sim
                                   Detail = stopped ? PinSaveCutOff : ft == FinishType.Submission ? "submission" : "pin" });
             Pop(Balance.CrowdNearFallLevelClose);
             if (stopped) return false;
+            _lastFailedFinisherTick = _tick;
             _lastNearFallTick = _tick; _nearFallWindow = Balance.NearFallWindowTicks;
             Shift(def, Balance.KickoutMomentumGain);
             Shift(atk, -Balance.KickoutAttackerDrop);
@@ -742,6 +760,7 @@ namespace Ringside.Sim
         /// <summary>The finisher's Move event becomes a whiff; the defender surges.</summary>
         void SpoilFinisher(int atkTeam, int atk, int def)
         {
+            _lastFailedFinisherTick = _tick;
             _result.Events[_result.Events.Count - 1].Hit = false;
             OnMove?.Invoke(MoveCatalog.FinisherMoveId, MoveCatalog.Finisher.HitFrame);
             Shift(def, Balance.FinisherCounterSwing); Shift(atk, -Balance.FinisherCounterSwing);

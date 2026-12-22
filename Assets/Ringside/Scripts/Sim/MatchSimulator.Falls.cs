@@ -87,7 +87,7 @@ namespace Ringside.Sim
             // Structure starts again.
             _hopeActive = false; _hopeLeft = 0; _lastHopeEnd = -999; _hopeSpotsThisFall = 0;
             _heatTeam = -1; _nearTags = 0; _hotDone = false; _isoTeam = -1; _armed = -1; _comebackTeam = -1; _comboLeft = 0; _comebackPeaked = false;
-            _nearFalls = 0; _stretchNearFalls = 0; _stretchStartTick = -1; _rollUpUsed = false; _finisherKickoutsUsed = 0;
+            _nearFalls = 0; _stretchNearFalls = 0; _lateNearFalls = 0; _stretchStartTick = -1; _rollUpUsed = false; _finisherKickoutsUsed = 0;
             _exchangeOn = false; _exchangePending = false; _exchangesDone = 0; _spiritTeam = -1; _spiritUntil = -1;
             _nearFallWindow = 0; _brashPending = -1;
             _chainOpen = false; _hotRun = 0; _chainEndNext = false; _ropes = false; _holder = -1;

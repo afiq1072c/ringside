@@ -14,6 +14,8 @@ namespace Ringside.Presentation
     public sealed partial class MatchDirector
     {
         WrestlerView _captionA, _captionB;
+        /// <summary>When the tick on screen began (unscaled): anything said before it is about an earlier move.</summary>
+        float _tickFrom;
         /// <summary>The named signature the banner is showing this tick (so the caption does not repeat it).</summary>
         string _signatureName;
 
@@ -21,6 +23,7 @@ namespace Ringside.Presentation
         void CaptionMove(WrestlerView atk, WrestlerView def, string sequence, string sub, bool heavy, string banner = null)
         {
             if (!_pixel || _hud == null || atk == null || _skipRequested || _inEntrance) return;
+            _hud.EndCommentaryBefore(_tickFrom); // the booth is done with the last move
             string text = MoveCaptions.For(sequence, banner);
             if (text == null) return;
             Color accent = banner != null ? UiKit.Gold : atk.Team == 0 ? UiKit.TeamA : UiKit.TeamB;

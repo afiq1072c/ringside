@@ -131,6 +131,40 @@ namespace Ringside.Tests
         }
 
         [Test]
+        public void AMainEvent_HasTwoNearFallsInItsLastStretch()
+        {
+            // (it does not wait for them past the target length plus NearFallOwedOverrunTicks)
+            int n = 0, enough = 0;
+            foreach (var m in Mixed(1500))
+            {
+                if (m.Stipulation != MatchStipulation.Standard) continue;
+                m.Stakes = Stakes.Title;
+                var r = new MatchSimulator(m).RunToEnd();
+                n++;
+                int from = r.Ticks - 80;
+                if (r.Events.Count(e => e.Type == MatchEventType.NearFall && e.Tick >= from) >= Balance.MainEventLateNearFalls) enough++;
+            }
+            Assert.That(n, Is.GreaterThan(500));
+            Assert.That(enough / (double)n, Is.GreaterThan(0.9));
+        }
+
+        [Test]
+        public void AFailedFinisher_IsFollowedByAnExchange_BeforeTheNextOne()
+        {
+            foreach (var cfg in Mixed(1000))
+            {
+                var r = new MatchSimulator(cfg).RunToEnd();
+                int failed = -1000;
+                foreach (var e in r.Events)
+                {
+                    if (e.Type != MatchEventType.Move || e.MoveName != MoveCatalog.FinisherMoveId) continue;
+                    if (!(r.ForcedFinish && e.Tick >= r.Ticks - 1)) Assert.That(e.Tick - failed, Is.GreaterThanOrEqualTo(Balance.FinisherBreatherTicks), $"seed {cfg.Seed} tick {e.Tick}");
+                    failed = e.Tick;
+                }
+            }
+        }
+
+        [Test]
         public void Billing_IsInferredFromStakesTierRivalryAndMoment()
         {
             var a = WrestlerSnapshot.Uniform("A", 60); var b = WrestlerSnapshot.Uniform("B", 60);

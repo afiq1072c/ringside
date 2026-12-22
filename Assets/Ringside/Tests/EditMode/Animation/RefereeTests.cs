@@ -147,6 +147,23 @@ namespace Ringside.Tests.Animation
         }
 
         [Test]
+        public void AHold_HeGetsDownBehindTheirHeads_NotOnTopOfThem_AndGoesAlong()
+        {
+            foreach (int side in new[] { -1, 1 })
+            {
+                var r = Brain(240, 144);
+                r.CheckHold(240, Feet, side);
+                for (int f = 0; f < 120; f++) { Bodies(r, 240 - side * 5, 240); r.FollowHold(240, Feet, side); r.Tick(); }
+                Assert.That((r.X - 240) * side, Is.GreaterThan(20f), "beside the head");
+                Assert.That(r.Y, Is.LessThan(Feet - 10f), "behind them");
+                float x = 240;
+                for (int f = 0; f < 200; f++) { x += side * 0.4f; Bodies(r, x - side * 5, x); r.FollowHold(x, Feet, side); r.Tick(); }
+                Assert.That(r.Mode, Is.EqualTo(RefMode.Check));
+                Assert.That(r.Y, Is.LessThan(Feet - 10f), "still behind them at the ropes");
+            }
+        }
+
+        [Test]
         public void AFastBodyComingAtHim_MakesHimHop()
         {
             var r = Brain(240, 150);

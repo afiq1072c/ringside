@@ -486,6 +486,7 @@ namespace Ringside.UI
             page.Add(tc);
             page.Add(SpendCard());
             page.Add(ForecastCard());
+            page.Add(HabitCard());
             page.Add(MovesetCard());
 
             var oc = UiKit.Card(UiKit.Paper, 16);

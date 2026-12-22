@@ -135,6 +135,8 @@ namespace Ringside.Sim
         public int Popularity = 50;
         /// <summary>Move names this wrestler favors (the moveset picker). Null or empty = the archetype's usual mix.</summary>
         public List<string> Favorites;
+        /// <summary>What he goes for when ahead, hurt and late: an index into Habits.Options per Situation. Null = his own way.</summary>
+        public int[] Habits;
         /// <summary>Partner chemistry 0..100 (tag matches).</summary>
         public int Chemistry = 50;
         // Narrative traits: surfaced in commentary, never mechanical.
@@ -280,6 +282,8 @@ namespace Ringside.Sim
         StatEdge,
         /// <summary>Iron man: Actor's side is behind with the clock running out and goes all out. Value = falls behind.</summary>
         Urgency,
+        /// <summary>Actor is doing what the player told him to: Detail "ahead", "hurt" or "late". Each at most once a match.</summary>
+        Habit,
     }
 
     public static class MatchEventTypes

@@ -56,6 +56,7 @@ namespace UnityEngine
         public static float deltaTime = 1f / 60f;
         public static float unscaledDeltaTime = 1f / 60f;
         public static float time;
+        public static float unscaledTime => time;
         public static int frameCount;
     }
 

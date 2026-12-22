@@ -57,5 +57,37 @@ namespace Ringside.Tests
                         Assert.That(held.Sum(k => k.Frames), Is.EqualTo(frames + (release ? 7 : beat)), name);
                     }
         }
+
+        [Test]
+        public void ANearEscape_ReachesForTheRopes_IsDraggedBack_ThenFades()
+        {
+            var lib = new MoveLibrary();
+            ExtraMoves.AddMissing(lib);
+            int frames = (int)(Ringside.Balance.SubmissionHoldMainEventSeconds * Ringside.Balance.AnimFramesPerSecond);
+            foreach (var name in Holds)
+            {
+                var keys = ExtraMoves.StruggleHold(lib.Move(name), frames, release: false, nearEscape: true).Keys;
+                var held = keys.Skip(keys.FindIndex(k => k.IsHit) + 1).ToList();
+                int At(float part) { int f = (int)(part * frames), i = 0; while (f >= held[i].Frames) f -= held[i++].Frames; return i; }
+                string mid = held[At((Ringside.Balance.SubmissionRopesAt + Ringside.Balance.SubmissionDraggedFrom) / 2f)].PoseName;
+                Assert.That(mid, Does.EndWith(PixelPosesExtra.ReachSuffix), name + " at the ropes");
+                Assert.That(held.Skip(At(Ringside.Balance.SubmissionDraggedBy)).Any(k => k.PoseName.EndsWith(PixelPosesExtra.ReachSuffix)), Is.False, name + " reaches once");
+                Assert.That(held.Skip(At(0.8f)).Any(k => k.PoseName.EndsWith(PixelPosesExtra.FadeSuffix)), Is.True, name + " fades");
+            }
+        }
+
+        [Test]
+        public void ATitleSubmission_LastsSevenToNineSeconds()
+        {
+            double units = Ringside.Balance.SubmissionLeadSeconds + Ringside.Balance.SubmissionHoldMainEventSeconds + Ringside.Balance.SubmissionTapBeatSeconds;
+            Assert.That(units / Ringside.Balance.PlayRate1x, Is.InRange(7.0, 9.0));
+        }
+
+        [TestCase("Ankle Lock", "Sharpshooter")]
+        [TestCase("Cross Armbreaker", "Armbar")]
+        [TestCase("Boston Crab", "Boston Crab")]
+        [TestCase("Crossface", "Crossface")]
+        [TestCase("Atlas Driver", null)]
+        public void AHold_IsShownAsWhatItsNameSays(string finisher, string hold) => Assert.That(ExtraMoves.HoldNamed(finisher), Is.EqualTo(hold));
     }
 }
