@@ -328,7 +328,7 @@ namespace Ringside.Animation.Pixel
             if ((baked == White || baked == WhiteShade) && (flags & (FlagTorso | FlagSleeve)) == 0) return (flags & (FlagLeg | FlagShaft)) != 0 ? Trunk : Boot;
             bool shade = (flags & FlagDetail) == 0 && (baked == SkinShade || baked == TrunkShade || baked == BootShade || baked == HairShade);
             byte shirt = x / RefStripe % 2 == 0 ? Stripe : shade ? WhiteShade : White;
-            byte trousers = shade && (flags & FlagKneePad) == 0 ? TrunkShade : Trunk; // no highlights: cloth, not tights
+            byte trousers = shade ? TrunkShade : Trunk; // no highlights: cloth, not tights
             if ((flags & FlagSleeve) != 0)
                 return (flags & FlagShaft) == 0 && (flags & FlagUpperArm) != 0 ? shirt : i;
             bool leg = (flags & (FlagLeg | FlagKneePad)) != 0;
@@ -389,6 +389,11 @@ namespace Ringside.Animation.Pixel
                     if (knee || above && below && IsLeg(at)) seams.Add(at);
                 }
             foreach (int at in seams) idx[at] = Trunk;
+            // The pad's patch takes the shading of the cloth above it, so no disc shows on the knee.
+            for (int at = w; at < idx.Length; at++)
+                if ((flags[at] & (FlagSleeve | FlagKneePad)) == FlagKneePad && idx[at] != Outline && idx[at] != 0 && Cloth(idx[at - w]))
+                    idx[at] = idx[at - w];
+            foreach (int at in seams) if (Cloth(idx[at - w])) idx[at] = idx[at - w];
 
             for (int y = 1; y < h; y++)
                 for (int x = 2; x < w - 2; x++)
