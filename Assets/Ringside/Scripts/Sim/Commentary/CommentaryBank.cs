@@ -97,7 +97,7 @@ namespace Ringside.Sim.Commentary
             "outside.reversal", "outside.count", "outside.return", "outside.beatcount",
             "chain.lockup", "chain.hold", "chain.takedown", "chain.reversal", "chain.break", "chain.standoff",
             "cutoff", "cutoff.hope", "cutoff.comeback", "cutoff.hottag", "hopespot", "fireup", "finisher.tease",
-            "exchange.start", "exchange.forearm", "exchange.won", "fightingspirit", "plan.start", "plan.pays", "plan.backfires", "stat.gas", "stat.crowd",
+            "exchange.start", "exchange.forearm", "exchange.won", "fightingspirit", "plan.start", "plan.pays", "plan.backfires", "stat.gas", "stat.crowd", "habit.ahead", "habit.hurt", "habit.late",
             "nearfall.rollup", "kickout.one", "kickout.close",
             "seq.counter", "seq.counter2", "seq.droptoe", "seq.duck", "seq.leapfrog", "seq.pushoff", "seq.headscissors",
             "seq.sidestep", "seq.quick", "seq.callback", "seq.recipe", "seq.mirror",
@@ -127,6 +127,7 @@ namespace Ringside.Sim.Commentary
                 case MatchEventType.HopeSpot: return 52;
                 case MatchEventType.GamePlan: return 66;
                 case MatchEventType.StatEdge: return 64;
+                case MatchEventType.Habit: return 55;
                 default: return 0;
             }
         }
@@ -261,6 +262,10 @@ namespace Ringside.Sim.Commentary
 
                 case MatchEventType.StatEdge:
                     line = Say("stat." + e.Detail, e, ctx);
+                    break;
+
+                case MatchEventType.Habit:
+                    line = Say("habit." + e.Detail, e, ctx);
                     break;
 
                 case MatchEventType.FightingSpirit:
@@ -1531,6 +1536,24 @@ namespace Ringside.Sim.Commentary
                 "You can't teach that. {a} is feeding off the {crowdNoun}!",
                 "Every voice is behind {a}, and you can see the life coming back!",
                 "That's star power! The {crowdNoun} just lifted {a} off the floor.");
+            c.Register("habit.ahead",
+                "{a} is in front and doing it {a}'s way: the {move}!",
+                "With the upper hand, {a} goes straight to the {move}.",
+                "That's {a} on top. You knew the {move} was coming.",
+                "{a} smells it now. {move} on {d}!",
+                "{d} is reeling, and {a} knows just what to do: {move}!");
+            c.Register("habit.hurt",
+                "{a} is hurting, and reaches for the {move}!",
+                "Backed into a corner, {a} answers with the {move}.",
+                "That is how {a} fights when it goes wrong: {move}!",
+                "{a} digs in and finds the {move}!",
+                "Hurt or not, {a} is still throwing that {move}!");
+            c.Register("habit.late",
+                "Late in the match now, and {a} goes to the {move}.",
+                "This is {a}'s plan for the home stretch: {move}!",
+                "Deep into it, and here is that {move} from {a}.",
+                "{a} saved something for now. The {move}!",
+                "Here comes the finishing stretch from {a}: the {move}!");
             c.Register("fightingspirit",
                 "{a} NO-SELLS IT! He's back on his feet!",
                 "{d} hits {move} and {a} just gets up! Fighting spirit!",

@@ -185,7 +185,7 @@ namespace Ringside.UI
 
         string RivalryLine(PendingMatch pm)
         {
-            if (pm.IsYoungLion) return "A senior across the ring. Losing is expected: give them a match to remember.";
+            if (pm.IsYoungLion) return "A senior across the ring. {expect} A loss costs nothing: make it memorable."; // the poster fills {expect} from the odds
             if (pm.IsExcursion) return "Far from home. Nobody here knows the name yet.";
             var r = Career.Rivalry(pm.OpponentId);
             if (r == null || r.Meetings == 0) return pm.IsTutorialMatch ? "First match. Nobody knows your name yet." :

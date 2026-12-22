@@ -248,6 +248,7 @@ namespace Ringside.Sim
             if (callback) { _countered[atk] = null; if (hit) _result.Callbacks++; }
             CallPlan(atkTeam, atk, def, move, hit);
             CallStatEdge(atkTeam, atk, def, hit);
+            CallHabit(atk, def, move, hit);
 
             int tickWinnerTeam;
             if (hit)
@@ -603,7 +604,7 @@ namespace Ringside.Sim
             var w = _w[atk];
             if (w.FinisherType == FinishType.Pinfall && !_cfg.Tutorial && !Hardcore
                 && TeamOf(atk) == _heatTeam && _targetPart != BodyPart.None && _partDamage[def] >= Balance.SubmissionFinishMinDamage
-                && Roll() < _styles[atk].HoldFinish)
+                && Roll() < _styles[atk].HoldFinish + HabitHoldFinish(atk))
                 return (SubmissionName(_targetPart), FinishType.Submission, _targetPart);
             return (w.FinisherName, w.FinisherType, TeamOf(atk) == _heatTeam ? _targetPart : BodyPart.None);
         }
