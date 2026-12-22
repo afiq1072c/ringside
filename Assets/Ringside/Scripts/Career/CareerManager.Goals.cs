@@ -65,7 +65,7 @@ namespace Ringside.Career
                 Log("GOAL_END", "The year closes on " + GoalTitle(g.Kind) + ": " + g.Progress + " of " + g.Target + ".");
             }
             if (_s.Player.Tier < Balance.MaxTier || _s.Week < g.NextOfferWeek) return;
-            if (_s.YoungLion.Active || _s.Excursion.Active || _s.FinalRun.Active || HasEventOfKind(CareerEventKind.YearGoal)) return;
+            if (_s.YoungLion.Active || _s.Excursion.Active || _s.FinalRun.Active || HasEventOfKind(CareerEventKind.YearGoal) || _s.Events.Count >= Balance.MaxPendingEvents) return;
 
             g.NextOfferWeek = _s.Week + Balance.GoalYearWeeks;
             var kinds = new List<string> { "champion", "classics", "feud", "rules", "tag" };
@@ -123,6 +123,20 @@ namespace Ringside.Career
             AddNotable("goal:" + g.Kind + ":" + (_s.Week / Balance.GoalYearWeeks + 1));
             Log("GOAL_DONE", Flavor.Compose("goal.done", slots));
             _s.World.AddNews(new NewsItem { Week = _s.Week, Tier = _s.Player.Tier, Kind = "goal", Headline = _s.Player.Name + " completes a " + GoalTitle(g.Kind) });
+        }
+
+        /// <summary>With the stable gone, a faction year can't be finished: drop it and offer another.</summary>
+        void CancelStableGoal()
+        {
+            var g = _s.Goal;
+            bool offered = _s.Events.RemoveAll(e => e.Kind == CareerEventKind.YearGoal && e.SubjectId.Contains("stable")) > 0;
+            bool chasing = Chasing("stable");
+            if (chasing)
+            {
+                g.Active = false;
+                Log("GOAL_END", "No faction, no " + GoalTitle("stable") + ".");
+            }
+            if (offered || chasing) g.NextOfferWeek = _s.Week;
         }
 
         /// <summary>A year chasing hard matches turns some plain weekly shows into something else.</summary>

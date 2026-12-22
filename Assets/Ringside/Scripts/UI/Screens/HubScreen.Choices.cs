@@ -84,6 +84,7 @@ namespace Ringside.UI
         {
             var card = UiKit.Card(UiKit.Paper, 16);
             var favorites = C.Player.Favorites ?? (C.Player.Favorites = new System.Collections.Generic.List<string>());
+            favorites.RemoveAll(n => !Moveset.IsPickable(n));
             card.Add(UiKit.Section("Your moves (" + favorites.Count + " of " + Balance.FavoriteMoveCount + ")"));
             card.Add(UiKit.Text("Favored moves come up much more often. A move lands more when the stat beside it is high.", 15));
             var grid = UiKit.Row();
@@ -91,6 +92,7 @@ namespace Ringside.UI
             foreach (var mv in Moveset.Pickable)
             {
                 var move = mv;
+                if (!Moveset.Offered(mv, C.Player.Archetype) && !favorites.Contains(mv.Name)) continue;
                 bool on = favorites.Contains(mv.Name), full = favorites.Count >= Balance.FavoriteMoveCount;
                 string stat = UiFormat.StatName((StatType)Enum.Parse(typeof(StatType), mv.Stat.ToString()));
                 var b = UiKit.Button(mv.Name + " · " + stat, () =>

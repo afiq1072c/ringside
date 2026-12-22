@@ -124,7 +124,7 @@ namespace Ringside.Career
             if (_ctx.RoadToTitle && IsContender())
             {
                 var t = _s.World.TopTitle(pd.Id);
-                if (t != null && !t.ChampionIsPlayer) return PlanTitleMatch(t, rng, false, "Road to the Title");
+                if (t != null && !t.ChampionIsPlayer && !Stablemate(t.ChampionId)) return PlanTitleMatch(t, rng, false, "Road to the Title");
             }
 
             if (p.Tier >= 1 && rng.NextDouble() < Balance.TagMatchChance[p.Tier] + (_s.Stable.Active ? Balance.StableTagBonus : 0) + (Chasing("tag") ? Balance.GoalTagBonus : 0))
@@ -239,7 +239,8 @@ namespace Ringside.Career
             if (defense)
             {
                 _s.World.RefreshContenders(t);
-                opp = t.Contenders.Count > 0 ? _s.World.Npc(t.Contenders[0]) : PickOpponent(rng, pd.Id);
+                string first = t.Contenders.Find(id => !Stablemate(id));
+                opp = first != null ? _s.World.Npc(first) : PickOpponent(rng, pd.Id);
                 // The rival in the same promotion always wants the belt.
                 var r = _s.World.Npc(_s.Rival.NpcId);
                 if (r != null && r.PromotionId == pd.Id && r.InjuredWeeks <= 0 && rng.NextDouble() < Balance.RivalTitleChallengeChance) opp = r;
@@ -270,6 +271,8 @@ namespace Ringside.Career
             var avail = _s.World.Available(pd.Id);
             avail.RemoveAll(n => n.Id == partnerNpc.Id || n.IsRival || Stablemate(n.Id));
             if (avail.Count < 2) return null;
+            // Your own partner can't also be across the ring as half of the champions.
+            if (tagTitle != null && (tagTitle.ChampionId == partnerNpc.Id || tagTitle.PartnerId == partnerNpc.Id)) return null;
             NpcWrestler o1, o2;
             if (tagTitle != null && !tagTitle.Vacant && _s.World.Npc(tagTitle.ChampionId) != null)
             {
@@ -431,7 +434,7 @@ namespace Ringside.Career
                 if (best == null || n.Chemistry > best.Chemistry) best = n;
             }
             if (best == null) return null;
-            _s.Partner = new TagPartnerState { Active = true, NpcId = best.Id, Name = best.Name, Trust = Balance.PartnerTrustStart, Betrayals = _s.Partner.Betrayals };
+            SetPartner(new TagPartnerState { Active = true, NpcId = best.Id, Name = best.Name, Trust = Balance.PartnerTrustStart, Betrayals = _s.Partner.Betrayals });
             Log("PARTNER", "Teaming with " + best.Name);
             return best;
         }
@@ -809,7 +812,7 @@ namespace Ringside.Career
                 }
                 AddEvent(CareerEventKind.PartnerBetrayal, "Betrayed", pt.Name + " left you laying in the ring.", new[] { Opt("Make it personal", "The rivalry is on.") }, 0, pt.NpcId);
                 int b = pt.Betrayals + 1;
-                _s.Partner = new TagPartnerState { Betrayals = b };
+                SetPartner(new TagPartnerState { Betrayals = b });
                 if (_s.Stable.Active && _s.Stable.MemberIds.Contains(pt.NpcId))
                 {
                     _s.Stable.LastTurnName = pt.Name;
