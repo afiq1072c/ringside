@@ -19,11 +19,11 @@ namespace Ringside.UI
             var c = UiKit.Card(UiKit.Paper, 16);
             c.Add(UiKit.Section("Young Lion", UiKit.Red));
             c.Add(UiKit.Text("Losses are expected. Match quality is what counts.", 19, null, true));
-            c.Add(UiKit.Bar("Dojo respect", Mathf.Clamp01((float)(y.Respect / Balance.YoungLionRespectToGraduate)), UiKit.Red, 320,
-                            Mathf.FloorToInt((float)y.Respect) + " / " + (int)Balance.YoungLionRespectToGraduate));
+            c.Add(UiKit.Bar("Dojo", Mathf.Clamp01(y.Matches / (float)Balance.YoungLionMatches), UiKit.Red, 320,
+                            Mathf.Min(y.Matches, Balance.YoungLionMatches) + " / " + Balance.YoungLionMatches + " matches"));
             c.Add(UiKit.Text((y.Matches == 0 ? "No matches yet" : y.Matches + (y.Matches == 1 ? " match · " : " matches · ") + UiFormat.Record(y.Wins, y.Matches - y.Wins)
                              + " · " + (y.TotalStars / y.Matches).ToString("0.0") + " stars a match")
-                             + " · graduate with full respect after at least " + Balance.YoungLionMinMatches + " matches, or at week " + Balance.YoungLionMaxWeeks, 15, UiKit.Muted));
+                             + " · beat your classmate in the graduation match to leave (week " + Balance.YoungLionMaxWeeks + " at the latest)", 15, UiKit.Muted));
             return c;
         }
 
@@ -239,7 +239,7 @@ namespace Ringside.UI
                 : "Nice. Now Train a stat or take a booking from the Booking tab.";
             c.Add(UiKit.Text("NEXT: " + next, 18, UiKit.Red, true));
             c.Add(UiKit.Text("1. TRAINING raises your five stats (costs money, adds wear).", 15));
-            c.Add(UiKit.Text(C.IsYoungLion ? "2. DOJO RESPECT comes from good matches, won or lost." : "2. BOOKING lists match offers. Matches earn money, popularity and stars.", 15));
+            c.Add(UiKit.Text(C.IsYoungLion ? "2. Every dojo match makes you a little better, won or lost." : "2. BOOKING lists match offers. Matches earn money, popularity and stars.", 15));
             c.Add(UiKit.Text(C.IsYoungLion ? "3. Graduate, and offers start. Losing on the way costs you nothing." : "3. Enough POPULARITY and prestige moves you up a tier. Watch the Road bar below.", 15));
             c.Add(UiKit.Text("4. WEAR builds up and causes injuries. Rest before it turns red.", 15));
             c.Add(UiKit.Text("Stuck? QUICK WEEK (Space) lets your manager pick a sensible move. Hover anything for a tip.", 14, UiKit.Muted));

@@ -222,18 +222,43 @@ namespace Ringside.Career
         // Generated roster names (implied rosters)
         public static readonly string[] FirstNames =
         {
-            "Rocco", "Dusty", "Marcus", "Tomas", "Jax", "Eli", "Brock", "Silas", "Dante", "Hector", "Ivan", "Cal", "Rex", "Milo", "Otis",
+            "Rocco", "Dusty", "Marcus", "Tomas", "Jax", "Eli", "Brock", "Silvio", "Dante", "Hector", "Ivan", "Cal", "Rex", "Milo", "Otis",
             "Vera", "Nadia", "Roxy", "Kai", "Luther", "Duke", "Ozzie", "Benny", "Quinn", "Zeke", "Ricky", "Tank", "Hank", "Cole", "Ash",
+            "Abel", "Ansel", "Archie", "Axel", "Bea", "Boone", "Bram", "Bruno", "Carmen", "Cass", "Cyrus", "Dario",
+            "Dee", "Dex", "Dominic", "Edda", "Emil", "Enzo", "Ezra", "Felix", "Finn", "Flora", "Gage", "Gino",
+            "Greta", "Gus", "Harlan", "Hugo", "Ida", "Ines", "Isaac", "Jett", "Joss", "Juno", "Kel", "Knox",
+            "Lana", "Leif", "Lew", "Lio", "Lola", "Lorne", "Mack", "Mags", "Mateo", "Mavis", "Moe", "Nash",
+            "Nico", "Nils", "Orla", "Oskar", "Pax", "Pearl", "Perry", "Rafe", "Ramona", "Remy", "Rhys", "Rollo",
+            "Rosa", "Rufus", "Sal", "Saul", "Sid", "Sonny", "Stellan", "Tad", "Teddy", "Thea", "Toby", "Trent",
+            "Vaughn", "Vic", "Vince", "Wade", "Walt", "Wes", "Wren", "Xavi", "Yara", "Yusuf", "Zane", "Zora",
+            "Augie", "Basil", "Clem", "Della", "Ebba", "Fritz", "Gil", "Hattie", "Iggy", "Jonah", "Kasper", "Lars",
+            "Mina", "Ned", "Opal", "Pim", "Ruben", "Sven", "Tova", "Uri", "Viggo", "Willa",
         };
         public static readonly string[] LastNames =
         {
             "Steele", "Cruz", "Malone", "Novak", "Briggs", "Kane", "Ortega", "Fontaine", "Brennan", "Okafor", "Petrov", "Hayes", "Vargas",
             "Sullivan", "Moreau", "Tanaka", "Kowal", "Rivers", "Blackwood", "Castillo", "Duggan", "Frost", "Holloway", "Lynch", "Marsh",
+            "Abbott", "Ashby", "Bale", "Barros", "Becker", "Bello", "Boyle", "Cardell", "Carver", "Cato", "Chase", "Colby",
+            "Corrigan", "Dacosta", "Dalton", "Daley", "Denholm", "Dorsey", "Drummond", "Eastman", "Ellery", "Esparza", "Falk", "Farrow",
+            "Finch", "Flint", "Gallo", "Garrity", "Granger", "Greer", "Haddad", "Hale", "Harker", "Haugen", "Ibarra", "Ives",
+            "Jansen", "Jarrett", "Keane", "Kessler", "Kirby", "Kuroda", "Lacey", "Larkin", "Ledger", "Lindqvist", "Lomax", "Macrae",
+            "Madsen", "Mercer", "Monroe", "Navarro", "Nakamura", "Oduya", "Orsini", "Paxton", "Pemberton", "Quill", "Quintero", "Radley",
+            "Ramsey", "Renard", "Rhodes", "Roake", "Rooke", "Sandoval", "Sato", "Sawyer", "Sefton", "Sharpe", "Slade", "Sorensen",
+            "Stroud", "Tamura", "Thorne", "Tillman", "Truelove", "Upton", "Valente", "Vickery", "Verity", "Voss", "Wakefield", "Walsh",
+            "Ward", "Whitlock", "Winslow", "Yates", "Zamora", "Zielinski", "Ambrose", "Birch", "Cullen", "Dunmore", "Ekberg", "Fairbanks",
+            "Gorski", "Hollis", "Iverson", "Kettering", "Lowry", "Marlow", "Nygaard", "Pryce", "Reyes",
         };
         public static readonly string[] Nicknames =
         {
             "The Hammer", "Wildcard", "Bulldozer", "Silk", "The Viper", "Lights Out", "Hurricane", "The Tank", "Chainsaw", "Showtime",
             "The Machine", "Iceman", "Firecracker", "Highlight", "The Wall", "Mayhem", "Gentleman", "Rattlesnake", "Thunder", "Scrapper",
+            "Anvil", "Avalanche", "Backdraft", "Bear Trap", "Big Easy", "Blackout", "Bluebird", "Bonesaw", "Boxcar", "Brickyard", "Buzzsaw", "Cannonball",
+            "Cobra", "Comet", "Crowbar", "Cyclone", "Dynamo", "Earthquake", "Fuse", "Gale Force", "Gold Tooth", "Grizzly", "Gunpowder", "Hacksaw",
+            "Halfpipe", "High Tide", "Ironside", "Jackknife", "Jukebox", "Kingpin", "Landslide", "Lumberjack", "Mad Dog", "Magpie", "Midnight", "Moose",
+            "Night Shift", "Nitro", "Outlaw", "Pile Driver", "Pistol", "Quicksand", "Ransom", "Razor", "Red Light", "Riptide", "Roadblock", "Rocket",
+            "Sandman", "Sawmill", "Scorpion", "Sidewinder", "Sledge", "Smokestack", "Snake Eyes", "Southpaw", "Spitfire", "Steamroller", "Stonewall", "Switchblade",
+            "Tidal Wave", "Torpedo", "Tombstone", "Turbo", "Undertow", "Voltage", "Warhorse", "Whiplash", "Wolverine", "Wrecking Ball", "Zigzag", "Blizzard",
+            "Bandit", "Coyote", "Diesel", "Falcon", "Howitzer", "Jackpot", "Locomotive", "Mudslide",
         };
         public static readonly string[] Hometowns =
         {

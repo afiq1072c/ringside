@@ -82,7 +82,7 @@ namespace Ringside.Career
             var prog = GetTierProgress();
 
             // Next-tier contracts (higher tiers send offers when you qualify).
-            if (prog.Qualified && !prog.AtTop)
+            if (prog.Qualified && !prog.AtTop && !ReignJustStarted())
             {
                 foreach (var pd in PresetWrestlers.PromotionsAt(p.Tier + 1))
                 {
@@ -205,6 +205,14 @@ namespace Ringside.Career
             foreach (var o in _s.Offers)
                 if (o.Kind == OfferKind.Booking && o.Booking == kind && (opponentId == null || o.OpponentId == opponentId)) return true;
             return false;
+        }
+
+        /// <summary>A new champion is left alone to be one before anybody bigger calls (the belt is given up on leaving).</summary>
+        bool ReignJustStarted()
+        {
+            if (string.IsNullOrEmpty(_s.CurrentTitleId)) return false;
+            var reign = CurrentReign(_s.CurrentTitleId);
+            return reign != null && _s.Week - reign.StartWeek < Balance.ReignBeforeCallsWeeks && reign.Defenses < Balance.ReignBeforeCallsDefenses;
         }
 
         void AddContractOffer(PromotionDef pd, Random rng, bool resign)
