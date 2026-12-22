@@ -201,6 +201,9 @@ namespace Ringside.UI
         {
             DetachCareer();
             Career = cm;
+            Cinematics.CareerSource = () => Career;
+            Cinematics.FoeName = null;
+            _debutShown = false;
             Slot = slot;
             RecentLog.Clear();
             LastReport = null;

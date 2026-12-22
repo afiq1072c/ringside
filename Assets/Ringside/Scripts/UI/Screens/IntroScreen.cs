@@ -107,7 +107,7 @@ namespace Ringside.UI
             layer.style.opacity = 0f;
             var view = new StillView(still, shot);
             layer.Add(view);
-            if (fx != null && !Motion.Reduced)
+            if (fx != null && !Motion.Reduced && !view.Staged)
             {
                 fx.Map = view.ToLocal; // emitters ride on the image (the pyro), not the screen
                 layer.Add(fx);
