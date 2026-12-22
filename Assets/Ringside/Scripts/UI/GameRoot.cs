@@ -109,7 +109,8 @@ namespace Ringside.UI
                 kb.leftArrowKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame)
             {
                 UiKit.KeyboardNav = true;
-                Router.EnsureFocus();
+                // On the hub itself PadNav moves the outline with the arrows; a first focus from here would skip a button.
+                if (kb.tabKey.wasPressedThisFrame || Router.HasModal || !(Router.Current is HubScreen)) Router.EnsureFocus();
             }
             // Esc: close the top dismissable modal / celebration, or go back from a sub-screen.
             if (kb.escapeKey.wasPressedThisFrame) { Router.HandleBack(); return; }
