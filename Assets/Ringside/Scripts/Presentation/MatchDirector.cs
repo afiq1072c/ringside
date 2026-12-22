@@ -653,6 +653,9 @@ namespace Ringside.Presentation
             if (HasOutside(events, 0, mainIdx)) yield return PresentOutside(events, 0, mainIdx);
 
             foreach (var e in events)
+                if (e.Type == MatchEventType.NearTag) yield return NearTagSequence(e);
+
+            foreach (var e in events)
                 if (e.Type == MatchEventType.Tag)
                     yield return TagSequence(e, hotTag != null);
 
@@ -668,7 +671,7 @@ namespace Ringside.Presentation
                 if (finisher)
                 {
                     var w = View(main.Actor)?.W;
-                    _hud.Banner((w?.FinisherName ?? "FINISHER").ToUpperInvariant() + "!", w?.Name ?? "", UiKit.Gold, Real(1.3f));
+                    _hud.Banner(FinishName(View(main.Actor)).ToUpperInvariant() + "!", w?.Name ?? "", UiKit.Gold, Real(1.3f));
                     _audio.Sting();
                     _arena.Pop(1f);
                     _arena.Ovation(2.5f);
@@ -720,7 +723,7 @@ namespace Ringside.Presentation
                         : move != null && move.Value <= 2 ? Balance.HitStopFramesLight : Balance.HitStopFrames;
             Begin(atk, def);
             bool weapon = move == MoveCatalog.ChairShot || move == MoveCatalog.TableSlam;
-            string banner = finisher ? (atk.W?.FinisherName ?? "FINISHER") : weapon && main.Hit ? move.Name.ToUpperInvariant() : main.Hit && _signatureAnim != null && main.Actor == _signatureActor ? _signatureName : null;
+            string banner = finisher ? FinishName(atk) : weapon && main.Hit ? move.Name.ToUpperInvariant() : main.Hit && _signatureAnim != null && main.Actor == _signatureActor ? _signatureName : null;
             bool aerial = (move != null && move.Kind == MoveKind.Aerial) || ExtraMoves.IsDive(seq.Name);
             CaptionMove(atk, def, seq.Name, MoveCaptions.Sub(main.Hit, aerial: aerial), move != null && move.Value >= Balance.HeavyHitValue, banner);
             if (move == MoveCatalog.TableSlam && _tableBreaking) sellName = ExtraMoves.SellWrecked; // he lies in the wreck

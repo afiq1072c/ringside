@@ -16,15 +16,24 @@ namespace Ringside.Presentation
     /// </summary>
     public sealed partial class MatchDirector
     {
+        /// <summary>The finish he goes for this tick: his own, or the hold a technician picks for the body part he has worked on.</summary>
+        string FinishName(WrestlerView v)
+        {
+            if (_tickEvents != null && v != null)
+                foreach (var e in _tickEvents)
+                    if (e.Type == MatchEventType.Move && e.MoveName == MoveCatalog.FinisherMoveId && e.Actor == v.Slot && !string.IsNullOrEmpty(e.Detail)) return e.Detail;
+            return v?.W?.FinisherName ?? "Finisher";
+        }
+
         /// <summary>The hold the winner applies: his finisher's own, else his style's.</summary>
         MoveSequence SubmissionHoldFor(WrestlerView winner)
         {
-            string name = MoveVariants.FinisherAnim(winner.W?.FinisherName);
+            string name = MoveVariants.FinisherAnim(FinishName(winner));
             var hold = name != null ? Db.Moves.Move(name) : null;
             if (hold == null || hold.Sell != ExtraMoves.SellHold)
             {
                 // A leg lock with no animation of its own uses the leg hold, not the style's neck hold.
-                if ((winner.W?.FinisherName ?? "").IndexOf("Ankle", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                if (FinishName(winner).IndexOf("Ankle", System.StringComparison.OrdinalIgnoreCase) >= 0)
                     return Db.Moves.Move("Sharpshooter");
                 switch (winner.W != null ? winner.W.Archetype : Archetype.Showman)
                 {

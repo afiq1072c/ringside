@@ -19,8 +19,9 @@ namespace Ringside.Presentation
         readonly string[] _chairShown = new string[4];
         readonly int[] _chairDx = new int[4], _chairDy = new int[4];
         static readonly Dictionary<string, Sprite> _hardcoreSprites = new Dictionary<string, Sprite>();
-        SpriteRenderer _table;
-        bool _tableBreaking;
+        SpriteRenderer _table, _floorChair;
+        bool _tableBreaking, _finishThroughTable;
+        WrestlerView _armed; // fetched a chair and has not swung it yet
         int _stains;
 
         static Sprite HardcoreSprite(string key, System.Func<PixelCanvas> paint)
@@ -52,7 +53,8 @@ namespace Ringside.Presentation
                 string sprite = v.Anim.Pixel.CurrentSprite;
                 if (sprite != PixelPosesExtra.ChairWindup && sprite != PixelPosesExtra.ChairSwing)
                 {
-                    if (_chairs[i] != null) _chairs[i].enabled = false;
+                    if (v == _armed) CarryChair(i, v);
+                    else if (_chairs[i] != null) _chairs[i].enabled = false;
                     continue;
                 }
                 if (_chairs[i] == null) _chairs[i] = HardcoreRenderer("Chair", v.Anim.transform, 0);
@@ -73,10 +75,43 @@ namespace Ringside.Presentation
             }
         }
 
+        /// <summary>A fetched chair goes where its owner goes, held upright in front of him.</summary>
+        void CarryChair(int i, WrestlerView v)
+        {
+            if (_chairs[i] == null) _chairs[i] = HardcoreRenderer("Chair", v.Anim.transform, 0);
+            var sr = _chairs[i];
+            if (_chairShown[i] != "carried")
+            {
+                sr.sprite = HardcoreSprite("chair carried", () => PixelHardcorePainter.ChairFolded());
+                _chairShown[i] = "carried";
+            }
+            int facing = v.Anim.Facing < 0 ? -1 : 1;
+            float ppu = Balance.PixelPPU;
+            sr.enabled = true;
+            sr.flipX = facing < 0;
+            sr.sortingOrder = v.Anim.Pixel.SortingBase + 3;
+            sr.transform.localPosition = new Vector3(facing * Balance.PixelCarriedChairDx / ppu, (v.Anim.LiftPx + Balance.PixelCarriedChairDy) / ppu, 0f);
+        }
+
+        /// <summary>The chair lying flat on the mat (null = it has been picked up).</summary>
+        void ShowFloorChair(WrestlerView under)
+        {
+            if (!_pixel) return;
+            if (under == null) { if (_floorChair != null) _floorChair.enabled = false; return; }
+            if (_floorChair == null)
+            {
+                _floorChair = HardcoreRenderer("Chair on the mat", _world, StainOrder + 1);
+                _floorChair.sprite = HardcoreSprite("chair carried", () => PixelHardcorePainter.ChairFolded());
+                _floorChair.transform.rotation = Quaternion.Euler(0f, 0f, 90f); // a quarter turn keeps the pixels square
+            }
+            _floorChair.enabled = true;
+            _floorChair.transform.position = new Vector3(PixelLayout.Snap(under.Anim.FeetX), PixelLayout.Snap(under.Anim.BaseY), 0f);
+        }
+
         void ResetHardcore()
         {
             for (int i = 0; i < 4; i++) { _chairs[i] = null; _chairShown[i] = null; }
-            _table = null; _tableBreaking = false; _stains = 0;
+            _table = null; _floorChair = null; _armed = null; _tableBreaking = false; _finishThroughTable = false; _stains = 0;
         }
 
         void ShowTable(bool broken, float x)
@@ -108,13 +143,47 @@ namespace Ringside.Presentation
             foreach (var e in events)
             {
                 if (e.Type != MatchEventType.Weapon) continue;
-                if (e.Detail == "chair") { _hud.Banner("CHAIR!", "", new Color(0.85f, 0.88f, 0.95f), Real(0.9f)); _audio.Gasp(); }
-                else if (e.Detail == "table broken")
+                var steel = new Color(0.85f, 0.88f, 0.95f);
+                var def = View(e.Target);
+                switch (e.Detail)
                 {
-                    var def = View(e.Target);
-                    if (def == null) continue;
-                    ShowTable(false, def.Anim.HomeX);
-                    _tableBreaking = true;
+                    case "fetch":
+                        _hud.Banner("UNDER THE RING!", "", steel, Real(1f));
+                        _armed = View(e.Actor);
+                        ShowFloorChair(null);
+                        _audio.Pop(0.4f);
+                        break;
+                    case "chair":
+                        _hud.Banner("CHAIR!", "", steel, Real(0.9f));
+                        _armed = null;
+                        ShowFloorChair(null);
+                        _audio.Gasp();
+                        break;
+                    case "disarm":
+                        _hud.Banner("KICKED AWAY!", "", steel, Real(0.9f));
+                        ShowFloorChair(_armed);
+                        _armed = null;
+                        _audio.Chair();
+                        break;
+                    case "onto chair":
+                        _hud.Banner("ONTO THE CHAIR!", "", steel, Real(0.9f));
+                        ShowFloorChair(def);
+                        _audio.Gasp();
+                        break;
+                    case "finish chair":
+                        _hud.Banner("OVER THE CHAIR!", "", steel, Real(1.2f));
+                        _armed = null;
+                        ShowFloorChair(def);
+                        _audio.Gasp();
+                        break;
+                    case "table broken":
+                    case "finish table":
+                        if (def == null) break;
+                        _armed = null;
+                        ShowTable(false, def.Anim.HomeX);
+                        _tableBreaking = true;
+                        _finishThroughTable = e.Detail == "finish table";
+                        break;
                 }
             }
         }
@@ -122,10 +191,14 @@ namespace Ringside.Presentation
         /// <summary>The impact of a weapon move: the table gives way.</summary>
         void WeaponImpact(ImpactInfo info)
         {
-            if (info.Move == MoveCatalog.ChairShot && info.Landed) _audio.Chair();
-            if (!_tableBreaking || info.Move != MoveCatalog.TableSlam || !info.Landed) return;
+            if (info.Move == MoveCatalog.ChairShot && info.Landed)
+            {
+                _audio.Chair();
+                ShowFloorChair(info.Def); // it ends up on the mat beside him
+            }
+            if (!_tableBreaking || (info.Move != MoveCatalog.TableSlam && !_finishThroughTable) || !info.Landed) return;
             _audio.Table();
-            _tableBreaking = false;
+            _tableBreaking = false; _finishThroughTable = false;
             ShowTable(true, info.Def.Anim.FeetX);
             _cam.Shake(Balance.ShakeMedium * Juice());
             _arena.Pop(1f);
@@ -137,6 +210,7 @@ namespace Ringside.Presentation
         {
             foreach (var e in events)
             {
+                if (e.Type == MatchEventType.Weapon && e.Detail == "chair") _armed = null; // floor shots come through here too
                 if (e.Type == MatchEventType.Weapon && e.Detail == "table")
                 {
                     var v = View(e.Actor);
@@ -159,10 +233,12 @@ namespace Ringside.Presentation
         void SyncHardcore()
         {
             if (!_pixel || _sim == null || _cfg.Stipulation != MatchStipulation.Hardcore) return;
-            _tableBreaking = false;
+            _tableBreaking = false; _finishThroughTable = false;
+            _armed = null;
+            ShowFloorChair(null);
             bool up = false, broken = false;
             foreach (var e in _sim.Result.Events)
-                if (e.Type == MatchEventType.Weapon) { up |= e.Detail == "table"; broken |= e.Detail == "table broken"; }
+                if (e.Type == MatchEventType.Weapon) { up |= e.Detail == "table"; broken |= e.Detail == "table broken" || (e.Detail == "finish table"); }
             if (up) ShowTable(broken, broken ? 0f : 1.5f);
             else if (_table != null) _table.sprite = null;
             for (int i = 0; i < 4; i++)

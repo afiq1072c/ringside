@@ -22,7 +22,7 @@ namespace Ringside.Presentation
             foreach (var e in events)
             {
                 if (e.Type == MatchEventType.StrikeExchange) strikes = true;
-                if (e.Type == MatchEventType.Tag || e.Type == MatchEventType.HotTag || MatchEventTypes.IsOutside(e.Type) || e.Type == MatchEventType.FallStart) away = true;
+                if (e.Type == MatchEventType.Tag || e.Type == MatchEventType.HotTag || e.Type == MatchEventType.NearTag || MatchEventTypes.IsOutside(e.Type) || e.Type == MatchEventType.FallStart) away = true;
             }
             var mv = main != null ? MoveCatalog.ByName(main.MoveName) : null;
             bool restHold = mv == MoveCatalog.Grapple && main.Hit && _sim.CurrentBeat == MatchBeat.Heat;

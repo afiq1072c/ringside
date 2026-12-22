@@ -6,7 +6,7 @@ using Ringside.Sim.Commentary;
 namespace Ringside.Presentation
 {
     /// <summary>A line and the kind of event it is about (which decides the moment it is said).</summary>
-    public struct SpokenLine { public string Text; public MatchEventType When; }
+    public struct SpokenLine { public string Text, Detail; public MatchEventType When; }
 
     /// <summary>
     /// Picks what the booth says each tick, most important event first: one or two lines at the moments that matter, and now
@@ -104,7 +104,7 @@ namespace Ringside.Presentation
             sorted.RemoveAll(e => IsNamedCounter(e) && e.Depth < last);
             sorted.Sort((a, b) => Priority(b.Type).CompareTo(Priority(a.Type)));
             var lines = new List<SpokenLine>();
-            void Add(string text, MatchEventType when) { if (!string.IsNullOrEmpty(text) && !lines.Exists(l => l.Text == text)) lines.Add(new SpokenLine { Text = text, When = when }); }
+            void Add(string text, MatchEventType when, string detail = "") { if (!string.IsNullOrEmpty(text) && !lines.Exists(l => l.Text == text)) lines.Add(new SpokenLine { Text = text, When = when, Detail = detail }); }
             bool hotTag = false;
             foreach (var e in events)
             {
@@ -128,7 +128,7 @@ namespace Ringside.Presentation
                 if (lines.Count > 0 && pr < 60 && !chairStopped) break; // a second line only for big beats, or to say the chair never landed
                 string line = FromBank(e);
                 if (string.IsNullOrEmpty(line)) line = CommentaryBank.CapitalizeSentences(Fallback(e));
-                Add(line, e.Type);
+                Add(line, e.Type, e.Detail);
             }
             // A quiet moment: what the booth sees at ringside goes in front of one more routine hold.
             if (_storySaid < Balance.StoryBoothLines && _story.Count > 0 && events.Count > 0 && events[0].Tick >= _storyTick && Priority(sorted[0].Type) <= 45)

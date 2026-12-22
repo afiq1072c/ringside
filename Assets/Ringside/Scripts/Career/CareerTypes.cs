@@ -512,6 +512,43 @@ namespace Ringside.Career
         public int Wins;
         public double Respect;
         public double TotalStars;
+        /// <summary>The other rookie in the class: the dojo's own rivalry.</summary>
+        public string ClassmateId = "";
+        public int ClassmateWins;
+    }
+
+    [Serializable]
+    public sealed class BookerState
+    {
+        /// <summary>The last week with something big in it.</summary>
+        public int LastBigWeek;
+        public int LastIdea = -1;
+        public string SeriesOpponentId = "";
+        public int SeriesWins;
+        public int SeriesLosses;
+    }
+
+    [Serializable]
+    public sealed class SeasonState
+    {
+        public bool Active;
+        public int Number;
+        public string Kind = "";
+        public int Progress, Target;
+        public int EndWeek;
+        public int Tier;
+        public int StartPopularity;
+        /// <summary>A title match came up this season (no blame for missing a chance that never came).</summary>
+        public bool HadChance;
+        public int Met, Missed;
+    }
+
+    [Serializable]
+    public sealed class EventTally
+    {
+        public string Key = "";
+        public int Count;
+        public int LastWeek;
     }
 
     [Serializable]
@@ -591,5 +628,10 @@ namespace Ringside.Career
         /// <summary>0 = not played, 1 = the player won it, -1 = the player lost it.</summary>
         public int ShowdownResult;
         public StoryState Story = new StoryState();
+        public BookerState Booker = new BookerState();
+        public SeasonState Season = new SeasonState();
+        public int LastSentDownWeek = -1000;
+        /// <summary>How often each small event has come, and when (see CareerManager.Variety).</summary>
+        public List<EventTally> Tallies = new List<EventTally>();
     }
 }

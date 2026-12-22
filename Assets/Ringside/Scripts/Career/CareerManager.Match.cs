@@ -126,6 +126,8 @@ namespace Ringside.Career
                 var t = _s.World.TopTitle(pd.Id);
                 if (t != null && !t.ChampionIsPlayer && !Stablemate(t.ChampionId)) return PlanTitleMatch(t, rng, false, "Road to the Title");
             }
+            var booked = PlanBooker(rng, pd);
+            if (booked != null) return booked;
 
             if (p.Tier >= 1 && rng.NextDouble() < Balance.TagMatchChance[p.Tier] + (_s.Stable.Active ? Balance.StableTagBonus : 0) + (Chasing("tag") ? Balance.GoalTagBonus : 0))
             {
@@ -442,7 +444,7 @@ namespace Ringside.Career
         public WrestlerSnapshot PlayerSnapshot()
         {
             var p = _s.Player;
-            int mod = (int)Math.Round((p.Confidence - 50) / 10.0 * Balance.ConfidenceStatPer10) - p.Injury.StatPenalty;
+            int mod = (int)Math.Round((p.Confidence - 50) / 10.0 * Balance.ConfidenceStatPer10) - p.Injury.StatPenalty - WornPenalty;
             int S(int v) => Math.Max(Balance.StatMin, Math.Min(Balance.StatMax, v + mod));
             return new WrestlerSnapshot
             {
@@ -467,7 +469,7 @@ namespace Ringside.Career
             }
             int streak = _s.Player.LosingStreak;
             if (streak >= Balance.CareerStreakBreakerAt)
-                shift -= Math.Min(Balance.CareerStreakBreakerMaxDrop, (streak - Balance.CareerStreakBreakerAt + 1) * Balance.CareerStreakBreakerStatDrop);
+                shift -= Math.Min(_s.Player.Tier == 0 ? Balance.CareerStreakBreakerMaxDrop : Balance.CareerStreakBreakerMaxDropPro, (streak - Balance.CareerStreakBreakerAt + 1) * Balance.CareerStreakBreakerStatDrop);
             if (shift != 0)
             {
                 int Adj(int v) => Math.Max(Balance.StatMin, Math.Min(Balance.StatMax, v + shift));
@@ -484,6 +486,12 @@ namespace Ringside.Career
             bool won = result.WinningTeam == 0;
             var q = _o.QualityOverride != null ? _o.QualityOverride(pm.Config, result) : MatchQualityScorer.Score(pm.Config, result, pm.AvgPopularity);
             q = q ?? new QualityReport { Stars = Balance.StarsPivot, DisplayStars = Balance.StarsPivot };
+            if (pm.IsYoungLion && _o.QualityOverride == null)
+            {
+                // The dojo crowd warms to a rookie it has watched: each night lands a little better than the last.
+                q.Stars = Math.Min(Balance.QualityMax, q.Stars + Balance.YoungLionStarsPerMatch * _s.YoungLion.Matches);
+                q.DisplayStars = MatchQualityScorer.RoundToHalf(q.Stars);
+            }
             double stars = q.Stars;
             // Read before this match adds to the history between them.
             var past = Rivalry(pm.OpponentId);
@@ -556,6 +564,7 @@ namespace Ringside.Career
             if (won && pm.Label == Balance.LabelContender) EarnTitleShot(pm);
             WearAndInjury(pm);
             if (pm.IsTournament) ResolveTournament(pm, won);
+            BookerAfterMatch(pm, won);
             StableAfterMatch(pm, won);
             GoalAfterMatch(pm, won, stars, badBlood);
             if (pm.IsTag) ResolvePartner(pm, result, won);
@@ -564,7 +573,7 @@ namespace Ringside.Career
             if (pm.IsFinalMatch) AfterFinalMatch(won);
             if (pm.IsShowdown) AfterShowdown(pm, won);
             if (pm.IsDreamMatch) AfterDreamMatch(pm, won);
-            if (pm.IsYoungLion) AfterYoungLionMatch(won, stars);
+            if (pm.IsYoungLion) AfterYoungLionMatch(pm, won, stars);
             if (pm.IsExcursion) AfterExcursionMatch(won, stars);
             _milestones.OnMatch(rec, p.Matches);
             if (won && pm.Kind == MatchKind.Grudge) { /* resolution handled in UpdateRivalry */ }
@@ -588,7 +597,8 @@ namespace Ringside.Career
                 if (_s.BadRollStreak >= Balance.CareerRngBadRollBreaker) { _s.BadRollStreak = 0; return; } // career streak-breaker
                 _s.BadRollStreak++;
                 int weeks = rng.Next(Balance.InjuryWeeksMin, Balance.InjuryWeeksMax + 1);
-                Injure(weeks, Balance.InjuryStatPenalty, "Injured in the ring");
+                if (p.Wear >= Balance.WornInjuryFrom) Injure(weeks + Balance.WornInjuryExtraWeeks, Balance.InjuryStatPenalty, "A worn-out body gave way");
+                else Injure(weeks, Balance.InjuryStatPenalty, "Injured in the ring");
             }
             else _s.BadRollStreak = 0;
         }
@@ -601,7 +611,7 @@ namespace Ringside.Career
             p.Injury.Description = desc;
             Log("INJURY", desc + ": out " + weeks + " weeks" + (statPenalty > 0 ? ", -" + statPenalty + " stats until rehab" : ""));
             // Injured champions vacate (the world moves on).
-            VacatePlayerTitles("injury");
+            if (weeks >= Balance.InjuryVacateWeeks) VacatePlayerTitles("injury"); // a short one and the office waits
             if (_s.Tournament.Active) { _s.Tournament.Active = false; Log("TOURNAMENT", "Withdrew from the " + _s.Tournament.Name + " (injury)"); }
         }
 
@@ -661,9 +671,14 @@ namespace Ringside.Career
             AddNotable("rivalry:" + opp.Id);
 
             var rng = CareerRng.For(_s.Seed, _s.Week, CareerRng.StreamEvents, 31);
-            if (r.Meter >= Balance.HandshakeEventMinMeter && !r.GrudgeAvailable && rng.NextDouble() < Balance.HandshakeEventChance && _s.Events.Count < Balance.MaxPendingEvents)
+            if (r.Meter >= Balance.HandshakeEventMinMeter && !r.GrudgeAvailable && rng.NextDouble() < Balance.HandshakeEventChance && _s.Events.Count < Balance.MaxPendingEvents
+                && EventAllowed("handshake", Balance.HandshakeCooldownWeeks, Balance.HandshakeLifetime) && EventAllowed("handshake:" + opp.Id, 0, 1))
+            {
+                NoteEvent("handshake");
+                NoteEvent("handshake:" + opp.Id);
                 AddEvent(CareerEventKind.RivalHandshake, "A Hand Extended", Flavor.Compose("event.handshake", new Dictionary<string, string> { ["opponent"] = opp.Name }),
                     new[] { Opt("Shake it", "-" + Balance.RivalryHandshake + " rivalry. Respect earned."), Opt("Walk away", "The heat stays.") }, 1, opp.Id);
+            }
         }
 
         // ------------------------------------------------------------------ titles
@@ -702,6 +717,7 @@ namespace Ringside.Career
             // New champion
             if (!t.Vacant && !t.ChampionIsPlayer) t.Vacated = false;
             TitleLogic.CrownPlayer(t, t.IsTag ? p.Name + " & " + _s.Partner.Name : p.Name, _s.Week);
+            if (!t.IsTag) _s.Offers.RemoveAll(o => o.Kind == OfferKind.Contract && o.Tier > p.Tier);
             rec.TitleChanged = true;
             if (t.IsTag) _s.CurrentTagTitleId = t.Id; else _s.CurrentTitleId = t.Id;
             _s.TitleReigns.Add(new TitleReign { TitleId = t.Id, TitleName = t.Name, Tier = t.Tier, StartWeek = _s.Week, StartPrestige = t.Prestige, PeakPrestige = t.Prestige, IsTag = t.IsTag });

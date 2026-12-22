@@ -130,5 +130,7 @@ namespace Ringside.World
         public List<NewsItem> News = new List<NewsItem>();
         public MarqueeEvent Marquee = new MarqueeEvent();
         public int NextNpcId = 1;
+        /// <summary>The player's name, so no generated wrestler shares any part of it.</summary>
+        public string PlayerName = "";
     }
 }

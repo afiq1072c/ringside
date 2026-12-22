@@ -16,13 +16,14 @@ namespace Ringside.Animation.Pixel
 
         static readonly Dictionary<string, PixelCanvas> _sets = new Dictionary<string, PixelCanvas>();
 
-        /// <summary>A backdrop by name. "grey:X" is X as a memory and "dark:X" is X with the lights off; X is one of the
+        /// <summary>A backdrop by name. "grey:X" is X as a memory and "dark:X" is X with the lights off; "close:X" is X out of focus behind a face; X is one of the
         /// story sets below or a <see cref="CinePlace"/>.</summary>
         public static PixelCanvas Set(string name)
         {
             if (_sets.TryGetValue(name, out var c)) return c;
             if (_sets.Count > 10) _sets.Clear();
             int colon = name.IndexOf(':');
+            if (name.StartsWith("close:", StringComparison.Ordinal)) return _sets[name] = StoryCloseUp.Backdrop(Set(name.Substring(colon + 1)));
             if (colon > 0)
             {
                 c = Copy(Set(name.Substring(colon + 1)));
@@ -371,10 +372,19 @@ namespace Ringside.Animation.Pixel
             }
             if (crowd && !yard) foreach (int x in new[] { 90, 240, 390 }) c.FillPolygon(new[] { x - 6f, x + 6f, x + 70f, x - 70f }, new[] { 0f, 0f, 96f, 96f }, new Rgba(255, 244, 214, 34), true);
             // the mat edge on, and the apron
-            c.FillRect(0, 84, W, 18, crowd ? Rgba.Hex(0xD8D4DC) : Rgba.Hex(0x9A98A8)); c.FillRect(0, 84, W, 2, Rgba.White); c.FillRect(0, 100, W, 4, Ink);
-            c.FillRect(0, 104, W, 74, Rgba.Hex(0x2C2A40));
-            for (int x = 10; x < W; x += 26) { c.FillRect(x, 104, 3, 74, Rgba.Hex(0x222034)); c.FillRect(x + 12, 104, 2, 74, Rgba.Hex(0x36344E)); }
-            c.FillRect(0, 104, W, 5, Rgba.Hex(0x4A4768)); c.FillRect(0, 176, W, 3, Ink);
+            c.FillRect(0, 84, W, 18, yard ? Rgba.Hex(0x5A98D0) : crowd ? Rgba.Hex(0xD8D4DC) : Rgba.Hex(0x9A98A8)); c.FillRect(0, 84, W, 2, Rgba.White); c.FillRect(0, 100, W, 4, Ink);
+            var skirt = Rgba.Hex(yard ? 0x24406E : 0x2C2A40);
+            c.FillRect(0, 104, W, 74, skirt);
+            for (int x = 10; x < W; x += 26) { c.FillRect(x, 104, 3, 74, skirt.Shade(0.78f)); c.FillRect(x + 12, 104, 2, 74, skirt.Lighten(0.08f)); }
+            c.FillRect(0, 104, W, 5, yard ? Rgba.Hex(0x4A6EA8) : Rgba.Hex(0x4A4768)); c.FillRect(0, 176, W, 3, Ink);
+            if (yard) // the lawn
+            {
+                var grass = Rgba.Hex(0x35563A);
+                c.FillRect(0, 179, W, H - 179, grass); c.FillRect(0, 179, W, 5, grass.Shade(0.7f));
+                for (int i = 0; i < 520; i++) { int x = rng.Next(W), y = 184 + rng.Next(H - 186); c.FillRect(x, y, 1, 2 + rng.Next(3), rng.Next(3) == 0 ? grass.Lighten(0.14f) : grass.Shade(0.8f)); }
+                c.FillEllipse(240, 248, 130, 24, new Rgba(255, 236, 190, 26), true);
+                return c;
+            }
             // floor mats, with a pool of light round the chair
             c.FillRect(0, 179, W, H - 179, Rgba.Hex(0x34323E));
             for (int y = 196; y < H; y += 26) c.FillRect(0, y, W, 2, Rgba.Hex(0x2A2834));

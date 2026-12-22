@@ -79,7 +79,7 @@ namespace Ringside.Sim
                     case MatchEventType.Interaction: if (main == null) main = e; break;
                     case MatchEventType.Signature: signature = true; break;
                     case MatchEventType.Finisher: finisher = true; break;
-                    case MatchEventType.CutOff: case MatchEventType.FireUp: case MatchEventType.HotTag: case MatchEventType.Comeback: turn = true; break;
+                    case MatchEventType.CutOff: case MatchEventType.FireUp: case MatchEventType.HotTag: case MatchEventType.Comeback: case MatchEventType.NearTag: turn = true; break;
                 }
             }
             double beat = main == null ? Balance.BeatQuiet : BaseBeat(main);
@@ -142,6 +142,7 @@ namespace Ringside.Sim
                     case MatchEventType.Submission: s += Balance.EstSubmissionSeconds; break;
                     case MatchEventType.Fall: s += Balance.EstFallSeconds; break;
                     case MatchEventType.PinSave: s += e.Detail == MatchSimulator.PinSaveCutOff ? Balance.EstTagSeconds : Balance.EstPinSaveSeconds; break;
+                    case MatchEventType.NearTag: s += Balance.EstNearTagSeconds; break;
                     case MatchEventType.Tag: s += hot ? Balance.EstHotTagSeconds : Balance.EstTagSeconds; break;
                     case MatchEventType.Dive: case MatchEventType.FloorBrawl: case MatchEventType.BarricadeWhip: case MatchEventType.ApronSpot:
                         s += Balance.EstOutsideSpotSeconds; break;

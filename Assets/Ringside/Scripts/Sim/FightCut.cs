@@ -82,7 +82,7 @@ namespace Ringside.Sim
                     case MatchEventType.Fall: case MatchEventType.FallStart: case MatchEventType.TimeLimit: case MatchEventType.Overtime:
                     case MatchEventType.PinSave: case MatchEventType.MatchEnd:
                     case MatchEventType.Finisher: case MatchEventType.FinisherTease: case MatchEventType.Signature:
-                    case MatchEventType.Tag: case MatchEventType.HotTag: case MatchEventType.DoubleTeam:
+                    case MatchEventType.Tag: case MatchEventType.HotTag: case MatchEventType.NearTag: case MatchEventType.DoubleTeam:
                     case MatchEventType.CutOff: case MatchEventType.FireUp: case MatchEventType.HopeSpot: case MatchEventType.FightingSpirit:
                     case MatchEventType.StrikeExchange: case MatchEventType.Weapon: case MatchEventType.Blood: case MatchEventType.Intervention:
                         return true;
@@ -267,7 +267,7 @@ namespace Ringside.Sim
             foreach (var e in events)
             {
                 if (e.Type == MatchEventType.Signature) w += Balance.PaceSignatureBonus;
-                else if (e.Type == MatchEventType.CutOff || e.Type == MatchEventType.FireUp || e.Type == MatchEventType.Comeback || e.Type == MatchEventType.HotTag) w += Balance.PaceTurnBonus;
+                else if (e.Type == MatchEventType.CutOff || e.Type == MatchEventType.FireUp || e.Type == MatchEventType.Comeback || e.Type == MatchEventType.HotTag || e.Type == MatchEventType.NearTag) w += Balance.PaceTurnBonus;
             }
             if (main != null && main.MoveName == MoveCatalog.FinisherMoveId) w += Balance.PaceFinisherBonus;
             return w * Balance.PaceBeatFactor[(int)beat];

@@ -102,13 +102,13 @@ namespace Ringside.Presentation
             SetTitantron(new Color(0.6f, 0.1f, 0.12f));
         }
 
-        /// <summary>The story at ringside: the chair and the boots in front of the ring, kites over the crowd.</summary>
+        /// <summary>The story at ringside: the seat and the boots in the far front row, kites over the crowd.</summary>
         public void SetStory(Ringside.Career.StoryCorner story)
         {
             if (story == null || _layers == null) return;
             var pivot = new Vector2((Balance.PixelArenaMarginX + Balance.PixelRefWidth / 2f) / _layers.Width,
                                     1f - (Balance.PixelArenaMarginY + Balance.PixelRefHeight / 2f) / _layers.Height);
-            Layer("StorySeat", StoryRingside.Seat(story, _layers.Width, _layers.Height), pivot, RingFrontOrder + 5);
+            Layer("StorySeat", StoryRingside.Seat(story, Tier, _layers.Width, _layers.Height), pivot, CrowdOrder + 6);
             var kites = StoryRingside.Kites(story, Tier, _layers.Width, _layers.Height);
             if (kites != null) Layer("StoryKites", kites, pivot, CrowdOrder + 5);
         }

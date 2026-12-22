@@ -93,7 +93,9 @@ namespace Ringside.StageCheck
                     if (said == null) continue;
                     named++;
                     var near = matches[m].Where(x => x.Kind == "move" && x.At <= l.At + 0.35 && x.At >= l.At - 6).Select(x => Label(x.Text)).Reverse().Take(2).ToList();
-                    if (!near.Contains(said)) wrong.Add($"match {m + 1} {l.At:0.0} \"{l.Text}\" on screen: {string.Join(", ", near)}");
+                    // a finisher is called by its own name, which its banner showed as it began
+                    bool banner = matches[m].Any(x => x.Kind == "banner" && x.At <= l.At && x.At >= l.At - 40 && x.Text.ToLowerInvariant().Contains(said));
+                    if (!near.Contains(said) && !banner) wrong.Add($"match {m + 1} {l.At:0.0} \"{l.Text}\" on screen: {string.Join(", ", near)}");
                 }
             TestContext.Progress.WriteLine($"{named} lines name a move, {wrong.Count} the wrong one");
             foreach (var w in wrong.Take(40)) TestContext.Progress.WriteLine("  " + w);

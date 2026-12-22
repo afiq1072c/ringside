@@ -79,7 +79,7 @@ namespace Ringside.StageCheck
                 {
                     var rv = (PixelWrestlerView)Get(director, "_refView");
                     float x = PixelLayout.ScreenX(root.localPosition.x), y = PixelLayout.ScreenY(root.localPosition.y);
-                    if (rv.CurrentSprite != null && refSprites.TryGetValue(rv.CurrentSprite, out var rc))
+                    if (refSprites.TryGetValue(((RefereeBrain)Get(director, "_ref")).Sprite, out var rc))
                         sc.Actors.Add(new Scene.Actor { Sprite = rc, Sx = (float)Math.Round(x), Sy = (float)Math.Round(y) - rv.Lift, ShadowY = (float)Math.Round(y), Flip = rv.Facing < 0, Shadow = true, Order = rv.SortingBase, Front = rv.SortingBase > 500 });
                 }
                 foreach (var f in fx)

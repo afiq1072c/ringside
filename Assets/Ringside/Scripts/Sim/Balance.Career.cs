@@ -134,6 +134,8 @@ namespace Ringside
         /// <summary>Opponent stat reduction per loss past the threshold (stacks).</summary>
         public const int CareerStreakBreakerStatDrop = 8;
         public const int CareerStreakBreakerMaxDrop = 40;
+        /// <summary>The same above the backyard: the booker helps less once it is a living.</summary>
+        public const int CareerStreakBreakerMaxDropPro = 16;
         /// <summary>Losing streaks stop costing confidence/popularity after this many.</summary>
         public const int LosingStreakPenaltyCap = 3;
         /// <summary>Career-RNG breaker: after this many weeks with a bad roll (injury) the next roll is forced good.</summary>
@@ -210,6 +212,8 @@ namespace Ringside
         public const int InjuryWeeksMin = 2;
         public const int InjuryWeeksMax = 5;
         public const int InjuryStatPenalty = 5;
+        /// <summary>A champion out this long or longer has to give the belt up.</summary>
+        public const int InjuryVacateWeeks = 5;
         /// <summary>The first match of a career is the scripted-ish tutorial.</summary>
         public const bool TutorialFirstMatch = true;
         public const int HighlightCount = 8;
@@ -253,7 +257,7 @@ namespace Ringside
         public const int TitleWeakDefenseOpponentPopularity = 30;
         /// <summary>Next champion after a vacated reign starts this much lower.</summary>
         public const int TitleVacatedStartPenalty = 10;
-        public const int TitleDefenseIntervalWeeks = 3;
+        public const int TitleDefenseIntervalWeeks = 5;
         public const int NpcTitleMatchIntervalWeeks = 5;
 
         // =====================================================================

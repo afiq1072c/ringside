@@ -13,11 +13,13 @@ namespace Ringside.Career
         public static readonly string[] FlavorKeys =
         {
             "flavor.fan_letter", "flavor.promoter_dinner", "flavor.kid_signing", "flavor.veteran_advice", "flavor.sponsor", "flavor.podcast",
+            "flavor.road", "flavor.gym", "flavor.paper", "flavor.referee", "flavor.merch", "flavor.locker", "flavor.home_call", "flavor.tape",
         };
 
         public static readonly string[] FlavorTitles =
         {
             "Fan Mail", "Dinner with the Promoter", "The Kid at the Signing", "Old-Timer's Advice", "A Sponsor Calls", "The Podcast",
+            "Three Hundred Miles", "Before the Gym Opens", "The Local Paper", "A Word from the Referee", "The Merch Table", "The Locker Room", "A Call from Home", "Watching the Tape",
         };
 
         readonly TemplateComposer _c;
@@ -49,6 +51,54 @@ namespace Ringside.Career
                 "A letter in crayon: a ring, a referee, and {name} about ten feet tall.",
                 "\"My dad and I stopped talking for a year,\" a letter says. \"We started again over your match.\"",
                 "A fan warns {name} that the next opponent looks sneaky. It does not say which one.");
+            c.Register("flavor.road",
+                "The van breaks down outside town. {name} sells two shirts to the tow driver.",
+                "Three hundred miles with the windows stuck open. Nobody says a word after the first hour.",
+                "A gas station clerk recognises {name} and gives the coffee away.",
+                "The map is wrong, the show is real, and {name} changes in the car park.",
+                "Somewhere past midnight the driver asks what {name} would do if not this. Nobody has an answer.");
+            c.Register("flavor.gym",
+                "The gym is dark when {name} gets there. It usually is.",
+                "A stranger at the next rack asks if the falls are real. {name} shows them a bruise.",
+                "The owner of the gym pins a picture of {name} by the door, slightly crooked.",
+                "Two hundred squats in, {name} remembers why {hometown} felt small.",
+                "The old heavy bag splits. {name} is charged for it and quietly proud.");
+            c.Register("flavor.paper",
+                "The {hometown} paper runs a paragraph on {name}, between a bake sale and a parking dispute.",
+                "A reporter gets the record wrong and the hometown right.",
+                "The photo in the paper is mostly the referee. It goes on the fridge anyway.",
+                "A headline calls {name} a local hero. The article does not say of what.",
+                "Somebody from school phones about the article, then asks for free tickets.");
+            c.Register("flavor.referee",
+                "The referee says, without looking up: \u201CYou leave your shoulder down too long.\u201D",
+                "A referee admits counting slow for {name} once. Only once.",
+                "The senior referee shares a sandwich and three rules nobody wrote down.",
+                "\u201CI have seen a thousand of you,\u201D the referee says, and then watches the whole warm-up.",
+                "The referee asks {name} to stop arguing the two count. It was a two.");
+            c.Register("flavor.merch",
+                "The first shirt with {name} on it has one letter printed backwards. It sells out.",
+                "A woman buys two shirts: one to wear and one for her son who could not come.",
+                "The merch table folds in half mid-sale. {name} holds it up with a knee.",
+                "Someone haggles over a signed photo for ten minutes, then pays double.",
+                "A kid tries on a {name} shirt that reaches the knees and refuses to take it off.");
+            c.Register("flavor.locker",
+                "Someone has hidden {name}'s boots in the ice chest. This is apparently affection.",
+                "The locker room goes quiet, then argues for an hour about the best sandwich in {hometown}.",
+                "A veteran tapes {name}'s wrists without being asked and says nothing about it.",
+                "The card game in the corner finally deals {name} in.",
+                "A bench, a bucket of ice and four people pretending nothing hurts.");
+            c.Register("flavor.home_call",
+                "A call from {hometown}: the dog is fine, the roof is not.",
+                "Mum watched the match with one eye shut and wants to know which part was pretend.",
+                "An old friend calls to say {name} looks tired. It is meant kindly.",
+                "Home asks when the next visit is. {name} looks at the calendar for a long time.",
+                "Somebody at home still has {name}'s first pair of kneepads.");
+            c.Register("flavor.tape",
+                "{name} watches last week's match with the sound off and winces twice.",
+                "Frame by frame, the finish was half a second late. Nobody else noticed.",
+                "An old tape from the territory days: {name} rewinds one suplex eleven times.",
+                "On the tape, {name} {taunt}, and the front row loses its mind.",
+                "The tape ends before the three count. {name} remembers it anyway.");
             c.Register("goal.offer",
                 "A quiet week. {promoter} asks what you want people to say about this year.",
                 "You've made it to the top of the card. Staying there is easier with something to chase.",

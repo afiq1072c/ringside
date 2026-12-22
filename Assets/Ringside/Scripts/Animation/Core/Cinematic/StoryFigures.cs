@@ -12,7 +12,7 @@ namespace Ringside.Animation.Pixel
     /// </summary>
     public static class StoryFigures
     {
-        public const string Watch = "watch", Offer = "offer", Call = "call", Kneel = "kneel";
+        public const string Watch = "watch", Offer = "offer", Call = "call", CallFront = "call.front", CallFrontShut = "call.shut", Kneel = "kneel";
 
         const int W = 130, H = 200, Ox = 60, Oy = 192;
         static readonly Rgba Ink = PixelWrestlerPainter.OutlineColor;
@@ -86,6 +86,7 @@ namespace Ringside.Animation.Pixel
         {
             string f = Frame(pose, held);
             if (f == "idle.down") return CraneFront(look);
+            if (f == CallFront || f == CallFrontShut) return CraneFront(look, true, f == CallFrontShut ? PixelFace.Shut : PixelFace.Neutral);
             if (f == "idle.up" || f == Call) return CraneBack(look, f == Call);
             var c = New();
             var skin = look.Skin;
@@ -152,13 +153,14 @@ namespace Ringside.Animation.Pixel
             return Edge(c);
         }
 
-        static PixelCanvas CraneFront(PixelLook look)
+        static PixelCanvas CraneFront(PixelLook look, bool call = false, PixelFace face = PixelFace.Neutral)
         {
             var c = New();
             for (int s = -1; s <= 1; s += 2)
             {
                 Limb(c, s * 7, -86, s * 7, -10, 7.5f, 4.8f, Cloth); Stroke(c, Lit, s * 7, -72, s * 7, -12);
                 Limb(c, s * 8, -4, s * 9, -3, 5.5f, 5f, Shoe);
+                if (call && s > 0) continue;
                 Limb(c, s * 19, -132, s * 24, -108, 6.2f, 5.2f, s < 0 ? Fold : Cloth); Limb(c, s * 24, -108, s * 17, -92, 5.2f, 4.4f, Fold, false);
             }
             Shape(c, Ink, -7, -146, -23, -139, -20, -118, -15, -101, -18, -72, 18, -72, 15, -101, 20, -118, 23, -139, 7, -146);
@@ -174,8 +176,14 @@ namespace Ringside.Animation.Pixel
             }
             Stroke(c, Fold, 1, -104, 3, -74); c.FillRect(Ox - 1, Oy - 101, 2, 2, Gold); c.FillRect(Ox, Oy - 91, 2, 2, Fold);
             Stroke(c, Shirt, 10, -125, 15, -126); Stroke(c, Tie, 11, -127, 14, -128);
-            Head(c, look, PixelFace.Neutral, 0, -143, true, false);
+            Head(c, look, face, 0, -143, true, false);
             for (int s = -1; s <= 1; s += 2) { Shape(c, Shirt, s * 8, -147, s * 2, -141, s * 6, -138, s * 10, -143); Stroke(c, Ink, s * 2, -140, s * 6, -137, s * 10, -142); }
+            if (call) // the telephone at his ear
+            {
+                Limb(c, 20, -131, 33, -116, 6.2f, 5.2f, Cloth); Limb(c, 33, -116, 22, -146, 5.2f, 4.2f, Cloth);
+                Limb(c, 21, -149, 20, -150, 3.6f, 3.6f, Shirt); c.FillRect(Ox + 15, Oy - 171, 5, 20, Ink); c.FillRect(Ox + 16, Oy - 170, 2, 17, Rgba.Hex(0xA8D8F0));
+                Limb(c, 19, -155, 18, -160, 3.4f, 3f, look.Skin);
+            }
             return Edge(c);
         }
 

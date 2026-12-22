@@ -27,8 +27,12 @@ namespace Ringside.Presentation
             }
             _lines.AddRange(_commentator.LinesFor(spoken, _sim.CurrentCrowd, shown));
             // before anything moves: the chair comes out, a new fall starts, the count outside
-            Say(l => l.When == MatchEventType.Weapon || l.When == MatchEventType.FallStart || l.When == MatchEventType.RefCount || l.When == MatchEventType.RollOut);
+            bool move = main != null;
+            Say(l => (l.When == MatchEventType.Weapon && !(move && LandsOnIt(l.Detail))) || l.When == MatchEventType.FallStart || l.When == MatchEventType.RefCount || l.When == MatchEventType.RollOut || l.When == MatchEventType.NearTag);
         }
+
+        /// <summary>Weapon moments that are the landing itself (through the table, down onto the chair), not the threat of one.</summary>
+        static bool LandsOnIt(string weapon) => weapon == "table broken" || weapon == "onto chair" || weapon == "disarm";
 
         /// <summary>A variant that needs room the pair does not have is shown as the plain move (PresentMove): name that one.</summary>
         void CheckRoom(MatchEvent main, Dictionary<string, string> shown)
