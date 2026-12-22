@@ -315,7 +315,7 @@ namespace Ringside
         // =====================================================================
         // WORLD
         // =====================================================================
-        public const int RosterPerPromotion = 9;
+        public const int RosterPerPromotion = 8;
         public const int NpcMatchesPerPromotionPerWeek = 2;
         public const int NpcPopularityWin = 2;
         public const int NpcPopularityLoss = 1;
