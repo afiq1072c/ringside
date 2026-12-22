@@ -36,17 +36,29 @@ namespace Ringside
 
         // hardcore
         /// <summary>Chance a regular exchange is a chair shot, by MatchBeat (none while feeling out).</summary>
-        public static readonly double[] HardcoreChairChance = { 0, 0.10, 0.16, 0.12, 0.18, 0.18 };
-        /// <summary>Even a match that skips the chain wrestling opens with a few exchanges before the chairs.</summary>
-        public const int HardcoreEarliestWeaponTick = 16;
-        public const int HardcoreMaxChairShots = 4, HardcoreWeaponCooldownTicks = 10, HardcoreMaxBlood = 3;
+        public static readonly double[] HardcoreChairChance = { 0, 0.14, 0.18, 0.14, 0.20, 0.20 };
+        /// <summary>A few punches, then the weapons are fair game.</summary>
+        public const int HardcoreEarliestWeaponTick = 7;
+        public const int HardcoreMaxChairShots = 5, HardcoreWeaponCooldownTicks = 10, HardcoreMaxBlood = 3;
         /// <summary>The table comes out from the comeback on; once up, either side may put the other through it.</summary>
-        public const double HardcoreTableSetupChance = 0.15, HardcoreTableSlamChance = 0.25;
+        public const double HardcoreTableSetupChance = 0.20, HardcoreTableSlamChance = 0.25;
         /// <summary>Not every hardcore match has a table.</summary>
-        public const double HardcoreTableMatchChance = 0.6;
+        public const double HardcoreTableMatchChance = 0.85;
         public const double HardcoreChairBloodChance = 0.30, HardcoreTableBloodChance = 0.70;
-        public const double HardcoreOutsideMultiplier = 1.6;
-        public const double CrowdPopChairShot = 0.6, CrowdPopTable = 0.5;
+        public const double HardcoreOutsideMultiplier = 3.5;
+        public const double CrowdPopChairShot = 0.6, CrowdPopTable = 0.5, CrowdPopChairFetch = 0.4;
+        /// <summary>The first hit from this tick on sends the man to the floor: hardcore brawls outside from the start.</summary>
+        public const int HardcoreBrawlTick = 4;
+        public const int HardcoreOutsideMaxSequences = 3, HardcoreOutsideCooldownTicks = 24;
+        /// <summary>Like OutsideReturnChanceByCount, but nobody hurries back.</summary>
+        public static readonly double[] HardcoreReturnChanceByCount = { 0, 0, 0, 0, 0, 0.05, 0.15, 0.30, 0.55, 1.0 };
+        /// <summary>A floor exchange is a chair shot.</summary>
+        public const double HardcoreFloorChairChance = 0.30;
+        /// <summary>A chair attempt starts with fetching it; he then has this many ticks to use it.</summary>
+        public const double HardcoreFetchChance = 0.5, HardcoreArmedInitiative = 0.7;
+        public const int HardcoreArmedTicks = 6, HardcoreMaxChairLandings = 2;
+        /// <summary>A slam lands on a chair left lying on the mat.</summary>
+        public const double HardcoreChairLandingChance = 0.35;
 
         // on screen (seconds at 1x)
         /// <summary>The beat after a fall is scored, and the bell for the next one.</summary>

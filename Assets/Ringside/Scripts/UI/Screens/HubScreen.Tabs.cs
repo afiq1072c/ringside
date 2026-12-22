@@ -97,7 +97,10 @@ namespace Ringside.UI
             // ---- header: portrait + identity
             var head = UiKit.Card(UiKit.Paper, 16);
             var hr = UiKit.Row(); hr.style.flexWrap = Wrap.NoWrap; hr.style.alignItems = Align.FlexStart;
-            hr.Add(LookPreview.Build(WrestlerLook.Of(p), 0.7f, p.Archetype, p.Name));
+            var face = UiKit.Column(); face.style.alignItems = Align.Center; face.style.flexShrink = 0;
+            face.Add(LookPreview.Build(WrestlerLook.Of(p), 0.7f, p.Archetype, p.Name));
+            face.Add(UiKit.Button("Change look", App.ShowRestyle, UiKit.PaperDim, null, 13));
+            hr.Add(face);
             var id = UiKit.Column(); id.style.marginLeft = 16; id.style.flexShrink = 1;
             id.Add(UiKit.Text(p.Name, 38, null, true));
             if (!string.IsNullOrEmpty(p.Nickname)) id.Add(UiKit.Text("\u201C" + p.Nickname + "\u201D", 20, UiKit.Red, true));

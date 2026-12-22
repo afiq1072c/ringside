@@ -73,9 +73,12 @@ namespace UnityEngine
         public static T FindAnyObjectByType<T>() where T : class => null;
     }
 
+    public struct Quaternion { public static Quaternion Euler(float x, float y, float z) => new Quaternion(); }
+
     public class Transform : Object
     {
         public Vector3 localPosition, localScale;
+        public Quaternion rotation;
         public Vector3 position { get => localPosition; set => localPosition = value; } // everything sits under unmoved parents
         public GameObject gameObject;
         public void SetParent(Transform parent, bool worldPositionStays) { }

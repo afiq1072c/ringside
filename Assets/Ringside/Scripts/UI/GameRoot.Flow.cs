@@ -93,41 +93,16 @@ namespace Ringside.UI
 
         // ------------------------------------------------------------------ the first week (tutorial)
 
+        /// <summary>
+        /// New Career runs straight from the name into the first night: the chapter, the Tale of the Tape, the match.
+        /// No hub and no cards in between.
+        /// </summary>
         void BeginFirstWeek()
         {
             ShowHub();
-            var intro = Career.PendingTierIntro;
-            if (intro != null)
-            {
-                Router.PushModal(Interstitials.TierIntro(this, intro, () => { Career.AcknowledgeTierIntro(); Autosave(); FightNightCard(); }));
-                return;
-            }
-            FightNightCard();
-        }
-
-        void FightNightCard()
-        {
-            var pd = PresetWrestlers.Promotion(Career.Save.HomePromotionId);
-            var modal = UiKit.Modal(out var card, 720, UiKit.Yellow);
-            card.Add(UiKit.Headline(UiFormat.Week(Career.Week).ToUpperInvariant() + ": FIGHT NIGHT", 48, UiKit.Paper));
-            card.Add(UiKit.Text(Career.IsYoungLion
-                ? "The Dojo. Mats, a ring older than you, and seniors who don't go easy. " + Career.Player.Name + " wrestles tonight."
-                : (pd != null ? pd.Arena + ". " : "") + "Somebody dragged a mattress into the yard and called it a ring. " + Career.Player.Name + " wrestles tonight.", 20));
-            card.Add(UiKit.Spacer(8));
-            card.Add(UiKit.Text(Career.Save.SimpleMode
-                ? "Simple mode: the match plays itself and you'll see the result, the stars and the highlights."
-                : "Before the bell, the TALE OF THE TAPE shows the real odds (200 simulated matches). In the ring, watch the MOMENTUM bars: finishers land when momentum is high. Speed (keys 1-3) and SKIP (S) are at the top.", 17, UiKit.Muted));
-            var row = UiKit.Row(); row.style.marginTop = 14;
-            row.Add(UiKit.Button("Warm up and wrestle", () =>
-            {
-                Router.CloseModal(modal);
-                RunWeek(() => Career.Presence(), WeekKind.Normal);
-            }, UiKit.Red, UiKit.Paper, 22));
-            row.Add(UiKit.Button("Look around first", () => Router.CloseModal(modal), UiKit.Paper));
-            card.Add(row);
-            card.Add(UiKit.Text("After the match, pick one move each week from the Career hub.", 13, UiKit.Muted));
-            Router.PushModal(modal);
-            Router.SetDismiss(modal, () => Router.CloseModal(modal));
+            if (Career.PendingTierIntro != null) Career.AcknowledgeTierIntro(); // the story sets the scene
+            Curtain.Dip(transform);
+            RunWeek(() => Career.Presence(), WeekKind.Normal);
         }
 
         // ------------------------------------------------------------------ playing a booked match
