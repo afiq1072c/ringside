@@ -238,7 +238,8 @@ namespace Ringside.Animation.Pixel
             Add(PixelPoseMap.LiftedMid, true, -9, 5, -7, 9, 1, 19, -5, 11, -9, 12, -12, 10, -5, 8, -7, 4, -9, 1, 1, 20, 4, 27, 9, 32, 2, 19, 7, 25, 12, 29);
             Add(PoseNames.Down, true, -16, 5, -12, 5, 2, 4, -10, 6, -6, 9, -2, 8, -10, 4, -6, 2, -2, 2, 2, 5, 8, 9, 13, 3, 3, 3, 10, 3, 17, 2);
             Add(PixelPoseMap.Lifted, true, -16, 5, -12, 5, 2, 4, -10, 6, -13, 10, -15, 14, -10, 4, -7, 9, -4, 12, 2, 5, 8, 7, 14, 7, 3, 3, 9, 4, 15, 4);
-            Add(PoseNames.Cover, false, 14, 12, 10, 11, -4, 9, 8, 12, 4, 8, 2, 4, 8, 10, 12, 6, 16, 3, -4, 9, -12, 6, -18, 2, -3, 8, -11, 4, -17, 1);
+            // The pin: up on his knees with the hips high, chest dropped across the other man, the near arm reaching back to hook the leg.
+            Add(PoseNames.Cover, false, 20, 14, 16, 15, 1, 17, 14, 16, 18, 9, 22, 4, 13, 14, 7, 7, -1, 8, 1, 17, 2, 2, -7, 2, 2, 16, -4, 4, -12, 2);
             Add(PoseNames.GetUp, false, 3, 28, 1, 24, -2, 11, -1, 22, -3, 15, -2, 9, 2, 22, 5, 16, 6, 12, -3, 11, -4, 2, -11, 2, 0, 11, 6, 12, 6, 2);
             Add(PoseNames.Celebrate, false, 0, 38, 0, 33, 0, 19, -2, 31, -6, 36, -9, 42, 2, 31, 6, 36, 9, 42, -3, 19, -5, 10, -6, 2, 2, 19, 4, 10, 5, 2);
             Add(PoseNames.CelebrateB, false, 1, 39, 0, 34, 0, 19, -2, 32, -7, 32, -6, 37, 2, 32, 3, 38, 4, 45, -3, 19, -5, 10, -6, 2, 2, 19, 4, 10, 5, 2);
