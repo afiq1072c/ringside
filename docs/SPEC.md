@@ -58,7 +58,7 @@ Tiers: 0 Backyard (no crowd/pay, high variance, low prestige, LAWLESS: chaos, un
 
 Calendar: 3–4 annual events per tier (G1-style tournament ~every 40 weeks, "Road to the Title" arc, "Big Show"), recurring.
 Advancement: popularity (0–100 per tier) + global prestige + match quality. Higher tiers send OFFERS when you qualify. Tier 3 requires high prestige + tournament or title win at tier 2.
-Offers: generated when (a) qualified AND (b) per-tier offer-rate roll passes AND (c) no pending offer from that promotion. 1–2 week expiry. Max 3 concurrent. SAFETY-NET generator fires ONLY when zero offers exist.
+Offers: generated when (a) qualified AND (b) per-tier offer-rate roll passes AND (c) no pending offer from that promotion. 1–2 week expiry. A title shot earned by winning a #1 contender match is the exception: it waits 4 weeks, and does not run down while injured. Max 3 concurrent. SAFETY-NET generator fires ONLY when zero offers exist.
 Match types: Singles, Tag, Tournament, Title (when #1 contender or champion), Grudge. Stipulations Standard/Title/Tournament/Grudge ONLY.
 Contracts: sign for N weeks. At expiry re-offer (performance) or release. Breaking early = prestige hit + cooldown. Release = SOFT FALL (drop a tier, "released" narrative beat), not a full Fall.
 Career clocks (ONLY two in v1): Age (slow decline past ~35, faster past ~40); Wear-and-tear (per hard match; serious injury = skipped weeks + reduced stats until rehab). NO popularity decay, NO promotion patience in v1.

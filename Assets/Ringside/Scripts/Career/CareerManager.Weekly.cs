@@ -26,7 +26,7 @@ namespace Ringside.Career
             if (top != null && string.IsNullOrEmpty(_s.CurrentTitleId))
             {
                 // Close to the top: a match for the next shot.
-                if (last != Balance.LabelContender && p.TierPopularity[p.Tier] >= Balance.ContenderPopularity[p.Tier] - Balance.WeeklyContenderPopularityMargin
+                if (last != Balance.LabelContender && !HasEarnedShot() && p.TierPopularity[p.Tier] >= Balance.ContenderPopularity[p.Tier] - Balance.WeeklyContenderPopularityMargin
                     && rng.NextDouble() < Balance.WeeklyContenderChance)
                 {
                     _s.World.RefreshContenders(top);
@@ -49,6 +49,29 @@ namespace Ringside.Career
             bool lostLast = r != null && r.History.Count > 0 && !r.History[r.History.Count - 1].PlayerWon;
             string label = lostLast && last != Balance.LabelRevenge && rng.NextDouble() < Balance.WeeklyRevengeChance ? Balance.LabelRevenge : "";
             return PlanSingles(rng, pd, opp, Stakes.Standard, MatchKind.Singles, label);
+        }
+
+        bool HasEarnedShot() => _s.Offers.Exists(o => o.Earned);
+
+        /// <summary>The prize for winning a #1 contender match: a title shot that is yours, whatever the popularity or the cooldown.</summary>
+        void EarnTitleShot(PendingMatch pm)
+        {
+            var t = _s.World.TopTitle(pm.PromotionId);
+            if (!Balance.ContenderWinEarnsShot || t == null || t.ChampionIsPlayer || !string.IsNullOrEmpty(_s.CurrentTitleId)) return;
+            // A shot already on the table becomes the earned one; otherwise it takes the weakest offer's place if the list is full.
+            _s.Offers.RemoveAll(o => o.Booking == BookingKind.TitleShot && o.PromotionId == t.PromotionId);
+            if (_s.Offers.Count >= Balance.MaxConcurrentOffers)
+            {
+                Offer worst = null;
+                foreach (var o in _s.Offers) if (!o.IsReSign && (worst == null || OfferScore(o) < OfferScore(worst))) worst = o;
+                if (worst != null) _s.Offers.Remove(worst);
+            }
+            var shot = MakeTitleShotOffer(t, BookingKind.TitleShot, "EARNED: title shot at the " + t.Name);
+            if (shot == null) return;
+            shot.Earned = true;
+            shot.ExpiresWeek = _s.Week + Balance.EarnedShotExpiryWeeks;
+            shot.Description = "You won the #1 contender match. This shot at the " + t.Name + " is yours. Winner walks out champion.";
+            Log("EARNED_SHOT", "Won the #1 contender match: a title shot at the " + t.Name + " is yours");
         }
     }
 }

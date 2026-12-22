@@ -209,9 +209,11 @@ namespace Ringside.UI
         string RivalryLine(PendingMatch pm)
         {
             var r = Career.Rivalry(pm.OpponentId);
-            if (r == null || r.Meetings == 0) return pm.IsTutorialMatch ? "First match. Nobody knows your name yet." : "First meeting.";
+            if (r == null || r.Meetings == 0) return pm.IsTutorialMatch ? "First match. Nobody knows your name yet." :
+                Balance.ContenderWinEarnsShot && pm.Label == Balance.LabelContender ? "First meeting · WIN AND THE TITLE SHOT IS YOURS" : "First meeting.";
             string s = "Rivalry " + r.Meter + "/100 · head-to-head " + UiFormat.Record(r.PlayerWins, r.PlayerLosses);
             if (pm.IsGrudge) s += " · GRUDGE MATCH";
+            if (Balance.ContenderWinEarnsShot && pm.Label == Balance.LabelContender) s += " · WIN AND THE TITLE SHOT IS YOURS";
             return s;
         }
 

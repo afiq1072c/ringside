@@ -172,7 +172,7 @@ namespace Ringside
         public const double LateralOfferRate = 0.04;
         public static readonly int[] ContractWeeksMin = { 0, 8, 12, 16 };
         public static readonly int[] ContractWeeksMax = { 0, 14, 20, 26 };
-        public const double TitleShotOfferRate = 0.2;
+        public const double TitleShotOfferRate = 0.06;
         public const int TitleShotCooldownWeeks = 10;
         /// <summary>Popularity at a tier that makes you the #1 contender.</summary>
         public static readonly int[] ContenderPopularity = { 30, 40, 45, 50 };

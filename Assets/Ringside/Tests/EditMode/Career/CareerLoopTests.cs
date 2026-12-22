@@ -105,7 +105,7 @@ namespace Ringside.Tests.Career
                 foreach (var o in cm.Offers)
                 {
                     int life = o.ExpiresWeek - o.CreatedWeek;
-                    Assert.That(life, Is.InRange(Balance.OfferExpiryMinWeeks, Balance.OfferExpiryMaxWeeks), o.Headline);
+                    if (!o.Earned) Assert.That(life, Is.InRange(Balance.OfferExpiryMinWeeks, Balance.OfferExpiryMaxWeeks), o.Headline);
                     Assert.That(o.Description + o.Headline, Does.Not.Contain("%"), "offers never show odds");
                 }
                 var fresh = cm.Offers.Where(o => o.CreatedWeek == played).ToList();
@@ -121,6 +121,29 @@ namespace Ringside.Tests.Career
                 Assert.That(dup, Is.False);
             }
             Assert.That(safetyNets, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void WinningAContenderMatch_EarnsATitleShot()
+        {
+            int won = 0, earned = 0;
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                var cm = CareerManager.NewCareer(CareerTestUtil.Options(seed));
+                for (int w = 0; w < 300; w++)
+                {
+                    int matches = cm.Save.MatchHistory.Count;
+                    string home = cm.Save.HomePromotionId;
+                    cm.QuickWeek();
+                    if (cm.Save.MatchHistory.Count == matches) continue;
+                    var m = cm.Save.MatchHistory[cm.Save.MatchHistory.Count - 1];
+                    if (m.Label != Balance.LabelContender || !m.Won || cm.Save.HomePromotionId != home) continue;
+                    won++;
+                    if (cm.Offers.Any(o => o.Earned && o.Booking == BookingKind.TitleShot)) earned++;
+                }
+            }
+            Assert.That(won, Is.GreaterThan(0));
+            Assert.That(earned, Is.EqualTo(won));
         }
 
         static CareerManager AtTier1(int seed)

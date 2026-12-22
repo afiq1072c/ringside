@@ -250,6 +250,7 @@ namespace Ringside.UI
             var c = UiKit.Card(contract ? UiKit.Paper : UiKit.Yellow, 16);
             var head = UiKit.Row();
             head.Add(UiKit.Chip(contract ? (o.IsReSign ? "RE-SIGN" : "CONTRACT") : UiFormat.BookingName(o.Booking).ToUpperInvariant(), contract ? UiKit.Green : UiKit.Red, UiKit.Paper));
+            if (o.Earned) head.Add(UiKit.Chip("EARNED", UiKit.Yellow));
             if (o.IsSafetyNet) head.Add(UiKit.Chip("SAFETY NET", UiKit.Teal));
             head.Add(UiKit.Chip(UiFormat.TierLabel(o.Tier), UiFormat.TierColor(o.Tier)));
             head.Add(UiKit.Grow());
