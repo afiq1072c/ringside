@@ -31,11 +31,12 @@ namespace Ringside.Animation.Pixel
             "title_defense", "released", "cleared", "rival_taunt",
         };
 
-        public static bool Has(string name) => Array.IndexOf(Names, name) >= 0;
+        public static bool Has(string name) => Array.IndexOf(Names, name) >= 0 || StoryScenes.Has(name);
 
         public static CineScene Build(string name, CineCast cast)
         {
             cast = cast ?? new CineCast();
+            if (StoryScenes.Has(name)) return StoryScenes.Build(name, cast);
             var me = cast.Player ?? new PixelLook();
             var foe = cast.Rival ?? me;
             var friend = cast.Other ?? me;

@@ -36,6 +36,15 @@ namespace Ringside.Animation.Pixel
         public bool Barbell;
         /// <summary>The face on the life-size wrestler (Auto: picked from the pose).</summary>
         public PixelFace Face = PixelFace.Auto;
+        /// <summary>What they wear; null = the place decides (a tracksuit on the road, ring gear elsewhere).</summary>
+        public PixelOutfit? Outfit;
+        /// <summary>Under 1 for a child.</summary>
+        public float Scale = 1f;
+        /// <summary>Colours their pixels before they are drawn (a memory, a silhouette); the name keeps the sprite cache apart.</summary>
+        public Func<Rgba, Rgba> Tint;
+        public string TintName = "";
+        /// <summary>No shadow on the floor (somebody up in the ring, seen from below).</summary>
+        public bool NoShadow;
 
         /// <summary>Position, sprite and facing at <paramref name="t"/>. "walk" and "run" cycle their frames.</summary>
         public void Sample(float t, out float x, out float y, out string pose, out bool flip)
@@ -90,6 +99,12 @@ namespace Ringside.Animation.Pixel
         /// <summary>Where a changing bench stands (its feet), or null for none.</summary>
         public (int x, int y)? Bench;
         public readonly List<CineActor> Actors = new List<CineActor>();
+        /// <summary>A story backdrop (<see cref="StoryArt.Set"/>) instead of the place's own.</summary>
+        public string SetName;
+        /// <summary>Props drawn after the backdrop and after the actors.</summary>
+        public Action<PixelCanvas, float> Behind, Front;
+        /// <summary>The shot is framed exactly as asked for, instead of around FocusU/FocusV.</summary>
+        public bool ExactFrame;
 
         public CineActor Add(PixelLook look)
         {
@@ -120,7 +135,7 @@ namespace Ringside.Animation.Pixel
         public static PixelCanvas Render(CineScene s, float t, PixelCanvas into = null)
         {
             var c = into ?? new PixelCanvas(Width, Height);
-            if (PixelLargePainter.Ready)
+            if (PixelLargePainter.Ready || s.SetName != null)
             {
                 if (t < s.Open) RenderWide(c, s);
                 else RenderLarge(c, s, t - s.Open);
@@ -143,6 +158,8 @@ namespace Ringside.Animation.Pixel
         static readonly Dictionary<CinePlace, PixelCanvas> _sets = new Dictionary<CinePlace, PixelCanvas>();
         static readonly Dictionary<string, PixelCanvas> _large = new Dictionary<string, PixelCanvas>();
         static PixelCanvas _bigBench, _bigBag, _bigBelt;
+
+        internal static PixelCanvas PlaceSet(CinePlace p) => Set(p);
 
         static PixelCanvas Set(CinePlace p)
         {
@@ -187,8 +204,9 @@ namespace Ringside.Animation.Pixel
         /// <summary>One frame with life-size wrestlers, drawn 1:1 (scene keys are already in large coordinates).</summary>
         static void RenderLarge(PixelCanvas c, CineScene s, float t)
         {
-            var set = Set(s.Place);
+            var set = s.SetName != null ? StoryArt.Set(s.SetName) : Set(s.Place);
             Array.Copy(set.Pixels, c.Pixels, c.Pixels.Length);
+            s.Behind?.Invoke(c, t);
             if ((s.Fx & CineFx.Spotlight) != 0) Spotlight(c, s, t);
             if (s.Bench.HasValue) Prop(c, _bigBench ?? (_bigBench = PixelLargeScenery.Bench()), s.Bench.Value.x, s.Bench.Value.y);
             var order = new List<(float y, int i)>();
@@ -204,17 +222,20 @@ namespace Ringside.Animation.Pixel
                 var actor = s.Actors[i];
                 actor.Sample(t, out var x, out var y, out var pose, out var flip, out var held, true);
                 int ix = (int)Math.Round(x), iy = (int)Math.Round(y);
-                c.FillEllipse(ix, iy, 34f, 7f, new Rgba(0, 0, 0, 70), true);
+                if (!actor.NoShadow) c.FillEllipse(ix, iy, 34f * actor.Scale, 7f * actor.Scale, new Rgba(0, 0, 0, 70), true);
                 // Street clothes on the road; the ring gear everywhere else.
-                var outfit = (s.Place == CinePlace.Airport || s.Place == CinePlace.Road) && !actor.Look.Referee ? PixelOutfit.Tracksuit : PixelOutfit.Gear;
-                bool lit = s.Place == CinePlace.TvStudio || s.Place == CinePlace.BigArena;
-                string key = (lit ? "r" : "") + actor.Look.Key + PixelLargePainter.Resolve(actor.Look, pose, held) + "/" + pose + (int)actor.Face + (int)outfit;
+                var outfit = actor.Outfit ?? ((s.Place == CinePlace.Airport || s.Place == CinePlace.Road) && !actor.Look.Referee ? PixelOutfit.Tracksuit : PixelOutfit.Gear);
+                bool lit = s.SetName == null && s.Place == CinePlace.TvStudio || s.SetName == null && s.Place == CinePlace.BigArena;
+                string key = (lit ? "r" : "") + actor.Look.Key + PixelLargePainter.Resolve(actor.Look, pose, held) + "/" + pose + (int)actor.Face + (int)outfit + actor.TintName + (actor.Scale == 1f ? "" : actor.Scale.ToString());
                 if (!_large.TryGetValue(key, out var sp))
                 {
                     if (_large.Count > 120) _large.Clear();
                     sp = PixelLargePainter.Paint(actor.Look, pose, held, actor.Face, outfit);
-                    _large[key] = sp = lit ? PixelCineDressing.Rim(sp, Rgba.Hex(0xFFE7B8)) : sp;
+                    if (sp != null && actor.Scale != 1f) sp = StoryArt.Shrink(sp, actor.Scale);
+                    if (sp != null && actor.Tint != null) StoryArt.Recolour(sp, actor.Tint);
+                    _large[key] = sp = lit && sp != null ? PixelCineDressing.Rim(sp, Rgba.Hex(0xFFE7B8)) : sp;
                 }
+                if (sp == null) continue;
                 if (pose == PixelCutsceneArt.ActCarry) Prop(c, _bigBag ?? (_bigBag = PixelLargeScenery.Bag()), ix + (flip ? 24 : -24), iy - 108);
                 int left = ix - (flip ? sp.Width - 1 - sp.OriginX : sp.OriginX);
                 c.Draw(sp, left, iy - sp.OriginY, flip);
@@ -242,6 +263,7 @@ namespace Ringside.Animation.Pixel
                     }
                 }
             }
+            s.Front?.Invoke(c, t);
         }
 
         static readonly Rgba Ink = Rgba.Hex(0x140E1C);
