@@ -56,6 +56,8 @@ namespace Ringside.Career
         {
             var pm = PlanMatchCore();
             if (pm != null) MarkShowdown(pm);
+            // The Showdown and the Final Match are scripted around one fall.
+            if (pm != null && (pm.IsShowdown || pm.IsFinalMatch)) SetStipulation(pm, MatchStipulation.Standard);
             return pm;
         }
 
@@ -153,7 +155,7 @@ namespace Ringside.Career
                     if (t != null && !t.ChampionIsPlayer)
                     {
                         var pm = PlanTitleMatch(t, rng, false, b.Booking == BookingKind.ProveItTitleShot ? "Prove-it title shot" : b.Earned ? "Earned title shot" : "Title shot");
-                        if (pm != null) { pm.OfferId = b.Id; pm.Booking = b.Booking; return pm; }
+                        if (pm != null) { pm.OfferId = b.Id; pm.Booking = b.Booking; SetStipulation(pm, b.Stipulation); return pm; }
                     }
                     break;
                 }
@@ -175,7 +177,7 @@ namespace Ringside.Career
                     {
                         var pm = PlanSingles(rng, pd, opp, Stakes.Grudge, MatchKind.Grudge, b.Booking == BookingKind.Grudge ? "Grudge Match" : "Old rival rematch");
                         pm.Tier = b.Tier; pm.Config.Tier = b.Tier;
-                        pm.OfferId = b.Id; pm.Booking = b.Booking; pm.IsGrudge = true;
+                        pm.OfferId = b.Id; pm.Booking = b.Booking; pm.IsGrudge = true; SetStipulation(pm, b.Stipulation);
                         if (b.Booking == BookingKind.OldRivalRematch) SetMoment(pm, "Rival returns");
                         return pm;
                     }
@@ -249,6 +251,7 @@ namespace Ringside.Career
             pm.IsTitleMatch = true;
             pm.TitleId = t.Id;
             pm.PlayerIsChampion = defense;
+            if (defense) SetStipulation(pm, RollStipulation(pm.Config.Tier, Balance.TwoFallsDefenceChance, 63));
             t.LastTitleMatchWeek = _s.Week;
             if (!defense) _s.LastTitleShotWeek = _s.Week;
             if (!defense && _s.TitleReigns.Count == 0 && !_s.FirstTitleShotTaken) { _s.FirstTitleShotTaken = true; SetMoment(pm, "First title shot"); }

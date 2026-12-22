@@ -264,6 +264,8 @@ namespace Ringside.Career
         public bool IsReSign;
         /// <summary>A title shot won in a #1 contender match.</summary>
         public bool Earned;
+        /// <summary>Special rules for a booked match (older saves: a normal one-fall match).</summary>
+        public Ringside.Sim.MatchStipulation Stipulation;
         public string Headline = "";
         public string Description = "";
     }
