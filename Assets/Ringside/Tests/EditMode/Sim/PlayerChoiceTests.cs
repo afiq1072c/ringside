@@ -1,0 +1,97 @@
+using System.Linq;
+using NUnit.Framework;
+using Ringside.Career;
+using Ringside.Sim;
+using Ringside.Tests.Career;
+
+namespace Ringside.Tests.Sim
+{
+    public class PlayerChoiceTests
+    {
+        /// <summary>An opponent who lives on speed: the right call is the leg, striking him is the wrong one.</summary>
+        static MatchConfig SpeedyOpponent(GamePlan plan, int seed = 1)
+        {
+            var me = WrestlerSnapshot.Uniform("Me", 50);
+            var him = WrestlerSnapshot.Uniform("Him", 50, Archetype.HighFlyer);
+            him.Speed = 66; him.Toughness = 62; him.Stamina = 34; him.Power = 40;
+            var c = MatchConfig.Singles(me, him, 1, seed);
+            c.PlanA = plan;
+            return c;
+        }
+
+        [Test]
+        public void Fit_ReadsTheOpponentsWeakness()
+        {
+            var c = SpeedyOpponent(GamePlan.None);
+            Assert.That(GamePlans.Fit(GamePlan.WorkLeg, c.TeamA, c.TeamB), Is.GreaterThan(0.5));
+            Assert.That(GamePlans.Fit(GamePlan.StrikeFirst, c.TeamA, c.TeamB), Is.LessThan(-0.5));
+            Assert.That(GamePlans.Fit(GamePlan.None, c.TeamA, c.TeamB), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void TheRightPlanBeatsNoPlan_AndTheWrongOneLoses()
+        {
+            double none = MonteCarloOdds.WinRateA(SpeedyOpponent(GamePlan.None), 2000);
+            Assert.That(MonteCarloOdds.WinRateA(SpeedyOpponent(GamePlan.WorkLeg), 2000), Is.GreaterThan(none + 0.02));
+            Assert.That(MonteCarloOdds.WinRateA(SpeedyOpponent(GamePlan.StrikeFirst), 2000), Is.LessThan(none - 0.02));
+        }
+
+        [Test]
+        public void ThePlanIsAnnouncedOnce_AndCalledAtMostOnce()
+        {
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                var events = new MatchSimulator(SpeedyOpponent(GamePlan.WorkLeg, seed)).RunToEnd().Events
+                    .Where(e => e.Type == MatchEventType.GamePlan).ToList();
+                Assert.That(events.Count(e => e.Detail == "start"), Is.EqualTo(1));
+                Assert.That(events.Count, Is.LessThanOrEqualTo(2));
+                Assert.That(events.Any(e => e.Detail == "backfires"), Is.False);
+            }
+        }
+
+        [Test]
+        public void FavoriteMovesComeUpMoreOften()
+        {
+            int Count(bool favored)
+            {
+                int n = 0;
+                for (int seed = 1; seed <= 40; seed++)
+                {
+                    var c = SpeedyOpponent(GamePlan.None, seed);
+                    if (favored) c.TeamA[0].Favorites = new System.Collections.Generic.List<string> { "Dropkick" };
+                    n += new MatchSimulator(c).RunToEnd().Events.Count(e => e.Type == MatchEventType.Move && e.Actor == 0 && e.MoveName == "Dropkick");
+                }
+                return n;
+            }
+            Assert.That(Count(true), Is.GreaterThan(Count(false) * 1.4));
+        }
+
+        [Test]
+        public void Favorites_AreCappedAndSurviveASave()
+        {
+            var cm = CareerManager.NewCareer(CareerTestUtil.Options(3));
+            Assert.That(cm.ToggleFavorite("Moonsault"), Is.True);
+            Assert.That(cm.ToggleFavorite("DDT"), Is.True);
+            Assert.That(cm.ToggleFavorite("Slam"), Is.True);
+            Assert.That(cm.ToggleFavorite("Punch"), Is.False);
+            var loaded = CareerManager.Load(CareerTestUtil.Clone(cm.Save));
+            Assert.That(loaded.PlayerSnapshot().Favorites, Is.EquivalentTo(new[] { "Moonsault", "DDT", "Slam" }));
+        }
+
+        [Test]
+        public void Forecast_NamesTheRealOpponent_AndChangesNothing()
+        {
+            var o = CareerTestUtil.Options(11);
+            o.InteractiveMatches = true;
+            var cm = CareerManager.NewCareer(o);
+            cm.Train(StatType.Power); // the first week is the tutorial match
+            cm.SimulatePendingMatch();
+            string before = CareerTestUtil.Json.Serialize(cm.Save);
+            var f = cm.ForecastTraining(CareerTestUtil.Json);
+            Assert.That(f, Is.Not.Null);
+            Assert.That(CareerTestUtil.Json.Serialize(cm.Save), Is.EqualTo(before));
+            cm.Train(StatType.Speed);
+            Assert.That(cm.PendingMatch.OpponentName, Is.EqualTo(f.OpponentName));
+        }
+    }
+}

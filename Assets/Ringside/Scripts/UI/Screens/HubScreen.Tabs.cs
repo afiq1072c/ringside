@@ -394,6 +394,8 @@ namespace Ringside.UI
                 tc.Add(r);
             }
             page.Add(tc);
+            page.Add(ForecastCard());
+            page.Add(MovesetCard());
 
             var oc = UiKit.Card(UiKit.Paper, 16);
             oc.Add(UiKit.Section("Recover and build"));

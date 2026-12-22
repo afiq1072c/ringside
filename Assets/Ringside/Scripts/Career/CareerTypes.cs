@@ -86,6 +86,8 @@ namespace Ringside.Career
         public FinishType FinisherType = FinishType.Pinfall;
         /// <summary>Named signature move ("" in older saves: filled from the archetype on load).</summary>
         public string SignatureName = "";
+        /// <summary>Move names the player favors (the moveset picker; empty = the archetype's usual mix).</summary>
+        public List<string> Favorites = new List<string>();
         // Narrative traits (never mechanical)
         public string Hometown = "";
         public string Dream = "";

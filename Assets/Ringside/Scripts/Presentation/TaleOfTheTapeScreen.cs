@@ -51,10 +51,35 @@ namespace Ringside.Presentation
             row.Add(Middle(cfg, hype, oddsA, rivalryLine));
             row.Add(Side(cfg.TeamB, cfg.TeamA, UiKit.TeamB, looks, 2));
 
+            // One quick, skippable pick. The tutorial is scripted, so it has none.
+            if (Balance.GamePlanEnabled && !cfg.Tutorial)
+                overlay.Add(PlanPicker(cfg, () => Show(cfg, avgPopularity, rivalryLine, onBell, looks, billing)));
+
             var bell = UiKit.Button("RING THE BELL", () => { Hide(); onBell?.Invoke(); }, UiKit.ButtonHot, 40, 420);
-            bell.style.marginTop = 30;
+            bell.style.marginTop = 18;
             overlay.Add(bell);
             UiKit.Pop(row, 0.35f);
+        }
+
+        static VisualElement PlanPicker(MatchConfig cfg, Action refresh)
+        {
+            var box = UiKit.Column(Align.Center);
+            box.style.marginTop = 14;
+            box.Add(Centred(UiKit.Label(GamePlans.Scouting(cfg.TeamA, cfg.TeamB), 22, UiKit.Gold, true)));
+            var row = UiKit.Row(Justify.Center);
+            row.style.marginTop = 6;
+            foreach (var p in GamePlans.All)
+            {
+                var plan = p;
+                var b = UiKit.Button(GamePlans.Name(p).ToUpperInvariant(), () => { cfg.PlanA = plan; refresh(); },
+                                     cfg.PlanA == p ? UiKit.ButtonHot : UiKit.PanelBg, 20, 250);
+                b.style.marginLeft = 5; b.style.marginRight = 5;
+                b.tooltip = GamePlans.Describe(p);
+                row.Add(b);
+            }
+            box.Add(row);
+            box.Add(Centred(UiKit.Label(GamePlans.Describe(cfg.PlanA), 18, UiKit.Muted)));
+            return box;
         }
 
         public static void Hide()

@@ -78,7 +78,7 @@ namespace Ringside.Sim.Commentary
             "outside.reversal", "outside.count", "outside.return", "outside.beatcount",
             "chain.lockup", "chain.hold", "chain.takedown", "chain.reversal", "chain.break", "chain.standoff",
             "cutoff", "cutoff.hope", "cutoff.comeback", "hopespot", "fireup", "finisher.tease",
-            "exchange.start", "exchange.forearm", "exchange.won", "fightingspirit",
+            "exchange.start", "exchange.forearm", "exchange.won", "fightingspirit", "plan.start", "plan.pays", "plan.backfires",
             "nearfall.rollup", "kickout.one", "kickout.close",
             "seq.counter", "seq.counter2", "seq.droptoe", "seq.duck", "seq.leapfrog", "seq.pushoff", "seq.headscissors",
             "seq.sidestep", "seq.quick", "seq.callback", "seq.recipe", "seq.mirror",
@@ -104,7 +104,20 @@ namespace Ringside.Sim.Commentary
                 case MatchEventType.StrikeExchange: return 62;
                 case MatchEventType.CutOff: return 58;
                 case MatchEventType.HopeSpot: return 52;
+                case MatchEventType.GamePlan: return 66;
                 default: return 0;
+            }
+        }
+
+        static string PlanPhrase(GamePlan p)
+        {
+            switch (p)
+            {
+                case GamePlan.WorkLeg: return "work the leg";
+                case GamePlan.StrikeFirst: return "strike early and often";
+                case GamePlan.WearDown: return "wear this down";
+                case GamePlan.GoForBroke: return "go for broke";
+                default: return "wrestle";
             }
         }
 
@@ -190,6 +203,10 @@ namespace Ringside.Sim.Commentary
 
                 case MatchEventType.StrikeExchange:
                     line = Say(e.Detail == "won" ? "exchange.won" : "exchange.start", e, ctx);
+                    break;
+
+                case MatchEventType.GamePlan:
+                    line = Say("plan." + e.Detail, e, ctx);
                     break;
 
                 case MatchEventType.FightingSpirit:
@@ -429,6 +446,7 @@ namespace Ringside.Sim.Commentary
                 slots["winner"] = ctx.NameOf(actor);
                 slots["loser"] = ctx.NameOf(target);
             }
+            if (e.Type == MatchEventType.GamePlan) slots["plan"] = PlanPhrase((GamePlan)(int)e.Value);
             if (e.Type == MatchEventType.TraitFired) slots["traitLine"] = TraitLine(e.Detail, slots["a"]);
             if (e.Type == MatchEventType.Tag || e.Type == MatchEventType.HotTag) { slots["in"] = ctx.NameOf(e.Type == MatchEventType.Tag ? target : actor); slots["out"] = ctx.NameOf(e.Type == MatchEventType.Tag ? actor : target); }
             if (e.Type == MatchEventType.Comeback) slots["deficit"] = ((int)Math.Round(e.Value)).ToString();
@@ -1315,6 +1333,24 @@ namespace Ringside.Sim.Commentary
                 "{a} stands tall! {d} is down on one knee! The {crowdNoun} {crowdReaction}!",
                 "That last one did it: {d} drops! {a} wins the test of will!",
                 "{a} outlasts {d} in the strike exchange!");
+            c.Register("plan.start",
+                "Word from the back is that {a} came here to {plan}.",
+                "Watch {a} tonight. The idea is to {plan}.",
+                "{a} has a game plan: {plan}. We'll see if {d} lets that happen.",
+                "You can tell {a} studied the tape. The plan is to {plan}.",
+                "{a} wants to {plan} tonight. Smart or stubborn? We'll find out.");
+            c.Register("plan.pays",
+                "That's the plan working! {a} set out to {plan}, and {d} has no answer.",
+                "{a} did the homework! The call to {plan} is paying off!",
+                "This is exactly what {a} wanted: {plan}. It's working!",
+                "{d} is in trouble. {a}'s game plan is spot on tonight!",
+                "Look at that! {a} came to {plan}, and it is breaking {d} down.");
+            c.Register("plan.backfires",
+                "That plan is not working! {a} came to {plan}, and {d} is ready for it.",
+                "{a} has the wrong idea tonight. Trying to {plan} is playing into {d}'s hands.",
+                "{d} saw that coming. Time for {a} to think again.",
+                "Stubborn from {a}! You don't {plan} against {d}.",
+                "That is backfiring on {a}. {d} wants exactly this fight.");
             c.Register("fightingspirit",
                 "{a} NO-SELLS IT! He's back on his feet!",
                 "{d} hits {move} and {a} just gets up! Fighting spirit!",

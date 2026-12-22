@@ -1,0 +1,56 @@
+namespace Ringside.Sim
+{
+    /// <summary>
+    /// The player's choices inside the match: the game plan (a fit-scaled lean on the hit roll plus a heavier share
+    /// of the plan's moves) and favored moves. No plan and no favorites = no change and no extra rolls.
+    /// </summary>
+    public sealed partial class MatchSimulator
+    {
+        readonly double[] _planFit = new double[2];
+        readonly bool[] _planCalled = new bool[2];
+
+        GamePlan PlanOf(int team) => team == 0 ? _cfg.PlanA : _cfg.PlanB;
+
+        /// <summary>How well <paramref name="team"/>'s plan suits this opposition (-1..1; 0 with no plan).</summary>
+        public double PlanFit(int team) => _planFit[team];
+
+        void SetUpPlans()
+        {
+            _planFit[0] = GamePlans.Fit(_cfg.PlanA, _cfg.TeamA, _cfg.TeamB);
+            _planFit[1] = GamePlans.Fit(_cfg.PlanB, _cfg.TeamB, _cfg.TeamA);
+        }
+
+        void AnnouncePlans()
+        {
+            for (int t = 0; t < 2; t++)
+                if (PlanOf(t) != GamePlan.None) EmitPlan(t, _legal[t], _legal[Other(t)], "start");
+        }
+
+        void EmitPlan(int team, int actor, int target, string detail) =>
+            Emit(new MatchEvent { Type = MatchEventType.GamePlan, Actor = actor, Target = target, Value = (int)PlanOf(team), Detail = detail });
+
+        static double Lean(double fit) => fit * (fit > 0 ? Balance.PlanGoodHitBias : Balance.PlanBadHitBias);
+
+        /// <summary>The attacker's plan helps or hurts the hit; a right defensive read works the other way.</summary>
+        double PlanHitBias(int atkTeam) => Lean(_planFit[atkTeam]) - Lean(_planFit[Other(atkTeam)]);
+
+        double ChoiceWeight(int slot, int team, MoveDef mv)
+        {
+            double x = GamePlans.Suits(PlanOf(team), mv) ? Balance.PlanMoveBoost : 1.0;
+            var fav = _w[slot].Favorites;
+            if (fav != null && fav.Contains(mv.Name)) x *= Balance.FavoriteMoveBoost;
+            return x;
+        }
+
+        /// <summary>Once a match, when a plan move lands (or fails) late enough, the booth gets to call it.</summary>
+        void CallPlan(int team, int atk, int def, MoveDef move, bool hit)
+        {
+            if (_planCalled[team] || PlanOf(team) == GamePlan.None || !GamePlans.Suits(PlanOf(team), move)) return;
+            if (FallTick < _targetTicks * Balance.PlanCallAfterFraction) return;
+            bool pays = hit && _planFit[team] >= Balance.PlanCallFit, backfires = !hit && _planFit[team] <= -Balance.PlanCallFit;
+            if (!pays && !backfires) return;
+            _planCalled[team] = true;
+            EmitPlan(team, atk, def, pays ? "pays" : "backfires");
+        }
+    }
+}
