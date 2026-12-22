@@ -69,9 +69,11 @@ namespace Ringside.Presentation
 
             var buttons = UiKit.Row(Justify.Center);
             buttons.style.marginTop = 26;
-            buttons.Add(UiKit.Button("Watch Highlights  [H]", onHighlights, new Color(0.2f, 0.4f, 0.75f), 26));
-            buttons.Add(UiKit.Button("Replay Match  [R]", onReplay, UiKit.ButtonBg, 26));
-            buttons.Add(UiKit.Button("Continue", onContinue, new Color(0.2f, 0.55f, 0.3f), 26));
+            buttons.Add(UiKit.Button("Watch Highlights", onHighlights, new Color(0.2f, 0.4f, 0.75f), 26));
+            buttons.Add(UiKit.Button("Replay Match", onReplay, UiKit.ButtonBg, 26));
+            var next = UiKit.Button("Continue", onContinue, new Color(0.2f, 0.55f, 0.3f), 26);
+            next.name = Ringside.UI.PadNav.DefaultFocusName;
+            buttons.Add(next);
             panel.Add(buttons);
             UiKit.Pop(panel, 0.3f);
         }

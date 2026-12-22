@@ -59,6 +59,13 @@ namespace Ringside.UI
             Motion.Stagger(_page.contentContainer);
         }
 
+        /// <summary>LB / RB: the tab before or after this one, wrapping round.</summary>
+        public void StepTab(int dir)
+        {
+            var tabs = (HubTab[])Enum.GetValues(typeof(HubTab));
+            Select(tabs[(Array.IndexOf(tabs, Tab) + dir + tabs.Length) % tabs.Length]);
+        }
+
         /// <summary>Hub keys: 1..9 pick a tab.</summary>
         public void SelectByNumber(int n)
         {
@@ -160,6 +167,7 @@ namespace Ringside.UI
             actions.style.flexShrink = 0;
             actions.style.justifyContent = Justify.FlexEnd;
             var q = UiKit.Button("QUICK WEEK  [Space]", App.DoQuickWeek, UiKit.Yellow, null, 22);
+            InputHints.Bind(q, () => InputHints.For("QUICK WEEK  [Space]", "QUICK WEEK  [X]"));
             q.tooltip = "Let your manager pick a sensible move this week (matches resolve off-screen).";
             q.style.marginRight = 12;
             actions.Add(q);

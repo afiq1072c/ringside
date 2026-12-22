@@ -78,7 +78,7 @@ namespace Ringside.Presentation
             card.Add(Vol("Sound effects", "Sfx"));
             card.Add(Vol("Crowd", "Crowd"));
 
-            var help = UiKit.Label("Keys: 1 / 2 / 3 speed · S skip to result · Esc or P pause · Space or click skips an entrance", 14, UiKit.Muted);
+            var help = UiKit.Label("Keys: 1 / 2 / 3 speed · S skip to result · Esc or P pause · Space or click skips an entrance\nController: LB / RB speed · Y skip to result · Start or B resumes · A skips an entrance", 14, UiKit.Muted);
             help.style.marginTop = 10;
             card.Add(help);
 
