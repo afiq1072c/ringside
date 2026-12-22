@@ -119,6 +119,7 @@ namespace Ringside.Quality
             double debt = 0;
             foreach (var e in events)
             {
+                if (e.Type == MatchEventType.FallStart) { debt *= Balance.FallRestDebtFactor; continue; }
                 if (e.Type != MatchEventType.Interaction) continue;
                 var move = MoveCatalog.ByName(e.MoveName);
                 if (move == null) continue;
@@ -265,6 +266,9 @@ namespace Ringside.Quality
                     _seen.Add(e.Type);
                     switch (e.Type)
                     {
+                        case MatchEventType.FallStart:
+                            NearFallsBeforeFinish = 0; // each fall builds its own near-falls: kickout spam is judged per fall
+                            break;
                         case MatchEventType.NearFall:
                             NearFallTicks.Add(e.Tick); NearFallsBeforeFinish++;
                             if (e.Value >= 1) finisherKickouts.Add(e.Actor * 10L + e.Target);

@@ -34,6 +34,8 @@ namespace Ringside.Presentation
             {
                 case MatchEventType.Pin: case MatchEventType.Submission: return 100;
                 case MatchEventType.MatchEnd: return 99;
+                case MatchEventType.Fall: return 98;
+                case MatchEventType.FallStart: return 72;
                 case MatchEventType.Finisher: return 90;
                 case MatchEventType.NearFall: return 85;
                 case MatchEventType.Kickout: return 80;
@@ -111,6 +113,8 @@ namespace Ringside.Presentation
             {
                 case MatchEventType.Pin: return Pick($"ONE! TWO! THREE! {a} wins it!", $"It's over! {a} pins {t}!", $"{a} gets the three count!");
                 case MatchEventType.Submission: return Pick($"{t} TAPS OUT! {a} wins!", $"{a} makes {t} submit!");
+                case MatchEventType.Fall: return e.Detail == "submission" ? Pick($"{t} taps! {a} takes the fall!") : Pick($"Three! {a} takes the fall!");
+                case MatchEventType.FallStart: return Pick("And we go again!");
                 case MatchEventType.Finisher: return Pick($"{a} hits the {e.MoveName}!", $"THE {e.MoveName.ToUpperInvariant()}! {a} connects!", $"{a} plants {t} with the {e.MoveName}!");
                 case MatchEventType.NearFall: return Pick($"Cover! One... two...", $"{a} hooks the leg!", $"{a} goes for the pin!");
                 case MatchEventType.Kickout: return Pick($"{a} KICKS OUT at two!", $"No! {a} survives!", $"Two and a half! {a} is still alive!");

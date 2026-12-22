@@ -367,6 +367,7 @@ namespace Ringside.Presentation
             _hud.SetNames(TeamName(0), TeamName(1));
             _hud.SetTitle(TitleText());
             _hud.SetClock(0);
+            ShowFallScore(0, 0);
             _audio.StartCrowd((float)Balance.BaseCrowd[Mathf.Clamp(cfg.Tier, 0, 3)] / 100f * 0.5f);
         }
 
@@ -388,11 +389,12 @@ namespace Ringside.Presentation
 
         string TitleText()
         {
-            if (!string.IsNullOrEmpty(_opts.MatchTitle)) return _opts.MatchTitle;
+            string rules = _cfg.Stipulation == MatchStipulation.TwoOutOfThreeFalls ? "  |  2 OUT OF 3 FALLS" : "";
+            if (!string.IsNullOrEmpty(_opts.MatchTitle)) return _opts.MatchTitle + rules;
             string stakes = _opts.ResolveIsTitle(_cfg) ? "TITLE MATCH" : _cfg.Stakes == Stakes.Grudge ? "GRUDGE MATCH" :
                 _cfg.Stakes == Stakes.TournamentLate || _cfg.Stakes == Stakes.TournamentEarly ? "TOURNAMENT" : _cfg.IsTag ? "TAG TEAM MATCH" : "SINGLES MATCH";
             string[] tiers = { "BACKYARD", "INDIES", "TV", "THE DOME" };
-            return tiers[Mathf.Clamp(_cfg.Tier, 0, 3)] + "  |  " + stakes;
+            return tiers[Mathf.Clamp(_cfg.Tier, 0, 3)] + "  |  " + stakes + rules;
         }
 
         /// <summary>Put legal wrestlers in the ring and partners on the apron. Spread = opening positions.</summary>
@@ -635,6 +637,7 @@ namespace Ringside.Presentation
             // Snap to the final picture.
             _legal[0] = _sim.LegalSlot(0); _legal[1] = _sim.LegalSlot(1);
             PlaceAll(spread: false);
+            SyncFallScore();
             var winner = View(r.WinnerSlot); var loser = View(r.LoserSlot);
             loser?.Core.SetPose(PoseNames.Down);
             winner?.Core.Play(Db.Moves.Move("Celebrate"));
@@ -707,7 +710,7 @@ namespace Ringside.Presentation
 
         IEnumerator PresentTick(List<MatchEvent> events)
         {
-            bool subEnd = events.Exists(ev => ev.Type == MatchEventType.Submission);
+            bool subEnd = events.Exists(ev => ev.Type == MatchEventType.Submission || (ev.Type == MatchEventType.Fall && ev.Detail == "submission"));
             _heldFinishLine = null;
             var spoken = events;
             if (events.Exists(ev => ev.Type == MatchEventType.Kickout && ev.Detail == "ropes"))
@@ -721,7 +724,7 @@ namespace Ringside.Presentation
             _tickEvents = events;
 
             MatchEvent corner = null;
-            MatchEvent main = null, counter = null, nearFall = null, kickout = null, end = null, hotTag = null, doubleTeam = null;
+            MatchEvent main = null, counter = null, nearFall = null, kickout = null, end = null, hotTag = null, doubleTeam = null, fall = null, fallStart = null;
             foreach (var e in events)
             {
                 switch (e.Type)
@@ -731,6 +734,8 @@ namespace Ringside.Presentation
                     case MatchEventType.NearFall: if (nearFall == null) nearFall = e; break;
                     case MatchEventType.Kickout: if (kickout == null) kickout = e; break;
                     case MatchEventType.Pin: case MatchEventType.Submission: end = e; break;
+                    case MatchEventType.Fall: fall = e; break;
+                    case MatchEventType.FallStart: fallStart = e; break;
                     case MatchEventType.HotTag: hotTag = e; break;
                     case MatchEventType.DoubleTeam: doubleTeam = e; break;
                     case MatchEventType.Intervention:
@@ -742,6 +747,8 @@ namespace Ringside.Presentation
                         break;
                 }
             }
+
+            if (fallStart != null) yield return FallStartSequence(fallStart);
 
             if (corner != null && !_skipRequested) yield return CornerReaction(corner);
 
@@ -775,7 +782,8 @@ namespace Ringside.Presentation
 
             if (main != null && HasOutside(events, mainIdx + 1, events.Count)) yield return PresentOutside(events, mainIdx + 1, events.Count);
 
-            if (end != null) { yield return PinSequence(end, nearFall != null); yield break; }
+            if (end != null) { yield return PinSequence(end, nearFall != null); SyncFallScore(); yield break; }
+            if (fall != null) { yield return FallSequence(fall); yield break; }
             if (nearFall != null) yield return NearFallSequence(nearFall, kickout);
         }
 
@@ -1063,6 +1071,7 @@ namespace Ringside.Presentation
                 _legal[0] = _sim.LegalSlot(0); _legal[1] = _sim.LegalSlot(1);
                 _stage.ClearHitStop();
                 PlaceAll(spread: false);
+                SyncFallScore();
                 _hud.ClearCommentary();
                 _hud.Banner("REPLAY " + (k + 1) + "/" + ticks.Count, "", new Color(0.7f, 0.85f, 1f), Balance.HighlightCardSeconds);
                 yield return WaitScaled(Balance.HighlightCardSeconds);

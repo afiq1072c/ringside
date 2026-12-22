@@ -42,6 +42,8 @@ namespace Ringside.Presentation
             var hl = UiKit.Label(how + "  (" + MatchPacing.FormatClock(MatchPacing.ClockSeconds(r.Ticks)) + ")", 26, Color.white);
             hl.style.unityTextAlign = TextAnchor.MiddleCenter;
             panel.Add(hl);
+            if (cfg.Stipulation == MatchStipulation.TwoOutOfThreeFalls)
+                panel.Add(UiKit.Label("Two out of three falls: " + r.Falls[r.WinningTeam] + " - " + r.Falls[1 - r.WinningTeam], 26, UiKit.Gold, true));
 
             var stars = UiKit.Stars(q.DisplayStars, 54);
             stars.style.marginTop = 22; stars.style.marginBottom = 8;

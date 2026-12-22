@@ -71,7 +71,7 @@ namespace Ringside.Sim.Commentary
         public static readonly string[] EventKeys =
         {
             "move.big", "move.small", "counter", "reversal", "reversal.finisher", "nearfall", "kickout", "kickout.finisher",
-            "finisher", "pin", "pin.callback", "submission", "tag", "hottag", "comeback", "signature", "trait",
+            "finisher", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "tag", "hottag", "comeback", "signature", "trait",
             "phase.finish", "crowd.hot", "doubleteam", "intervention.PepTalk", "intervention.CallFinish", "intervention.Tactics", "intervention.Brace", "intervention.WorkPart",
             "color.control", "color.even", "color.crowd", "color.rivalry", "color.narrative", "color.late",
             "outside.rollout", "outside.dive", "outside.dive.miss", "outside.brawl", "outside.barricade", "outside.apron",
@@ -92,6 +92,8 @@ namespace Ringside.Sim.Commentary
         {
             switch (t)
             {
+                case MatchEventType.Fall: return 98;
+                case MatchEventType.FallStart: return 72;
                 case MatchEventType.FinisherTease: return 88;
                 case MatchEventType.FightingSpirit: return 78;
                 case MatchEventType.FireUp: return 76;
@@ -209,6 +211,14 @@ namespace Ringside.Sim.Commentary
                     if (tutorial) line += " " + Say("tutorial.finish", e, ctx);
                     break;
                 }
+
+                case MatchEventType.Fall:
+                    line = Say(e.Detail == "submission" ? "fall.submission" : "fall.pin", e, ctx);
+                    break;
+
+                case MatchEventType.FallStart:
+                    line = Say((int)e.Value >= 3 ? "fall.decider" : "fall.second", e, ctx);
+                    break;
 
                 case MatchEventType.Tag:
                     // Held until the next event: if it turns out to be a HOT tag, the hot-tag line replaces it.
@@ -375,6 +385,11 @@ namespace Ringside.Sim.Commentary
                 slots["winner"] = ctx.NameOf(actor);
                 slots["loser"] = ctx.NameOf(target);
                 slots["why"] = Capitalize(LossReason(e, ctx, slots, skipCallback: key == "pin.callback"));
+            }
+            if (e.Type == MatchEventType.Fall || e.Type == MatchEventType.FallStart)
+            {
+                slots["winner"] = ctx.NameOf(actor);
+                slots["loser"] = ctx.NameOf(target);
             }
             if (e.Type == MatchEventType.TraitFired) slots["traitLine"] = TraitLine(e.Detail, slots["a"]);
             if (e.Type == MatchEventType.Tag || e.Type == MatchEventType.HotTag) { slots["in"] = ctx.NameOf(e.Type == MatchEventType.Tag ? target : actor); slots["out"] = ctx.NameOf(e.Type == MatchEventType.Tag ? actor : target); }
@@ -726,6 +741,30 @@ namespace Ringside.Sim.Commentary
                 "{winner} went back to the well, and the well delivered! Three count! {why}.",
                 "Second {finisher}, three count! {winner} wins! {why}. {rivalryLine}",
                 "Lightning DOES strike twice! {winner} wins! {why}.");
+            c.Register("fall.pin",
+                "ONE, TWO, THREE! {winner} takes the fall, but this is not over!",
+                "{winner} pins {loser}! First to two wins it, and the {crowdNoun} knows there is more to come.",
+                "A fall for {winner}! {loser} has to get up and find an answer.",
+                "The referee counts three, and {winner} is on the board.",
+                "First blood on the scoreboard to {winner}, but {loser} is not finished.");
+            c.Register("fall.submission",
+                "{loser} taps! {winner} takes the fall, but the match goes on!",
+                "{loser} has no choice but to give it up! That is a fall to {winner}.",
+                "The tap! {winner} is on the board, and {loser} is hurting.",
+                "{winner} wrenches it until {loser} quits. One fall.",
+                "Submission for the fall! {loser} will feel that one for the rest of this match.");
+            c.Register("fall.second",
+                "The bell again! {winner} is a fall up and goes right after {loser}.",
+                "Here comes the next fall. {loser} has to win this one or it is all over.",
+                "No rest for {loser}. {winner} wants to finish this two straight.",
+                "{winner} can smell it. One more fall ends this.",
+                "Back to it, and {loser} is fighting with their back to the wall.");
+            c.Register("fall.decider",
+                "One fall each! Whoever takes the next one wins it all.",
+                "It comes down to this. One more fall, {winner} against {loser}.",
+                "The deciding fall! The {crowdNoun} {crowdReaction}!",
+                "All square. Everything these two have left goes into this one.",
+                "One apiece! Nobody in the {crowdNoun} is sitting down now.");
             c.Register("submission",
                 "{loser} TAPS! {winner} wins by submission! {why}.",
                 "He tapped! {winner} makes {loser} quit! {why}.",

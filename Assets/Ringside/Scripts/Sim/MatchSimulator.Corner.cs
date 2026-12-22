@@ -52,9 +52,9 @@ namespace Ringside.Sim
         }
 
         /// <summary>True once the finish window is open (the call itself also needs a use left: <see cref="CanCallFinish"/>).</summary>
-        public bool FinishWindowOpen => _phase == Phase.FinishWindow || _tick >= FinishWindowStart;
+        public bool FinishWindowOpen => _phase == Phase.FinishWindow || FallTick >= FinishWindowStart;
         /// <summary>Ticks until the finish window opens (0 once open).</summary>
-        public int TicksToFinishWindow => FinishWindowOpen ? 0 : Math.Max(0, FinishWindowStart - _tick);
+        public int TicksToFinishWindow => FinishWindowOpen ? 0 : Math.Max(0, FinishWindowStart - FallTick);
 
         public bool CanPepTalk(int team) => !_over && _pepTalksLeft[team] > 0 && !Pending(team, KindPepTalk);
         /// <summary>Your wrestler has (nearly) the momentum for a finisher.</summary>
@@ -63,7 +63,7 @@ namespace Ringside.Sim
         public bool CanCallFinish(int team) => !_over && CallFinishAllowed(team) && !Pending(team, KindCallFinish);
         bool CallFinishAllowed(int team) => FinishWindowOpen && _teaseDone && FinisherReady(team) && _callFinishLeft[team] > 0 && _tick >= _callFinishUntil[team];
         /// <summary>The opponent is building to a finisher: the near-fall stretch (or past the target length) with their momentum up.</summary>
-        public bool OpponentBuilding(int team) => (_beat >= MatchBeat.NearFall || _tick > _targetTicks) && _teaseDone && FinisherReady(Other(team));
+        public bool OpponentBuilding(int team) => (_beat >= MatchBeat.NearFall || FallTick > _targetTicks) && _teaseDone && FinisherReady(Other(team));
         public bool CanBrace(int team) => !_over && BraceAllowed(team) && !Pending(team, KindBrace);
         bool BraceAllowed(int team) => _braceLeft[team] > 0 && OpponentBuilding(team) && _tick >= _braceUntil[team];
         /// <summary>Your side controls the heat and has a body part picked out.</summary>

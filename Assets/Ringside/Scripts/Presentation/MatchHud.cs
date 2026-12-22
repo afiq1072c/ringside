@@ -20,6 +20,7 @@ namespace Ringside.Presentation
         public Action OnSkip, OnSkipEntrance;
 
         readonly VisualElement _root, _feed, _flash, _banner, _controls, _speedBar;
+        readonly Label _falls;
         readonly Label _nameA, _nameB, _clock, _title, _bannerText, _bannerSub, _mode;
         readonly VisualElement _momA, _momB, _crowdFill;
         readonly Button _skip, _skipEntrance;
@@ -73,7 +74,9 @@ namespace Ringside.Presentation
             UiKit.Border(clockBox, 3, UiKit.Ink);
             _title = UiKit.Label("", 18, UiKit.Gold, true);
             _clock = UiKit.Label("00:00", 32, Color.white, true);
-            clockBox.Add(_title); clockBox.Add(_clock);
+            _falls = UiKit.Label("", 24, UiKit.Gold, true);
+            _falls.style.display = DisplayStyle.None;
+            clockBox.Add(_title); clockBox.Add(_clock); clockBox.Add(_falls);
             var crowdRow = UiKit.Row(Justify.Center);
             crowdRow.Add(UiKit.Label("CROWD ", 14, UiKit.Muted, true));
             crowdRow.Add(UiKit.Bar(150, 14, new Color(1f, 0.6f, 0.2f), out _crowdFill));
@@ -235,6 +238,13 @@ namespace Ringside.Presentation
         public void SetMode(string mode) => _mode.text = mode ?? "";
         public void SetMomentum(double a, double b) { UiKit.SetBar(_momA, (float)a / 100f); UiKit.SetBar(_momB, (float)b / 100f); }
         public void SetCrowd(double crowd) => UiKit.SetBar(_crowdFill, (float)crowd / 100f);
+
+        /// <summary>The falls score under the clock ("" hides it).</summary>
+        public void SetFalls(string score)
+        {
+            _falls.text = score;
+            _falls.style.display = string.IsNullOrEmpty(score) ? DisplayStyle.None : DisplayStyle.Flex;
+        }
 
         public void SetClock(double seconds)
         {

@@ -20,6 +20,7 @@ namespace Ringside.Presentation
         public bool TagMatch;
         public bool ShowTaleOfTheTape = true;
         public Stakes Stakes = Stakes.Standard;
+        public MatchStipulation Stipulation = MatchStipulation.Standard;
         [Tooltip("0 = random seed each match")] public int Seed;
 
         Label _status;
@@ -88,6 +89,7 @@ namespace Ringside.Presentation
                 ? MatchConfig.Tag(picks[0], picks[1], picks[2], picks[3], Tier, seed)
                 : MatchConfig.Singles(picks[0], picks[1], Tier, seed, Stakes);
             cfg.Stakes = Stakes;
+            cfg.Stipulation = Stipulation;
             cfg.RivalryMeter = rng.Next(0, 3) == 0 ? rng.Next(30, 90) : 0;
             cfg.HasHistory = cfg.RivalryMeter > 0;
             cfg.ArenaName = new[] { "Mulligan's Backyard", "Eastside Rec Center", "Channel 9 Arena", "The Grand Dome" }[Mathf.Clamp(Tier, 0, 3)];

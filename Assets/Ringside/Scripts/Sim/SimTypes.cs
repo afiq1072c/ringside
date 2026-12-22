@@ -19,6 +19,14 @@ namespace Ringside.Sim
 
     public enum FinishType { Pinfall, Submission }
 
+    /// <summary>The rules of the match. APPEND ONLY: bookings and saves may store these as ints.</summary>
+    public enum MatchStipulation
+    {
+        Standard = 0,
+        /// <summary>First to win two falls (pinfall or submission). The match goes on after the first.</summary>
+        TwoOutOfThreeFalls = 1,
+    }
+
     public enum TagStrategy { StartStrong, SaveHotTag }
     public enum TagFinishChoice { OwnFinisher, DoubleTeam }
     public enum Tactics { Balanced, Aggressive, Defensive }
@@ -130,6 +138,7 @@ namespace Ringside.Sim
     {
         public int Tier;                       // 0..3
         public Stakes Stakes = Stakes.Standard;
+        public MatchStipulation Stipulation = MatchStipulation.Standard;
         public int RivalryMeter;               // 0..100
         public bool HasHistory;                // past meetings or rivalry (chemistry bonus)
         public bool CareerMomentFlag;          // first title shot, comeback, final match, tier debut, rival returns
@@ -219,6 +228,12 @@ namespace Ringside.Sim
         StrikeExchange,
         /// <summary>Tier 3: Actor absorbs Target's big move and rises (once per wrestler per match). MoveName = the move no-sold.</summary>
         FightingSpirit,
+        // ---- stipulations (MatchSimulator.Falls.cs)
+        /// <summary>A fall that does NOT end the match: Actor pinned or submitted Target. MoveName = the finish,
+        /// Value = the fall's number (1, 2), Detail = "pinfall" or "submission". The deciding fall is a normal Pin / Submission.</summary>
+        Fall,
+        /// <summary>The bell for the next fall. Value = the fall's number (2, 3); Actor won the last one, Target lost it.</summary>
+        FallStart,
     }
 
     public static class MatchEventTypes
@@ -298,6 +313,8 @@ namespace Ringside.Sim
         public int LoserSlot;
         public FinishType FinishType;
         public int Ticks;
+        /// <summary>Falls won by team A and team B. A one-fall match ends 1-0.</summary>
+        public int[] Falls = new int[2];
         public double DurationSeconds;
         public bool ForcedFinish;      // hit the 7:00 ceiling (should be rare; logged for tuning)
         /// <summary>Tutorial match ended by its scripted finish (not a ceiling-forced finish).</summary>
