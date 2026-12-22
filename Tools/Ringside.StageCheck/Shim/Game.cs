@@ -118,6 +118,7 @@ namespace Ringside.Presentation
     public sealed class PixelArenaView : ArenaView
     {
         public static PixelArenaView Build(Transform parent, int tier, int seed, ArenaVenue venue) => new PixelArenaView();
+        public void SetStory(Ringside.Career.StoryCorner story) { }
         public void SetRopes(List<RopeFlex> flex) { }
         public void SetTitantron(Color c) { }
         public void ShakeBarricade() { }

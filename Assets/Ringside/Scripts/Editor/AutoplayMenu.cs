@@ -60,6 +60,47 @@ namespace Ringside.EditorTools
             apply?.Invoke(null, null);
         }
 
+        /// <summary>"res 1280x720": pick that fixed size in the Game view (added to the list if it isn't there).</summary>
+        static void SetGameViewSize(string size)
+        {
+            var wh = size.Split('x');
+            if (wh.Length != 2 || !int.TryParse(wh[0], out int w) || !int.TryParse(wh[1], out int h)) { Debug.LogWarning("[Ringside] res wants WIDTHxHEIGHT"); return; }
+            try
+            {
+                const System.Reflection.BindingFlags Any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static |
+                    System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.FlattenHierarchy;
+                var asm = typeof(EditorWindow).Assembly;
+                var sizes = asm.GetType("UnityEditor.GameViewSizes");
+                var instance = sizes.GetProperty("instance", Any).GetValue(null);
+                var group = sizes.GetProperty("currentGroup", Any).GetValue(instance);
+                var gt = group.GetType();
+                int total = (int)gt.GetMethod("GetTotalCount", Any).Invoke(group, null);
+                var get = gt.GetMethod("GetGameViewSize", Any);
+                var sizeType = asm.GetType("UnityEditor.GameViewSize");
+                var kind = asm.GetType("UnityEditor.GameViewSizeType");
+                var fixedKind = System.Enum.Parse(kind, "FixedResolution");
+                int index = -1;
+                for (int i = 0; i < total && index < 0; i++)
+                {
+                    var g = get.Invoke(group, new object[] { i });
+                    if ((int)sizeType.GetProperty("width", Any).GetValue(g) == w && (int)sizeType.GetProperty("height", Any).GetValue(g) == h &&
+                        sizeType.GetProperty("sizeType", Any).GetValue(g).Equals(fixedKind)) index = i;
+                }
+                if (index < 0)
+                {
+                    var made = System.Activator.CreateInstance(sizeType, new[] { fixedKind, w, h, "Ringside " + size });
+                    gt.GetMethod("AddCustomSize", Any).Invoke(group, new[] { made });
+                    index = total;
+                }
+                var viewType = asm.GetType("UnityEditor.GameView");
+                var view = EditorWindow.GetWindow(viewType, false, null, false);
+                viewType.GetProperty("selectedSizeIndex", Any).SetValue(view, index);
+                view.Repaint();
+                Debug.Log("[Ringside] game view size " + size);
+            }
+            catch (System.Exception e) { Debug.LogWarning("[Ringside] could not set the game view size: " + e.Message); }
+        }
+
         /// <summary>Copies the career saves beside the project before a playtest starts new careers.</summary>
         static void BackupSaves()
         {
@@ -99,6 +140,7 @@ namespace Ringside.EditorTools
             var parts = cmd.Split(' ');
             switch (parts[0])
             {
+                case "res": SetGameViewSize(parts.Length > 1 ? parts[1] : ""); break;
                 case "click": case "advance": case "list": case "burst": case "timescale": case "weeks": case "match": case "scene":
                     if (EditorApplication.isPlaying) Ringside.UI.QaHook.Do(cmd);
                     else Debug.LogWarning("[Ringside] not in play mode: " + cmd);

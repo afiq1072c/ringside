@@ -44,18 +44,10 @@ namespace Ringside.Presentation
             overlay.style.overflow = Overflow.Hidden;
             _current = overlay;
 
-            // Everything sits on a 1920x1080 stage that is scaled to fit, so other screen shapes keep the layout; the
-            // venue carries on past its edges.
+            // Everything sits on a 1920x1080 stage that is scaled to fit, so other screen shapes keep the layout. The
+            // venue picture and the ground under the texts carry on past the stage's edges, on the same pixel grid.
             PixelMotionAssets.EnsureLoaded();
             var back = Texture(FightPosterArt.Backdrop(cfg.Tier, cfg.Venue), "poster back");
-            var wide = Picture(back, 0, 0, 0, 0);
-            Kit.Fill(wide);
-            wide.style.width = StyleKeyword.Auto; wide.style.height = StyleKeyword.Auto;
-            wide.scaleMode = ScaleMode.ScaleAndCrop;
-            overlay.Add(wide);
-            var wideFloor = Block(Panel);
-            wideFloor.style.left = 0; wideFloor.style.right = 0; wideFloor.style.bottom = 0;
-            overlay.Add(wideFloor);
             var stage = new VisualElement { name = "TapeStage", pickingMode = PickingMode.Ignore };
             stage.style.position = Position.Absolute;
             stage.style.width = L.StageWidth; stage.style.height = L.StageHeight;
@@ -68,11 +60,10 @@ namespace Ringside.Presentation
                 if (float.IsNaN(w) || float.IsNaN(h) || w < 1f || h < 1f) return;
                 float k = Mathf.Min(w / L.StageWidth, h / L.StageHeight);
                 stage.style.scale = new Scale(new Vector3(k, k, 1f));
-                wideFloor.style.height = h / 2f + (L.StageHeight / 2f - L.PanelTop) * k;
             }
             overlay.RegisterCallback<GeometryChangedEvent>(_ => Fit());
 
-            stage.Add(Picture(back, 0, 0, L.StageWidth, L.StageHeight));
+            stage.Add(Picture(back, -L.BleedX, -L.BleedTop, L.BackWidth, L.BackHeight));
             var tape = Picture(Texture(FightPosterArt.Tape(cfg.Stakes, cfg.Stipulation), "poster tape"),
                 (FightPosterArt.Width - FightPosterArt.TapeCanvasWidth) / 2 * L.Pixel, 0, FightPosterArt.TapeCanvasWidth * L.Pixel, L.PanelTop);
             var looksA = Looks(cfg.TeamA, looks, 0);
@@ -95,7 +86,7 @@ namespace Ringside.Presentation
             foreach (var (label, a, b) in L.Rows(cfg)) { StatRow(rows, label, a, b, y, bars); y += L.RowHeight; }
 
             // Solid ground for the texts, with a paper edge like the tears above it.
-            var ground = At(Block(Panel), 0, L.PanelTop, L.StageWidth, L.StageHeight - L.PanelTop);
+            var ground = At(Block(Panel), -L.BleedX, L.PanelTop, L.BackWidth, L.BackHeight - L.BleedTop - L.PanelTop);
             ground.style.borderTopWidth = 6; ground.style.borderTopColor = Kit.Paper;
             stage.Add(ground);
 

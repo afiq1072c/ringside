@@ -37,6 +37,7 @@ namespace Ringside.UI
             if (Motion.InputLocked) return;
             bool changed = tab != Tab;
             Tab = tab;
+            if (changed) App.TipsQuiet = false; // the player has moved on from the story
             if (changed) ResetScrollOnNextRefresh();
             if (changed) { if (tab == HubTab.Training) Ringside.Presentation.Music.PlayTraining(); else Ringside.Presentation.Music.PlayHub(); }
             Refresh();
@@ -96,7 +97,12 @@ namespace Ringside.UI
             page.style.marginLeft = 12; page.style.marginRight = 12;
             _page = page;
             body.Add(page);
-            try { BuildTab(page.contentContainer); }
+            try
+            {
+                var tip = Tip();
+                if (tip != null) page.Add(tip);
+                BuildTab(page.contentContainer);
+            }
             catch (Exception e)
             {
                 Debug.LogException(e);
