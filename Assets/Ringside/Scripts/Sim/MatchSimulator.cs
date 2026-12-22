@@ -222,7 +222,7 @@ namespace Ringside.Sim
             RingPosition leaves = DefaultLeaves(move, from);
             bool callback = move.IsBig && _countered[atk] == move.Name;
             double edge = CapEdge(Stat(_w[atk], move.Stat) - _w[def].Toughness, _cap);
-            double pHit = 0.62 + _edgeScale * edge * 2.0 + BreakerBias(atkTeam) + TutorialBias(atkTeam) + StructureHitBias(atkTeam) + PlanHitBias(atkTeam);
+            double pHit = 0.62 + _edgeScale * edge * 2.0 + BreakerBias(atkTeam) + TutorialBias(atkTeam) + StructureHitBias(atkTeam) + PlanHitBias(atkTeam) + StatHitBias(atkTeam, atk, def);
             if (_tactics[atkTeam] == Tactics.Aggressive && move.IsBig) pHit -= 0.04;
             if (move.IsBig) pHit -= _style.BotchChance;
             bool hot = HotRun(atkTeam);
@@ -243,6 +243,7 @@ namespace Ringside.Sim
             OnMove?.Invoke(move.Name, move.HitFrame);
             if (callback) { _countered[atk] = null; if (hit) _result.Callbacks++; }
             CallPlan(atkTeam, atk, def, move, hit);
+            CallStatEdge(atkTeam, atk, def, hit);
 
             int tickWinnerTeam;
             if (hit)
@@ -1069,8 +1070,13 @@ namespace Ringside.Sim
 
         // ------------------------------------------------------------------ streak breaker (hard rule)
 
+        int _winnerTick = -1;
+
         void RecordTickWinner(int team)
         {
+            // The 7:00 ceiling can finish a match on a tick that already had its winner: one tick counts once.
+            if (_over && _winnerTick == _tick) return;
+            _winnerTick = _tick;
             if (team == _streakSide) _streakLen++;
             else { _streakSide = team; _streakLen = 1; }
             if (_streakLen > _maxStreak) _maxStreak = _streakLen;
