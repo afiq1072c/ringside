@@ -507,14 +507,14 @@ namespace Ringside.Career
             _s.Fall = new FallState { LastFallWeek = _s.Week };
             _s.CurrentTitleId = ""; _s.CurrentTagTitleId = "";
 
-            // A new generation gets a new rival (Silas Crane always finds another Golden Boy).
+            // A new generation gets a new rival and somebody new behind them; Silas Crane is gone.
             var oldRival = _s.World.Npc(_s.Rival.NpcId);
             if (oldRival != null) oldRival.IsRival = false;
             var tmpl = PresetWrestlers.Generate(rng, 0);
             var rnpc = WorldState.FromTemplate(tmpl, 0, "backyard", false);
             rnpc.Id = "rival" + _s.Generation; rnpc.IsRival = true;
             _s.World.Roster.Add(rnpc);
-            _s.Rival = new RivalState { NpcId = rnpc.Id, Name = rnpc.Name, ManagerName = PresetWrestlers.RivalManagerName, Tier = 0 };
+            _s.Rival = new RivalState { NpcId = rnpc.Id, Name = rnpc.Name, ManagerName = PresetWrestlers.LaterManagerName, Tier = 0 };
             _s.Rival.TierHistory.Add(0);
             _s.ShowdownPlayed = false; _s.ShowdownWeeksReady = 0; _s.ShowdownResult = 0; // a new Rival gets their own Showdown
 
