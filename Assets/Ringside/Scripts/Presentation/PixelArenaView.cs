@@ -50,6 +50,8 @@ namespace Ringside.Presentation
         float _intensity, _pop, _crowdClock;
         int _crowdToggle;
         readonly CrowdReactions _reactions = new CrowdReactions();
+        /// <summary>Sprites (and textures) built for this view, freed with it.</summary>
+        readonly List<Sprite> _owned = new List<Sprite>();
 
         static readonly Dictionary<long, PixelArenaLayers> _cache = new Dictionary<long, PixelArenaLayers>();
 
@@ -68,7 +70,7 @@ namespace Ringside.Presentation
             long key = ((int)venue * 4 + tier) * 1000003L + (seed & 0xFFFF);
             if (!_cache.TryGetValue(key, out var L))
             {
-                if (_cache.Count > 8) _cache.Clear();
+                if (_cache.Count >= 2) _cache.Clear(); // ~10 MB each; only a replay of the same match hits it
                 _cache[key] = L = PixelArenaPainter.Paint(tier, seed & 0xFFFF, venue);
             }
             SkyColor = new Color32(L.Sky.R, L.Sky.G, L.Sky.B, 255);
@@ -77,7 +79,7 @@ namespace Ringside.Presentation
                                     1f - (Balance.PixelArenaMarginY + Balance.PixelRefHeight / 2f) / L.Height);
             Layer("Background", L.Background, pivot, BackgroundOrder);
             _crowdFrames = new Sprite[L.Crowd.Length];
-            for (int i = 0; i < L.Crowd.Length; i++) _crowdFrames[i] = PixelSprites.ToSprite(L.Crowd[i], "crowd" + i, pivot);
+            for (int i = 0; i < L.Crowd.Length; i++) _owned.Add(_crowdFrames[i] = PixelSprites.ToSprite(L.Crowd[i], "crowd" + i, pivot));
             _crowd = Layer("Crowd", null, pivot, CrowdOrder);
             _crowd.sprite = _crowdFrames[0];
             if (L.Titantron != null) _titantron = Layer("Titantron", L.Titantron, pivot, TitantronOrder);
@@ -97,7 +99,7 @@ namespace Ringside.Presentation
             var go = new GameObject(name);
             go.transform.SetParent(transform, false);
             var sr = go.AddComponent<SpriteRenderer>();
-            if (c != null) sr.sprite = PixelSprites.ToSprite(c, name, pivot);
+            if (c != null) _owned.Add(sr.sprite = PixelSprites.ToSprite(c, name, pivot));
             sr.sortingOrder = order;
             return sr;
         }
@@ -128,6 +130,7 @@ namespace Ringside.Presentation
             };
             Upload(tex, c);
             sr.sprite = Sprite.Create(tex, new Rect(0, 0, c.Width, c.Height), new Vector2(0f, 1f), Balance.PixelPPU, 0, SpriteMeshType.FullRect);
+            _owned.Add(sr.sprite);
             sr.sortingOrder = order;
             return tex;
         }
@@ -151,10 +154,13 @@ namespace Ringside.Presentation
             Upload(_ropesFrontTex, _layers.RopesFront);
         }
 
+        static Color32[] _upload;
+
         static void Upload(Texture2D tex, PixelCanvas c)
         {
             if (tex == null) return;
-            var px = new Color32[c.Width * c.Height];
+            if (_upload == null || _upload.Length != c.Width * c.Height) _upload = new Color32[c.Width * c.Height];
+            var px = _upload;
             for (int y = 0; y < c.Height; y++)
             {
                 int src = y * c.Width, dst = (c.Height - 1 - y) * c.Width;
@@ -197,6 +203,12 @@ namespace Ringside.Presentation
                 px = _barricadeShake == 0 ? 0 : ((_barricadeShake / 2) % 2 == 0 ? amp : -amp);
             }
             _barricade.transform.localPosition = new Vector3(0f, px / (float)Balance.PixelPPU, 0f);
+        }
+
+        void OnDestroy()
+        {
+            foreach (var s in _owned) PixelSprites.Destroy(s);
+            _owned.Clear();
         }
 
         void Update()

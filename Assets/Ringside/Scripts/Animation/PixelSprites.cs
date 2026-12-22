@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Ringside.Animation.Pixel;
 using Ringside.Data;
@@ -12,22 +13,51 @@ namespace Ringside.Animation
     /// </summary>
     public static class PixelSprites
     {
+        /// <summary>
+        /// One look's sprites. Poses are painted when first shown (a match uses only some of them), so a new
+        /// opponent doesn't stall the match start and unused poses never take memory.
+        /// </summary>
         public sealed class WrestlerSet
         {
-            public readonly Dictionary<string, Sprite> Poses = new Dictionary<string, Sprite>();
-            readonly Dictionary<string, Sprite> _flash = new Dictionary<string, Sprite>();
-            readonly Dictionary<string, Sprite> _bloody = new Dictionary<string, Sprite>();
-            internal Dictionary<string, PixelCanvas> Canvases;
-            internal PixelLook Look;
+            readonly Dictionary<string, Sprite> _poses = new Dictionary<string, Sprite>(StringComparer.OrdinalIgnoreCase);
+            readonly Dictionary<string, Sprite> _flash = new Dictionary<string, Sprite>(StringComparer.OrdinalIgnoreCase);
+            readonly Dictionary<string, Sprite> _bloody = new Dictionary<string, Sprite>(StringComparer.OrdinalIgnoreCase);
+            readonly Dictionary<string, PixelCanvas> _canvases;
+            readonly HashSet<string> _names;
+            readonly PixelLook _look;
+
+            internal WrestlerSet(PixelLook look)
+            {
+                _look = look;
+                if (look.Referee)
+                {
+                    _canvases = PixelRefereePoses.PaintAll(look);
+                    _names = new HashSet<string>(_canvases.Keys, StringComparer.OrdinalIgnoreCase);
+                }
+                else
+                {
+                    _canvases = new Dictionary<string, PixelCanvas>(StringComparer.OrdinalIgnoreCase);
+                    _names = PixelWrestlerPainter.AllSpriteNames();
+                }
+            }
+
+            string Known(string spriteName) => spriteName != null && _names.Contains(spriteName) ? spriteName : PoseNames.Idle;
+
+            PixelCanvas Canvas(string spriteName)
+            {
+                if (!_canvases.TryGetValue(spriteName, out var c))
+                    _canvases[spriteName] = c = PixelWrestlerPainter.Paint(_look, spriteName);
+                return c;
+            }
 
             /// <summary>A pose with blood on it (hardcore matches); built on first use.</summary>
             public Sprite Bloody(string spriteName, int level)
             {
-                if (spriteName == null || !Canvases.ContainsKey(spriteName)) spriteName = PoseNames.Idle;
+                spriteName = Known(spriteName);
                 string key = level + " " + spriteName;
                 if (!_bloody.TryGetValue(key, out var s))
                 {
-                    var c = PixelHardcorePainter.Bloodied(Canvases[spriteName], spriteName, level, Look);
+                    var c = PixelHardcorePainter.Bloodied(Canvas(spriteName), spriteName, level, _look);
                     _bloody[key] = s = ToSprite(c, "blood " + key, PivotOf(c));
                 }
                 return s;
@@ -35,18 +65,49 @@ namespace Ringside.Animation
 
             public Sprite Get(string spriteName)
             {
-                if (spriteName != null && Poses.TryGetValue(spriteName, out var s)) return s;
-                return Poses[PoseNames.Idle];
+                spriteName = Known(spriteName);
+                if (!_poses.TryGetValue(spriteName, out var s))
+                {
+                    var c = Canvas(spriteName);
+                    _poses[spriteName] = s = ToSprite(c, spriteName, PivotOf(c));
+                }
+                return s;
             }
 
             /// <summary>White silhouette of a pose (flash on heavy hits); built on first use.</summary>
             public Sprite Flash(string spriteName)
             {
-                if (spriteName == null || !Canvases.ContainsKey(spriteName)) spriteName = PoseNames.Idle;
+                spriteName = Known(spriteName);
                 if (!_flash.TryGetValue(spriteName, out var s))
-                    _flash[spriteName] = s = ToSprite(PixelWrestlerPainter.WhiteSilhouette(Canvases[spriteName]), "flash " + spriteName, PivotOf(Canvases[spriteName]));
+                {
+                    var c = Canvas(spriteName);
+                    _flash[spriteName] = s = ToSprite(PixelWrestlerPainter.WhiteSilhouette(c), "flash " + spriteName, PivotOf(c));
+                }
                 return s;
             }
+
+            /// <summary>Free the textures (they are not garbage collected).</summary>
+            internal void Release()
+            {
+                foreach (var d in new[] { _poses, _flash, _bloody })
+                {
+                    foreach (var s in d.Values) Destroy(s);
+                    d.Clear();
+                }
+            }
+        }
+
+        /// <summary>Looks kept painted. More than one match needs (four wrestlers and the referee), so a set on screen is never freed.</summary>
+        const int MaxCachedLooks = 10;
+        static readonly List<string> _recent = new List<string>();
+
+        /// <summary>Destroy a sprite made by <see cref="ToSprite"/> together with its texture.</summary>
+        public static void Destroy(Sprite s)
+        {
+            if (s == null) return;
+            var tex = s.texture;
+            UnityEngine.Object.Destroy(s);
+            UnityEngine.Object.Destroy(tex);
         }
 
         static readonly Dictionary<string, WrestlerSet> _wrestlers = new Dictionary<string, WrestlerSet>();
@@ -91,11 +152,16 @@ namespace Ringside.Animation
         public static WrestlerSet For(PixelLook look)
         {
             string key = look.Key;
-            if (_wrestlers.TryGetValue(key, out var set) && set.Poses.TryGetValue(PoseNames.Idle, out var idle) && idle != null) return set;
+            _recent.Remove(key);
+            _recent.Add(key);
+            if (_wrestlers.TryGetValue(key, out var set) && set.Get(PoseNames.Idle) != null) return set;
             PixelMotionAssets.EnsureLoaded();
-            set = new WrestlerSet { Look = look, Canvases = look.Referee ? PixelRefereePoses.PaintAll(look) : PixelWrestlerPainter.PaintAll(look) };
-            foreach (var kv in set.Canvases) set.Poses[kv.Key] = ToSprite(kv.Value, kv.Key, PivotOf(kv.Value));
-            _wrestlers[key] = set;
+            _wrestlers[key] = set = new WrestlerSet(look);
+            while (_recent.Count > MaxCachedLooks)
+            {
+                if (_wrestlers.TryGetValue(_recent[0], out var old)) { old.Release(); _wrestlers.Remove(_recent[0]); }
+                _recent.RemoveAt(0);
+            }
             return set;
         }
 

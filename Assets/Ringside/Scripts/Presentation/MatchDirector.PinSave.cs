@@ -50,6 +50,7 @@ namespace Ringside.Presentation
             if (submission) yield return CoverSaveHold(pinner, pinned);
             else yield return CoverSequence(pinner, pinned);
             _scripted = true;
+            if (!_highlightMode) Music.DropOut(); // hold its breath, like any cover
             _audio.Gasp();
             _arena.Pop(0.8f);
             if (visible)
@@ -67,6 +68,7 @@ namespace Ringside.Presentation
                 yield return RunInStrike(saver, pinner, MoveCatalog.Stomp);
             }
             if (_lock != null) ReleaseGrapple();
+            Music.SlamBack();
             _hud.Banner("BROKEN UP!", saver.W.Name + " makes the save", new Color(1f, 0.6f, 0.2f), Real(1.3f));
             _cam.Shake(Balance.ShakeMedium * Juice());
             _arena.Pop(1f);
