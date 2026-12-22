@@ -35,6 +35,20 @@ namespace Ringside.Tests
         }
 
         [Test]
+        public void DownFromTheHeaderEntersTheColumnUnderIt()
+        {
+            // The hub: a header button on the right, a middle column on the left, a feed button low down on the right.
+            var hub = new[]
+            {
+                new NavBox(800, 10, 200, 40), new NavBox(250, 200, 150, 40), new NavBox(420, 200, 150, 40),
+                new NavBox(250, 300, 150, 40), new NavBox(1000, 650, 150, 40),
+            };
+            Assert.AreEqual(4, SpatialNav.Pick(hub, 0, 0, 1), "straight ahead alone skips the column");
+            Assert.AreEqual(2, SpatialNav.Enter(hub, 0, new[] { 1, 2, 3 }));
+            Assert.AreEqual(-1, SpatialNav.Enter(hub, 0, new int[0]));
+        }
+
+        [Test]
         public void StaysPutWithNowhereToGo()
         {
             Assert.AreEqual(0, SpatialNav.Pick(new[] { new NavBox(0, 0, 10, 10) }, 0, 1, 0));
