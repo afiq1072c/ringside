@@ -88,6 +88,7 @@ namespace Ringside.Sim.Commentary
         public static readonly string[] EventKeys =
         {
             "move.shot",
+            "pin.surprise",
             "move.big", "move.small", "counter", "reversal", "reversal.finisher", "nearfall", "kickout", "kickout.finisher",
             "finisher", "finisher.hold", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "fall.iron.pin", "fall.iron.submission", "fall.iron.next", "weapon.chair", "weapon.table", "weapon.tablebreak", "weapon.fetch", "weapon.disarm", "weapon.ontochair", "weapon.finishchair", "weapon.finishtable", "neartag", "neartag.apron", "neartag.referee", "neartag.hold", "blood", "pinsave", "pinsave.cutoff", "timelimit", "overtime", "tag", "hottag", "comeback", "signature", "trait",
             "phase.finish", "crowd.hot", "doubleteam", "intervention.PepTalk", "intervention.CallFinish", "intervention.Tactics", "intervention.Brace", "intervention.WorkPart",
@@ -96,7 +97,7 @@ namespace Ringside.Sim.Commentary
             "outside.reversal", "outside.count", "outside.return", "outside.beatcount",
             "chain.lockup", "chain.hold", "chain.takedown", "chain.reversal", "chain.break", "chain.standoff",
             "cutoff", "cutoff.hope", "cutoff.comeback", "cutoff.hottag", "hopespot", "fireup", "finisher.tease",
-            "exchange.start", "exchange.forearm", "exchange.won", "fightingspirit", "plan.start", "plan.pays", "plan.backfires", "stat.gas", "stat.crowd",
+            "exchange.start", "exchange.forearm", "exchange.won", "fightingspirit", "plan.start", "plan.pays", "plan.backfires", "stat.gas", "stat.crowd", "habit.ahead", "habit.hurt", "habit.late",
             "nearfall.rollup", "kickout.one", "kickout.close",
             "seq.counter", "seq.counter2", "seq.droptoe", "seq.duck", "seq.leapfrog", "seq.pushoff", "seq.headscissors",
             "seq.sidestep", "seq.quick", "seq.callback", "seq.recipe", "seq.mirror",
@@ -125,6 +126,7 @@ namespace Ringside.Sim.Commentary
                 case MatchEventType.HopeSpot: return 52;
                 case MatchEventType.GamePlan: return 66;
                 case MatchEventType.StatEdge: return 64;
+                case MatchEventType.Habit: return 55;
                 default: return 0;
             }
         }
@@ -248,6 +250,10 @@ namespace Ringside.Sim.Commentary
                     line = Say("stat." + e.Detail, e, ctx);
                     break;
 
+                case MatchEventType.Habit:
+                    line = Say("habit." + e.Detail, e, ctx);
+                    break;
+
                 case MatchEventType.FightingSpirit:
                     line = Say("fightingspirit", e, ctx);
                     break;
@@ -273,7 +279,8 @@ namespace Ringside.Sim.Commentary
                     break;
 
                 case MatchEventType.Finisher:
-                    line = Say(ctx.WrestlerOf(e.Actor)?.FinisherType == FinishType.Submission ? "finisher.hold" : "finisher", e, ctx);
+                    var fw = ctx.WrestlerOf(e.Actor); // any finish that isn't his own is a hold on the part he has worked
+                    line = Say(fw != null && (fw.FinisherType == FinishType.Submission || e.MoveName != fw.FinisherName) ? "finisher.hold" : "finisher", e, ctx);
                     if (tutorial && !_saidFinisherHelp) { _saidFinisherHelp = true; line += " " + Say("tutorial.finisher", e, ctx); }
                     break;
 
@@ -282,7 +289,7 @@ namespace Ringside.Sim.Commentary
                 {
                     bool callback = e.Detail == "callback" || _finisherKickouts.Contains(e.Actor * 10L + e.Target);
                     _matchOver = true;
-                    string key = e.Type == MatchEventType.Submission ? "submission" : callback ? "pin.callback" : "pin";
+                    string key = e.Type == MatchEventType.Submission ? "submission" : e.Detail == MatchSimulator.SurprisePin ? "pin.surprise" : callback ? "pin.callback" : "pin";
                     line = Say(key, e, ctx);
                     if (tutorial) line += " " + Say("tutorial.finish", e, ctx);
                     break;
@@ -482,7 +489,7 @@ namespace Ringside.Sim.Commentary
             {
                 slots["winner"] = ctx.NameOf(actor);
                 slots["loser"] = ctx.NameOf(target);
-                slots["why"] = Capitalize(LossReason(e, ctx, slots, skipCallback: key == "pin.callback"));
+                slots["why"] = Capitalize(LossReason(e, ctx, slots, skipCallback: key == "pin.callback" || key == "pin.surprise"));
             }
             if (e.Type == MatchEventType.Fall || e.Type == MatchEventType.FallStart || e.Type == MatchEventType.Weapon || e.Type == MatchEventType.Blood || e.Type == MatchEventType.TimeLimit || e.Type == MatchEventType.NearTag)
             {
@@ -875,6 +882,13 @@ namespace Ringside.Sim.Commentary
                 "{winner} went back to the well, and the well delivered! Three count! {why}.",
                 "Second {finisher}, three count! {winner} wins! {why}. {rivalryLine}",
                 "Lightning DOES strike twice! {winner} wins! {why}.");
+            c.Register("pin.surprise",
+                "Cover after {move}... ONE, TWO, THREE! He got him! {winner} wins it out of nowhere!",
+                "{winner} hooks the leg... THREE! {move} was enough! Nobody saw that coming!",
+                "Wait, that was three! {winner} beats {loser} with {move}!",
+                "ONE, TWO... he didn't get the shoulder up! {winner} steals it!",
+                "No finisher, no warning! {move}, a quick cover, and {winner} has won it!",
+                "{loser} got caught! {move}, three count, and it's all over!");
             c.Register("fall.pin",
                 "ONE, TWO, THREE! {winner} takes the fall, but this is not over!",
                 "{winner} pins {loser}! First to two wins it, and there is more to come.",
@@ -1472,6 +1486,24 @@ namespace Ringside.Sim.Commentary
                 "You can't teach that. {a} is feeding off the {crowdNoun}!",
                 "Every voice is behind {a}, and you can see the life coming back!",
                 "That's star power! The {crowdNoun} just lifted {a} off the floor.");
+            c.Register("habit.ahead",
+                "{a} is in front and doing it {a}'s way: the {move}!",
+                "With the upper hand, {a} goes straight to the {move}.",
+                "That's {a} on top. You knew the {move} was coming.",
+                "{a} smells it now. {move} on {d}!",
+                "{d} is reeling, and {a} knows just what to do: {move}!");
+            c.Register("habit.hurt",
+                "{a} is hurting, and reaches for the {move}!",
+                "Backed into a corner, {a} answers with the {move}.",
+                "That is how {a} fights when it goes wrong: {move}!",
+                "{a} digs in and finds the {move}!",
+                "Hurt or not, {a} is still throwing that {move}!");
+            c.Register("habit.late",
+                "Late in the match now, and {a} goes to the {move}.",
+                "This is {a}'s plan for the home stretch: {move}!",
+                "Deep into it, and here is that {move} from {a}.",
+                "{a} saved something for now. The {move}!",
+                "Here comes the finishing stretch from {a}: the {move}!");
             c.Register("fightingspirit",
                 "{a} NO-SELLS IT! He's back on his feet!",
                 "{d} hits {move} and {a} just gets up! Fighting spirit!",

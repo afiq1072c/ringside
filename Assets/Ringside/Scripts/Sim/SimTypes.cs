@@ -135,6 +135,8 @@ namespace Ringside.Sim
         public int Popularity = 50;
         /// <summary>Move names this wrestler favors (the moveset picker). Null or empty = the archetype's usual mix.</summary>
         public List<string> Favorites;
+        /// <summary>What he goes for when ahead, hurt and late: an index into Habits.Options per Situation. Null = his own way.</summary>
+        public int[] Habits;
         /// <summary>Partner chemistry 0..100 (tag matches).</summary>
         public int Chemistry = 50;
         // Narrative traits: surfaced in commentary, never mechanical.
@@ -278,6 +280,8 @@ namespace Ringside.Sim
         /// <summary>Actor's stats are telling: Detail "gas" (fresher late, Stamina) or "crowd" (behind and carried
         /// by the people, Charisma). Each at most once a match.</summary>
         StatEdge,
+        /// <summary>Actor is doing what the player told him to: Detail "ahead", "hurt" or "late". Each at most once a match.</summary>
+        Habit,
     }
 
     public static class MatchEventTypes
@@ -356,6 +360,10 @@ namespace Ringside.Sim
         public int WinnerSlot;         // wrestler who scored the fall
         public int LoserSlot;
         public FinishType FinishType;
+        /// <summary>What won it: the finisher's or the hold's name, or the big move of a surprise pin.</summary>
+        public string FinishName = "";
+        /// <summary>Won with a big move instead of the finisher.</summary>
+        public bool SurpriseFinish;
         public int Ticks;
         /// <summary>Falls won by team A and team B. A one-fall match ends 1-0. Iron man can be any score.</summary>
         public int[] Falls = new int[2];

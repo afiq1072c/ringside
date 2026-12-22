@@ -90,6 +90,8 @@ namespace Ringside.Career
         public string SignatureName = "";
         /// <summary>Move names the player favors (the moveset picker; empty = the archetype's usual mix).</summary>
         public List<string> Favorites = new List<string>();
+        /// <summary>What he goes for when ahead, hurt and late (Habits.Options). 0 = his own way, so old saves load unchanged.</summary>
+        public int HabitAhead, HabitHurt, HabitLate;
         // Narrative traits (never mechanical)
         public string Hometown = "";
         public string Dream = "";

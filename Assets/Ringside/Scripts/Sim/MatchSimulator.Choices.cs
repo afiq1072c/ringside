@@ -10,6 +10,7 @@ namespace Ringside.Sim
         readonly double[] _planFit = new double[2];
         readonly bool[] _planCalled = new bool[2];
         bool _gasCalled, _crowdCalled;
+        readonly bool[,] _habitCalled = new bool[4, 3];
 
         GamePlan PlanOf(int team) => team == 0 ? _cfg.PlanA : _cfg.PlanB;
 
@@ -78,6 +79,48 @@ namespace Ringside.Sim
             if (p == 0) return 0;
             if (FallTick < _targetTicks * Balance.PlanEarlyEnd) return Balance.PlanEarlyHitBias[p];
             return FallTick > _targetTicks * Balance.PlanLateStart ? Balance.PlanLateHitBias[p] : 0;
+        }
+
+        /// <summary>His style's taste for a move. A move the player picked for him is never held back by it.</summary>
+        double StyleLean(int slot, MoveDef mv)
+        {
+            double x = _styles[slot].LeanOf(mv);
+            var fav = _w[slot].Favorites;
+            return (x < 1 && fav != null && fav.Contains(mv.Name) ? 1.0 : x) * HabitLean(slot, mv);
+        }
+
+        bool InSituation(int slot, Situation s)
+        {
+            if (s == Situation.Late) return FallTick > _targetTicks * Balance.HabitLateStart;
+            double lead = _m[slot] - _m[_legal[Other(TeamOf(slot))]];
+            return s == Situation.Ahead ? lead >= Balance.HabitMomentumGap : lead <= -Balance.HabitMomentumGap;
+        }
+
+        double HabitLean(int slot, MoveDef mv)
+        {
+            var picks = _w[slot].Habits;
+            if (picks == null) return 1.0;
+            double x = 1.0;
+            for (var s = Situation.Ahead; s <= Situation.Late; s++)
+                if (InSituation(slot, s)) x *= Habits.Of(picks, s).LeanOf(mv);
+            return x;
+        }
+
+        double HabitHoldFinish(int slot) =>
+            _w[slot].Habits != null && InSituation(slot, Situation.Late) ? Habits.Of(_w[slot].Habits, Situation.Late).HoldFinish : 0;
+
+        /// <summary>Once a match per situation, the booth points out the habit as it lands, so the player sees his pick.</summary>
+        void CallHabit(int atk, int def, MoveDef move, bool hit)
+        {
+            var picks = _w[atk].Habits;
+            if (picks == null || !hit) return;
+            for (var s = Situation.Late; s >= Situation.Ahead; s--)
+            {
+                if (_habitCalled[atk, (int)s] || !InSituation(atk, s) || Habits.Of(picks, s).LeanOf(move) <= 1) continue;
+                _habitCalled[atk, (int)s] = true;
+                Emit(new MatchEvent { Type = MatchEventType.Habit, Actor = atk, Target = def, MoveName = move.Name, Detail = s.ToString().ToLowerInvariant() });
+                return;
+            }
         }
 
         double ChoiceWeight(int slot, int team, MoveDef mv)

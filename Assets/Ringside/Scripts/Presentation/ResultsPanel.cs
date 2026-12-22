@@ -33,7 +33,7 @@ namespace Ringside.Presentation
             string scorer = NameOf(cfg, r.WinnerSlot), loser = NameOf(cfg, r.LoserSlot);
             var scorerSnap = Snap(cfg, r.WinnerSlot);
             string finish = r.FinishType == FinishType.Submission ? "by submission" : "by pinfall";
-            string how = scorerSnap != null ? $"{scorer} beat {loser} {finish} with the {scorerSnap.FinisherName}" : finish;
+            string how = scorerSnap != null ? $"{scorer} beat {loser} {finish} {(r.SurpriseFinish ? "out of nowhere" : "with the " + (string.IsNullOrEmpty(r.FinishName) ? scorerSnap.FinisherName : r.FinishName))}" : finish;
             if (r.FinishType == FinishType.TimeLimit) how = $"{winnerName} won on falls when time ran out";
 
             panel.Add(UiKit.Label("WINNER", 26, UiKit.Muted, true));

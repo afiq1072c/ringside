@@ -91,7 +91,37 @@ namespace Ringside.UI
         }
 
         static string StatKey(WrestlerSnapshot w) =>
-            w.Power + "," + w.Speed + "," + w.Toughness + "," + w.Charisma + "," + w.Stamina + "," + (w.Favorites == null ? "" : string.Join(",", w.Favorites));
+            w.Power + "," + w.Speed + "," + w.Toughness + "," + w.Charisma + "," + w.Stamina + "," + (w.Favorites == null ? "" : string.Join(",", w.Favorites)) + "," + (w.Habits == null ? "" : string.Join(",", w.Habits));
+
+        static readonly string[] SituationTitles = { "When you're ahead", "When you're hurt", "Late in the match" };
+
+        /// <summary>Three picks on how your wrestler fights. Free, and can be changed any week.</summary>
+        VisualElement HabitCard()
+        {
+            var card = UiKit.Card(UiKit.Paper, 16);
+            card.Add(UiKit.Section("How you fight"));
+            for (var s = Situation.Ahead; s <= Situation.Late; s++)
+            {
+                var situation = s;
+                int picked = C.HabitChoice(s);
+                card.Add(UiKit.Text(SituationTitles[(int)s], 16, null, true));
+                var row = UiKit.Row();
+                row.style.flexWrap = Wrap.Wrap;
+                for (int i = 0; i < Habits.Options[(int)s].Length; i++)
+                {
+                    int choice = i;
+                    row.Add(UiKit.Button(Habits.Options[(int)s][i].Name, () =>
+                    {
+                        if (!C.SetHabit(situation, choice)) return;
+                        App.Autosave();
+                        App.RefreshHub();
+                    }, choice == picked ? UiKit.Yellow : UiKit.PaperDim, null, 15));
+                }
+                card.Add(row);
+                card.Add(UiKit.Text(Habits.Of(new[] { C.HabitChoice(Situation.Ahead), C.HabitChoice(Situation.Hurt), C.HabitChoice(Situation.Late) }, s).Sight, 14, UiKit.Muted));
+            }
+            return card;
+        }
 
         /// <summary>Pick the moves your wrestler reaches for. Free, and can be changed any week.</summary>
         VisualElement MovesetCard()

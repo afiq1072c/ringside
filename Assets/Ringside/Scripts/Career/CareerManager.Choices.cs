@@ -20,7 +20,7 @@ namespace Ringside.Career
             {
                 Name = me.Name, Archetype = me.Archetype, Power = me.Power, Speed = me.Speed, Toughness = me.Toughness, Charisma = me.Charisma,
                 Stamina = me.Stamina, Traits = me.Traits, FinisherName = me.FinisherName, FinisherType = me.FinisherType,
-                SignatureName = me.SignatureName, Favorites = me.Favorites, Popularity = me.Popularity, Chemistry = me.Chemistry,
+                SignatureName = me.SignatureName, Favorites = me.Favorites, Habits = me.Habits, Popularity = me.Popularity, Chemistry = me.Chemistry,
                 Hometown = me.Hometown, Dream = me.Dream, Taunt = me.Taunt,
             };
             int Add(int v) => Math.Max(Balance.StatMin, Math.Min(Balance.StatMax, v + gain));
@@ -46,6 +46,22 @@ namespace Ringside.Career
 
     public sealed partial class CareerManager
     {
+        static int[] HabitPicks(WrestlerState p) =>
+            p.HabitAhead == 0 && p.HabitHurt == 0 && p.HabitLate == 0 ? null : new[] { p.HabitAhead, p.HabitHurt, p.HabitLate };
+
+        /// <summary>The player's pick for one situation (an index into Habits.Options). False if there is no such pick.</summary>
+        public bool SetHabit(Situation s, int choice)
+        {
+            if (choice < 0 || choice >= Habits.Options[(int)s].Length) return false;
+            if (s == Situation.Ahead) _s.Player.HabitAhead = choice;
+            else if (s == Situation.Hurt) _s.Player.HabitHurt = choice;
+            else _s.Player.HabitLate = choice;
+            return true;
+        }
+
+        public int HabitChoice(Situation s) =>
+            s == Situation.Ahead ? _s.Player.HabitAhead : s == Situation.Hurt ? _s.Player.HabitHurt : _s.Player.HabitLate;
+
         /// <summary>Favor or drop a move. False if the list is already full or the move can't be picked. Free: no week passes.</summary>
         public bool ToggleFavorite(string move)
         {

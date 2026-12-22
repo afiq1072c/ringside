@@ -58,6 +58,10 @@ namespace Ringside
         public const double CrowdBehindWeight = 2.0;
         /// <summary>Stat lead worth a word from the booth.</summary>
         public const int StatCallGap = 12;
+        /// <summary>Momentum lead that counts as "ahead" (or, behind by it, "hurt") for the player's habit picks.</summary>
+        public const double HabitMomentumGap = 8;
+        /// <summary>Share of the match after which the "late" habit is on.</summary>
+        public const double HabitLateStart = 0.6;
         /// <summary>Stars per point of the match's average Charisma above (or below) the tier's usual, and the limit.</summary>
         public const double CharismaStarsPerPoint = 0.02;
         public const double CharismaStarsMax = 0.3;
