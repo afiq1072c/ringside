@@ -156,7 +156,7 @@ namespace Ringside.Tests
             {
                 var r = new MatchSimulator(cfg).RunToEnd();
                 var attempts = r.Events.Where(e => e.Type == MatchEventType.Move && e.MoveName == MoveCatalog.FinisherMoveId).ToList();
-                Assert.That(attempts.Count, Is.GreaterThanOrEqualTo(2), $"seed {cfg.Seed}: tease, then the finish");
+                Assert.That(attempts.Count, Is.GreaterThanOrEqualTo(r.SurpriseFinish ? 1 : 2), $"seed {cfg.Seed}: tease, then the finish"); // (a surprise pin still comes after the tease)
                 var first = attempts[0];
                 Assert.That(first.Hit, Is.False, $"seed {cfg.Seed}: first attempt lands");
                 Assert.That(r.Events.Any(e => e.Type == MatchEventType.FinisherTease && e.Tick == first.Tick), Is.True);

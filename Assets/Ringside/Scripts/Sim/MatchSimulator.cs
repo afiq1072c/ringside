@@ -39,6 +39,7 @@ namespace Ringside.Sim
         readonly MatchConfig _cfg;
         readonly Random _rng; // System.Random, seeded. NEVER UnityEngine.Random.
         readonly WrestlerSnapshot[] _w = new WrestlerSnapshot[4];
+        readonly WrestlerStyle[] _styles = new WrestlerStyle[4];
         readonly double[] _m = new double[4];
         readonly int[] _legal = { 0, 2 };
         readonly int[] _lowTicks = new int[4];
@@ -94,6 +95,7 @@ namespace Ringside.Sim
             _cap = Balance.TierStatCap[cfg.Tier];
             _edgeScale = Balance.TickEdgeScale * Balance.TierTickEdgeMultiplier[cfg.Tier];
             _style = Balance.TierStyles[cfg.Tier];
+            for (int i = 0; i < 4; i++) if (_w[i] != null) _styles[i] = WrestlerStyle.For(_w[i]);
             _baseTargetTicks = _rng.Next(_style.TargetTicksMin, _style.TargetTicksMax + 1);
             SetFallLength();
             _chainsTarget = _rng.Next(_style.ChainsMin, _style.ChainsMax + 1);
@@ -143,6 +145,7 @@ namespace Ringside.Sim
             if (_restartFor >= 0) StartNextFall();
 
             ApplyScheduledInterventions();
+            if (IronMan) CheckUrgency();
             var before = (double[])_m.Clone();
 
             if (_cfg.Tutorial && _tick == Balance.TutorialFinishTick && CanWinTick(0)) TutorialFinish();
@@ -222,7 +225,8 @@ namespace Ringside.Sim
             RingPosition leaves = DefaultLeaves(move, from);
             bool callback = move.IsBig && _countered[atk] == move.Name;
             double edge = CapEdge(Stat(_w[atk], move.Stat) - _w[def].Toughness, _cap);
-            double pHit = 0.62 + _edgeScale * edge * 2.0 + BreakerBias(atkTeam) + TutorialBias(atkTeam) + StructureHitBias(atkTeam) + PlanHitBias(atkTeam) + StatHitBias(atkTeam, atk, def);
+            double pHit = 0.62 + _edgeScale * edge * 2.0 + BreakerBias(atkTeam) + TutorialBias(atkTeam) + StructureHitBias(atkTeam) + PlanHitBias(atkTeam) + StatHitBias(atkTeam, atk, def)
+                          + _styles[atk].Edge - _styles[def].Edge;
             if (_tactics[atkTeam] == Tactics.Aggressive && move.IsBig) pHit -= 0.04;
             if (move.IsBig) pHit -= _style.BotchChance;
             bool hot = HotRun(atkTeam);
@@ -432,7 +436,8 @@ namespace Ringside.Sim
                 if (_debt > Balance.DebtRestHoldTrigger && mv.Kind == MoveKind.RestHold) x *= Balance.DebtRestHoldWeightMultiplier; // sell the damage
                 if (_tactics[team] == Tactics.Aggressive && mv.IsBig) x *= 1.5;
                 if (_tactics[team] == Tactics.Defensive && mv.Kind == MoveKind.RestHold) x *= 1.8;
-                x *= Freshness(atk, mv) * ChoiceWeight(atk, team, mv);
+                x *= Freshness(atk, mv) * ChoiceWeight(atk, team, mv) * StyleLean(atk, mv);
+                if (Desperate(team)) x *= mv.Kind == MoveKind.RestHold || mv.Kind == MoveKind.Taunt ? 0 : mv.IsBig ? Balance.IronManUrgencyBigMoves : 1; // no time to waste
                 if (HotRun(team) && !HotMove(mv)) x = 0;
                 w[i] = x; total += x;
             }
@@ -474,6 +479,7 @@ namespace Ringside.Sim
         /// </summary>
         bool TryNearFall(int atk, int def, MoveDef move)
         {
+            if (TryDesperateCover(atk, def, move)) return true;
             if (!move.IsBig || _nearFalls >= _nearFallCap) return false;
             if (_tick - _lastNearFallTick < _style.NearFallCooldownTicks) return false;
             double chance; string count;
@@ -493,7 +499,24 @@ namespace Ringside.Sim
             }
             if (_m[atk] < Balance.NearFallMomentumThreshold) return false;
             if (Roll() >= chance) return false;
+            if (TrySurprisePin(atk, def, move)) return true;
             EmitNearFall(atk, def, move.Name, count, finisher: false);
+            return true;
+        }
+
+        /// <summary>Detail of a Pin that didn't need the finisher.</summary>
+        public const string SurprisePin = "surprise";
+
+        /// <summary>The cover after a big move that nobody saw coming: this one is the three. Same rules as a finisher (after the
+        /// tease, out of a turn, never early), only in a one-fall match, and rare in a main event.</summary>
+        bool TrySurprisePin(int atk, int def, MoveDef move)
+        {
+            int team = TeamOf(atk);
+            if (_cfg.Tutorial || Falls || !_teaseDone || _outside || FallTick < _minTicks) return false;
+            if (_beat < MatchBeat.NearFall || _tick - _lastTurnTick[team] > Balance.FinishAfterTurnTicks) return false;
+            if (Roll() >= Balance.SurprisePinChance[(int)_result.Billing]) return false;
+            Pop(1.0);
+            EndMatch(team, atk, def, FinishType.Pinfall, move.Name, BodyPart.None, forced: false, surprise: true);
             return true;
         }
 
@@ -544,15 +567,17 @@ namespace Ringside.Sim
         {
             // every near-fall is used up: the match has peaked, so go home rather than trade moves with nothing at stake
             bool spent = _teaseDone && _nearFalls >= _nearFallCap && FallTick >= _minTicks;
-            if (_m[atk] <= FinisherThreshold) return false;
-            if (_beat < MatchBeat.NearFall && FallTick <= _targetTicks) return false;
+            bool urgent = Desperate(atkTeam); // he throws it the moment he can, whatever the story was doing
+            if (_m[atk] <= FinisherThreshold - (urgent ? Balance.IronManUrgencyThreshold : 0)) return false;
+            if (_beat < MatchBeat.NearFall && FallTick <= _targetTicks && !urgent) return false;
             if (_teaseDone)
             {
-                if (_tick - _lastTurnTick[atkTeam] > Balance.FinishAfterTurnTicks) return false;
-                if (FallTick < _minTicks && !CanKickOutOfFinisher(atk, def)) return false;
+                if (_tick - _lastTurnTick[atkTeam] > Balance.FinishAfterTurnTicks && !urgent) return false;
+                if (FallTick < _minTicks && !urgent && !CanKickOutOfFinisher(atk, def)) return false;
             }
             double chance = FallTick >= FinishWindowStart ? Balance.FinisherChanceFinishWindow : Balance.FinisherChanceEarly;
             if (spent) chance = Math.Max(chance, Balance.FinisherChanceSpent);
+            if (urgent) chance = Math.Max(chance, Balance.IronManUrgencyFinisherChance);
             if (FallTick > _targetTicks) chance += (FallTick - _targetTicks) * Balance.FinisherChanceFatiguePerTick;
             if (_tick <= _callFinishUntil[atkTeam]) chance += Balance.CallFinishChanceBonus;
             if (_tick <= _braceUntil[Other(atkTeam)]) chance *= Balance.BraceFinisherChanceMultiplier;
@@ -571,12 +596,14 @@ namespace Ringside.Sim
             ExecuteFinisher(atkTeam, _legal[atkTeam], _legal[Other(atkTeam)], forced: false);
         }
 
-        /// <summary>The finish this attacker goes for: their own, or (Tier 3 Technicians who worked a body part) a submission on it.</summary>
+        /// <summary>The finish this attacker goes for: their own, or a hold on the body part they have worked (how readily depends on
+        /// their style: a Technician nearly always, the others now and then). At every level.</summary>
         (string name, FinishType type, BodyPart part) FinishFor(int atk, int def)
         {
             var w = _w[atk];
-            if (_style.TechnicianSubmissions && w.Archetype == Archetype.Technician && w.FinisherType == FinishType.Pinfall
-                && TeamOf(atk) == _heatTeam && _targetPart != BodyPart.None && _partDamage[def] >= Balance.SubmissionFinishMinDamage)
+            if (w.FinisherType == FinishType.Pinfall && !_cfg.Tutorial && !Hardcore
+                && TeamOf(atk) == _heatTeam && _targetPart != BodyPart.None && _partDamage[def] >= Balance.SubmissionFinishMinDamage
+                && Roll() < _styles[atk].HoldFinish)
                 return (SubmissionName(_targetPart), FinishType.Submission, _targetPart);
             return (w.FinisherName, w.FinisherType, TeamOf(atk) == _heatTeam ? _targetPart : BodyPart.None);
         }
@@ -614,6 +641,7 @@ namespace Ringside.Sim
             {
                 double edge = CapEdge(_w[def].StatAverage - _w[atk].StatAverage, _cap);
                 double pCounter = Balance.FinisherCounterBase + _edgeScale * edge * 2.0 + BreakerBias(Other(atkTeam)) + CornerCounterBias(atkTeam);
+                if (Desperate(atkTeam)) pCounter += Balance.IronManUrgencyCounter; // rushed, and seen coming
                 if (atkTeam == _heatTeam) pCounter -= Math.Min(PartCap(atkTeam, Balance.BodyPartCounterMax), _partDamage[def] * Balance.BodyPartCounterPerPoint);
                 if (Roll() < pCounter)
                 {
@@ -738,16 +766,17 @@ namespace Ringside.Sim
             ExecuteFinisher(team, _legal[team], _legal[Other(team)], forced: true);
         }
 
-        void EndMatch(int team, int winner, int loser, FinishType ft, string finishName, BodyPart part, bool forced)
+        void EndMatch(int team, int winner, int loser, FinishType ft, string finishName, BodyPart part, bool forced, bool surprise = false)
         {
             _over = true;
+            _result.FinishName = finishName; _result.SurpriseFinish = surprise;
             _result.Falls[team] = ++_fallsWon[team];
             _result.WinningTeam = team; _result.WinnerSlot = winner; _result.LoserSlot = loser;
             _result.FinishType = ft; _result.Ticks = _tick; _result.DurationSeconds = _tick * Balance.SecondsPerTick;
             _result.ForcedFinish = forced;
             _result.FinalSellingDebt = _debt;
             var pin = new MatchEvent { Type = ft == FinishType.Submission ? MatchEventType.Submission : MatchEventType.Pin, Actor = winner, Target = loser, MoveName = finishName,
-                                       Detail = _finisherKickouts.Contains(PairKey(winner, loser)) ? "callback" : "", BodyPart = part };
+                                       Detail = surprise ? SurprisePin : _finisherKickouts.Contains(PairKey(winner, loser)) ? "callback" : "", BodyPart = part };
             Emit(pin);
             OnPin?.Invoke(pin);
         }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using Ringside.Career;
@@ -54,19 +55,26 @@ namespace Ringside.Tests.Career
         [Test]
         public void NoSpirals_RealSim_Harsh_10000Weeks()
         {
-            var cm = CareerManager.NewCareer(CareerTestUtil.Options(4040, 2.5, Difficulty.Harsh));
-            int maxLosing = 0;
-            for (int w = 0; w < 10000; w++)
+            // The longest run in 10,000 weeks is a matter of luck in any one career, so four of them: usually short, never endless.
+            var longest = new List<int>();
+            foreach (int seed in new[] { 4040, 4057, 4074, 4091 })
             {
-                cm.QuickWeek();
-                var p = cm.Player;
-                Assert.That(p.Confidence, Is.GreaterThanOrEqualTo(Balance.ConfidenceFloor));
-                Assert.That(p.TierPopularity[p.Tier], Is.GreaterThanOrEqualTo(Balance.PopularityFloor));
-                Assert.That(p.Prestige, Is.GreaterThanOrEqualTo(Balance.PrestigeFloor));
-                maxLosing = Math.Max(maxLosing, p.LosingStreak);
+                var cm = CareerManager.NewCareer(CareerTestUtil.Options(seed, 2.5, Difficulty.Harsh));
+                int maxLosing = 0;
+                for (int w = 0; w < 10000; w++)
+                {
+                    cm.QuickWeek();
+                    var p = cm.Player;
+                    Assert.That(p.Confidence, Is.GreaterThanOrEqualTo(Balance.ConfidenceFloor));
+                    Assert.That(p.TierPopularity[p.Tier], Is.GreaterThanOrEqualTo(Balance.PopularityFloor));
+                    Assert.That(p.Prestige, Is.GreaterThanOrEqualTo(Balance.PrestigeFloor));
+                    maxLosing = Math.Max(maxLosing, p.LosingStreak);
+                }
+                TestContext.WriteLine($"10,000 weeks: {cm.Save.MatchHistory.Count} matches, longest losing streak {maxLosing}, generations {cm.Save.Generation + 1}, falls {cm.Save.FallCycleCount}");
+                longest.Add(maxLosing);
+                Assert.That(maxLosing, Is.LessThanOrEqualTo(Balance.CareerStreakBreakerAt + 12), "the career streak-breaker keeps losing runs short");
             }
-            TestContext.WriteLine($"10,000 weeks: {cm.Save.MatchHistory.Count} matches, longest losing streak {maxLosing}, generations {cm.Save.Generation + 1}, falls {cm.Save.FallCycleCount}");
-            Assert.That(maxLosing, Is.LessThanOrEqualTo(Balance.CareerStreakBreakerAt + 10), "the career streak-breaker keeps losing runs short");
+            Assert.That(longest.Average(), Is.LessThanOrEqualTo(Balance.CareerStreakBreakerAt + 8), "and they are usually shorter than that");
         }
 
         [Test]

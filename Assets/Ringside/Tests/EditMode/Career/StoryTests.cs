@@ -390,6 +390,8 @@ namespace Ringside.Tests.Career
                     s.Partner = new TagPartnerState { Active = true, NpcId = mate.Id, Name = mate.Name, Trust = 40 };
                     int stat = p.Stat(a.Stat), legacy = p.Legacy;
                     string says = cm.AnswerEffects(a);
+                    bool deal = a.Fees < 0f && a.PartnerTrust != 0; // before the answer: a price, never a sum
+                    Assert.AreEqual(deal ? "costs $" + -(int)Math.Round(a.Fees * Balance.TierPay[2]) : "", cm.AnswerPrice(a), b.Id);
                     cm.MarkBeat(b, i);
                     Assert.AreEqual(100000 + (int)Math.Round(a.Fees * Balance.TierPay[2]), p.Money, b.Id);
                     Assert.AreEqual(a.Fees != 0f, says.Contains("$"), says);
@@ -411,7 +413,7 @@ namespace Ringside.Tests.Career
                 foreach (var a in b.Answers)
                 {
                     var cm = CareerManager.NewCareer(CareerTestUtil.Options(3)); cm.Save.Player.Money = 10;
-                    if (b.Id == "partner_signed" && a.Fees < 0f) { Assert.IsFalse(cm.CanAnswer(a)); StringAssert.Contains("need", cm.AnswerEffects(a)); continue; }
+                    if (b.Id == "partner_signed" && a.Fees < 0f) { Assert.IsFalse(cm.CanAnswer(a)); StringAssert.Contains("need", cm.AnswerPrice(a)); continue; }
                     Assert.IsTrue(cm.CanAnswer(a), b.Id);
                     cm.MarkBeat(b, Array.IndexOf(b.Answers, a));
                     Assert.GreaterOrEqual(cm.Save.Player.Money, 0);

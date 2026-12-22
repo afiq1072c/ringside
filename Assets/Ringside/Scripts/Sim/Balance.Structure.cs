@@ -53,7 +53,6 @@ namespace Ringside
         /// <summary>Nobody kicks out of the true finisher (it can only be countered or escaped before impact).</summary>
         public readonly bool ProtectedFinisher;
         /// <summary>Technicians may finish with a submission on the worked body part.</summary>
-        public readonly bool TechnicianSubmissions;
         /// <summary>Hope spots per heat segment, at most.</summary>
         public readonly int MaxHopeSpots;
         /// <summary>Finisher kickouts (2.9) allowed per match.</summary>
@@ -64,13 +63,13 @@ namespace Ringside
         public TierStyle(string model, int chainsMin, int chainsMax, int linksMin, int linksMax, double standoff,
                          double earlyStrike, double shineStrike, double botch, int nearFallCap, int nearFallCooldown,
                          int targetMin, int targetMax, bool strikeExchange, bool fightingSpirit, bool protectedFinisher,
-                         bool techSubs, int maxHopeSpots, int finisherKickouts, double brash)
+                         int maxHopeSpots, int finisherKickouts, double brash)
         {
             Model = model; ChainsMin = chainsMin; ChainsMax = chainsMax; ChainLinksMin = linksMin; ChainLinksMax = linksMax;
             StandoffChance = standoff; EarlyStrikeMultiplier = earlyStrike; ShineStrikeMultiplier = shineStrike; BotchChance = botch;
             NearFallCap = nearFallCap; NearFallCooldownTicks = nearFallCooldown; TargetTicksMin = targetMin; TargetTicksMax = targetMax;
             StrikeExchange = strikeExchange; FightingSpirit = fightingSpirit; ProtectedFinisher = protectedFinisher;
-            TechnicianSubmissions = techSubs; MaxHopeSpots = maxHopeSpots; FinisherKickoutsMax = finisherKickouts; BrashShotChance = brash;
+            MaxHopeSpots = maxHopeSpots; FinisherKickoutsMax = finisherKickouts; BrashShotChance = brash;
         }
     }
 
@@ -82,11 +81,11 @@ namespace Ringside
         // =====================================================================
         public static readonly TierStyle[] TierStyles =
         {
-            //            model                      chains links  stand  early shine botch nf cd   length    exch   spirit prot   subs   hope fko brash
-            new TierStyle("Backyard brawl",           1, 1,  0, 2,  0.20,  0.80, 1.20, 0.08, 1, 20, 152, 172, false, false, false, false, 2, 0, 0.45),
-            new TierStyle("Indie spotfest",           1, 1,  2, 4,  0.70,  0.30, 0.70, 0.03, 4,  6, 156, 182, false, false, false, false, 4, 1, 0.30),
-            new TierStyle("TV formula",               2, 2,  3, 5,  0.35,  0.15, 0.60, 0.01, 3, 10, 160, 195, false, false, false, false, 3, 1, 0.25),
-            new TierStyle("Strong Style / King's Road", 2, 3, 4, 6, 0.40,  0.10, 0.45, 0.00, 4,  8, 170, 198, true,  true,  true,  true,  3, 0, 0.20),
+            //            model                      chains links  stand  early shine botch nf cd   length    exch   spirit prot   hope fko brash
+            new TierStyle("Backyard brawl",           1, 1,  0, 2,  0.20,  0.80, 1.20, 0.08, 1, 20, 152, 172, false, false, false, 2, 0, 0.45),
+            new TierStyle("Indie spotfest",           1, 1,  2, 4,  0.70,  0.30, 0.70, 0.03, 4,  6, 156, 182, false, false, false, 4, 1, 0.30),
+            new TierStyle("TV formula",               2, 2,  3, 5,  0.35,  0.15, 0.60, 0.01, 3, 10, 160, 195, false, false, false, 3, 1, 0.25),
+            new TierStyle("Strong Style / King's Road", 2, 3, 4, 6, 0.40,  0.10, 0.45, 0.00, 4,  8, 170, 198, true,  true,  true,  3, 0, 0.20),
         };
 
         // =====================================================================
@@ -251,7 +250,7 @@ namespace Ringside
         public const double BodyPartSellPerPoint = 0.006, BodyPartSellMax = 0.18;
 
         // =====================================================================
-        // TIER 3 (NJPW): STRIKE EXCHANGE, FIGHTING SPIRIT, SUBMISSIONS
+        // TIER 3 (NJPW): STRIKE EXCHANGE, FIGHTING SPIRIT
         // =====================================================================
         /// <summary>Forearms traded in a StrikeExchange (alternating, one per tick) before one man drops.</summary>
         public const int StrikeExchangeMin = 3, StrikeExchangeMax = 7;

@@ -70,7 +70,7 @@ namespace Ringside.Career
         /// <summary>Can this answer be given? Only money can stand in the way.</summary>
         public bool CanAnswer(StoryAnswer a) => a.Fees >= 0f || a.PartnerTrust == 0 || _s.Player.Money + StoryMoney(a.Fees) >= 0;
 
-        /// <summary>What an answer does, said before it is given: every effect, nothing else.</summary>
+        /// <summary>What an answer does, shown once it has been given: every effect, nothing else.</summary>
         public string AnswerEffects(StoryAnswer a)
         {
             if (!CanAnswer(a)) return "you need $" + -StoryMoney(a.Fees);
@@ -90,6 +90,10 @@ namespace Ringside.Career
             else if (a.PartnerTrust > 0) l.Add("your partner stays");
             return l.Count == 0 ? "nothing changes" : string.Join(", ", l);
         }
+
+        /// <summary>What may be known before answering: only a price that has to be paid. The rest is a feeling, not a sum.</summary>
+        public string AnswerPrice(StoryAnswer a) =>
+            !CanAnswer(a) ? AnswerEffects(a) : a.Fees < 0f && a.PartnerTrust != 0 ? "costs $" + -StoryMoney(a.Fees) : "";
 
         /// <summary>The money an answer moves; nobody is ever put in debt by a scene.</summary>
         int LossOf(StoryAnswer a) { int m = StoryMoney(a.Fees); return m < 0 ? -Math.Min(-m, Math.Max(0, _s.Player.Money)) : m; }
