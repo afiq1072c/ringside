@@ -18,6 +18,7 @@ namespace Ringside.Presentation
 
         SpriteRenderer _sr;
         Transform _cam;
+        CameraRig _rig;
         int _count, _bumpFrames;
         float _hideTimer;
         readonly Dictionary<int, Sprite> _sprites = new Dictionary<int, Sprite>();
@@ -30,6 +31,7 @@ namespace Ringside.Presentation
             go.transform.SetParent(parent, false);
             var r = go.AddComponent<PixelRefCount>();
             r._cam = camera;
+            r._rig = camera != null ? camera.GetComponent<CameraRig>() : null;
             r._sr = go.AddComponent<SpriteRenderer>();
             r._sr.sortingOrder = Order;
             r._sr.enabled = false;
@@ -82,8 +84,9 @@ namespace Ringside.Presentation
             float ppu = Balance.PixelPPU;
             int y = Balance.PixelRefCountY - (_bumpFrames > 0 ? Balance.PixelRefCountBumpPx : 0);
             var p = _cam.position;
-            // The camera sits on whole pixels; offset from the top of the frame in whole pixels too.
-            transform.position = new Vector3(p.x, p.y + (Balance.PixelViewHeight / 2f - y) / ppu, 0f);
+            // Offset from the top of the picture, on whole screen pixels like the camera.
+            float half = _rig != null ? Mathf.Floor(_rig.View.ViewHeight * _rig.View.Scale / 2f) / _rig.View.Scale : Balance.PixelViewHeight / 2f;
+            transform.position = new Vector3(p.x, p.y + (half - y) / ppu, 0f);
         }
     }
 }

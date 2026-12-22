@@ -183,7 +183,14 @@ namespace Ringside.Career
                 }
             }
 
-            // SAFETY NET: only when zero offers exist. Priority: (1) Tier-1-or-lower indie booking, then (2) training, (3) rest, (4) flavor event are always actions.
+            SafetyNet(rng);
+        }
+
+        /// <summary>SAFETY NET: only when zero offers exist. Also run at the end of the week, since a release can clear the list.</summary>
+        void SafetyNet(Random rng)
+        {
+            var p = _s.Player;
+            // Priority: (1) Tier-1-or-lower indie booking, then (2) training, (3) rest, (4) flavor event are always actions.
             if (_s.Offers.Count == 0 && !IsInjured)
             {
                 int tier = Math.Min(Balance.SafetyNetMaxTier, p.Tier + 1);

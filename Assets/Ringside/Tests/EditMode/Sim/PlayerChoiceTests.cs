@@ -13,7 +13,7 @@ namespace Ringside.Tests.Sim
         {
             var me = WrestlerSnapshot.Uniform("Me", 50);
             var him = WrestlerSnapshot.Uniform("Him", 50, Archetype.HighFlyer);
-            him.Speed = 66; him.Toughness = 62; him.Stamina = 34; him.Power = 40;
+            him.Speed = 66; him.Toughness = 62; him.Stamina = 46; him.Power = 40;
             var c = MatchConfig.Singles(me, him, 1, seed);
             c.PlanA = plan;
             return c;
@@ -34,6 +34,33 @@ namespace Ringside.Tests.Sim
             double none = MonteCarloOdds.WinRateA(SpeedyOpponent(GamePlan.None), 2000);
             Assert.That(MonteCarloOdds.WinRateA(SpeedyOpponent(GamePlan.WorkLeg), 2000), Is.GreaterThan(none + 0.02));
             Assert.That(MonteCarloOdds.WinRateA(SpeedyOpponent(GamePlan.StrikeFirst), 2000), Is.LessThan(none - 0.02));
+        }
+
+        [Test]
+        public void Scouting_DescribesTheOpponent_WithoutNamingAPlan()
+        {
+            var c = SpeedyOpponent(GamePlan.None);
+            string s = GamePlans.Scouting(c.TeamA, c.TeamB);
+            Assert.That(s, Does.Contain("on the move"));
+            foreach (var p in GamePlans.All) Assert.That(s, Does.Not.Contain(GamePlans.Name(p)));
+        }
+
+        [Test]
+        public void Debrief_SaysHowTheReadWent()
+        {
+            Assert.That(GamePlans.Debrief(SpeedyOpponent(GamePlan.WorkLeg)), Does.Contain("good read"));
+            Assert.That(GamePlans.Debrief(SpeedyOpponent(GamePlan.StrikeFirst)), Does.Contain("wrong read"));
+            Assert.That(GamePlans.Debrief(SpeedyOpponent(GamePlan.None)), Does.Contain("without a plan"));
+        }
+
+        [Test]
+        public void PlansTradeStars()
+        {
+            var plain = SpeedyOpponent(GamePlan.None);
+            var result = new MatchSimulator(plain).RunToEnd();
+            double Stars(GamePlan p) => Ringside.Quality.MatchQualityScorer.Score(SpeedyOpponent(p), result, 50).Stars;
+            Assert.That(Stars(GamePlan.GoForBroke), Is.GreaterThan(Stars(GamePlan.None)));
+            Assert.That(Stars(GamePlan.WearDown), Is.LessThan(Stars(GamePlan.None)));
         }
 
         [Test]

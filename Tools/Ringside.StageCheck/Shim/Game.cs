@@ -86,7 +86,10 @@ namespace Ringside.Presentation
         public float TargetX;
         public object Cam => null;
         public static CameraRig Ensure() => new CameraRig();
-        public void SetPixelMode(bool on) { }
+        public Vector2 SpanPx;
+        public readonly FightCamera View = new FightCamera();
+        public FightShot Shot { get => View.Shot; set => View.Shot = value; }
+        public void SetPixelMode(bool on) => View.SnapTo(FightShot.Wide, Balance.PixelRingCenterX, Balance.PixelFeetY - Balance.PixelCameraFeetBias, Screen.width, Screen.height);
         public void SetBackground(Color c) { }
         public void Shake(float amplitude) { }
         public void PunchZoom(float fraction) { }
@@ -119,7 +122,8 @@ namespace Ringside.Presentation
     {
         public static PixelArenaView Build(Transform parent, int tier, int seed, ArenaVenue venue) => new PixelArenaView();
         public void SetStory(Ringside.Career.StoryCorner story) { }
-        public void SetRopes(List<RopeFlex> flex) { }
+        public static List<RopeFlex> Ropes;
+        public void SetRopes(List<RopeFlex> flex) => Ropes = flex;
         public void SetTitantron(Color c) { }
         public void ShakeBarricade() { }
         public void FrameTick() { }
@@ -127,7 +131,9 @@ namespace Ringside.Presentation
 
     public sealed class PixelFx : Component
     {
-        public void Spawn(PixelFxKind kind, Vector3 world, bool flip = false) { }
+        /// <summary>Someone filming the match (ClipTests) draws the effects.</summary>
+        public static Action<PixelFxKind, Vector3, bool> Spawned;
+        public void Spawn(PixelFxKind kind, Vector3 world, bool flip = false) => Spawned?.Invoke(kind, world, flip);
         public void FrameTick() { }
     }
 
@@ -162,6 +168,13 @@ namespace Ringside.Presentation
 
     public sealed class SubmissionCueStub { public void Hide() { } public void Set(float tension, float pulse, string line) { } }
 
+    /// <summary>What the player was told, and when (seconds from the start of the match): move names, banners, commentary.</summary>
+    public static class StageLog
+    {
+        public static readonly List<(float At, string Kind, string Text)> Lines = new List<(float, string, string)>();
+        public static void Add(string kind, string text) => Lines.Add((Time.time, kind, text));
+    }
+
     public sealed class MatchHud
     {
         public Action<float> OnSpeed; public Action OnSkip, OnSkipEntrance;
@@ -169,9 +182,9 @@ namespace Ringside.Presentation
         public readonly VisualElement Root = new VisualElement();
         public readonly SubmissionCueStub Submission = new SubmissionCueStub();
         public bool CaptionVisible => false;
-        public void AddCommentary(string line, Color? color = null) { }
-        public void Banner(string text, string sub, Color color, float realSeconds) { }
-        public void MoveCaption(string text, string sub, Color accent, bool heavy, float realSeconds) { }
+        public void AddCommentary(string line, Color? color = null) => StageLog.Add("say", line);
+        public void Banner(string text, string sub, Color color, float realSeconds) => StageLog.Add("banner", text + (string.IsNullOrEmpty(sub) ? "" : " / " + sub));
+        public void MoveCaption(string text, string sub, Color accent, bool heavy, float realSeconds) => StageLog.Add("move", text + (string.IsNullOrEmpty(sub) ? "" : " / " + sub));
         public void PlaceCaption(Vector2 panelPos) { }
         public void ClearCommentary() { }
         public void Destroy() { }

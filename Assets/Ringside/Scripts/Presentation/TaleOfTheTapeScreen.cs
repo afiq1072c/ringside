@@ -98,19 +98,17 @@ namespace Ringside.Presentation
             Between(stage, cfg, hype, rivalryLine);
             var setOdds = OddsBar(stage);
 
-            var odds = new Dictionary<GamePlan, double>();
-            double Odds()
-            {
-                if (odds.TryGetValue(cfg.PlanA, out var v)) return v;
-                try { v = MonteCarloOdds.WinRateA(cfg, Balance.OddsSimulations); }
-                catch (Exception e) { Debug.LogException(e); v = 0.5; }
-                return odds[cfg.PlanA] = v;
-            }
-            setOdds((float)Odds(), true);
+            // The odds are for the two wrestlers as they are. No number per plan: picking one is a judgement.
+            var plain = cfg.WithSeed(cfg.Seed);
+            plain.PlanA = GamePlan.None;
+            double odds = 0.5;
+            try { odds = MonteCarloOdds.WinRateA(plain, Balance.OddsSimulations); }
+            catch (Exception e) { Debug.LogException(e); }
+            setOdds((float)odds, true);
 
             // One quick, skippable pick. The tutorial is scripted, so it has none.
             bool plans = Balance.GamePlanEnabled && !cfg.Tutorial;
-            if (plans) PlanPicker(stage, cfg, () => setOdds((float)Odds(), false));
+            if (plans) PlanPicker(stage, cfg);
 
             var bell = Kit.Button("RING THE BELL", () => { Hide(); onBell?.Invoke(); }, Kit.Red, Kit.Paper, 48);
             bell.name = PadNav.DefaultFocusName; // a controller or Enter starts the match unless the player goes to a plan
@@ -324,7 +322,7 @@ namespace Ringside.Presentation
             l.style.whiteSpace = WhiteSpace.Normal;
             stage.Add(l);
             stage.Add(Line($"The hype adds {hype.Total:0.0} stars ({Balance.HypeMax:0.0} at most)", x, L.InfoTop + 48, w, 26, 20, Kit.Yellow, TextAnchor.MiddleCenter));
-            stage.Add(Line($"Chance to win, from {Balance.OddsSimulations} simulated matches", x, L.OddsTop - 28, w, 26, 18, Soft, TextAnchor.MiddleCenter));
+            stage.Add(Line($"Chance to win before any plan, from {Balance.OddsSimulations} simulated matches", x, L.OddsTop - 28, w, 26, 18, Soft, TextAnchor.MiddleCenter));
         }
 
         /// <summary>The odds as one bar the two sides push against. Returns the setter (odds of the left side, first time).</summary>
@@ -352,11 +350,9 @@ namespace Ringside.Presentation
             };
         }
 
-        static void PlanPicker(VisualElement stage, MatchConfig cfg, Action changed)
+        static void PlanPicker(VisualElement stage, MatchConfig cfg)
         {
             string scouting = GamePlans.Scouting(cfg.TeamA, cfg.TeamB);
-            const string tag = "SCOUTING: ";
-            if (scouting.StartsWith(tag, StringComparison.Ordinal)) scouting = scouting.Substring(tag.Length);
             stage.Add(Line("Your corner says: " + scouting, L.Margin, L.PlanTop - 38, 1430, 32, 23, Kit.Yellow, TextAnchor.MiddleLeft));
 
             var cards = new List<(GamePlan plan, Button card, Label text)>();
@@ -379,7 +375,6 @@ namespace Ringside.Presentation
                     if (cfg.PlanA == plan) return;
                     cfg.PlanA = plan;
                     Paint();
-                    changed();
                 }, CardBg, Kit.Paper, 26);
                 Bare(card);
                 At(card, L.Margin + i * (L.PlanWidth + L.PlanGap), L.PlanTop, L.PlanWidth, L.PlanHeight);

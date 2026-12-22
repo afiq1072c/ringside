@@ -169,8 +169,18 @@ namespace Ringside
         public const double HeatQuickTagChance = 0.05;
         /// <summary>The shining team's swap before the cut-off (per tick, once).</summary>
         public const double TagShineChance = 0.20;
-        /// <summary>The man in peril is dragged back from his corner at these points between the cut-off and the hot tag.</summary>
-        public static readonly double[] TagNearTagsAt = { 0.40, 0.75 };
+        /// <summary>Where the man in peril is stopped short of his corner (a share of the way from cut-off to hot tag),
+        /// for a heat with one, two or three of them.</summary>
+        public static readonly double[][] TagNearTagsAt = { new[] { 0.60 }, new[] { 0.40, 0.75 }, new[] { 0.28, 0.55, 0.82 } };
+        public const double TagOneNearTagChance = 0.30, TagThreeNearTagChance = 0.25;
+        /// <summary>The hot tag comes late, or the other side is ready for it and it does not turn the match.</summary>
+        public const double TagHotLateChance = 0.20, TagHotFailChance = 0.18;
+        public const double TagLateHotFraction = 0.70;
+        /// <summary>Ticks before the fire-up can come after a snuffed hot tag.</summary>
+        public const int TagStoppedTicks = 9;
+        /// <summary>After the hot tag the other side is sometimes cut off from its own corner, for this many ticks.</summary>
+        public const double TagSecondSpellChance = 0.30;
+        public const int TagSecondSpellTicks = 24;
         /// <summary>The side in control has tagged by this point of its heat.</summary>
         public const double TagHeelTagAt = 0.20;
         /// <summary>The least the man in peril suffers before the hot tag, as a share of the match.</summary>

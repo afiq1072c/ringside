@@ -54,6 +54,8 @@ namespace Ringside
         public static readonly double[] HardcoreReturnChanceByCount = { 0, 0, 0, 0, 0, 0.05, 0.15, 0.30, 0.55, 1.0 };
         /// <summary>A floor exchange is a chair shot.</summary>
         public const double HardcoreFloorChairChance = 0.30;
+        /// <summary>Share of finishers that use the table or a chair.</summary>
+        public const double HardcoreWeaponFinishChance = 0.66;
         /// <summary>A chair attempt starts with fetching it; he then has this many ticks to use it.</summary>
         public const double HardcoreFetchChance = 0.5, HardcoreArmedInitiative = 0.7;
         public const int HardcoreArmedTicks = 6, HardcoreMaxChairLandings = 2;

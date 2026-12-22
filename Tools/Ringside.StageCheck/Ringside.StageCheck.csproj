@@ -13,6 +13,7 @@
     <Compile Include="Shim/*.cs" />
     <Compile Include="../../Assets/Ringside/Scripts/Data/WrestlerLook.cs" />
     <Compile Include="../PixelPreview/Png.cs" />
+    <Compile Include="../PixelPreview/Scene.cs" />
     <Compile Include="*.cs" />
   </ItemGroup>
   <ItemGroup>

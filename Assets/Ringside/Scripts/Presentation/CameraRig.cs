@@ -5,10 +5,10 @@ using UnityEngine.Rendering.Universal;
 namespace Ringside.Presentation
 {
     /// <summary>
-    /// Orthographic match camera. Box mode: follows the action, trauma shake, punch-zoom. Pixel mode
-    /// (Fire Pro style): URP 2D PixelPerfectCamera showing a 384x216 window (Balance.PixelViewWidth/Height) of the 480x270 layout (assets PPU 16, upscale render texture,
-    /// windowbox), a deadzone follow camera that frames both wrestlers (whole-pixel pans clamped to the
-    /// arena), whole-pixel shake (1-4 px) and a short landing nudge; no zoom. Camera only (never bodies).
+    /// Orthographic match camera. Box mode: follows the action, trauma shake, punch-zoom. Pixel mode (Fire Pro style):
+    /// <see cref="FightCamera"/> picks a whole number of screen pixels per art pixel, fills any window shape with arena (no
+    /// black bars), frames both wrestlers and pushes in for the moments that matter; this puts the Unity camera there. Shake
+    /// is one art pixel at the most, with a short landing nudge. Camera only (never bodies).
     /// </summary>
     public sealed class CameraRig : MonoBehaviour
     {
@@ -20,7 +20,11 @@ namespace Ringside.Presentation
         /// <summary>Pixel mode: the point to frame, in screen px of the home frame (null = ring center).</summary>
         public Vector2? FocusPx;
         public bool PixelMode { get; private set; }
-        public readonly PixelFollowCamera Follow = new PixelFollowCamera();
+        /// <summary>Distance between the bodies that must stay in the picture (px), set with <see cref="FocusPx"/>.</summary>
+        public Vector2 SpanPx;
+        public readonly FightCamera View = new FightCamera();
+        /// <summary>How close to be: the camera travels there.</summary>
+        public FightShot Shot { get => View.Shot; set => View.Shot = value; }
 
         float _followX, _shake, _zoom, _zoomPeak, _seed;
         int _nudgePx, _nudgeFrames;
@@ -54,20 +58,13 @@ namespace Ringside.Presentation
             if (on)
             {
                 if (_ppc == null) _ppc = GetComponent<PixelPerfectCamera>();
-                if (_ppc == null) _ppc = gameObject.AddComponent<PixelPerfectCamera>();
-                _ppc.assetsPPU = Balance.PixelPPU;
-                _ppc.refResolutionX = Balance.PixelViewWidth;
-                _ppc.refResolutionY = Balance.PixelViewHeight;
-                _ppc.gridSnapping = PixelPerfectCamera.GridSnapping.UpscaleRenderTexture;
-                _ppc.cropFrame = PixelPerfectCamera.CropFrame.Windowbox;
-                _ppc.enabled = true;
+                if (_ppc != null) _ppc.enabled = false; // it scales in fixed steps and leaves bars: FightCamera does this job
                 _zoom = 0f;
-                if (Cam != null) Cam.orthographicSize = Balance.PixelViewHeight / 2f / Balance.PixelPPU;
-                Follow.SnapTo(Balance.PixelRingCenterX, Balance.PixelFeetY - Balance.PixelCameraFeetBias);
+                if (Cam != null) Cam.rect = new Rect(0f, 0f, 1f, 1f);
+                Snap();
             }
             else
             {
-                if (_ppc != null) _ppc.enabled = false;
                 if (Cam != null) Cam.orthographicSize = Balance.CameraOrthoSize;
             }
         }
@@ -91,7 +88,16 @@ namespace Ringside.Presentation
         public void SnapTo(float x)
         {
             TargetX = x; _followX = x;
-            if (PixelMode) Follow.SnapTo(FocusPx?.x ?? Balance.PixelRingCenterX, FocusPx?.y ?? Balance.PixelFeetY - Balance.PixelCameraFeetBias);
+            if (PixelMode) Snap();
+        }
+
+        Vector2 Focus => FocusPx ?? new Vector2(Balance.PixelRingCenterX, Balance.PixelFeetY - Balance.PixelCameraFeetBias);
+
+        void Snap()
+        {
+            if (Cam == null) return;
+            var f = Focus;
+            View.SnapTo(FightShot.Wide, f.x, f.y, Cam.pixelWidth, Cam.pixelHeight);
         }
 
         void LateUpdate()
@@ -103,14 +109,18 @@ namespace Ringside.Presentation
 
             if (PixelMode)
             {
-                var focus = FocusPx ?? new Vector2(Balance.PixelRingCenterX, Balance.PixelFeetY - Balance.PixelCameraFeetBias);
-                Follow.Update(focus.x, focus.y, dt);
+                var focus = Focus;
+                int w = Cam.pixelWidth, h = Cam.pixelHeight;
+                View.Update(focus.x, focus.y, SpanPx.x, SpanPx.y, dt, w, h);
                 int amp = _shake > 0.004f ? Mathf.Clamp(Mathf.RoundToInt(_shake * Balance.PixelShakePxPerUnit), 1, Balance.PixelShakeMaxPx) : 0;
                 int sx = amp > 0 ? Random.Range(-amp, amp + 1) : 0, sy = amp > 0 ? Random.Range(-amp, amp + 1) : 0;
                 if (_nudgeFrames > 0) { sy += _nudgePx; _nudgeFrames--; }
                 float ppu = Balance.PixelPPU;
+                Cam.orthographicSize = h / (2f * View.Scale * ppu);
+                // An odd window size puts the centre in the middle of a screen pixel: half a pixel back onto the grid.
+                float ox = (w & 1) == 1 ? 0.5f / View.Scale : 0f, oy = (h & 1) == 1 ? 0.5f / View.Scale : 0f;
                 // Screen y grows down; world y grows up.
-                transform.position = new Vector3((Follow.X + sx) / ppu, -(Follow.Y + sy) / ppu, -10f);
+                transform.position = new Vector3((View.X + sx + ox) / ppu, -(View.Y + sy + oy) / ppu, -10f);
                 return;
             }
 
