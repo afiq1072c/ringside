@@ -17,6 +17,7 @@ namespace Ringside.Tools
     ///   ... -- quality [hot] 5-Star distribution over 1000 matches (hot = max-hype configs)
     ///   ... -- logs [n]     n readable match logs to Tools/MatchLogHarness/output/match_XX.txt
     ///   ... -- styles [n]   how different the four types look (moves on screen, a guess from the first 30 s), who beats whom, how matches end
+    ///   ... -- stars [n]    star ratings by billing and tier, and what each part of the formula gave
     ///   ... -- drama [n]    near-falls in the last two minutes, and what happens between a failed finisher and the next
     ///   ... -- pace [n]     real-time length of a normal singles match at 1x (before/after MatchPacing) and the clock
     /// </summary>
@@ -38,6 +39,7 @@ namespace Ringside.Tools
                 case "styles": StyleReport.Run(args.Length > 1 && int.TryParse(args[1], out var sn) ? sn : 1200); break;
                 case "drama": DramaReport.Run(args.Length > 1 && int.TryParse(args[1], out var dn) ? dn : 1500); break;
                 case "quality": QualityDist(args.Length > 1 && args[1] == "hot"); break;
+                case "stars": StarReport.Run(args.Length > 1 && int.TryParse(args[1], out var qn) ? qn : 1000); break;
                 case "logs": Logs(args.Length > 1 && int.TryParse(args[1], out var n) ? n : 10); break;
                 default: Stats(); Logs(10); break;
             }

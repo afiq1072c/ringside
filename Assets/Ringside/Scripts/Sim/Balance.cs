@@ -135,8 +135,9 @@ namespace Ringside
         /// <summary>Above this debt, wrestlers favor rest holds (they sell the damage).</summary>
         public const double DebtRestHoldTrigger = 20.0;
         public const double DebtRestHoldWeightMultiplier = 2.5;
-        /// <summary>Debt at the finish that zeroes the internal-logic base score.</summary>
-        public const double DebtNormalizer = 60.0;
+        /// <summary>Debt at the finish that zeroes the internal-logic base score. Matches end between about 55 and 115 (half of them near 85): at 60 that
+        /// part of the rating was nearly always nothing, so no match could reach five stars and good selling went unnoticed.</summary>
+        public const double DebtNormalizer = 120.0;
 
         // =====================================================================
         // TRAITS (effects stay small: traits differentiate, they don't decide)
