@@ -493,6 +493,7 @@ namespace Ringside.Career
                 Index = _s.MatchHistory.Count, Week = _s.Week, Tier = pm.Tier, PromotionId = pm.PromotionId, OpponentName = pm.OpponentName, OpponentId = pm.OpponentId,
                 Kind = pm.Kind, Stakes = pm.Stakes, Label = pm.Label, Won = won, Stars = stars, DisplayStars = q.DisplayStars, Seed = pm.Config.Seed,
                 Finish = result.FinishType, Ticks = result.Ticks, Config = pm.Config, Tutorial = pm.IsTutorialMatch, PlayerName = p.Name,
+                HasPlayerLook = true, PlayerLook = (p.Look ?? new LookChoice()).Copy(), PlayerLookVariant = p.LookVariant,
             };
             if (result.Events != null && result.Events.Count > 0)
             {

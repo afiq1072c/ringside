@@ -936,11 +936,13 @@ namespace Ringside.Presentation
         // ================================================================== highlights reel
 
         /// <summary>Re-run the sim deterministically and show only the highlight moments (~30 s), then the stars.</summary>
-        public void PlayHighlights(MatchConfig cfg, List<int> eventIndices, QualityReport report, List<RecordedIntervention> interventions, Action onDone)
+        public void PlayHighlights(MatchConfig cfg, List<int> eventIndices, QualityReport report, List<RecordedIntervention> interventions, Action onDone,
+            WrestlerLook[] looks = null)
         {
             ResultsPanel.Hide();
             var opts = new MatchPresentationOptions { ShowResultsPanel = false, Speed = Balance.HighlightPlaybackSpeed, Entrances = false };
             if (_opts != null && _cfg == cfg) { opts.CommentarySlots = _opts.CommentarySlots; opts.Looks = _opts.Looks; opts.ArenaName = _opts.ArenaName; opts.PixelArt = _opts.PixelArt; }
+            if (looks != null) opts.Looks = looks;
             BuildStage(cfg, opts);
             if (interventions != null) foreach (var iv in interventions) _sim.ScheduleIntervention(iv.Tick, iv.Team, iv.Kind, iv.Arg);
             _highlightMode = true;
