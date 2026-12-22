@@ -88,9 +88,21 @@ namespace Ringside.EditorTools
             try { cmd = System.IO.File.ReadAllText(CmdPath).Trim(); System.IO.File.Delete(CmdPath); }
             catch (System.Exception) { return; }
             Debug.Log("[Ringside] remote command: " + cmd);
+            foreach (var line in cmd.Split('\n'))
+            {
+                if (line.Trim().Length > 0) Execute(line.Trim());
+            }
+        }
+
+        static void Execute(string cmd)
+        {
             var parts = cmd.Split(' ');
             switch (parts[0])
             {
+                case "click": case "advance": case "list": case "burst": case "timescale": case "weeks": case "match": case "scene":
+                    if (EditorApplication.isPlaying) Ringside.UI.QaHook.Do(cmd);
+                    else Debug.LogWarning("[Ringside] not in play mode: " + cmd);
+                    break;
                 case "refresh": Refresh(); UnityEditor.Compilation.CompilationPipeline.RequestScriptCompilation(); break;
                 case "stop": Stop(); break;
                 case "remote": PlayerPrefs.SetInt(Ringside.UI.Autoplayer.RemoteKey, 1); Run(10); break;

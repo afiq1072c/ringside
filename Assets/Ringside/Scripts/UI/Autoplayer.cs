@@ -174,7 +174,7 @@ namespace Ringside.UI
             try { ScreenCapture.CaptureScreenshot(Path.Combine(_dir, name + ".png")); } catch (Exception e) { Write("shot failed " + e.Message); }
         }
 
-        void Collect(List<Button> buttons, List<string> texts)
+        internal static void Collect(List<Button> buttons, List<string> texts)
         {
             var docs = FindObjectsByType<UIDocument>(FindObjectsSortMode.None).OrderByDescending(d => d.panelSettings != null ? d.panelSettings.sortingOrder * 1000 + d.sortingOrder : d.sortingOrder);
             foreach (var d in docs)
@@ -272,7 +272,7 @@ namespace Ringside.UI
             return sb.ToString();
         }
 
-        static void Click(Button b)
+        internal static void Click(Button b)
         {
             CheckReachable(b);
             try
