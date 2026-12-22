@@ -76,8 +76,6 @@ namespace Ringside.UI
             var tp = C.GetTierProgress();
             var pd = PresetWrestlers.Promotion(S.HomePromotionId);
 
-            // ---- new-player guide (first few matches only)
-            if (p.Matches < 3) page.Add(FirstWeeksGuide(p));
 
             // ---- header: portrait + identity
             var head = UiKit.Card(UiKit.Paper, 16);
@@ -228,22 +226,31 @@ namespace Ringside.UI
             return c;
         }
 
-        /// <summary>A short "how a week works" card for the first matches, so a new player knows what to click next.</summary>
-        VisualElement FirstWeeksGuide(WrestlerState p)
+        /// <summary>One sentence of help for the page on screen (see <see cref="HubTips"/>); none right after a story chapter.</summary>
+        VisualElement Tip()
         {
-            var c = UiKit.Card(UiKit.Yellow, 16);
-            c.Add(UiKit.Section("How to play: one move per week"));
-            string next = C.IsYoungLion ? (p.Wear >= Balance.UiWearWarn ? "Your body is worn down. Rest this week (Training tab)." : "Train a stat. The dojo puts you on the card every week.") : p.Matches == 0
-                ? "Start with Training or Booking. Pick one and the week plays out."
-                : p.Wear >= Balance.UiWearWarn ? "Your body is worn down. Rest this week (Training tab) before the next match."
-                : "Nice. Now Train a stat or take a booking from the Booking tab.";
-            c.Add(UiKit.Text("NEXT: " + next, 18, UiKit.Red, true));
-            c.Add(UiKit.Text("1. TRAINING raises your five stats (costs money, adds wear).", 15));
-            c.Add(UiKit.Text(C.IsYoungLion ? "2. DOJO RESPECT comes from good matches, won or lost." : "2. BOOKING lists match offers. Matches earn money, popularity and stars.", 15));
-            c.Add(UiKit.Text(C.IsYoungLion ? "3. Graduate, and offers start. Losing on the way costs you nothing." : "3. Enough POPULARITY and prestige moves you up a tier. Watch the Road bar below.", 15));
-            c.Add(UiKit.Text("4. WEAR builds up and causes injuries. Rest before it turns red.", 15));
-            c.Add(UiKit.Text("Stuck? QUICK WEEK (Space) lets your manager pick a sensible move. Hover anything for a tip.", 14, UiKit.Muted));
-            return c;
+            if (App.TipsQuiet) return null;
+            TipPlace place;
+            if (Tab == HubTab.Career) place = TipPlace.Career;
+            else if (Tab == HubTab.Booking) place = TipPlace.Booking;
+            else if (Tab == HubTab.Training) place = TipPlace.Training;
+            else return null;
+            var p = C.Player;
+            string text = HubTips.For(place, p.Matches, p.Wear, C.Offers.Count, C.IsYoungLion);
+            if (text == null) return null;
+            var strip = UiKit.Row();
+            strip.style.flexWrap = Wrap.NoWrap;
+            strip.style.flexShrink = 0;
+            strip.style.alignSelf = Align.FlexStart;
+            strip.style.maxWidth = Length.Percent(100);
+            strip.style.backgroundColor = UiKit.Ink;
+            strip.style.borderLeftWidth = 8; strip.style.borderLeftColor = UiKit.Yellow;
+            strip.style.paddingLeft = 12; strip.style.paddingRight = 14; strip.style.paddingTop = 8; strip.style.paddingBottom = 8;
+            strip.style.marginBottom = 10;
+            var label = UiKit.Text(text, 17, UiKit.Paper, true);
+            label.style.flexShrink = 1;
+            strip.Add(label);
+            return strip;
         }
 
         static string StatTip(StatType st)

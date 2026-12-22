@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """The pre-match screen without Unity: real pictures, texts and odds from `PixelPreview -- <dir> poster`, laid out in HTML
-with the measures of FightPosterLayout / TaleOfTheTapeScreen. Usage: pre_match_mock.py <dir> <chromium>
+with the measures of FightPosterLayout / TaleOfTheTapeScreen. Usage: pre_match_mock.py <dir> <chromium> [width height]
 After `poster film` it also writes <name>.gif with the signature moves playing on the video screen."""
 import json, pathlib, re, subprocess, sys
 from html import escape
 
 out = pathlib.Path(sys.argv[1]).resolve(); chrome = sys.argv[2]
+VW, VH = (int(sys.argv[3]), int(sys.argv[4])) if len(sys.argv) > 4 else (1920, 1080)  # window shape, as in Unity: the stage is scaled to fit
 root = pathlib.Path(__file__).resolve().parent.parent / "Assets/Ringside"
 fonts = root / "Resources/Ringside/Fonts"
 src = (root / "Scripts/Animation/Core/Pixel/FightPosterArt.cs").read_text()
@@ -27,7 +28,7 @@ def img(f, x, w): return f'<img src="{f}" style="position:absolute;left:{x}px;to
 
 def page(n, d, shot, still, png):
     h = []
-    h += [img(f"{n}_back.png", 0, 1920), img(f"{n}_a.png", 0, 900), img(f"{n}_b.png", 1020, 900), img(f"{n}_tape.png", 672, 576)]
+    h += [f'<img src="{n}_back.png" style="position:absolute;left:-480px;top:-204px;width:2880px;image-rendering:pixelated">', img(f"{n}_a.png", 0, 900), img(f"{n}_b.png", 1020, 900), img(f"{n}_tape.png", 672, 576)]
     h.append(f'<img src="{still}" style="position:absolute;left:{SX}px;top:{SY}px;width:{SW}px;image-rendering:pixelated">')
     if shot >= 0:
         s = d["shots"][shot]; room = max(0, SW - 40 - int(len(s["move"]) * 36 * .42))
@@ -41,7 +42,7 @@ def page(n, d, shot, still, png):
             h.append(t(v, x, y - 1, TS, 38, 42 if v > o else 34, YEL if v > o else PAPER if v == o else SOFT, al, "D"))
             h.append(f'<div style="position:absolute;left:{x}px;top:{y+36}px;width:{TS}px;height:6px;background:#fff3;display:flex;justify-content:{"flex-end" if al=="right" else "flex-start"}"><i style="width:{v}%;background:{col}"></i></div>')
         y += RH
-    h.append(f'<div style="position:absolute;left:0;top:{TOP}px;width:1920px;height:{1080-TOP}px;box-sizing:border-box;background:#140e1c;border-top:6px solid {PAPER}"></div>')
+    h.append(f'<div style="position:absolute;left:-480px;top:{TOP}px;width:2880px;height:{1620-204-TOP}px;box-sizing:border-box;background:#140e1c;border-top:6px solid {PAPER}"></div>')
     h.append(t(d["head"], 160, 6, 1600, 78, 76, YEL, "center", "D", 5, extra="letter-spacing:3px;"))
     h.append(t(d["place"], 460, 82, 1000, 30, 23, PAPER, "center", outline=2))
     h.append(t(((d["moment"] + ". " if d["moment"] else "") + d["rules"]).strip(), 460, 110, 1000, 28, 21, YEL, "center", outline=2))
@@ -62,9 +63,9 @@ def page(n, d, shot, still, png):
         on = p["on"]
         h.append(f'<div style="position:absolute;box-sizing:border-box;left:{M+i*(PW+PG)}px;top:{PT}px;width:{PW}px;height:{PH}px;border-radius:10px;border:3px solid {PAPER if on else "#75698a"};border-bottom-width:5px;background:{YEL if on else "#2e253d"}">' + t(p["name"].upper(), 14, 6, 250, 32, 30, INK if on else PAPER, font="D") + t(p["text"], 14, 40, PW - 34, 62, 17, INK if on else SOFT, wrap=True, extra="align-items:flex-start;") + "</div>")
     h.append(f'<div style="position:absolute;box-sizing:border-box;left:{1920-M-BW}px;top:{PT}px;width:{BW}px;height:{PH}px;border-radius:10px;border:4px solid {PAPER};border-bottom-width:6px;background:{RED}">' + t("RING THE BELL", 0, 0, BW - 8, PH - 10, 55, PAPER, "center", "D") + "</div>")
-    css = f"@font-face{{font-family:D;src:url('{fonts}/Jersey10-Regular.ttf')}}@font-face{{font-family:O;src:url('{fonts}/Outfit-SemiBold.ttf')}}body{{margin:0;width:1920px;height:1080px;overflow:hidden;position:relative}}"
-    (out / (n + ".html")).write_text(f"<meta charset=utf-8><style>{css}</style>" + "".join(h))
-    subprocess.run([chrome, "--headless", "--no-sandbox", "--hide-scrollbars", "--allow-file-access-from-files", "--window-size=1920,1080", f"--screenshot={png}", f"file://{out}/{n}.html"], check=True, stderr=subprocess.DEVNULL)
+    css = f"@font-face{{font-family:D;src:url('{fonts}/Jersey10-Regular.ttf')}}@font-face{{font-family:O;src:url('{fonts}/Outfit-SemiBold.ttf')}}body{{margin:0;width:{VW}px;height:{VH}px;overflow:hidden;position:relative;background:#140e1c}}#stage{{position:absolute;left:{(VW-1920)/2}px;top:{(VH-1080)/2}px;width:1920px;height:1080px;transform:scale({min(VW/1920, VH/1080)})}}"
+    (out / (n + ".html")).write_text(f"<meta charset=utf-8><style>{css}</style><div id=stage>" + "".join(h) + "</div>")
+    subprocess.run([chrome, "--headless", "--no-sandbox", "--hide-scrollbars", "--allow-file-access-from-files", f"--window-size={VW},{VH}", f"--screenshot={png}", f"file://{out}/{n}.html"], check=True, stderr=subprocess.DEVNULL)
 
 def film(n, d):
     """The whole reel over one screenshot per caption, at half size."""
