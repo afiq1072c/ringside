@@ -3,6 +3,7 @@ namespace Ringside
 {
     public static partial class Balance
     {
+        public const string YoungLionArena = "The Dojo";
         public const string LabelYoungLion = "Young Lion match";
         /// <summary>Added to every stat of the senior across the ring: losing is the normal result.</summary>
         public const int YoungLionSeniorStatBonus = 36;

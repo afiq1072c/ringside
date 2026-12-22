@@ -1091,6 +1091,7 @@ namespace Ringside.Presentation
                 _stage.ClearHitStop();
                 PlaceAll(spread: false);
                 SyncFallScore();
+                _scripted = false; _ref?.Watch(); _refCount?.Hide(); // a fall earlier in the reel leaves these set
                 SyncHardcore();
                 _hud.ClearCommentary();
                 _hud.Banner("REPLAY " + (k + 1) + "/" + ticks.Count, "", new Color(0.7f, 0.85f, 1f), Balance.HighlightCardSeconds);

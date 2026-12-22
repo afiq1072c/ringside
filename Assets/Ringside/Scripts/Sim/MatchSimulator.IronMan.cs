@@ -30,7 +30,7 @@ namespace Ringside.Sim
             if (_outside) ReturnAll();
             _over = true;
             _restartFor = -1;
-            _result.WinningTeam = team; _result.WinnerSlot = _lastScorer[team]; _result.LoserSlot = _lastVictim[team];
+            _result.WinningTeam = team; _result.WinnerSlot = _legal[team]; _result.LoserSlot = _legal[Other(team)]; // the two in the ring at the bell
             _result.FinishType = FinishType.TimeLimit; _result.Ticks = _tick; _result.DurationSeconds = _tick * Balance.SecondsPerTick;
             _result.FinalSellingDebt = _debt;
             var end = new MatchEvent { Type = MatchEventType.TimeLimit, Actor = _result.WinnerSlot, Target = _result.LoserSlot, Value = _fallsWon[team] };

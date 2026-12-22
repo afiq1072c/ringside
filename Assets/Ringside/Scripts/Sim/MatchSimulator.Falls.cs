@@ -41,7 +41,8 @@ namespace Ringside.Sim
                      : Balance.TwoFallsLength[_fall - 1];
             _targetTicks = (int)Math.Round(_baseTargetTicks * f);
             _minTicks = (int)Math.Round(Balance.MinMatchTicks * f);
-            _maxTicks = (int)Math.Round(Balance.MaxMatchTicks * f);
+            // the ceiling is a backstop: looser than the target, so a fall seldom ends on it
+            _maxTicks = (int)Math.Round(Balance.MaxMatchTicks * (!Falls ? 1.0 : IronMan ? f * 1.25 : Balance.TwoFallsLength[2]));
         }
 
         /// <summary>The second fall of three, or any iron man fall: the side behind digs in (positive for them, negative

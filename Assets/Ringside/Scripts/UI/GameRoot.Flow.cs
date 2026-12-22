@@ -117,8 +117,9 @@ namespace Ringside.UI
             var pd = PresetWrestlers.Promotion(Career.Save.HomePromotionId);
             var modal = UiKit.Modal(out var card, 720, UiKit.Yellow);
             card.Add(UiKit.Headline(UiFormat.Week(Career.Week).ToUpperInvariant() + ": FIGHT NIGHT", 48, UiKit.Paper));
-            card.Add(UiKit.Text((pd != null ? pd.Arena + ". " : "") + "Somebody dragged a mattress into the yard and called it a ring. " +
-                                Career.Player.Name + " wrestles tonight.", 20));
+            card.Add(UiKit.Text(Career.IsYoungLion
+                ? "The Dojo. Mats, a ring older than you, and seniors who don't go easy. " + Career.Player.Name + " wrestles tonight."
+                : (pd != null ? pd.Arena + ". " : "") + "Somebody dragged a mattress into the yard and called it a ring. " + Career.Player.Name + " wrestles tonight.", 20));
             card.Add(UiKit.Spacer(8));
             card.Add(UiKit.Text(Career.Save.SimpleMode
                 ? "Simple mode: the match plays itself and you'll see the result, the stars and the highlights."

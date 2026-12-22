@@ -20,7 +20,8 @@ namespace Ringside.Career
                     new[] { Opt("Fire back on the mic", "+" + Balance.PromoCalloutRivalry + " rivalry with " + _s.Rival.Name + ", a little popularity."), Opt("Ignore him", "Nothing happens.") }, 1, _s.Rival.NpcId);
 
             var m = o.Marquee;
-            if (m.CrossesIntoCareer && m.Kind == MarqueeKind.ChampionInjured)
+            bool away = _s.YoungLion.Active || _s.Excursion.Active; // no offers reach the dojo or the tour
+            if (!away && m.CrossesIntoCareer && m.Kind == MarqueeKind.ChampionInjured)
             {
                 var t = _s.World.Title(m.TitleId);
                 if (t != null && _s.Offers.Count < Balance.MaxConcurrentOffers && !HasOfferFrom(t.PromotionId, BookingKind.TitleShot))
@@ -29,7 +30,7 @@ namespace Ringside.Career
                     MakeTitleShotOffer(t, BookingKind.TitleShot, "Title shot: the " + t.Name + " is vacant");
                 }
             }
-            else if (m.CrossesIntoCareer && m.Kind == MarqueeKind.TournamentSlotOpens)
+            else if (!away && m.CrossesIntoCareer && m.Kind == MarqueeKind.TournamentSlotOpens)
             {
                 var pd = PresetWrestlers.Promotion(m.PromotionId);
                 if (pd != null && _s.Offers.Count < Balance.MaxConcurrentOffers && !HasOfferFrom(pd.Id, BookingKind.TournamentSlot))
@@ -140,6 +141,8 @@ namespace Ringside.Career
                 if (!n.IsRival && (weakest == null || n.StatAverage() < weakest.StatAverage())) weakest = n;
             var pm = PlanSingles(rng, pd, weakest ?? PickOpponent(rng, pd.Id), Stakes.Standard, MatchKind.Singles, "Tutorial");
             pm.IsTutorialMatch = true;
+            // A Young Lion learns in the dojo, and this first loss is as free as the others.
+            if (_s.YoungLion.Active) { pm.IsYoungLion = true; pm.Config.Venue = ArenaVenue.Dojo; pm.ArenaName = pm.Config.ArenaName = Balance.YoungLionArena; }
             return pm;
         }
 
