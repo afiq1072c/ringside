@@ -48,9 +48,11 @@ namespace Ringside.Presentation
             {
                 yield return CoverSequence(winner, loser);
                 _audio.Gasp();
+                if (!_highlightMode) Music.DropOut(); // silent through the count, like any cover
                 yield return RefereeCount(PinCountEnd.Three);
             }
             _audio.RingBell();
+            Music.SlamBack(); // the match goes on: back in on the bell
             _arena.Pop(1f);
             _audio.Pop(1f);
             SyncFallScore();

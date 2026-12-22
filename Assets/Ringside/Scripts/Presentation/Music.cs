@@ -23,6 +23,10 @@ namespace Ringside.Presentation
         float[] _rate;                // gain change per second for each source
         readonly float[] _trim = { 1f, 1f, 1f }; // per-track loudness trim (Balance.MusicTrackTrim)
         float[] _lvl;                 // the level each source was last playing at, kept while it fades out
+        float[] _mul;                 // each source's match-shape multiplier (quiet start, heat, drop-outs), kept while it fades out
+        // The match bed follows the match without changing track (MatchMusicMix): _shape = heat, _hold = near-fall drop-outs.
+        bool _shaping;
+        float _shape = 1f, _shapeGoal = 1f, _hold = 1f, _holdGoal = 1f, _holdRate = 1f, _holdTimer;
         string _current;
         float _level = 1f;            // current track's level (bed under the match is quieter)
         static float _volume = Balance.MusicDefaultVolume;
@@ -42,6 +46,7 @@ namespace Ringside.Presentation
                     _i._gain = new float[3];
                     _i._rate = new float[3];
                     _i._lvl = new float[3];
+                    _i._mul = new float[] { 1f, 1f, 1f };
                     for (int k = 0; k < 3; k++) _i._src[k] = _i.MakeSource();
                 }
                 return _i;
@@ -117,6 +122,37 @@ namespace Ringside.Presentation
             if (_i != null) _i._level = Mathf.Clamp01(level);
         }
 
+        // ---- the match bed follows the match (MatchDirector drives these; any track works, so a new bed is a name change) ----
+
+        /// <summary>Start shaping the track that is playing now. quietStart = silent until SetMatchShape raises it.</summary>
+        public static void BeginMatchShaping(bool quietStart)
+        {
+            var m = I;
+            m._shaping = true;
+            m._shape = m._shapeGoal = quietStart ? 0f : 1f;
+            m._hold = m._holdGoal = 1f;
+        }
+
+        /// <summary>Where the bed should sit now (0..1, MatchMusicMix.Level); it moves there gently.</summary>
+        public static void SetMatchShape(float goal)
+        {
+            if (_i != null && _i._shaping) _i._shapeGoal = Mathf.Clamp01(goal);
+        }
+
+        /// <summary>A cover: the music cuts out fast so the referee's count is heard. Lifts itself if nobody calls SlamBack.</summary>
+        public static void DropOut()
+        {
+            if (_i == null || !_i._shaping) return;
+            _i._holdGoal = 0f; _i._holdRate = 1f / Balance.MusicDropOutSeconds; _i._holdTimer = Balance.MusicDropOutMaxSeconds;
+        }
+
+        /// <summary>A kick-out: the music slams straight back in (same track, same place).</summary>
+        public static void SlamBack()
+        {
+            if (_i == null) return;
+            _i._holdGoal = 1f; _i._holdRate = 1f / Balance.MusicSlamBackSeconds;
+        }
+
         public static void Stop(float fade = -1f) { if (_i != null) _i.FadeTo(null, fade < 0 ? Balance.MusicCrossfadeSeconds : fade, 1f, true); }
 
         static bool Resumable(string track) => track == MenuTitle || track == MenuHub || track == Training;
@@ -144,6 +180,7 @@ namespace Ringside.Presentation
             }
             _current = track;
             _level = level;
+            _shaping = false; _shape = _shapeGoal = 1f; _hold = _holdGoal = 1f; // a new track is never shaped until asked
             if (track == null) { _active = -1; return; }
             var clip = Resources.Load<AudioClip>("Ringside/Music/" + track);
             if (clip == null) { Debug.LogWarning("[Ringside] music missing: " + track); _active = -1; return; }
@@ -163,7 +200,7 @@ namespace Ringside.Presentation
             a.time = t;
             a.Play();
             _gain[pick] = 0f; _rate[pick] = 1f / seconds;
-            _trim[pick] = Balance.MusicTrackTrim(track); _lvl[pick] = level;
+            _trim[pick] = Balance.MusicTrackTrim(track); _lvl[pick] = level; _mul[pick] = 1f;
             _active = pick;
         }
 
@@ -190,14 +227,21 @@ namespace Ringside.Presentation
                 _bed.volume = AudioLevels.Crowd * Balance.MusicDefaultVolume * _bedLevel * _bedGain; // crowd noise: the Crowd slider
                 if (_bedGoal <= 0f && _bedGain <= 0f) _bed.Stop();
             }
+            if (_shaping)
+            {
+                float dt = Time.unscaledDeltaTime;
+                _shape = Mathf.MoveTowards(_shape, _shapeGoal, Balance.MusicMatchShapePerSecond * dt);
+                if (_holdGoal <= 0f && (_holdTimer -= dt) <= 0f) { _holdGoal = 1f; _holdRate = 1f; } // a skip mid-count: come back
+                _hold = Mathf.MoveTowards(_hold, _holdGoal, _holdRate * dt);
+            }
             for (int k = 0; k < _src.Length; k++)
             {
                 var a = _src[k];
                 if (!a.isPlaying) continue;
                 float goal = k == _active ? 1f : 0f;
                 _gain[k] = Mathf.MoveTowards(_gain[k], goal, _rate[k] * Time.unscaledDeltaTime);
-                if (k == _active) _lvl[k] = _level;
-                a.volume = _volume * _lvl[k] * _gain[k] * _trim[k];
+                if (k == _active) { _lvl[k] = _level; _mul[k] = _shaping ? _shape * _hold : 1f; }
+                a.volume = _volume * _lvl[k] * _gain[k] * _trim[k] * _mul[k];
                 if (k != _active && _gain[k] <= 0f) a.Stop();
             }
         }
