@@ -89,7 +89,7 @@ namespace Ringside.Sim
             _nearFalls = 0; _stretchNearFalls = 0; _stretchStartTick = -1; _rollUpUsed = false; _finisherKickoutsUsed = 0;
             _exchangeOn = false; _exchangePending = false; _exchangesDone = 0; _spiritTeam = -1; _spiritUntil = -1;
             _nearFallWindow = 0; _brashPending = -1;
-            _chainOpen = false; _chainEndNext = false; _ropes = false; _holder = -1;
+            _chainOpen = false; _hotRun = 0; _chainEndNext = false; _ropes = false; _holder = -1;
             _chainPos = RingPosition.Tied; _chainRecipe = null; _chainStandoff = false;
             SeqReset(); _seqTick = -99;
             Array.Clear(_countered, 0, _countered.Length);
