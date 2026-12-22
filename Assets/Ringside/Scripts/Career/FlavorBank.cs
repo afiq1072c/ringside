@@ -49,6 +49,16 @@ namespace Ringside.Career
                 "A letter in crayon: a ring, a referee, and {name} about ten feet tall.",
                 "\"My dad and I stopped talking for a year,\" a letter says. \"We started again over your match.\"",
                 "A fan warns {name} that the next opponent looks sneaky. It does not say which one.");
+            c.Register("goal.offer",
+                "A quiet week. {promoter} asks what you want people to say about this year.",
+                "You've made it to the top of the card. Staying there is easier with something to chase.",
+                "An old-timer corners {name}: \"Everybody gets to the top. What are you doing up here?\"",
+                "The calendar turns over. {name} writes one thing on the inside of the locker door.");
+            c.Register("goal.done",
+                "{goal}: done. {name} said it would happen and then went and did it.",
+                "That's {goal} in the books. Even {rival} can't argue with it.",
+                "{name} closes out {goal} and, for one night, has nothing left to prove.",
+                "{goal} is complete. {promoter} pretends to have planned it.");
             c.Register("stable.invite",
                 "{leader} waits by your bag after the show. \"We've got room in {stable}. One room. Don't make me ask twice.\"",
                 "{leader} and {member} sit down across from you uninvited. \"{rivalStable} have been sizing you up. You want them alone, or with us?\"",
