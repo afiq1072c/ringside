@@ -151,7 +151,7 @@ namespace Ringside.Animation.Pixel
                 s.Front = (c, t) =>
                 {
                     StoryCloseUp.Prop(c, "phone", () => { var p = new PixelCanvas(90, 110); StoryArt.Phone(p, 48, 46, false, 0f); StoryArt.Recolour(p, StoryArt.Grey); return p; }, 262, 6);
-                    StoryCloseUp.Draw(c, "me", shut => { var p = PixelLargePainter.Paint(new PixelLook { Body = PixelBody.Heavy }, "idle", 0, PixelFace.Neutral, PixelOutfit.Suit); if (p != null) StoryArt.Recolour(p, StoryArt.Silhouette); return p; }, 128, 40, false, Rgba.Hex(0x9AA0B4), Rgba.Hex(0x0A0812), t, -1f, 0f);
+                    StoryCloseUp.Draw(c, "me", shut => { var p = PixelLargePainter.Paint(new PixelLook { Body = PixelBody.Heavy }, "idle", 0, PixelFace.Neutral, PixelOutfit.Suit); if (p != null) { StoryArt.Recolour(p, StoryArt.Silhouette); StoryCloseUp.Solid(p, StoryArt.Silhouette(Rgba.White)); } return p; }, 128, 40, false, Rgba.Hex(0x9AA0B4), Rgba.Hex(0x0A0812), t, -1f, 0f);
                 };
             },
 
@@ -408,7 +408,12 @@ namespace Ringside.Animation.Pixel
         static void Face(CineScene s, string set, string name, PixelLook look, PixelOutfit outfit, int x, bool flip, Rgba light, float tearAt)
         {
             s.SetName = set;
-            s.Front = (c, t) => StoryCloseUp.Draw(c, name + look.Key, shut => PixelLargePainter.Paint(look, "idle", 0, shut ? PixelFace.SadShut : PixelFace.Sad, outfit), x, 34, flip, light, Rgba.Hex(0x120E1E), t, look.Head == PixelHead.Mask ? -1f : tearAt);
+            s.Front = (c, t) => StoryCloseUp.Draw(c, name + look.Key, shut =>
+            {
+                var p = PixelLargePainter.Paint(look, "idle", 0, shut ? PixelFace.SadShut : PixelFace.Sad, outfit);
+                if (p != null) { var pal = PixelWrestlerPainter.Palette(look); StoryCloseUp.Tidy(p, pal[2], pal[3]); }
+                return p;
+            }, x, 34, flip, light, Rgba.Hex(0x120E1E), t, look.Head == PixelHead.Mask ? -1f : tearAt);
         }
 
         static float Sin(float x) => (float)Math.Sin(x);
