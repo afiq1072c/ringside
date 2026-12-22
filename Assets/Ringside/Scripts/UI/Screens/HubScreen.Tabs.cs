@@ -53,7 +53,7 @@ namespace Ringside.UI
             // ---- header: portrait + identity
             var head = UiKit.Card(UiKit.Paper, 16);
             var hr = UiKit.Row(); hr.style.flexWrap = Wrap.NoWrap; hr.style.alignItems = Align.FlexStart;
-            hr.Add(LookPreview.Build(WrestlerLook.Of(p), 0.7f, p.Archetype));
+            hr.Add(LookPreview.Build(WrestlerLook.Of(p), 0.7f, p.Archetype, p.Name));
             var id = UiKit.Column(); id.style.marginLeft = 16; id.style.flexShrink = 1;
             id.Add(UiKit.Text(p.Name, 38, null, true));
             if (!string.IsNullOrEmpty(p.Nickname)) id.Add(UiKit.Text("\u201C" + p.Nickname + "\u201D", 20, UiKit.Red, true));
@@ -501,6 +501,7 @@ namespace Ringside.UI
             var rv = S.Rival;
             var rc = UiKit.Card(UiKit.Paper, 14);
             rc.Add(UiKit.Section("The rival", UiKit.Purple));
+            rc.Add(Face(rv.Name));
             rc.Add(UiKit.Text(rv.Name + " · " + UiFormat.TierLabel(rv.Tier) + " · " + rv.Titles + " title" + (rv.Titles == 1 ? "" : "s") +
                               (string.IsNullOrEmpty(rv.CurrentTitleId) ? "" : " · holds the " + TitleName(rv.CurrentTitleId)), 18, null, true));
             rc.Add(UiKit.Bar("Next tier", UiFormat.RivalFraction(rv), UiKit.Purple, 300, Mathf.RoundToInt(UiFormat.RivalFraction(rv) * 100) + "%"));
@@ -689,6 +690,7 @@ namespace Ringside.UI
             {
                 var c = UiKit.Card(r.GrudgeAvailable ? UiKit.Yellow : UiKit.Paper, 14);
                 var head = UiKit.Row();
+                head.Add(Face(r.OpponentName));
                 head.Add(UiKit.Text(r.OpponentName, 24, null, true));
                 if (r.GrudgeAvailable) head.Add(UiKit.Chip("GRUDGE MATCH AVAILABLE", UiKit.Red, UiKit.Paper));
                 if (r.GrudgesResolved > 0) head.Add(UiKit.Chip("Grudge settled" + (r.GrudgesResolved > 1 ? " x" + r.GrudgesResolved : ""), UiKit.Ink, UiKit.Paper));
@@ -718,6 +720,15 @@ namespace Ringside.UI
                 }
                 page.Add(c);
             }
+        }
+
+        /// <summary>An opponent's head, as they look in the ring.</summary>
+        VisualElement Face(string name)
+        {
+            var archetype = C.World.Roster.Find(n => n.Name == name)?.Archetype ?? Archetype.Technician;
+            var face = WrestlerPortrait.Head(WrestlerLook.FromName(name, archetype), archetype, name, 62);
+            face.style.marginRight = 10;
+            return face;
         }
 
         MatchRecord Match(int index) => index >= 0 && index < S.MatchHistory.Count ? S.MatchHistory[index] : null;

@@ -148,7 +148,7 @@ namespace Ringside.UI
             archStage.style.backgroundColor = new Color(0.86f, 0.82f, 0.95f);
             UiKit.Border(archStage, 3, UiKit.Ink); UiKit.Radius(archStage, 10); UiKit.Pad(archStage, 8);
             archStage.style.marginLeft = 12;
-            archStage.Add(LookPreview.Build(WrestlerLook.FromChoice(_choice, 0), 0.9f, _arch));
+            archStage.Add(LookPreview.Build(WrestlerLook.FromChoice(_choice, 0), 0.9f, _arch, _name?.Trim()));
             blurbRow.Add(archStage);
             archCard.Add(blurbRow);
             var pw = Preview(_arch);
@@ -236,7 +236,7 @@ namespace Ringside.UI
             var stage = new VisualElement();
             stage.style.backgroundColor = new Color(0.86f, 0.82f, 0.95f);
             UiKit.Border(stage, 3, UiKit.Ink); UiKit.Radius(stage, 10); UiKit.Pad(stage, 10);
-            stage.Add(LookPreview.Build(look, 1.15f, _arch));
+            stage.Add(LookPreview.Build(look, 1.15f, _arch, _name?.Trim()));
             top.Add(stage);
 
             var col = UiKit.Column(); col.style.marginLeft = 16; col.style.flexGrow = 1; col.style.flexShrink = 1;
