@@ -12,13 +12,16 @@ namespace Ringside.Animation.Pixel
         float _x, _y;
         /// <summary>Max |offset| (px) the view centre may pan from the home frame's centre (the arena margins plus the
         /// slack of the zoomed-in view, Balance.PixelViewWidth/Height, so the view never leaves the arena art).</summary>
-        public int MaxX = Balance.PixelViewPanX, MaxY = Balance.PixelViewPanY;
+        public float MaxX = Balance.PixelViewPanX, MaxY = Balance.PixelViewPanY;
         public int DeadzoneX = Balance.PixelCameraDeadzoneX, DeadzoneY = Balance.PixelCameraDeadzoneY;
         public float FollowPerSecond = Balance.PixelCameraFollowPerSecond;
 
         /// <summary>Offset of the view centre from the home frame's centre (240, 135), whole px.</summary>
         public int X => (int)Math.Round(_x);
         public int Y => (int)Math.Round(_y);
+        /// <summary>The same before rounding.</summary>
+        public float XExact => _x;
+        public float YExact => _y;
         /// <summary>Left / top edge of the shown view (Balance.PixelViewWidth x PixelViewHeight) in home-frame px.</summary>
         public int ViewLeft => X + (Balance.PixelRefWidth - Balance.PixelViewWidth) / 2;
         public int ViewTop => Y + (Balance.PixelRefHeight - Balance.PixelViewHeight) / 2;
@@ -44,6 +47,6 @@ namespace Ringside.Animation.Pixel
             _y = Clamp(_y + (wantY - _y) * k, MaxY);
         }
 
-        static float Clamp(float v, int max) => Math.Max(-max, Math.Min(max, v));
+        static float Clamp(float v, float max) => Math.Max(-max, Math.Min(max, v));
     }
 }

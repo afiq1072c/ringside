@@ -107,7 +107,10 @@ namespace Ringside
         public const float WrestlerScale = 0.85f;
         public const float ApronScale = 0.75f;
         /// <summary>Feed length on screen.</summary>
-        public const int CommentaryFeedLines = 4;
+        public const int CommentaryFeedLines = 2;
+        /// <summary>Seconds (real) a line stays up, and how many shown ticks the booth lets pass before it says a word about a routine move.</summary>
+        public const float CommentaryLineSeconds = 5.5f;
+        public const int CommentaryQuietTicks = 4;
         /// <summary>Real seconds a pin count step lasts at 1x ("1... 2...": afiq, 21 Dec: the referee counts too fast).</summary>
         public const float PinCountRealSeconds = 0.95f;
         /// <summary>The same step in the director's play-rate units (what WaitScaled and the PinCount clock take).</summary>

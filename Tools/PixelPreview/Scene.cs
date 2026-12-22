@@ -28,7 +28,8 @@ namespace PixelPreview
             return o;
         }
 
-        public PixelCanvas Render()
+        /// <summary>The whole arena art with everyone in it (the camera then shows part of it).</summary>
+        public PixelCanvas RenderArena()
         {
             int mx = Balance.PixelArenaMarginX, my = Balance.PixelArenaMarginY;
             var c = new PixelCanvas(Arena.Width, Arena.Height);
@@ -59,6 +60,13 @@ namespace PixelPreview
             if (Arena.Barricade != null) c.Draw(Arena.Barricade, 0, -BarricadeDy);
             c.Draw(Arena.Lights, 0, 0);
             foreach (var f in Fx) c.Draw(f.Sprite, (int)f.Sx - f.Sprite.Width / 2 + mx, (int)f.Sy - f.Sprite.Height / 2 + my, f.Flip);
+            return c;
+        }
+
+        public PixelCanvas Render()
+        {
+            int mx = Balance.PixelArenaMarginX, my = Balance.PixelArenaMarginY;
+            var c = RenderArena();
             // The game camera shows a Balance.PixelViewWidth x PixelViewHeight window centred on the (panned) home frame.
             int vw = Balance.PixelViewWidth, vh = Balance.PixelViewHeight;
             var frame = c.Crop(mx + CamX + (Balance.PixelRefWidth - vw) / 2, my + CamY + (Balance.PixelRefHeight - vh) / 2, vw, vh);

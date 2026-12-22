@@ -15,6 +15,23 @@ namespace Ringside.Sim.Commentary
         /// "returning" = "true" make the bank supply its own lines for the matching *Line slot.
         /// </summary>
         public Dictionary<string, string> ExtraSlots = new Dictionary<string, string>();
+        /// <summary>This tick's sim move names and the animation each is shown as (a sim "Slam" can be a German suplex on
+        /// screen). Set by the presentation so the booth names what is seen; null = the bank's own looser wording.</summary>
+        public IDictionary<string, string> ShownAs;
+
+        /// <summary>The sim move that landed this tick and who landed it (null = none did).</summary>
+        public string LandedMove;
+        public int LandedBy = -1;
+
+        /// <summary>How to say a move ("a German suplex"): the shown animation's label with its article, else the bank's wording.</summary>
+        public string WordsFor(string move)
+        {
+            if (ShownAs == null || string.IsNullOrEmpty(move)) return CommentaryBank.MoveDescription(move);
+            string seq = ShownAs.TryGetValue(move, out var s) ? s : move;
+            string label = Ringside.Animation.MoveCaptions.Words(seq);
+            return label ?? CommentaryBank.MoveDescription(move); // holds, taunts and lock-ups have no label to disagree with
+        }
+
         public string NameOf(int slot)
         {
             if (Config == null) return "";
@@ -70,6 +87,7 @@ namespace Ringside.Sim.Commentary
         /// <summary>Every match-commentary key (event types + color + tutorial). Each has 5+ variants except tutorial beats.</summary>
         public static readonly string[] EventKeys =
         {
+            "move.shot",
             "move.big", "move.small", "counter", "reversal", "reversal.finisher", "nearfall", "kickout", "kickout.finisher",
             "finisher", "finisher.hold", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "fall.iron.pin", "fall.iron.submission", "fall.iron.next", "weapon.chair", "weapon.table", "weapon.tablebreak", "weapon.fetch", "weapon.disarm", "weapon.ontochair", "weapon.finishchair", "weapon.finishtable", "neartag", "neartag.apron", "neartag.referee", "neartag.hold", "blood", "pinsave", "pinsave.cutoff", "timelimit", "overtime", "tag", "hottag", "comeback", "signature", "trait",
             "phase.finish", "crowd.hot", "doubleteam", "intervention.PepTalk", "intervention.CallFinish", "intervention.Tactics", "intervention.Brace", "intervention.WorkPart",
@@ -184,7 +202,7 @@ namespace Ringside.Sim.Commentary
                     if (e.Depth == 0 && (e.Detail == "callback" || (e.Recipe > 0 && e.Exchange != _lastRecipeExchange))) { line = SequenceLine(mv, e, ctx); break; }
                     if (e.Depth > 0) break; // named counters are called on their Counter event
                     if (mv.Kind == MoveKind.Chain) { line = ChainLine(mv, e, ctx); break; }
-                    if (mv == MoveCatalog.Forearm) { if (Chance(Balance.CommentaryForearmChance)) line = Say("exchange.forearm", e, ctx); break; }
+                    if (mv == MoveCatalog.Forearm) { if (Chance(Balance.CommentaryForearmChance)) line = Say(ctx.ShownAs == null ? "exchange.forearm" : "move.shot", e, ctx); break; }
                     if (mv.IsBig)
                     {
                         NoteHit(e);
@@ -442,7 +460,7 @@ namespace Ringside.Sim.Commentary
             int actor = e.Actor, target = e.Target;
             slots["a"] = ctx.NameOf(actor >= 0 ? actor : 0);
             slots["d"] = ctx.NameOf(target >= 0 ? target : 2);
-            slots["move"] = MoveDescription(e.MoveName);
+            slots["move"] = ctx.WordsFor(e.MoveName);
             slots["moveName"] = string.IsNullOrEmpty(e.MoveName) ? "move" : e.MoveName.ToLowerInvariant();
             var aw = ctx.WrestlerOf(actor);
             if (e.Type == MatchEventType.Signature)
@@ -475,7 +493,7 @@ namespace Ringside.Sim.Commentary
             if (e.Type == MatchEventType.RefCount || e.Type == MatchEventType.ReturnToRing) slots["count"] = CountWord((int)e.Value);
             if (e.Type == MatchEventType.StrikeExchange) slots["count"] = CountWord((int)e.Value);
             slots["part"] = PartWord(e.BodyPart);
-            slots["cutoffMove"] = CutOffMove(ctx.WrestlerOf(actor));
+            slots["cutoffMove"] = ctx.ShownAs == null ? CutOffMove(ctx.WrestlerOf(actor)) : ctx.LandedMove != null && ctx.LandedBy == actor ? ctx.WordsFor(ctx.LandedMove) : "one big shot";
             slots["partLine"] = e.BodyPart != BodyPart.None ? PartLine(e.BodyPart) : "";
             slots["sellLine"] = e.BodyPart != BodyPart.None ? $"Look how that {PartWord(e.BodyPart)} is being favored." + "|" + $"That {PartWord(e.BodyPart)} has taken a beating, and the fight goes on." : "";
             // The career's "remember, a former champion" lines are about the player, who is always slot 0.
@@ -777,6 +795,12 @@ namespace Ringside.Sim.Commentary
                 "Smart work from {a}: {move}.",
                 "{a} chips away at {d} with {move}.",
                 "{move}. {a} is controlling the pace.");
+            c.Register("move.shot",
+                "{a} with {move}!",
+                "{move} from {a}, right on the button!",
+                "{a} rocks {d} with {move}!",
+                "{d} takes {move} and asks for another!",
+                "{a} answers with {move}!");
             c.Register("counter",
                 "{a} saw it coming and counters!",
                 "Blocked! {a} turns it around!",
@@ -1393,9 +1417,9 @@ namespace Ringside.Sim.Commentary
                 "{a} sets up the {finisher}... countered! Not yet!",
                 "Not the {finisher}! {d} slips out at the last second!");
             c.Register("exchange.start",
-                "{a} stands in front of {d} and dares him. Forearm exchange!",
-                "Here we go: {a} and {d} trading forearms in the middle of the ring!",
-                "{a} fires a forearm, and {d} fires one back! Fighting spirit!",
+                "{a} stands in front of {d} and dares him. They trade shots!",
+                "Here we go: {a} and {d} trading shots in the middle of the ring!",
+                "{a} fires a shot, and {d} fires one back! Fighting spirit!",
                 "They're just standing there, hitting each other! The {crowdNoun} {crowdReaction}!",
                 "Test of will! {a} and {d} are trading shots!",
                 "Strong Style! {a} invites {d} to hit him as hard as he can!");
@@ -1408,7 +1432,7 @@ namespace Ringside.Sim.Commentary
                 "WHACK! {move} from {a}!");
             c.Register("exchange.won",
                 "{d} drops to a knee! {a} wins the exchange!",
-                "{count} forearms traded, and it's {d} who breaks! {a} wins it!",
+                "{count} shots traded, and it's {d} who breaks! {a} wins it!",
                 "{d} finally crumbles! {a} won the war of wills!",
                 "{a} stands tall! {d} is down on one knee! The {crowdNoun} {crowdReaction}!",
                 "That last one did it: {d} drops! {a} wins the test of will!",
