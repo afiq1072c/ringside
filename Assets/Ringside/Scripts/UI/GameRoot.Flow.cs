@@ -54,6 +54,7 @@ namespace Ringside.UI
                 return;
             }
             WeekReport report;
+            TipsQuiet = false;
             BeginWeekFeedback();
             try { report = step(); }
             catch (Exception e)
@@ -86,6 +87,9 @@ namespace Ringside.UI
             }
             RunInterstitials(report, kind, false);
         }
+
+        /// <summary>True from the end of a story chapter until the player's next move, so no tip follows the story.</summary>
+        public bool TipsQuiet { get; set; }
 
         // ------------------------------------------------------------------ the first week (tutorial)
 
