@@ -179,7 +179,7 @@ namespace Ringside.Career
                         .Tell("I hadn't said his name out loud in years.", 2f);
                     break;
                 case "first_pay":
-                    b.Shot("beat_pay", StoryCut.Black, 1f, 1.8f, "").Cam(1f, 0.5f, 0.6f, 1.25f, 0.46f, 0.68f)
+                    b.Shot("beat_pay", StoryCut.Black, 1f, 1.8f, "").Cam(1f, 0.5f, 0.58f, 1.12f, 0.5f, 0.58f)
                         .Say(Kid, "Sixty dollars. Half of it's yours.", 1.8f);
                     break;
                 case "tape":
@@ -204,7 +204,7 @@ namespace Ringside.Career
                         .Say(Dutch, "He's paying double. I've a girl starting school.").Tell("Eighteen years Dutch drove that van. Crane asked him his price. Nobody else ever had.", 1.8f);
                     break;
                 case "grant_phone":
-                    b.Shot("beat_grant_phone", StoryCut.Black, 1f, 2f, "").Cam(1f, 0.5f, 0.6f, 1.25f, 0.54f, 0.66f)
+                    b.Shot("beat_grant_phone", StoryCut.Black, 1f, 2f, "").Cam(1f, 0.5f, 0.58f, 1.12f, 0.5f, 0.58f)
                         .Tell("Grant Sterling was sitting in a corridor by himself.").Say(GrantName, "You haven't got a phone I could borrow, have you?", 1.8f);
                     break;
                 case "knee":

@@ -48,6 +48,21 @@ namespace Ringside.Tests.Career
         }
 
         [Test]
+        public void EverySound_IsInTheProject()
+        {
+            string root = System.IO.Directory.GetCurrentDirectory();
+            while (root != null && !System.IO.Directory.Exists(root + "/Assets/Ringside/Resources")) root = System.IO.Path.GetDirectoryName(root);
+            if (root == null) Assert.Ignore("not run inside the project");
+            root += "/Assets/Ringside/Resources/Ringside/";
+            foreach (var s in All().SelectMany(q => q.Shots))
+            {
+                if (!string.IsNullOrEmpty(s.Bed) && s.Bed != "crowd") FileAssert.Exists(root + "Audio/story_" + s.Bed + ".ogg");
+                if (!string.IsNullOrEmpty(s.Sfx)) FileAssert.Exists(root + "Audio/" + s.Sfx + ".ogg");
+                if (!string.IsNullOrEmpty(s.Music)) FileAssert.Exists(root + "Music/" + s.Music + ".ogg");
+            }
+        }
+
+        [Test]
         public void EveryScene_Draws()
         {
             foreach (var n in StoryScenes.Names)
