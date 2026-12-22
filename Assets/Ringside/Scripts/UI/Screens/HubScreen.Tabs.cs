@@ -13,6 +13,20 @@ namespace Ringside.UI
     {
         // ================================================================== CAREER / ROSTER
 
+        VisualElement YoungLionCard()
+        {
+            var y = S.YoungLion;
+            var c = UiKit.Card(UiKit.Yellow, 16);
+            c.Add(UiKit.Section("Young Lion", UiKit.Red));
+            c.Add(UiKit.Text("Losses are expected. Match quality is what counts.", 19, null, true));
+            c.Add(UiKit.Bar("Dojo respect", Mathf.Clamp01((float)(y.Respect / Balance.YoungLionRespectToGraduate)), UiKit.Red, 320,
+                            Mathf.FloorToInt((float)y.Respect) + " / " + (int)Balance.YoungLionRespectToGraduate));
+            c.Add(UiKit.Text(y.Matches + " matches · " + UiFormat.Record(y.Wins, y.Matches - y.Wins)
+                             + (y.Matches > 0 ? " · " + (y.TotalStars / y.Matches).ToString("0.0") + " stars a match" : "")
+                             + " · graduate with full respect after at least " + Balance.YoungLionMinMatches + " matches, or at week " + Balance.YoungLionMaxWeeks, 15, UiKit.Muted));
+            return c;
+        }
+
         void CareerTab(VisualElement page)
         {
             var p = C.Player;
@@ -48,7 +62,7 @@ namespace Ringside.UI
             page.Add(head);
 
             // ---- progress to next tier (visibly SHORTER on a second climb)
-            page.Add(ProgressCard(tp));
+            page.Add(C.IsYoungLion ? YoungLionCard() : ProgressCard(tp));
 
             // ---- career health
             var (healthText, healthColor) = UiFormat.CareerHealth(p);
@@ -144,14 +158,14 @@ namespace Ringside.UI
         {
             var c = UiKit.Card(UiKit.Yellow, 16);
             c.Add(UiKit.Section("How to play: one move per week"));
-            string next = p.Matches == 0
+            string next = C.IsYoungLion ? (p.Wear >= Balance.UiWearWarn ? "Your body is worn down. Rest this week (Training tab)." : "Train a stat. The dojo puts you on the card every week.") : p.Matches == 0
                 ? "Start with Training or Booking. Pick one and the week plays out."
                 : p.Wear >= Balance.UiWearWarn ? "Your body is worn down. Rest this week (Training tab) before the next match."
                 : "Nice. Now Train a stat or take a booking from the Booking tab.";
             c.Add(UiKit.Text("NEXT: " + next, 18, UiKit.Red, true));
             c.Add(UiKit.Text("1. TRAINING raises your five stats (costs money, adds wear).", 15));
-            c.Add(UiKit.Text("2. BOOKING lists match offers. Matches earn money, popularity and stars.", 15));
-            c.Add(UiKit.Text("3. Enough POPULARITY and prestige moves you up a tier. Watch the Road bar below.", 15));
+            c.Add(UiKit.Text(C.IsYoungLion ? "2. DOJO RESPECT comes from good matches, won or lost." : "2. BOOKING lists match offers. Matches earn money, popularity and stars.", 15));
+            c.Add(UiKit.Text(C.IsYoungLion ? "3. Graduate, and offers start. Losing on the way costs you nothing." : "3. Enough POPULARITY and prestige moves you up a tier. Watch the Road bar below.", 15));
             c.Add(UiKit.Text("4. WEAR builds up and causes injuries. Rest before it turns red.", 15));
             c.Add(UiKit.Text("Stuck? QUICK WEEK (Space) lets your manager pick a sensible move. Hover anything for a tip.", 14, UiKit.Muted));
             return c;
@@ -236,6 +250,11 @@ namespace Ringside.UI
             page.Add(cc);
 
             if (C.IsInjured) page.Add(Notice("Injured: you can sign contracts, but bookings wait until you're healed.", UiKit.Orange));
+            if (C.IsYoungLion)
+            {
+                page.Add(Notice("Young Lions take no bookings: the dojo puts you on the card every week. Offers start when you graduate.", UiKit.Yellow));
+                return;
+            }
             if (C.Offers.Count == 0)
             {
                 page.Add(Notice("No offers this week. Train, cut a promo or rest: the phone will ring. (If you ever have nothing at all, an indie booking always turns up.)", UiKit.Paper));

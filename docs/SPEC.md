@@ -10,6 +10,8 @@ Owner decisions since the spec was written:
 ## Core concept
 Player is the MANAGER of ONE wrestler. Name them, pick a placeholder look variant, pick an archetype (Powerhouse / Technician / High-Flyer / Showman: biases starting stats and trait pool), pick a one-line manager framing ("You were never good enough. He might be." / "He's your little brother." / "You're a promoter's kid with something to prove." — colors fall events and the Final Match arc). Train them, book matches, manage career, WATCH ~7 minute simulated matches (1x; 2x/3x/Skip on the speed bar) with cartoon visuals, commentary and juice. Climb from BACKYARD (Tier 0) through regional indies (1), mid-size promotion (2), to big NJPW-style promotion (3). Singles, tags, tournaments, championships.
 
+OPTIONAL YOUNG LION START (added 22 Dec): the rookie can begin in a dojo. Seniors mostly beat them, losses cost nothing, match quality earns respect, and graduation (respect, or week 40 at the latest) opens the normal career with a popularity head start. No offers, titles or falls until then. Older saves have it off.
+
 CAREER IS INFINITE: no week cap, no game over. Cycle: rise → peak → fall → climb back → rise again. Fall is telegraphed and player-chosen. Climb back is FASTER ("Been There" bonus), VISIBLY FELT, and MECHANICALLY DIFFERENT. Fall cycle 1 = age/injury, cycle 2 = scandal, cycle 3 = OPTIONAL torch-passing to a protégé (Mentor/Legacy mode; player may DECLINE and keep going as stubborn veteran).
 
 ## Match simulation (DONE: Assets/Ringside/Scripts/Sim/MatchSimulator.cs)

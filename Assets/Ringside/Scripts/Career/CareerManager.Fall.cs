@@ -182,6 +182,7 @@ namespace Ringside.Career
 
         void FallClock(Random rng)
         {
+            if (_s.YoungLion.Active) return;
             var f = _s.Fall;
             var p = _s.Player;
             if (f.DelayedDropActive && _s.Week >= f.DelayedDropWeek)

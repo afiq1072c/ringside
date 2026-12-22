@@ -454,6 +454,18 @@ namespace Ringside.Career
         public bool FinalMatchBooked;
     }
 
+    /// <summary>The optional Young Lion phase. All defaults = off, so older saves load unchanged.</summary>
+    [Serializable]
+    public sealed class YoungLionState
+    {
+        public bool Active;
+        public bool Graduated;
+        public int Matches;
+        public int Wins;
+        public double Respect;
+        public double TotalStars;
+    }
+
     /// <summary>One save slot. Everything mutable about a career.</summary>
     [Serializable]
     public sealed class CareerSave
@@ -495,6 +507,7 @@ namespace Ringside.Career
         public TournamentState Tournament = new TournamentState();
         public FinalRunState FinalRun = new FinalRunState();
         public DreamMatchState Dream = new DreamMatchState();
+        public YoungLionState YoungLion = new YoungLionState();
         public int BadRollStreak;
         public int VeteranTraitOffered;
         public bool ComebackPending;
