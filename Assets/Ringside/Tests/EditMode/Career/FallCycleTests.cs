@@ -27,7 +27,7 @@ namespace Ringside.Tests.Career
 
             // Telegraphed: a foreshadow line came first, and the event is presented at the START of this (unplayed) week.
             var warnings = CareerTestUtil.Logs(cm, "FALL_WARNING");
-            Assert.That(warnings.Any(w => w.Detail.StartsWith("Telegraph") && w.Week < fe.WeekPresented), "foreshadowed before the event");
+            Assert.That(warnings.Any(w => w.Detail.Contains("decision is coming") && w.Week < fe.WeekPresented), "foreshadowed before the event");
             Assert.That(fe.WeekPresented, Is.EqualTo(cm.Week), "presented at the start of the current week");
 
             // A choice, never a rug-pull: 2-3 options, each with a consequence preview; full-screen data.

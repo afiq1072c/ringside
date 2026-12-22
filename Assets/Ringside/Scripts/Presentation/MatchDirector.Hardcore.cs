@@ -122,7 +122,9 @@ namespace Ringside.Presentation
         /// <summary>The impact of a weapon move: the table gives way.</summary>
         void WeaponImpact(ImpactInfo info)
         {
+            if (info.Move == MoveCatalog.ChairShot && info.Landed) _audio.Chair();
             if (!_tableBreaking || info.Move != MoveCatalog.TableSlam || !info.Landed) return;
+            _audio.Table();
             _tableBreaking = false;
             ShowTable(true, info.Def.Anim.FeetX);
             _cam.Shake(Balance.ShakeMedium * Juice());
@@ -141,10 +143,12 @@ namespace Ringside.Presentation
                     ShowTable(false, v != null && v.Anim.HomeX < 0f ? 1.5f : -1.5f);
                     _hud.Banner("TABLE!", "", new Color(1f, 0.75f, 0.4f), Real(1f));
                     _arena.Pop(0.7f);
+                    _audio.Pop(0.5f);
                 }
                 else if (e.Type == MatchEventType.Blood)
                 {
                     var v = View(e.Actor);
+                    _audio.Gasp();
                     ShowBlood(v, (int)e.Value);
                     AddStain(v);
                 }

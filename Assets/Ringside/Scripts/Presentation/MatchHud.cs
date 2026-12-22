@@ -62,6 +62,7 @@ namespace Ringside.Presentation
             _root.Add(top);
 
             var left = UiKit.Column(Align.FlexStart);
+            left.style.flexShrink = 0;
             _nameA = UiKit.Label("A", 26, Color.white, true);
             OutlineText(_nameA);
             left.Add(_nameA);
@@ -112,6 +113,7 @@ namespace Ringside.Presentation
             top.Add(mid);
 
             var right = UiKit.Column(Align.FlexEnd);
+            right.style.flexShrink = 0;
             _nameB = UiKit.Label("B", 26, Color.white, true);
             OutlineText(_nameB);
             right.Add(_nameB);
@@ -123,7 +125,7 @@ namespace Ringside.Presentation
             // ---- banner
             _banner = UiKit.Column(Align.Center);
             _banner.style.position = Position.Absolute;
-            _banner.style.left = 0; _banner.style.right = 0; _banner.style.top = 205; // below the clock and the speed bar
+            _banner.style.left = 0; _banner.style.right = 0; _banner.style.top = 232; // below the clock, falls score and speed bar
             _bannerText = UiKit.Label("", 84, Color.white, true);
             _bannerText.style.unityTextAlign = TextAnchor.MiddleCenter;
             _bannerText.style.unityTextOutlineColor = UiKit.Ink;
@@ -202,6 +204,11 @@ namespace Ringside.Presentation
 
         static void OutlineText(Label l)
         {
+            // Long and tag-team names are cut with "..." at the momentum bar's width.
+            l.style.maxWidth = 520;
+            l.style.whiteSpace = WhiteSpace.NoWrap;
+            l.style.overflow = Overflow.Hidden;
+            l.style.textOverflow = TextOverflow.Ellipsis;
             l.style.unityTextOutlineColor = UiKit.Ink;
             l.style.unityTextOutlineWidth = 2;
         }

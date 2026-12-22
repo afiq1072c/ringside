@@ -99,12 +99,12 @@ namespace Ringside.Career
             }
             else if (p.Tier == 2 && roll < Balance.FlavorEventChance + Balance.SponsorEventChance)
             {
-                AddEvent(CareerEventKind.Sponsor, "Sponsor Deal", "A sponsor wants their logo on your gear. The network is watching how you handle it.",
+                AddEvent(CareerEventKind.Sponsor, "Sponsor Deal", Flavor.Compose("event.sponsor_deal", CareerSlots()),
                     new[] { Opt("Take the money", "+" + Balance.SponsorMoney + " money, -" + Balance.SponsorScrutinyConfidence + " confidence (scrutiny)."), Opt("Pass", "Nothing changes.") }, 1, "");
             }
             else if (p.Tier == 3 && roll < Balance.FlavorEventChance + Balance.MediaEventChance)
             {
-                AddEvent(CareerEventKind.Media, "Press Conference", "The media wants a headline. The office wants you on message.",
+                AddEvent(CareerEventKind.Media, "Press Conference", Flavor.Compose("event.press", CareerSlots()),
                     new[] { Opt("Talk big", "+" + Balance.MediaPopularity + " popularity, more heat with " + _s.Rival.Name + "."), Opt("Stay humble", "+" + Balance.MediaConfidence + " confidence.") }, 1, "");
             }
             // Comeback-only: veteran traits.
@@ -140,7 +140,7 @@ namespace Ringside.Career
             switch (e.Kind)
             {
                 case CareerEventKind.RivalHandshake:
-                    if (idx == 0) { var r = Rivalry(e.SubjectId); if (r != null) { AddRivalry(r, -Balance.RivalryHandshake); Log("RIVALRY", "Clean handshake with " + r.OpponentName + " (meter " + r.Meter + ")"); } }
+                    if (idx == 0) { var r = Rivalry(e.SubjectId); if (r != null) { AddRivalry(r, -Balance.RivalryHandshake); Log("RIVALRY", "You shook hands with " + r.OpponentName + ". Rivalry heat: " + r.Meter + " of " + Balance.RivalryMax + "."); } }
                     break;
                 case CareerEventKind.RivalManagerTaunt:
                 case CareerEventKind.Media:
@@ -229,7 +229,7 @@ namespace Ringside.Career
                 case FallCycleType.Scandal: f.ForeshadowLine = "Rumors are moving backstage. A reporter keeps calling your phone."; break;
                 default: f.ForeshadowLine = "The young guys in the locker room call you \"sir\" now. You've noticed."; break;
             }
-            Log("FALL_WARNING", "Telegraph: " + f.ForeshadowLine + " (decision in " + Balance.FallForeshadowWeeks + " weeks)");
+            Log("FALL_WARNING", f.ForeshadowLine + " (A decision is coming in " + Balance.FallForeshadowWeeks + " weeks.)");
             Missed("fall", f.ForeshadowLine);
         }
 
@@ -275,7 +275,7 @@ namespace Ringside.Career
             }
             f.Stage = FallStage.Presented;
             f.Presented.Add(fe);
-            Log("FALL_WARNING", fe.Title + " (cycle " + fe.Cycle + ", " + fe.Type + "): choose " + string.Join(" / ", OptionLabels(fe)));
+            Log("FALL_WARNING", fe.Title + ". Your choices: " + string.Join(" / ", OptionLabels(fe)));
         }
 
         static List<string> OptionLabels(FallEvent fe)

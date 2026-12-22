@@ -13,6 +13,17 @@ namespace Ringside.Presentation
     public sealed partial class MatchDirector
     {
         int _shownFallsA, _shownFallsB;
+        int _lastTickSecond = -1;
+
+        /// <summary>Iron man: one tick for each new second on the clock as the time limit runs down.</summary>
+        void TickIronManClock(double secondsLeft)
+        {
+            if (_cfg.Stipulation != MatchStipulation.IronMan || _skipRequested || _sim.InOvertime) return;
+            int s = (int)secondsLeft;
+            if (s == _lastTickSecond) return;
+            _lastTickSecond = s;
+            if (s > 0 && s <= Balance.IronManTickFromSeconds) _audio?.Tick();
+        }
 
         /// <summary>The score the audience has SEEN (the sim is a tick ahead of the screen, so it is not read every frame).</summary>
         void ShowFallScore(int a, int b)
@@ -58,6 +69,7 @@ namespace Ringside.Presentation
             SyncFallScore();
             _refCount?.Hide();
             _ref?.CallForBell();
+            _audio.Horn();
             _audio.RingBell();
             _arena.Pop(1f);
             _audio.Pop(1f);

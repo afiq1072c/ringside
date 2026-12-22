@@ -36,6 +36,13 @@ namespace Ringside.Presentation
             return go.AddComponent<MatchAudio>();
         }
 
+        public AudioClip ChairClang, TableCrack, TimeHorn, ClockTick;
+
+        // Effects that repeat (hits, ticks) rotate over a few sources so each can have its own pitch.
+        AudioSource[] _varied;
+        int _nextVaried;
+        readonly System.Collections.Generic.Dictionary<AudioClip, float> _lastPlayed = new System.Collections.Generic.Dictionary<AudioClip, float>();
+
         void Awake()
         {
             _crowd = gameObject.AddComponent<AudioSource>();
@@ -60,6 +67,16 @@ namespace Ringside.Presentation
             if (HeavyImpact == null) HeavyImpact = MakeThud("HeavyImpact", 60f, 0.28f, 0.8f);
             if (Bell == null) Bell = MakeBell();
             if (CrowdPop == null) CrowdPop = MakePop();
+            if (ChairClang == null) ChairClang = MakeClang();
+            if (TableCrack == null) TableCrack = MakeCrack();
+            if (TimeHorn == null) TimeHorn = MakeHorn();
+            if (ClockTick == null) ClockTick = MakeThud("ClockTick", 900f, 0.05f, 0.4f);
+            _varied = new AudioSource[4];
+            for (int i = 0; i < _varied.Length; i++)
+            {
+                _varied[i] = gameObject.AddComponent<AudioSource>();
+                _varied[i].playOnAwake = false; _varied[i].spatialBlend = 0f;
+            }
         }
 
         public void StartCrowd(float intensity01)
@@ -74,7 +91,12 @@ namespace Ringside.Presentation
             }
         }
 
-        public void StopAll() { _crowd.Stop(); _roar.Stop(); _sfx.Stop(); }
+        public void StopAll()
+        {
+            _crowd.Stop(); _roar.Stop(); _sfx.Stop();
+            foreach (var s in _varied) s.Stop();
+            _roarBoost = 0f;
+        }
 
         /// <summary>Crowd channel 0..100.</summary>
         public void SetCrowd(double crowd) => _crowdTarget = Mathf.Clamp01((float)crowd / 100f);
@@ -89,15 +111,18 @@ namespace Ringside.Presentation
             {
                 // The roar layer fades in over the top half of the crowd channel (plus any pop).
                 float heat = Mathf.Clamp01((_crowdTarget - 0.45f) / 0.55f + _roarBoost);
-                _roar.volume = Mathf.Lerp(_roar.volume, heat * Balance.CrowdVolumeMax * AudioLevels.Crowd, k);
-                _roarBoost = Mathf.MoveTowards(_roarBoost, 0f, Time.unscaledDeltaTime * 0.6f);
+                float target = heat * Balance.CrowdRoarVolumeMax * AudioLevels.Crowd;
+                // A crowd erupts quickly and settles slowly.
+                float rate = target > _roar.volume ? Balance.CrowdSwellAttackPerSecond : Balance.CrowdAudioLerpPerSecond;
+                _roar.volume = Mathf.Lerp(_roar.volume, target, 1f - Mathf.Exp(-rate * Time.unscaledDeltaTime));
+                _roarBoost = Mathf.MoveTowards(_roarBoost, 0f, Time.unscaledDeltaTime * Balance.CrowdSwellFadePerSecond);
             }
         }
 
         float _roarBoost;
 
         /// <summary>Entrance roar: swell the roar layer (0..1) for a moment.</summary>
-        public void Roar(float strength) => _roarBoost = Mathf.Max(_roarBoost, Mathf.Clamp01(strength) * Balance.EntranceRoarVolume / Mathf.Max(0.01f, Balance.CrowdVolumeMax));
+        public void Roar(float strength) => _roarBoost = Mathf.Max(_roarBoost, Mathf.Clamp01(strength) * Balance.EntranceRoarVolume / Mathf.Max(0.01f, Balance.CrowdRoarVolumeMax));
 
         /// <summary>A short procedural theme sting, unique per wrestler name (cached).</summary>
         public void Theme(string wrestlerName)
@@ -121,11 +146,37 @@ namespace Ringside.Presentation
         }
 
         public void Gasp() => Play(NearFallGasp, Balance.StingVolume);
-        public void Sting() => Play(FinisherSting, Balance.StingVolume);
+        public void Sting() { Play(FinisherSting, Balance.StingVolume); Swell(0.6f); }
         public void Fanfare() => Play(TitleFanfare, Balance.StingVolume);
         public void RingBell() => Play(Bell, Balance.StingVolume);
-        public void Pop(float strength = 1f) => Play(CrowdPop, Balance.StingVolume * Mathf.Clamp01(strength));
-        public void Impact(bool heavy) => Play(heavy ? HeavyImpact : ImpactThud, Balance.ImpactVolume);
+
+        /// <summary>A big moment: the roar layer swells with a soft burst on top.</summary>
+        public void Pop(float strength = 1f)
+        {
+            Swell(strength);
+            PlayVaried(CrowdPop, Balance.CrowdPopVolume * Mathf.Clamp01(strength) * AudioLevels.Crowd);
+        }
+
+        void Swell(float strength) => _roarBoost = Mathf.Max(_roarBoost, Mathf.Clamp01(strength) * Balance.CrowdSwellStrength);
+
+        public void Impact(bool heavy) => PlayVaried(heavy ? HeavyImpact : ImpactThud, Balance.ImpactVolume);
+        public void Chair() => PlayVaried(ChairClang, Balance.WeaponVolume);
+        public void Table() { PlayVaried(TableCrack, Balance.WeaponVolume); PlayVaried(HeavyImpact, Balance.ImpactVolume); }
+        public void Horn() => Play(TimeHorn, Balance.StingVolume);
+        public void Tick() => PlayVaried(ClockTick, Balance.ClockTickVolume);
+
+        /// <summary>One-shot with a little pitch and level change, so a repeated hit never sounds stamped out.</summary>
+        void PlayVaried(AudioClip clip, float volume)
+        {
+            if (clip == null || _varied == null) return;
+            float now = Time.unscaledTime;
+            if (_lastPlayed.TryGetValue(clip, out var last) && now - last < Balance.SfxRepeatGapSeconds) return;
+            _lastPlayed[clip] = now;
+            var src = _varied[_nextVaried];
+            _nextVaried = (_nextVaried + 1) % _varied.Length;
+            src.pitch = Random.Range(1f - Balance.SfxPitchJitter, 1f + Balance.SfxPitchJitter);
+            src.PlayOneShot(clip, volume * Random.Range(0.85f, 1f) * AudioLevels.Sfx);
+        }
 
         // ------------------------------------------------------------------ procedural placeholders
 
@@ -181,9 +232,9 @@ namespace Ringside.Presentation
             for (int i = 0; i < n; i++)
             {
                 float t = i / (float)n;
-                float env = Mathf.Min(1f, t * 12f) * Mathf.Exp(-t * 3f);
-                lp = lp * 0.6f + (float)(rng.NextDouble() * 2 - 1) * 0.4f;
-                d[i] = lp * env;
+                float env = Mathf.Min(1f, t * 6f) * Mathf.Exp(-t * 3f) * (1f - t);
+                lp = lp * 0.88f + (float)(rng.NextDouble() * 2 - 1) * 0.12f; // low-passed: a crowd, not static
+                d[i] = lp * env * 1.6f;
             }
             return Make("CrowdPop", d);
         }
@@ -198,7 +249,7 @@ namespace Ringside.Presentation
                 {
                     float t = i / (float)Rate;
                     float s = Mathf.Sin(2f * Mathf.PI * freqs[k] * t);
-                    if (square) s = Mathf.Sign(s) * 0.5f + s * 0.5f;
+                    if (square) s = Mathf.Sign(s) * 0.15f + s * 0.85f; // a little bite without the buzz
                     float env = Mathf.Min(1f, i / 200f) * Mathf.Exp(-t * 5f);
                     d[k * per + i] += s * env * amp;
                 }
@@ -220,6 +271,61 @@ namespace Ringside.Presentation
                 d[i] = (Mathf.Sin(2f * Mathf.PI * f * t) * env + click * 0.6f) * amp;
             }
             return Make(name, d);
+        }
+
+        /// <summary>A steel chair: inharmonic metal ringing over a sharp smack.</summary>
+        static AudioClip MakeClang()
+        {
+            int n = (int)(Rate * 0.6f);
+            var d = new float[n];
+            var rng = new System.Random(13);
+            float[] f = { 211f, 563f, 874f, 1430f, 2210f };
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                float ring = 0f;
+                for (int k = 0; k < f.Length; k++) ring += Mathf.Sin(2f * Mathf.PI * f[k] * t) * Mathf.Exp(-t * (7f + 3f * k)) * 0.22f;
+                float smack = (float)(rng.NextDouble() * 2 - 1) * Mathf.Exp(-t * 90f) * 0.5f;
+                d[i] = Mathf.Clamp(ring + smack, -1f, 1f) * 0.7f * Mathf.Clamp01(t * 2000f);
+            }
+            return Make("ChairClang", d);
+        }
+
+        /// <summary>A table giving way: a low crunch and a scatter of splintering cracks.</summary>
+        static AudioClip MakeCrack()
+        {
+            int n = (int)(Rate * 0.7f);
+            var d = new float[n];
+            var rng = new System.Random(17);
+            float[] at = { 0f, 0.035f, 0.08f, 0.17f, 0.26f };
+            float[] amp = { 0.7f, 0.5f, 0.45f, 0.25f, 0.18f };
+            float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                float white = (float)(rng.NextDouble() * 2 - 1);
+                lp = lp * 0.7f + white * 0.3f;
+                float s = Mathf.Sin(2f * Mathf.PI * 75f * t) * Mathf.Exp(-t * 14f) * 0.5f;
+                for (int k = 0; k < at.Length; k++)
+                    if (t >= at[k]) s += lp * Mathf.Exp(-(t - at[k]) * 45f) * amp[k] * 1.6f;
+                d[i] = Mathf.Clamp(s, -1f, 1f) * 0.8f;
+            }
+            return Make("TableCrack", d);
+        }
+
+        /// <summary>The time-limit horn: two low notes held, rounded off.</summary>
+        static AudioClip MakeHorn()
+        {
+            const float len = 1.3f;
+            int n = (int)(Rate * len);
+            var d = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate, s = 0f;
+                for (int h = 1; h <= 5; h++) s += (Mathf.Sin(2f * Mathf.PI * 233f * h * t) + Mathf.Sin(2f * Mathf.PI * 294f * h * t)) / (h * h);
+                d[i] = s * 0.25f * Mathf.Clamp01(t * 30f) * Mathf.Clamp01((len - t) * 5f);
+            }
+            return Make("TimeHorn", d);
         }
 
         static AudioClip MakeBell()

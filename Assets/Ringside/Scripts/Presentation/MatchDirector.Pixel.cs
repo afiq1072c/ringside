@@ -185,7 +185,7 @@ namespace Ringside.Presentation
 
         string EntranceLine2(WrestlerView v)
         {
-            string arch = v.W.Archetype.ToString().ToUpperInvariant();
+            string arch = Ringside.UI.UiFormat.ArchetypeName(v.W.Archetype).ToUpperInvariant();
             return string.IsNullOrEmpty(v.W.Hometown) ? arch : arch + "  ·  from " + v.W.Hometown;
         }
 
