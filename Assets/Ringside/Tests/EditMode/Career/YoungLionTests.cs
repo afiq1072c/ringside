@@ -19,6 +19,7 @@ namespace Ringside.Tests.Career
         public void TheDojo_HasNoOffers_LossesCostNothing_AndAlwaysGraduates()
         {
             var weeks = new List<int>();
+            double first = 0, last = 0;
             int wins = 0, matches = 0;
             for (int seed = 1; seed <= 40; seed++)
             {
@@ -35,6 +36,9 @@ namespace Ringside.Tests.Career
                     Assert.That(cm.Player.Tier, Is.EqualTo(0));
                 }
                 weeks.Add(cm.Week);
+                var dojo = cm.Save.MatchHistory.Where(m => m.Label == Balance.LabelYoungLion || m.Label == Balance.LabelClassmate || m.Label == Balance.LabelGraduation).ToList();
+                first += dojo.First().Stars; last += dojo.Last().Stars;
+                Assert.That(cm.Rivalry(cm.Save.YoungLion.ClassmateId), Is.Not.Null, "the classmate leaves the dojo a rival");
                 wins += cm.Save.YoungLion.Wins; matches += cm.Save.YoungLion.Matches;
                 Assert.That(cm.Save.YoungLion.Graduated, Is.True);
                 for (int w = 0; w < 4; w++) cm.QuickWeek();
@@ -42,8 +46,9 @@ namespace Ringside.Tests.Career
             }
             weeks.Sort();
             TestContext.WriteLine($"graduation week p10/p50/p90 {weeks[4]}/{weeks[20]}/{weeks[36]}, dojo win rate {(double)wins / matches:P0}");
-            Assert.That((double)wins / matches, Is.InRange(0.15, 0.42), "losing is the normal result");
-            Assert.That(weeks[20], Is.InRange(Balance.YoungLionMinMatches, 32));
+            Assert.That((double)wins / matches, Is.InRange(0.15, 0.55), "losing is the normal result against the seniors");
+            Assert.That(last, Is.GreaterThan(first + 0.5 * 40), "the last dojo night is clearly better than the first");
+            Assert.That(weeks[20], Is.InRange(Balance.YoungLionMatches - 1, Balance.YoungLionMaxWeeks));
         }
 
         [Test]

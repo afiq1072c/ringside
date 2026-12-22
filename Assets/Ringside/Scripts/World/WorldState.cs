@@ -77,10 +77,12 @@ namespace Ringside.World
             }
 
             // The Rival starts in the backyard too.
+            // (Nobody generated above may share a first name, last name or nickname with them.)
             var rt = PresetWrestlers.Rival;
             var rnpc = FromTemplate(rt, 0, "backyard", false);
             rnpc.Id = rival.NpcId; rnpc.IsRival = true; rnpc.Popularity = Balance.RivalStartPopularity;
             w.Roster.Add(rnpc);
+            foreach (var other in w.Roster) if (other != rnpc && string.IsNullOrEmpty(other.TemplateId)) w.MakeNameUnique(other);
             rival.Name = rt.Name;
             rival.ManagerName = PresetWrestlers.RivalManagerName;
             rival.Tier = 0;
@@ -130,8 +132,57 @@ namespace Ringside.World
         public NpcWrestler AddNpc(NpcWrestler n, Random rng)
         {
             if (string.IsNullOrEmpty(n.Id)) n.Id = "npc" + (NextNpcId++);
+            if (string.IsNullOrEmpty(n.TemplateId)) MakeNameUnique(n);
             Roster.Add(n);
             return n;
+        }
+
+        // ------------------------------------------------------------------ names
+
+        /// <summary>
+        /// No two characters in a career share a first name, a last name or a nickname. A clash moves along the pool to
+        /// the next free one, so no dice are rolled and the rest of the world comes out as it would have.
+        /// </summary>
+        public void MakeNameUnique(NpcWrestler n)
+        {
+            var parts = SplitName(n.Name);
+            if (parts == null) return;
+            var firsts = new HashSet<string>(); var nicks = new HashSet<string>(); var lasts = new HashSet<string>();
+            void Take(string name)
+            {
+                var p = SplitName(name);
+                if (p != null) { firsts.Add(p[0]); if (p[1].Length > 0) nicks.Add(p[1]); lasts.Add(p[2]); }
+            }
+            Take(PlayerName);
+            foreach (var o in Roster) if (o != n) Take(o.Name);
+            string first = Free(parts[0], PresetWrestlers.FirstNames, firsts), last = Free(parts[2], PresetWrestlers.LastNames, lasts);
+            string nick = parts[1].Length == 0 ? "" : Free(parts[1], PresetWrestlers.Nicknames, nicks);
+            if (first == parts[0] && last == parts[2] && nick == parts[1]) return;
+            string name2 = first + (nick.Length > 0 ? " \"" + nick + "\" " : " ") + last;
+            if (n.Signature == SignatureMoves.DefaultName(n.Name, n.Archetype, n.Finisher)) n.Signature = SignatureMoves.DefaultName(name2, n.Archetype, n.Finisher);
+            n.Name = name2;
+        }
+
+        static string Free(string have, string[] pool, HashSet<string> taken)
+        {
+            if (!taken.Contains(have)) return have;
+            int at = System.Array.IndexOf(pool, have);
+            for (int i = 1; i <= pool.Length; i++)
+            {
+                string c = pool[(at + i) % pool.Length];
+                if (!taken.Contains(c)) return c;
+            }
+            return have;
+        }
+
+        /// <summary>{ first, nickname or "", last }, or null for a one-word name.</summary>
+        static string[] SplitName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            int a = name.IndexOf('"'), b = name.LastIndexOf('"');
+            if (a >= 0 && b > a) return new[] { name.Substring(0, a).Trim(), name.Substring(a + 1, b - a - 1), name.Substring(b + 1).Trim() };
+            var w = name.Split(' ');
+            return w.Length < 2 ? null : new[] { w[0], "", w[w.Length - 1] };
         }
 
         // ------------------------------------------------------------------ queries

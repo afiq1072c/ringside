@@ -91,11 +91,14 @@ namespace Ringside.Career
             s.YoungLion.Active = o.YoungLion;
             s.Story.Version = 1;
             s.Story.Seen.Add((int)StoryChapter.Prologue); // played before the wrestler had a name
+            s.World.PlayerName = s.Player.Name;
+            foreach (var n in s.World.Roster) if (string.IsNullOrEmpty(n.TemplateId)) s.World.MakeNameUnique(n);
             var cm = new CareerManager(s, o);
             cm.QueueTierIntro(0);
             cm.Log("CAREER_START", s.Player.Name + " (" + s.Player.Archetype + ") from " + s.Player.Hometown + ".");
             if (o.YoungLion) cm.Log("DOJO", s.Player.Name + " starts as a Young Lion. Losses are expected; match quality is what counts.");
             cm.GenerateOffers(CareerRng.For(o.Seed, 0, CareerRng.StreamOffers));
+            cm.StartSeason();
             return cm;
         }
 
@@ -463,6 +466,8 @@ namespace Ringside.Career
             GenerateEvents(rng);
             StableWeek();
             GoalWeek();
+            FormWeek();
+            SeasonWeek();
             FallClock(CareerRng.For(_s.Seed, week, CareerRng.StreamFall));
 
             _s.Week++;
@@ -684,6 +689,7 @@ namespace Ringside.Career
         {
             var e = new CareerLogEntry { Week = _s.Week, Tier = _s.Player.Tier, Type = type, Detail = detail };
             _s.History.Add(e);
+            NoteBigNight(type, detail);
             _report?.Log.Add(e);
             OnLog?.Invoke(e);
         }

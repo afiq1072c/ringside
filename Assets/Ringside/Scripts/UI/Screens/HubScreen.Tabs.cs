@@ -19,11 +19,11 @@ namespace Ringside.UI
             var c = UiKit.Card(UiKit.Paper, 16);
             c.Add(UiKit.Section("Young Lion", UiKit.Red));
             c.Add(UiKit.Text("Losses are expected. Match quality is what counts.", 19, null, true));
-            c.Add(UiKit.Bar("Dojo respect", Mathf.Clamp01((float)(y.Respect / Balance.YoungLionRespectToGraduate)), UiKit.Red, 320,
-                            Mathf.FloorToInt((float)y.Respect) + " / " + (int)Balance.YoungLionRespectToGraduate));
+            c.Add(UiKit.Bar("Dojo", Mathf.Clamp01(y.Matches / (float)Balance.YoungLionMatches), UiKit.Red, 320,
+                            Mathf.Min(y.Matches, Balance.YoungLionMatches) + " / " + Balance.YoungLionMatches + " matches"));
             c.Add(UiKit.Text((y.Matches == 0 ? "No matches yet" : y.Matches + (y.Matches == 1 ? " match · " : " matches · ") + UiFormat.Record(y.Wins, y.Matches - y.Wins)
                              + " · " + (y.TotalStars / y.Matches).ToString("0.0") + " stars a match")
-                             + " · graduate with full respect after at least " + Balance.YoungLionMinMatches + " matches, or at week " + Balance.YoungLionMaxWeeks, 15, UiKit.Muted));
+                             + " · beat your classmate in the graduation match to leave (week " + Balance.YoungLionMaxWeeks + " at the latest)", 15, UiKit.Muted));
             return c;
         }
 
@@ -42,6 +42,23 @@ namespace Ringside.UI
         }
 
         /// <summary>The story: what it is waiting for, and every chapter so far to watch again.</summary>
+        VisualElement SeasonCard()
+        {
+            var g = C.Season;
+            var c = UiKit.Card(UiKit.Paper, 14);
+            c.Add(UiKit.Section("Season " + g.Number, UiKit.Red));
+            c.Add(UiKit.Text(C.SeasonTask(), 19, null, true));
+            int left = C.SeasonWeeksLeft;
+            c.Add(UiKit.Bar("Goal", Mathf.Clamp01(g.Progress / (float)Mathf.Max(1, g.Target)), UiKit.Red, 320, Mathf.Min(g.Progress, g.Target) + " / " + g.Target));
+            c.Add(UiKit.Text(left <= 1 ? "Deadline: this week" : "Deadline: " + left + " weeks", 15, left <= 3 ? UiKit.Red : UiKit.Muted, left <= 3));
+            C.Form(out int wins, out int matches);
+            if (C.Player.Tier > 0 && !C.IsYoungLion && matches > 0)
+                c.Add(UiKit.Text("Form: " + wins + " wins in the last " + matches + (C.InForm ? "" : ". No bigger company will call until you win more."), 15, C.InForm ? UiKit.Muted : UiKit.Red, !C.InForm));
+            if (C.WornPenalty > 0)
+                c.Add(UiKit.Text("Worn down: -" + C.WornPenalty + " to every stat until you rest.", 15, UiKit.Red, true));
+            return c;
+        }
+
         VisualElement StoryCard()
         {
             var c = UiKit.Card(UiKit.Ink, 16);
@@ -107,6 +124,7 @@ namespace Ringside.UI
             // ---- progress to next tier (visibly SHORTER on a second climb)
             page.Add(C.IsYoungLion ? YoungLionCard() : C.IsOnExcursion ? ExcursionCard() : ProgressCard(tp));
 
+            if (!S.Goal.Active && C.Season.Active) page.Add(SeasonCard());
             page.Add(StoryCard());
 
             // ---- career health

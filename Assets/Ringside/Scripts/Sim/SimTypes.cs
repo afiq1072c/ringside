@@ -272,6 +272,9 @@ namespace Ringside.Sim
         /// <summary>Actor's side has a game plan. Value = (int)GamePlan, Detail "start" (announced at the bell),
         /// "pays" or "backfires" (each at most once).</summary>
         GamePlan,
+        /// <summary>Tag only. Actor, cut off from his corner, gets close to the tag and Target drags him back.
+        /// Value = which near-tag of this heat (1, 2).</summary>
+        NearTag,
     }
 
     public static class MatchEventTypes

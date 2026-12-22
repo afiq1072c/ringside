@@ -167,8 +167,17 @@ namespace Ringside
         public const double HopeSpotRollUpChance = 0.30;
         /// <summary>Tag matches: the heat side's quick tags (per tick, while its legal man is fresh)...</summary>
         public const double HeatQuickTagChance = 0.05;
-        /// <summary>...and the man in peril's dive for his corner during a hope spot.</summary>
-        public const double HopeSpotTagChanceBonus = 0.25;
+        /// <summary>The shining team's swap before the cut-off (per tick, once).</summary>
+        public const double TagShineChance = 0.20;
+        /// <summary>The man in peril is dragged back from his corner at these points between the cut-off and the hot tag.</summary>
+        public static readonly double[] TagNearTagsAt = { 0.40, 0.75 };
+        /// <summary>The side in control has tagged by this point of its heat.</summary>
+        public const double TagHeelTagAt = 0.20;
+        /// <summary>The least the man in peril suffers before the hot tag, as a share of the match.</summary>
+        public const double TagMinHeatFraction = 0.18;
+        public const double TagNearTagShift = 2.0, CrowdPopNearTag = 0.6;
+        /// <summary>Headless estimator: the crawl, the reach and the drag back.</summary>
+        public const double EstNearTagSeconds = 3.5;
         /// <summary>Heat near-falls (a clear two) only from here, and only while they leave room in the cap.</summary>
         public const double HeatNearFallFromFraction = 0.40;
 

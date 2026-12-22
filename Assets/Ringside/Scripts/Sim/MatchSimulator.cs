@@ -97,6 +97,7 @@ namespace Ringside.Sim
             _baseTargetTicks = _rng.Next(_style.TargetTicksMin, _style.TargetTicksMax + 1);
             SetFallLength();
             _chainsTarget = _rng.Next(_style.ChainsMin, _style.ChainsMax + 1);
+            if (Hardcore) _chainsTarget = 0; // no lock-up: they go straight at each other
             _result.Billing = MatchBillingRules.Infer(cfg);
             _result.NearFallCap = MatchBillingRules.NearFallCap(cfg);
             SetFallNearFalls();
@@ -150,7 +151,7 @@ namespace Ringside.Sim
             else if (!_cfg.Tutorial && !_teaseDone && FallTick >= _maxTicks - Balance.ForcedTeaseTicksBeforeCeiling) ForcedTease();
             else if (Falls && FallTick >= _maxTicks) ForceFinish();
             else if (_outside) ResolveOutsideTick();
-            else if (_cfg.IsTag && TryTag()) { /* the tag was this tick's interaction */ }
+            else if (_cfg.IsTag && (TagStoryTick() || TryTag())) { /* the tag (or near-tag) was this tick's interaction */ }
             else ResolveInteraction();
 
             if (!_over && _restartFor < 0) // a fall just scored: nothing more happens until the next bell
@@ -175,7 +176,7 @@ namespace Ringside.Sim
         {
             if (!_exchangeOn && ShouldStartExchange(out int starter, out bool cutOff)) StartExchange(starter, cutOff);
             if (_exchangeOn) { ResolveExchangeTick(); return; }
-            if (_beat == MatchBeat.FeelingOut && _brashPending < 0) { ResolveChainTick(); return; }
+            if (_beat == MatchBeat.FeelingOut && _brashPending < 0 && !Hardcore) { ResolveChainTick(); return; } // hardcore opens brawling
             ResolveRegular();
         }
 
@@ -195,6 +196,7 @@ namespace Ringside.Sim
                 move = _w[_brashPending].Archetype == Archetype.Showman ? MoveCatalog.Taunt : MoveCatalog.Punch;
             }
             else if (_hotRun > 0 && CanWinTick(_hotTeam)) atkTeam = _hotTeam; // the hot man clears house
+            else if (ArmedInitiative(out int armedTeam)) atkTeam = armedTeam; // the man with the chair comes forward
             else if (SeqTransit(out int transitTeam)) atkTeam = transitTeam; // he meets the runner coming off the ropes
             else
             {
@@ -284,6 +286,7 @@ namespace Ringside.Sim
             }
             else if (plan.Depth > 0)
             {
+                if (Hardcore) AfterHardcoreMiss();
                 int lander = EmitCounterChain(atk, def, move, plan, chain: false);
                 tickWinnerTeam = TeamOf(lander);
                 bool covered = plan.Quick && TryNearFall(lander, lander == atk ? def : atk, plan.Moves[plan.Depth - 1]);
@@ -294,6 +297,7 @@ namespace Ringside.Sim
             else
             {
                 tickWinnerTeam = Other(atkTeam);
+                if (Hardcore) AfterHardcoreMiss();
                 double gain = Clamp(Math.Round(move.Value * Balance.CounterGainFraction), Balance.MomentumShiftMin, Balance.MomentumShiftMax);
                 double selfLoss = gain * 0.5;
                 if (move.IsBig && move.Kind != MoveKind.Taunt && _w[atk].Has(Trait.Daredevil)) selfLoss *= Balance.DaredevilMissPenaltyMultiplier;
@@ -632,6 +636,7 @@ namespace Ringside.Sim
                 }
             }
 
+            if (Hardcore) HardcoreFinisher(atk, def);
             double drop = Balance.FinisherDefenderDrop * (_w[def].Has(Trait.GlassCannon) ? Balance.GlassCannonTakeMultiplier : 1.0);
             Shift(def, -drop);
             ApplyDebt(atk, MoveCatalog.Finisher, true);
@@ -764,40 +769,85 @@ namespace Ringside.Sim
                 int team = k == 0 ? first : Other(first);
                 int legal = _legal[team];
                 if (_tick - _lastTagTick[team] < Balance.MinTicksBetweenTags || _beat == MatchBeat.FeelingOut || _exchangeOn || !CanWinTick(team)) continue;
-                // The heat cuts the wrestler in peril off from his corner: no tag until a hope spot or the comeback window.
-                if (_beat == MatchBeat.Heat && team != _heatTeam && !_hopeActive && FallTick < _targetTicks * Balance.ComebackStartFraction) continue;
+                // The heat cuts the wrestler in peril off from his corner: the only way out is the hot tag (TagStoryTick).
+                if (_beat == MatchBeat.Heat && team != _heatTeam) continue;
                 double seek = _cfg.Strategy[team] == TagStrategy.SaveHotTag ? Balance.SaveHotTagSeekMomentum : Balance.TagSeekMomentum;
                 // In the heat the controllers make quick tags to keep a fresh man on the one in peril.
                 bool quickTag = _beat == MatchBeat.Heat && team == _heatTeam;
-                if (_m[legal] >= seek && !quickTag) continue;
+                // Both corners get used: the shining team swaps once, and the side in control tags early in its heat.
+                bool shineTag = _beat == MatchBeat.Shine && team == _shineTeam && !_teamTagged[team];
+                bool dueTag = quickTag && !_teamTagged[team] && FallTick >= HeatMark(Balance.TagHeelTagAt);
+                if (_m[legal] >= seek && !quickTag && !shineTag) continue;
                 double chem = team == 0 ? _chemistry0 : _chemistry1;
-                double chance = quickTag && _m[legal] >= seek ? Balance.HeatQuickTagChance
+                double chance = dueTag ? 1.0
+                              : shineTag && _m[legal] >= seek ? Balance.TagShineChance
+                              : quickTag && _m[legal] >= seek ? Balance.HeatQuickTagChance
                               : Balance.TagChanceBase + chem * Balance.TagChancePerChemistry
-                              + (_cfg.Strategy[team] == TagStrategy.StartStrong ? Balance.StartStrongTagChanceBonus : 0)
-                              + (_hopeActive && team != _heatTeam ? Balance.HopeSpotTagChanceBonus : 0);
+                              + (_cfg.Strategy[team] == TagStrategy.StartStrong ? Balance.StartStrongTagChanceBonus : 0);
                 if (Roll() >= chance) continue;
-
-                int partner = team == 0 ? 1 - legal : 5 - legal; // 0<->1, 2<->3
-                bool hot = _lowTicks[legal] >= Balance.HotTagMinLowTicks;
-                _legal[team] = partner; _lastTagTick[team] = _tick; _lowTicks[legal] = 0;
-                Emit(new MatchEvent { Type = MatchEventType.Tag, Actor = legal, Target = partner });
-                OnMove?.Invoke("Tag", 0);
-                SetLocation(legal, RingLocation.Apron, "tag");
-                SetLocation(partner, RingLocation.InRing, "tag");
-                if (hot)
-                {
-                    _hotTeam = team; _hotRun = Balance.HotTagRunMoves;
-                    Shift(partner, Balance.HotTagSurge);
-                    Pop(1.0);
-                    Emit(new MatchEvent { Type = MatchEventType.HotTag, Actor = partner, Target = legal, Value = Balance.HotTagSurge });
-                    if (_w[partner].Has(Trait.Mentor) || _w[legal].Has(Trait.Mentor)) FireTrait(_w[partner].Has(Trait.Mentor) ? partner : legal, Trait.Mentor);
-                    // The tag-team comeback: a hot tag out of the heat once the comeback window is open IS the fire-up.
-                    if (_beat == MatchBeat.Heat && team != _heatTeam && FallTick >= _targetTicks * Balance.ComebackStartFraction) FireUp(team);
-                }
-                RecordTickWinner(team);
+                DoTag(team, hot: false);
                 return true;
             }
             return false;
+        }
+
+        void DoTag(int team, bool hot)
+        {
+            int legal = _legal[team];
+            int partner = team == 0 ? 1 - legal : 5 - legal; // 0<->1, 2<->3
+            _legal[team] = partner; _lastTagTick[team] = _tick; _teamTagged[team] = true;
+            Emit(new MatchEvent { Type = MatchEventType.Tag, Actor = legal, Target = partner });
+            OnMove?.Invoke("Tag", 0);
+            SetLocation(legal, RingLocation.Apron, "tag");
+            SetLocation(partner, RingLocation.InRing, "tag");
+            if (hot)
+            {
+                _hotTeam = team; _hotRun = Balance.HotTagRunMoves;
+                Shift(partner, Balance.HotTagSurge);
+                Pop(1.0);
+                Emit(new MatchEvent { Type = MatchEventType.HotTag, Actor = partner, Target = legal, Value = Balance.HotTagSurge });
+                if (_w[partner].Has(Trait.Mentor) || _w[legal].Has(Trait.Mentor)) FireTrait(_w[partner].Has(Trait.Mentor) ? partner : legal, Trait.Mentor);
+                FireUp(team); // the tag-team comeback: the hot tag IS the fire-up
+            }
+            RecordTickWinner(team);
+        }
+
+        // The tag story: the side that shone is cut off from its corner, gets close twice and is dragged back, then
+        // the hot tag comes. Scripted on the clock so every tag match has the shape; finishes stay up to the rolls.
+        readonly bool[] _teamTagged = new bool[2];
+        int _heatStart, _nearTags;
+
+        /// <summary>When the hot tag comes: the comeback window, and never before the heat has had its time.</summary>
+        double HotTagAt => Math.Max(_targetTicks * Balance.ComebackStartFraction, _heatStart + _targetTicks * Balance.TagMinHeatFraction);
+
+        /// <summary>A point <paramref name="f"/> of the way from the cut-off to the hot tag, in fall ticks.</summary>
+        double HeatMark(double f) => _heatStart + (HotTagAt - _heatStart) * f;
+
+        bool TagStoryTick()
+        {
+            if (_beat != MatchBeat.Heat || _exchangeOn) return false;
+            int heel = _heatTeam, face = Other(heel);
+            if (_nearTags < Balance.TagNearTagsAt.Length && FallTick >= HeatMark(Balance.TagNearTagsAt[_nearTags]) && CanWinTick(heel))
+            {
+                NearTag(face, heel);
+                return true;
+            }
+            if (FallTick >= HotTagAt && CanWinTick(face)) { DoTag(face, hot: true); return true; }
+            return false;
+        }
+
+        /// <summary>The man in peril crawls for his corner, the partner reaching, and is dragged back at the last moment.</summary>
+        void NearTag(int face, int heel)
+        {
+            int victim = _legal[face], by = _legal[heel];
+            _nearTags++;
+            if (_hopeActive) { _hopeActive = false; _lastHopeEnd = _tick; }
+            _pos = RingPosition.Neutral; _posCtrl = -1; _exOpen = false;
+            Shift(by, Balance.TagNearTagShift); Shift(victim, -Balance.TagNearTagShift);
+            Emit(new MatchEvent { Type = MatchEventType.NearTag, Actor = victim, Target = by, Value = _nearTags });
+            Pop(Balance.CrowdPopNearTag);
+            Turn(heel);
+            RecordTickWinner(heel);
         }
 
         double TeamChemistry(int team)
@@ -818,13 +868,19 @@ namespace Ringside.Sim
         // back in together, weighted to counts 7-9 and forced at Balance.OutsideCountMax: the count is drama
         // only (SPEC rule 14 cut count-outs). No finishers, near-falls, pins or tags happen while outside.
 
+        /// <summary>A hardcore match spills to the floor in the first exchanges, whatever the move.</summary>
+        bool OpeningBrawlDue => Hardcore && _outsideSeqs == 0 && _tick >= Balance.HardcoreBrawlTick;
+
         /// <param name="u">A uniform [0,1) draw for the decision (the rescaled hit roll; no extra RNG draw).</param>
         void TryRollOut(int atk, int def, MoveDef move, double u)
         {
-            if (!move.IsBig || _cfg.Tutorial || _outside || _over) return;
-            if (_phase == Phase.Opening || _nearFallWindow > 0 || _lastNearFallTick == _tick) return;
+            if (_cfg.Tutorial || _outside || _over) return;
+            bool opener = OpeningBrawlDue;
+            if (!opener && (!move.IsBig || _phase == Phase.Opening)) return;
+            if (_nearFallWindow > 0 || _lastNearFallTick == _tick) return;
             if (FallTick >= FinishWindowStart || FallTick > _maxTicks - Balance.OutsideNoStartBeforeCeilingTicks) return;
-            if (_outsideSeqs >= Balance.OutsideMaxSequencesPerMatch || _tick - _lastOutsideEnd < Balance.OutsideCooldownTicks) return;
+            if (_outsideSeqs >= (Hardcore ? Balance.HardcoreOutsideMaxSequences : Balance.OutsideMaxSequencesPerMatch)
+                || _tick - _lastOutsideEnd < (Hardcore ? Balance.HardcoreOutsideCooldownTicks : Balance.OutsideCooldownTicks)) return;
 
             double p = Balance.OutsideRollOutChance * Balance.OutsideTierMultiplier[_cfg.Tier];
             if (_m[def] < Balance.OutsideLowMomentum) p *= Balance.OutsideLowMomentumMultiplier;
@@ -835,7 +891,7 @@ namespace Ringside.Sim
             if (_cfg.Stakes == Stakes.Grudge) p *= Balance.OutsideGrudgeMultiplier;
             if (Hardcore) p *= Balance.HardcoreOutsideMultiplier;
             if (_cfg.RivalryMeter >= Balance.OutsideHotRivalryMeter) p *= Balance.OutsideHotRivalryMultiplier;
-            if (u >= p) return;
+            if (!opener && u >= p) return;
 
             _outside = true; _count = 0; _outsider = def; _chaser = atk;
             _result.OutsideSequences = ++_outsideSeqs;
@@ -852,7 +908,7 @@ namespace Ringside.Sim
             Emit(new MatchEvent { Type = MatchEventType.RefCount, Value = _count });
             OnRefCount?.Invoke(_count);
 
-            var table = Balance.OutsideReturnChanceByCount;
+            var table = Hardcore ? Balance.HardcoreReturnChanceByCount : Balance.OutsideReturnChanceByCount; // hardcore lingers
             bool returning = _count >= Balance.OutsideCountMax || Roll() < table[Math.Min(_count, table.Length - 1)];
             int o = _outsider, c = _chaser;
             bool forced = _streakLen >= Balance.MaxConsecutiveTicks;
@@ -884,12 +940,14 @@ namespace Ringside.Sim
                 int team = OutsideInitiative(forced);
                 int atk = _legal[team];
                 var move = OutsideCatalog.FloorStrike; var type = MatchEventType.FloorBrawl; double hitBase = Balance.OutsideBrawlHitBase;
-                if (_count >= 2)
+                if (FloorChair(atk, _legal[Other(team)])) { move = MoveCatalog.ChairShot; hitBase = Balance.OutsideBrawlHitBase; }
+                else if (_count >= 2)
                 {
                     double pb = Balance.OutsideBarricadeChance * (_w[atk].Archetype == Archetype.Powerhouse ? Balance.OutsideBarricadePowerhouseMultiplier : 1.0);
                     if (Roll() < pb) { move = OutsideCatalog.BarricadeWhip; type = MatchEventType.BarricadeWhip; hitBase = Balance.OutsideBarricadeHitBase; }
                 }
                 ResolveSpot(team, atk, _legal[Other(team)], move, type, hitBase, forced);
+                if (move == MoveCatalog.ChairShot && _lastSpotHit) AfterHardcoreHit(atk, _legal[Other(team)], move);
             }
             if (returning) ReturnAll();
         }
@@ -909,6 +967,7 @@ namespace Ringside.Sim
             double edge = CapEdge(Stat(_w[atk], move.Stat) - _w[def].Toughness, _cap);
             double pHit = hitBase + _edgeScale * edge * 2.0 + BreakerBias(atkTeam);
             bool hit = forced || Roll() < pHit;
+            _lastSpotHit = hit;
             Emit(new MatchEvent { Type = MatchEventType.Move, Actor = atk, Target = def, MoveName = move.Name, HitFrame = move.HitFrame, Hit = hit });
             OnMove?.Invoke(move.Name, move.HitFrame);
 

@@ -4,7 +4,7 @@ Usage: python3 Tools/AudioGen/synth_story.py [out_dir]   (needs numpy and ffmpeg
 story_kite   the kite melody: a felt piano and a music box in A minor, 3/4; strings join the second time round (loops)
 story_crane  Silas Crane: a low drone, a semitone that will not resolve, a watch ticking (loops)
 story_phone  four rings of an old wall phone    story_fall   a body on the mat, then one bell
-story_snap   a kite string going                story_wind, story_rain   loops"""
+story_snap   a kite string going                story_wind, story_rain, story_room, story_clock   loops"""
 import os, subprocess, sys, tempfile, wave
 import numpy as np
 
@@ -162,6 +162,25 @@ def rain():
     return y
 
 
+def room():
+    """An empty room: air in the walls, a little mains hum, now and then the building settling."""
+    y = loop_noise(20, 60, 420, 0.25, 0.11); tt = t(20)[:, None]
+    y += 0.012 * np.sin(2 * np.pi * 50 * tt) + 0.006 * np.sin(2 * np.pi * 100 * tt)
+    for at in (6.3, 14.8):
+        s = filt(rng.standard_normal(int(0.5 * SR)), 90, 600) * np.exp(-t(0.5) * 14) * 0.10
+        i = int(at * SR); y[i:i + len(s)] += s[:, None]
+    return y
+
+
+def clock():
+    """A kitchen at night: the same air, and a wall clock."""
+    y = loop_noise(20, 60, 420, 0.2, 0.09)
+    for k in range(20):
+        s = filt(rng.standard_normal(int(0.12 * SR)), 900, 4200) * np.exp(-t(0.12) * 75) * (0.16 if k % 2 else 0.12) + np.sin(2 * np.pi * 420 * t(0.12)) * np.exp(-t(0.12) * 60) * 0.05
+        i = int((k + 0.3) * SR); y[i:i + len(s)] += s[:, None]
+    return y
+
+
 def save(name, y, folder):
     y = np.clip(y, -1, 1); os.makedirs(folder, exist_ok=True)
     with tempfile.NamedTemporaryFile(suffix=".wav") as f:
@@ -177,3 +196,4 @@ if __name__ == "__main__":
     save("story_kite", kite(), music); save("story_crane", crane(), music)
     save("story_phone", phone(), audio); save("story_fall", fall(), audio); save("story_snap", snap(), audio)
     save("story_wind", loop_noise(16, 120, 900, 0.55, 0.22), audio); save("story_rain", rain(), audio)
+    save("story_room", room(), audio); save("story_clock", clock(), audio)

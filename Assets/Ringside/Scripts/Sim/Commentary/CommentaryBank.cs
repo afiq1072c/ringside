@@ -71,7 +71,7 @@ namespace Ringside.Sim.Commentary
         public static readonly string[] EventKeys =
         {
             "move.big", "move.small", "counter", "reversal", "reversal.finisher", "nearfall", "kickout", "kickout.finisher",
-            "finisher", "finisher.hold", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "fall.iron.pin", "fall.iron.submission", "fall.iron.next", "weapon.chair", "weapon.table", "weapon.tablebreak", "blood", "pinsave", "pinsave.cutoff", "timelimit", "overtime", "tag", "hottag", "comeback", "signature", "trait",
+            "finisher", "finisher.hold", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "fall.iron.pin", "fall.iron.submission", "fall.iron.next", "weapon.chair", "weapon.table", "weapon.tablebreak", "weapon.fetch", "weapon.disarm", "weapon.ontochair", "weapon.finishchair", "weapon.finishtable", "neartag", "blood", "pinsave", "pinsave.cutoff", "timelimit", "overtime", "tag", "hottag", "comeback", "signature", "trait",
             "phase.finish", "crowd.hot", "doubleteam", "intervention.PepTalk", "intervention.CallFinish", "intervention.Tactics", "intervention.Brace", "intervention.WorkPart",
             "color.control", "color.even", "color.crowd", "color.rivalry", "color.narrative", "color.late",
             "outside.rollout", "outside.dive", "outside.dive.miss", "outside.brawl", "outside.barricade", "outside.apron",
@@ -98,6 +98,7 @@ namespace Ringside.Sim.Commentary
                 case MatchEventType.Overtime: return 97;
                 case MatchEventType.Blood: return 74;
                 case MatchEventType.Weapon: return 73;
+                case MatchEventType.NearTag: return 72;
                 case MatchEventType.FinisherTease: return 88;
                 case MatchEventType.FightingSpirit: return 78;
                 case MatchEventType.FireUp: return 76;
@@ -118,6 +119,21 @@ namespace Ringside.Sim.Commentary
                 case GamePlan.WearDown: return "wear this down";
                 case GamePlan.GoForBroke: return "go for broke";
                 default: return "wrestle";
+            }
+        }
+
+        static string WeaponKey(string detail)
+        {
+            switch (detail)
+            {
+                case "chair": return "weapon.chair";
+                case "table": return "weapon.table";
+                case "fetch": return "weapon.fetch";
+                case "disarm": return "weapon.disarm";
+                case "onto chair": return "weapon.ontochair";
+                case "finish chair": return "weapon.finishchair";
+                case "finish table": return "weapon.finishtable";
+                default: return "weapon.tablebreak";
             }
         }
 
@@ -267,7 +283,7 @@ namespace Ringside.Sim.Commentary
                     break;
 
                 case MatchEventType.Weapon:
-                    line = Say(e.Detail == "chair" ? "weapon.chair" : e.Detail == "table" ? "weapon.table" : "weapon.tablebreak", e, ctx);
+                    line = Say(WeaponKey(e.Detail), e, ctx);
                     break;
 
                 case MatchEventType.Blood:
@@ -441,7 +457,7 @@ namespace Ringside.Sim.Commentary
                 slots["loser"] = ctx.NameOf(target);
                 slots["why"] = Capitalize(LossReason(e, ctx, slots, skipCallback: key == "pin.callback"));
             }
-            if (e.Type == MatchEventType.Fall || e.Type == MatchEventType.FallStart || e.Type == MatchEventType.Weapon || e.Type == MatchEventType.Blood || e.Type == MatchEventType.TimeLimit)
+            if (e.Type == MatchEventType.Fall || e.Type == MatchEventType.FallStart || e.Type == MatchEventType.Weapon || e.Type == MatchEventType.Blood || e.Type == MatchEventType.TimeLimit || e.Type == MatchEventType.NearTag)
             {
                 slots["winner"] = ctx.NameOf(actor);
                 slots["loser"] = ctx.NameOf(target);
@@ -898,6 +914,42 @@ namespace Ringside.Sim.Commentary
                 "Time! {winner} held on, and {loser} is left looking at the clock.",
                 "It is over on time. {winner} did enough, and {loser} ran out of minutes.",
                 "The bell! {winner} takes it on falls!");
+            c.Register("neartag",
+                "{a} is crawling for that corner... so close... dragged back by {d}!",
+                "Fingertips! {a} was an inch from the tag, and {d} hauls them away!",
+                "{a}'s partner is stretched out as far as the rope allows. Not enough!",
+                "No tag! {d} has {a} by the ankle!",
+                "{a} needs to get out of there, and {d} knows it!");
+            c.Register("weapon.fetch",
+                "{a} is reaching under the ring, and that cannot be good!",
+                "{a} has gone looking for a chair!",
+                "Watch out, {a} is after some steel!",
+                "{a} has something from under the ring!",
+                "This crowd knows what {a} is going for!");
+            c.Register("weapon.disarm",
+                "{a} kicks the chair out of {d}'s hands!",
+                "No chair for {d}! {a} saw it coming!",
+                "{a} sends that steel clattering away!",
+                "{d} never got to swing it!",
+                "The chair hits the mat, and {a} is still standing!");
+            c.Register("weapon.ontochair",
+                "Right down onto the steel!",
+                "{a} drops {d} across that chair!",
+                "Oh, the chair was still lying there!",
+                "{d} landed on nothing but metal!",
+                "There is no give in that chair at all!");
+            c.Register("weapon.finishchair",
+                "{a} has that chair set, and {d} is going onto it!",
+                "Not on the steel! {a} is going for it!",
+                "{a} wants to end this on the chair!",
+                "{d} is right over that chair, and here it comes!",
+                "Everything {a} has, with a chair underneath!");
+            c.Register("weapon.finishtable",
+                "{a} has {d} lined up with that table!",
+                "Through the wood! {a} is going for it!",
+                "The table is right there, and {d} is going through it!",
+                "{a} wants to end this through the table!",
+                "Somebody move that table! Too late!");
             c.Register("pinsave",
                 "{a} comes flying in and breaks it up! That was the match!",
                 "No! {a} is in to save it! {d} had this won!",
