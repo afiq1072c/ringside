@@ -13,7 +13,23 @@ License: https://pixabay.com/service/license/
 - final_showdown.mp3 <- "Final Boss: Before It Has Begun", by afiq (made with Treblo), owned by afiq. Used for THE SHOWDOWN cutscene (Balance.ShowdownTrack).
 - final_showdown.mp3 = "Final boss: before it has begun", made by afiq on Treblo (160 kbps copy of media/music/treblo/final_boss_before_it_has_begun.mp3). Plays for THE SHOWDOWN cutscene, entrances and the final match.
 
-Where each track plays: menu_hiphop_sport = title and Showman entrances; menu_hiphop_power = hub; training_oldschool_workout = Training tab; fight_intro_energetic = intro and Tale of the Tape; entrance_heavy_hard_rock = Powerhouse, entrance_hard_rock_fireman = Technician, entrance_motivation_epic_rock = High Flyer; fight_action_rock_trailer = quiet bed under normal matches; sting_rock_power = end of a match the player wins.
+## Ringside score (Treblo, made 22 Dec 2026 on afiq's account, owned by afiq)
+Generated from the prompts in the soundtrack plan (https://claude.ai/artifact/2qhPchHtJGukENzCVDY6v9), then cut by Claude
+into seamless loops (bar-aligned loop points, 120 ms crossfade at the join) and levelled to -14 LUFS, peaks under -0.3 dBFS.
+Untrimmed originals: C:\Users\afiq\Desktop\Claude Assets\Treblo\raw\.
+
+- ringside_theme.ogg <- Treblo "Championship Grapple Stage", 27.86-123.86 s (96 s loop). Title screen.
+- hub_training_days.ogg <- Treblo "Training Days in 16-Bit", 31.79-88.22 s (56 s loop). Hub and every hub tab.
+- hub_career.ogg <- Treblo "Career Menu", 29.47-69.86 s (40 s loop). Spare hub arrangement, not played yet.
+- match_bed_brawl.ogg <- Treblo "The Brawl", 22.27-88.73 s (66 s loop). Match bed, every other match.
+- match_bed_rumble.ogg <- Treblo "Rumble in the Ring", 22.15-88.03 s (66 s loop). Match bed, the other matches.
+- match_comeback.ogg <- Treblo comeback take (see below). Crossfades in once per match at MatchBeat.Comeback.
+- sting_victory.ogg <- Treblo "Championship Grapple Stage", last 11 s (the theme's ending). A match the player wins.
+- sting_defeat.ogg <- Treblo "Career Menu", last 10 s, at -16 LUFS. A match the player loses.
+
+Where the Pixabay tracks still play: menu_hiphop_sport = Showman entrances; fight_intro_energetic = intro and Tale of the
+Tape; entrance_heavy_hard_rock = Powerhouse, entrance_hard_rock_fireman = Technician, entrance_motivation_epic_rock = High
+Flyer. menu_hiphop_power, training_oldschool_workout, fight_action_rock_trailer and sting_rock_power are no longer played.
 
 **Licences checked 22 Dec 2026.** Treblo: https://treblo.com/tos section 8 says the maker owns the output and the commercial limits
 elsewhere in the terms do not apply to it; no promise that it is copyrightable. The in-game Credits screen
