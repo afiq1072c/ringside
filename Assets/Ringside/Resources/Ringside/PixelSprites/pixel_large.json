@@ -1,0 +1,972 @@
+{
+ "version": 1,
+ "detail": 4,
+ "about": "Large (about 170 px) renders of the match wrestlers for cutscenes (sprite-pipeline big.py, export_big.py).",
+ "atlases": {
+  "short": "pixel_large_short",
+  "long": "pixel_large_long",
+  "light_short": "pixel_large_light_short",
+  "light_long": "pixel_large_light_long",
+  "heavy_short": "pixel_large_heavy_short",
+  "heavy_long": "pixel_large_heavy_long"
+ },
+ "frames": {
+  "act-belt-up": [
+   583,
+   0,
+   81,
+   178,
+   42,
+   165
+  ],
+  "act-bow": [
+   1181,
+   367,
+   90,
+   144,
+   27,
+   134
+  ],
+  "act-carry": [
+   1243,
+   196,
+   73,
+   165,
+   30,
+   153
+  ],
+  "act-help-up": [
+   619,
+   367,
+   82,
+   157,
+   26,
+   145
+  ],
+  "act-helped-up": [
+   1369,
+   367,
+   81,
+   138,
+   31,
+   125
+  ],
+  "act-kneel": [
+   1451,
+   367,
+   80,
+   134,
+   30,
+   121
+  ],
+  "act-point": [
+   0,
+   196,
+   83,
+   170,
+   31,
+   158
+  ],
+  "act-proud": [
+   855,
+   0,
+   88,
+   173,
+   49,
+   161
+  ],
+  "act-sit": [
+   1612,
+   367,
+   89,
+   117,
+   38,
+   103
+  ],
+  "act-stare": [
+   162,
+   196,
+   81,
+   169,
+   40,
+   159
+  ],
+  "act-wave": [
+   1046,
+   0,
+   81,
+   172,
+   41,
+   161
+  ],
+  "bump-airborne": [
+   1810,
+   367,
+   148,
+   94,
+   56,
+   124
+  ],
+  "bump-down": [
+   154,
+   530,
+   161,
+   73,
+   71,
+   56
+  ],
+  "bump-impact": [
+   0,
+   530,
+   153,
+   77,
+   71,
+   58
+  ],
+  "bump-rocked": [
+   570,
+   196,
+   90,
+   168,
+   45,
+   152
+  ],
+  "flex": [
+   1128,
+   0,
+   106,
+   172,
+   54,
+   160
+  ],
+  "flyer/celebrate": [
+   244,
+   196,
+   130,
+   169,
+   75,
+   158
+  ],
+  "flyer/celebrate-b": [
+   1235,
+   0,
+   98,
+   172,
+   43,
+   161
+  ],
+  "flyer/entrance": [
+   1317,
+   196,
+   92,
+   165,
+   49,
+   151
+  ],
+  "flyer/taunt": [
+   77,
+   0,
+   94,
+   192,
+   42,
+   181
+  ],
+  "forearm": [
+   1491,
+   196,
+   84,
+   163,
+   22,
+   147
+  ],
+  "forearm-windup": [
+   1133,
+   196,
+   109,
+   166,
+   57,
+   152
+  ],
+  "get-up": [
+   1702,
+   367,
+   107,
+   95,
+   50,
+   79
+  ],
+  "get-up~1": [
+   528,
+   367,
+   90,
+   158,
+   43,
+   145
+  ],
+  "hands-up": [
+   0,
+   0,
+   76,
+   195,
+   39,
+   183
+  ],
+  "hit-react": [
+   839,
+   196,
+   93,
+   167,
+   49,
+   153
+  ],
+  "hurt-back": [
+   1410,
+   196,
+   80,
+   165,
+   46,
+   151
+  ],
+  "idle": [
+   84,
+   196,
+   77,
+   170,
+   36,
+   159
+  ],
+  "idle-b": [
+   661,
+   196,
+   77,
+   168,
+   35,
+   157
+  ],
+  "idle.down": [
+   933,
+   196,
+   99,
+   167,
+   49,
+   159
+  ],
+  "idle.up": [
+   1033,
+   196,
+   99,
+   167,
+   49,
+   158
+  ],
+  "kick": [
+   868,
+   367,
+   136,
+   152,
+   57,
+   154
+  ],
+  "kick-chamber": [
+   785,
+   367,
+   82,
+   156,
+   42,
+   156
+  ],
+  "lockup": [
+   284,
+   367,
+   88,
+   160,
+   26,
+   148
+  ],
+  "power/celebrate": [
+   389,
+   0,
+   98,
+   181,
+   42,
+   168
+  ],
+  "power/celebrate-b": [
+   172,
+   0,
+   101,
+   188,
+   42,
+   175
+  ],
+  "power/entrance": [
+   944,
+   0,
+   101,
+   173,
+   51,
+   160
+  ],
+  "power/taunt": [
+   739,
+   196,
+   99,
+   168,
+   43,
+   156
+  ],
+  "ready": [
+   1576,
+   196,
+   83,
+   163,
+   31,
+   149
+  ],
+  "rebound": [
+   1715,
+   0,
+   105,
+   171,
+   65,
+   153
+  ],
+  "ref-idle": [
+   1821,
+   0,
+   77,
+   171,
+   39,
+   160
+  ],
+  "ref-kneel": [
+   1532,
+   367,
+   79,
+   133,
+   29,
+   120
+  ],
+  "ref-watch": [
+   1005,
+   367,
+   80,
+   150,
+   27,
+   139
+  ],
+  "show/celebrate": [
+   274,
+   0,
+   114,
+   187,
+   53,
+   175
+  ],
+  "show/celebrate-b": [
+   488,
+   0,
+   94,
+   179,
+   42,
+   167
+  ],
+  "show/entrance": [
+   1334,
+   0,
+   92,
+   172,
+   41,
+   160
+  ],
+  "show/taunt": [
+   1427,
+   0,
+   109,
+   172,
+   41,
+   159
+  ],
+  "stagger": [
+   373,
+   367,
+   72,
+   160,
+   27,
+   145
+  ],
+  "strike": [
+   1660,
+   196,
+   89,
+   163,
+   26,
+   149
+  ],
+  "tech/celebrate": [
+   1272,
+   367,
+   96,
+   141,
+   40,
+   123
+  ],
+  "tech/celebrate-b": [
+   1086,
+   367,
+   94,
+   150,
+   41,
+   132
+  ],
+  "tech/entrance": [
+   1537,
+   0,
+   82,
+   172,
+   42,
+   160
+  ],
+  "tech/taunt": [
+   1899,
+   0,
+   80,
+   171,
+   39,
+   158
+  ],
+  "walk-a": [
+   702,
+   367,
+   82,
+   157,
+   34,
+   154
+  ],
+  "walk-a.down": [
+   95,
+   367,
+   94,
+   161,
+   48,
+   153
+  ],
+  "walk-a.up": [
+   760,
+   0,
+   94,
+   175,
+   45,
+   163
+  ],
+  "walk-b": [
+   446,
+   367,
+   81,
+   159,
+   38,
+   155
+  ],
+  "walk-b.down": [
+   190,
+   367,
+   93,
+   161,
+   47,
+   154
+  ],
+  "walk-b.up": [
+   375,
+   196,
+   93,
+   169,
+   45,
+   163
+  ],
+  "walk-c": [
+   1845,
+   196,
+   82,
+   162,
+   33,
+   155
+  ],
+  "walk-c.down": [
+   1750,
+   196,
+   94,
+   163,
+   47,
+   154
+  ],
+  "walk-c.up": [
+   665,
+   0,
+   94,
+   176,
+   46,
+   163
+  ],
+  "walk-d": [
+   1928,
+   196,
+   77,
+   162,
+   34,
+   155
+  ],
+  "walk-d.down": [
+   0,
+   367,
+   94,
+   162,
+   47,
+   153
+  ],
+  "walk-d.up": [
+   1620,
+   0,
+   94,
+   172,
+   46,
+   163
+  ],
+  "windup": [
+   469,
+   196,
+   100,
+   169,
+   51,
+   155
+  ]
+ },
+ "sprites": {
+  "act-belt-up": [
+   {
+    "frame": "act-belt-up",
+    "hold": 0
+   }
+  ],
+  "act-bow": [
+   {
+    "frame": "act-bow",
+    "hold": 0
+   }
+  ],
+  "act-carry": [
+   {
+    "frame": "act-carry",
+    "hold": 0
+   }
+  ],
+  "act-help-up": [
+   {
+    "frame": "act-help-up",
+    "hold": 0
+   }
+  ],
+  "act-helped-up": [
+   {
+    "frame": "act-helped-up",
+    "hold": 0
+   }
+  ],
+  "act-kneel": [
+   {
+    "frame": "act-kneel",
+    "hold": 0
+   }
+  ],
+  "act-point": [
+   {
+    "frame": "act-point",
+    "hold": 0
+   }
+  ],
+  "act-proud": [
+   {
+    "frame": "act-proud",
+    "hold": 0
+   }
+  ],
+  "act-sit": [
+   {
+    "frame": "act-sit",
+    "hold": 0
+   }
+  ],
+  "act-stare": [
+   {
+    "frame": "act-stare",
+    "hold": 0
+   }
+  ],
+  "act-wave": [
+   {
+    "frame": "act-wave",
+    "hold": 0
+   }
+  ],
+  "flex": [
+   {
+    "frame": "flex",
+    "hold": 0
+   }
+  ],
+  "forearm": [
+   {
+    "frame": "forearm",
+    "hold": 0
+   }
+  ],
+  "forearm-windup": [
+   {
+    "frame": "forearm-windup",
+    "hold": 0
+   }
+  ],
+  "hands-up": [
+   {
+    "frame": "hands-up",
+    "hold": 0
+   }
+  ],
+  "hit-react": [
+   {
+    "frame": "hit-react",
+    "hold": 0
+   }
+  ],
+  "hurt-back": [
+   {
+    "frame": "hurt-back",
+    "hold": 0
+   }
+  ],
+  "idle": [
+   {
+    "frame": "idle",
+    "hold": 0
+   }
+  ],
+  "idle-b": [
+   {
+    "frame": "idle-b",
+    "hold": 0
+   }
+  ],
+  "idle.down": [
+   {
+    "frame": "idle.down",
+    "hold": 0
+   }
+  ],
+  "idle.up": [
+   {
+    "frame": "idle.up",
+    "hold": 0
+   }
+  ],
+  "kick": [
+   {
+    "frame": "kick",
+    "hold": 0
+   }
+  ],
+  "kick-chamber": [
+   {
+    "frame": "kick-chamber",
+    "hold": 0
+   }
+  ],
+  "lockup": [
+   {
+    "frame": "lockup",
+    "hold": 0
+   }
+  ],
+  "ready": [
+   {
+    "frame": "ready",
+    "hold": 0
+   }
+  ],
+  "rebound": [
+   {
+    "frame": "rebound",
+    "hold": 0
+   }
+  ],
+  "ref-idle": [
+   {
+    "frame": "ref-idle",
+    "hold": 0
+   }
+  ],
+  "ref-kneel": [
+   {
+    "frame": "ref-kneel",
+    "hold": 0
+   }
+  ],
+  "ref-watch": [
+   {
+    "frame": "ref-watch",
+    "hold": 0
+   }
+  ],
+  "stagger": [
+   {
+    "frame": "stagger",
+    "hold": 0
+   }
+  ],
+  "strike": [
+   {
+    "frame": "strike",
+    "hold": 0
+   }
+  ],
+  "walk-a": [
+   {
+    "frame": "walk-a",
+    "hold": 0
+   }
+  ],
+  "walk-a.down": [
+   {
+    "frame": "walk-a.down",
+    "hold": 0
+   }
+  ],
+  "walk-a.up": [
+   {
+    "frame": "walk-a.up",
+    "hold": 0
+   }
+  ],
+  "walk-b": [
+   {
+    "frame": "walk-b",
+    "hold": 0
+   }
+  ],
+  "walk-b.down": [
+   {
+    "frame": "walk-b.down",
+    "hold": 0
+   }
+  ],
+  "walk-b.up": [
+   {
+    "frame": "walk-b.up",
+    "hold": 0
+   }
+  ],
+  "walk-c": [
+   {
+    "frame": "walk-c",
+    "hold": 0
+   }
+  ],
+  "walk-c.down": [
+   {
+    "frame": "walk-c.down",
+    "hold": 0
+   }
+  ],
+  "walk-c.up": [
+   {
+    "frame": "walk-c.up",
+    "hold": 0
+   }
+  ],
+  "walk-d": [
+   {
+    "frame": "walk-d",
+    "hold": 0
+   }
+  ],
+  "walk-d.down": [
+   {
+    "frame": "walk-d.down",
+    "hold": 0
+   }
+  ],
+  "walk-d.up": [
+   {
+    "frame": "walk-d.up",
+    "hold": 0
+   }
+  ],
+  "windup": [
+   {
+    "frame": "windup",
+    "hold": 0
+   }
+  ],
+  "down": [
+   {
+    "frame": "bump-impact",
+    "hold": 4
+   },
+   {
+    "frame": "bump-down",
+    "hold": 0
+   }
+  ],
+  "thrown": [
+   {
+    "frame": "bump-airborne",
+    "hold": 0
+   }
+  ],
+  "rocked": [
+   {
+    "frame": "bump-rocked",
+    "hold": 0
+   }
+  ],
+  "get-up": [
+   {
+    "frame": "get-up",
+    "hold": 10
+   },
+   {
+    "frame": "get-up~1",
+    "hold": 0
+   }
+  ],
+  "entrance": [
+   {
+    "frame": "tech/entrance",
+    "hold": 0
+   }
+  ],
+  "taunt": [
+   {
+    "frame": "tech/taunt",
+    "hold": 0
+   }
+  ],
+  "celebrate": [
+   {
+    "frame": "tech/celebrate",
+    "hold": 0
+   }
+  ],
+  "celebrate-b": [
+   {
+    "frame": "tech/celebrate-b",
+    "hold": 0
+   }
+  ]
+ },
+ "pairs": {},
+ "archetype_sprites": {
+  "powerhouse": {
+   "entrance": [
+    {
+     "frame": "power/entrance",
+     "hold": 0
+    }
+   ],
+   "taunt": [
+    {
+     "frame": "power/taunt",
+     "hold": 0
+    }
+   ],
+   "celebrate": [
+    {
+     "frame": "power/celebrate",
+     "hold": 0
+    }
+   ],
+   "celebrate-b": [
+    {
+     "frame": "power/celebrate-b",
+     "hold": 0
+    }
+   ]
+  },
+  "technician": {
+   "entrance": [
+    {
+     "frame": "tech/entrance",
+     "hold": 0
+    }
+   ],
+   "taunt": [
+    {
+     "frame": "tech/taunt",
+     "hold": 0
+    }
+   ],
+   "celebrate": [
+    {
+     "frame": "tech/celebrate",
+     "hold": 0
+    }
+   ],
+   "celebrate-b": [
+    {
+     "frame": "tech/celebrate-b",
+     "hold": 0
+    }
+   ]
+  },
+  "highflyer": {
+   "entrance": [
+    {
+     "frame": "flyer/entrance",
+     "hold": 0
+    }
+   ],
+   "taunt": [
+    {
+     "frame": "flyer/taunt",
+     "hold": 0
+    }
+   ],
+   "celebrate": [
+    {
+     "frame": "flyer/celebrate",
+     "hold": 0
+    }
+   ],
+   "celebrate-b": [
+    {
+     "frame": "flyer/celebrate-b",
+     "hold": 0
+    }
+   ]
+  },
+  "showman": {
+   "entrance": [
+    {
+     "frame": "show/entrance",
+     "hold": 0
+    }
+   ],
+   "taunt": [
+    {
+     "frame": "show/taunt",
+     "hold": 0
+    }
+   ],
+   "celebrate": [
+    {
+     "frame": "show/celebrate",
+     "hold": 0
+    }
+   ],
+   "celebrate-b": [
+    {
+     "frame": "show/celebrate-b",
+     "hold": 0
+    }
+   ]
+  }
+ }
+}

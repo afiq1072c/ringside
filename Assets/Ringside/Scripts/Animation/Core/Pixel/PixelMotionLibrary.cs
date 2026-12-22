@@ -45,6 +45,8 @@ namespace Ringside.Animation.Pixel
         /// <summary>Per-archetype replacements for single-frame sprites (entrance, taunt, celebrate...): archetype -> shown name -> frame id.</summary>
         readonly Dictionary<string, Dictionary<string, string>> _arch = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
         PixelMotionAtlas _short, _long;
+        /// <summary>Manifest "detail": how many times larger than a match sprite these frames are (1 = match size).</summary>
+        int _detail = 1;
         /// <summary>Optional light/heavy body atlases (same frame rects and anchors as the standard ones); null = use standard.</summary>
         PixelMotionAtlas _lightShort, _lightLong, _heavyShort, _heavyLong;
 
@@ -68,6 +70,7 @@ namespace Ringside.Animation.Pixel
                 var lib = new PixelMotionLibrary();
                 var atl = MiniJson.Obj(root.TryGetValue("atlases", out var a) ? a : null);
                 if (atl == null) throw new FormatException("no atlases");
+                if (root.TryGetValue("detail", out var dt)) lib._detail = Math.Max(1, I(dt));
                 lib._short = Checked(loadAtlas(MiniJson.Str(atl, "short")));
                 lib._long = Checked(loadAtlas(MiniJson.Str(atl, "long"))) ?? lib._short;
                 if (lib._short == null) throw new FormatException("short-hair atlas missing");
@@ -200,7 +203,8 @@ namespace Ringside.Animation.Pixel
                     if (atlas.Rgba[o + 3] == 0) continue;
                     byte i = atlas.Rgba[o], fl = atlas.Rgba[o + 1];
                     if (i == 0 || i >= pal.Length) continue;
-                    i = Restyle(i, fl, look, Idx(x, y - 1));
+                    i = Restyle(i, fl, look, Idx(x, y - _detail));
+                    if (look.Referee && _detail > 1) i = Stripes(i, fl, x, _detail);
                     c.Pixels[y * f.W + x] = pal[i];
                 }
             return c;
@@ -245,6 +249,16 @@ namespace Ringside.Animation.Pixel
             }
             if (a != null && a.Width == _short.Width && a.Height == _short.Height) return a;
             return lng ? _long : _short;
+        }
+
+        /// <summary>Large referee only (the match referee is painted by hand): vertical stripes on the shirt, trousers
+        /// over the knee pads.</summary>
+        static byte Stripes(byte i, byte flags, int x, int detail)
+        {
+            if ((flags & FlagKneePad) != 0) return i == PadColShade || i == BootShade ? (byte)6 : i == PadCol || i == Pad ? Trunk : i;
+            if ((flags & FlagTorso) == 0 || (i != Trunk && i != TrunkShade && i != TrunkLight)) return i;
+            bool dark = x / (detail + 1) % 2 == 0;
+            return dark ? (byte)16 : i == TrunkShade ? (byte)15 : White;
         }
 
         // Palette indices (PixelWrestlerPainter).
