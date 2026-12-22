@@ -106,6 +106,8 @@ namespace Ringside.Animation.Pixel
         public static readonly string[] HoldSuffixes = { ReachSuffix, FadeSuffix, TapSuffix, TapBSuffix };
         // ---- corner splash, side on: leap, chest to chest, land
         public const string SplashLeap = "splash-leap", SplashHit = "splash-hit", SplashLand = "splash-land";
+        // ---- hardcore: two-handed chair swing, and lying in what used to be a table
+        public const string ChairWindup = "chair-windup", ChairSwing = "chair-swing", Wrecked = "wrecked";
         // ---- selling, taunts
         public const string HurtGut = "hurt-gut", HurtHead = "hurt-head", HurtBack = "hurt-back", Point = "point", Flex = "flex", HandsUp = "hands-up";
         // ---- sequence links (docs/sequential_wrestling_research.md): rope-run hub, counters
@@ -124,6 +126,7 @@ namespace Ringside.Animation.Pixel
             Headlock, HeadlockB, Wristlock, Wristlocked, ArmDrag, HipToss, Superplex,
             Armbar, ArmbarB, Armbarred, ArmbarredB, Crab, CrabB, Crabbed, CrabbedB, Sleeper, Choked, ChokedB, Crossface, CrossfaceB, ProneHeld,
             HurtGut, HurtHead, HurtBack, Point, Flex, HandsUp,
+            ChairWindup, ChairSwing, Wrecked,
             Leapfrog, ToeHold, Snapmare, Headscissors, Stomp, BigBoot,
             SplashLeap, SplashHit, SplashLand,
             Armbar + ReachSuffix, Armbar + FadeSuffix, Armbar + TapSuffix, Armbar + TapBSuffix,
@@ -315,6 +318,11 @@ namespace Ringside.Animation.Pixel
             Add(SplashLeap, S, false, 3, 42, 2, 37, -1, 24, 1, 35, -2, 40, 1, 45, 2, 35, 6, 40, 10, 44, -2, 24, -6, 17, -12, 19, 0, 24, 7, 20, 3, 11);
             Add(SplashHit, S, false, 8, 40, 6, 36, 1, 22, 4, 34, 9, 39, 14, 41, 5, 33, 11, 31, 16, 34, 0, 22, -4, 14, -10, 10, 2, 22, 7, 15, 3, 7);
             Add(SplashLand, S, false, 2, 33, 2, 28, -2, 15, 0, 26, -4, 22, -5, 18, 2, 26, 7, 22, 11, 25, -4, 15, -7, 8, -10, 2, 0, 15, 7, 9, 8, 2);
+
+            // ================================================================ hardcore
+            Add(ChairWindup, S, false, -1, 38, -2, 33, -1, 19, -3, 31, -4, 37, -6, 41, -1, 31, 1, 37, -4, 41, -3, 19, -6, 10, -8, 2, 1, 19, 5, 10, 7, 2);
+            Add(ChairSwing, S, false, 7, 34, 5, 30, 0, 18, 4, 28, 10, 28, 15, 27, 6, 28, 11, 29, 16, 28, -2, 18, -7, 10, -12, 2, 2, 18, 9, 11, 11, 2);
+            Add(Wrecked, S, true, -13, 13, -10, 10, 0, 3, -9, 9, -13, 6, -17, 9, -7, 9, -3, 12, 1, 15, 0, 3, 8, 11, 14, 14, 1, 3, 10, 8, 17, 10);
 
             // ================================================================ selling, taunts
             Add(HurtGut, S, true, 7, 27, 5, 26, -1, 18, 3, 26, 4, 20, 5, 19, 4, 25, 5, 19, 6, 18, -2, 18, -4, 10, -6, 2, 1, 18, 4, 10, 4, 2);
