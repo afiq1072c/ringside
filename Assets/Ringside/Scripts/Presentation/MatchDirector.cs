@@ -646,6 +646,9 @@ namespace Ringside.Presentation
             if (HasOutside(events, 0, mainIdx)) yield return PresentOutside(events, 0, mainIdx);
 
             foreach (var e in events)
+                if (e.Type == MatchEventType.NearTag) yield return NearTagSequence(e);
+
+            foreach (var e in events)
                 if (e.Type == MatchEventType.Tag)
                     yield return TagSequence(e, hotTag != null);
 
