@@ -27,5 +27,11 @@ namespace Ringside
         public const int PixelPartnerReachStepFrames = 14, PixelPartnerClapStepFrames = 6, PixelPartnerClapFrames = 48;
         /// <summary>Double-team: the partner hops in this far (px) behind the victim, then back out.</summary>
         public const int PixelDoubleTeamOffsetPx = 20;
+
+        // near-tag: how far short of the corner the man in peril is caught, and how he is dragged back
+        public const float PixelNearTagShortPx = 14f, PixelNearTagDragPx = 70f, NearTagReachSeconds = 0.7f;
+        public const int PixelNearTagDragFrames = 26;
+        // hardcore: a fetched chair, carried (screen px from the feet)
+        public const float PixelCarriedChairDx = 9f, PixelCarriedChairDy = 8f;
     }
 }
