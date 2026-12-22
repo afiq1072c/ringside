@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The pre-match screen without Unity: real pictures, texts and odds from `PixelPreview -- <dir> poster`, laid out in HTML
-with the measures of FightPosterLayout / TaleOfTheTapeScreen. Usage: pre_match_mock.py <dir> <chromium>"""
+with the measures of FightPosterLayout / TaleOfTheTapeScreen. Usage: pre_match_mock.py <dir> <chromium>
+After `poster film` it also writes <name>.gif with the signature moves playing on the video screen."""
 import json, pathlib, re, subprocess, sys
 from html import escape
 
@@ -8,10 +9,11 @@ out = pathlib.Path(sys.argv[1]).resolve(); chrome = sys.argv[2]
 root = pathlib.Path(__file__).resolve().parent.parent / "Assets/Ringside"
 fonts = root / "Resources/Ringside/Fonts"
 src = (root / "Scripts/Animation/Core/Pixel/FightPosterArt.cs").read_text()
-def const(n): return int(re.search(r"\b%s = (\d+)" % n, src.split("class FightPosterLayout")[1] if n not in ("CaseY",) else src).group(1))
+def const(n): return int(re.search(r"\b%s = (\d+)" % n, src.split("class FightPosterLayout")[1]).group(1))
 PAPER, INK, YEL, RED, SOFT, A, B = "#fff7eb", "#1a1221", "#ffcc42", "#e63833", "#c2b8cc", "#f24d40", "#408cfa"
 TOP = 702; M = const("Margin"); NW = const("NameWidth"); INFO = TOP + 16; ODDS = const("OddsTop"); OH = const("OddsHeight")
 PT, PH, PW, PG, BW = (const(n) for n in ("PlanTop", "PlanHeight", "PlanWidth", "PlanGap", "BellWidth"))
+SX, SY, SW, SH, CH = 696, 150, 528, 264, 42
 RT, RH, TS = const("RowTop"), const("RowHeight"), const("TapeSide")
 words = lambda s: re.sub(r"(?<=[a-z])(?=[A-Z])", " ", s)
 
@@ -23,16 +25,21 @@ def t(text, x, y, w, h, size, col, al="left", font="O", outline=0, wrap=False, e
 
 def img(f, x, w): return f'<img src="{f}" style="position:absolute;left:{x}px;top:0;width:{w}px;image-rendering:pixelated">'
 
-def page(n):
-    d = json.loads((out / (n + ".json")).read_text()); h = []
-    h += [img(f"{n}_back.png", 0, 1920), img(f"{n}_tape.png", 684, 552), img(f"{n}_a.png", 0, 900), img(f"{n}_b.png", 1020, 900)]
-    if d["versus"]: h.append(t("VS", 860, 194, 200, 104, 84, INK if d["clock"] else PAPER, "center", "D"))
+def page(n, d, shot, still, png):
+    h = []
+    h += [img(f"{n}_back.png", 0, 1920), img(f"{n}_a.png", 0, 900), img(f"{n}_b.png", 1020, 900), img(f"{n}_tape.png", 672, 576)]
+    h.append(f'<img src="{still}" style="position:absolute;left:{SX}px;top:{SY}px;width:{SW}px;image-rendering:pixelated">')
+    if shot >= 0:
+        s = d["shots"][shot]; room = max(0, SW - 40 - int(len(s["move"]) * 36 * .42))
+        h.append(f'<div style="position:absolute;left:{SX}px;top:{SY+SH}px;width:{SW}px;height:{CH}px;background:{B if s["right"] else A}"></div>')
+        h.append(t(s["move"].upper(), SX + 12, SY + SH, SW - 24, CH, 36, PAPER, "left", "D") + t(s["by"], SX + SW - 12 - room, SY + SH, room, CH, 19, PAPER, "right"))
+    else: h.append(t("SIGNATURE MOVES", SX + 12, SY + SH, SW - 24, CH, 36, PAPER, "left", "D"))
     y = RT
     for lab, a, b in d["rows"]:
-        h.append(t(lab, 876, y, 168, RH, 31, INK, "center", "D"))
+        h.append(t(lab, 876, y, 168, RH, 28, INK, "center", "D"))
         for v, o, x, al, col in ((a, b, 864 - TS, "right", A), (b, a, 1056, "left", B)):
-            h.append(t(v, x, y, TS, 50, 52 if v > o else 42, YEL if v > o else PAPER if v == o else SOFT, al, "D"))
-            h.append(f'<div style="position:absolute;left:{x}px;top:{y+50}px;width:{TS}px;height:9px;background:#fff3;display:flex;justify-content:{"flex-end" if al=="right" else "flex-start"}"><i style="width:{v}%;background:{col}"></i></div>')
+            h.append(t(v, x, y - 1, TS, 38, 42 if v > o else 34, YEL if v > o else PAPER if v == o else SOFT, al, "D"))
+            h.append(f'<div style="position:absolute;left:{x}px;top:{y+36}px;width:{TS}px;height:6px;background:#fff3;display:flex;justify-content:{"flex-end" if al=="right" else "flex-start"}"><i style="width:{v}%;background:{col}"></i></div>')
         y += RH
     h.append(f'<div style="position:absolute;left:0;top:{TOP}px;width:1920px;height:{1080-TOP}px;box-sizing:border-box;background:#140e1c;border-top:6px solid {PAPER}"></div>')
     h.append(t(d["head"], 160, 6, 1600, 78, 76, YEL, "center", "D", 5, extra="letter-spacing:3px;"))
@@ -57,6 +64,22 @@ def page(n):
     h.append(f'<div style="position:absolute;box-sizing:border-box;left:{1920-M-BW}px;top:{PT}px;width:{BW}px;height:{PH}px;border-radius:10px;border:4px solid {PAPER};border-bottom-width:6px;background:{RED}">' + t("RING THE BELL", 0, 0, BW - 8, PH - 10, 55, PAPER, "center", "D") + "</div>")
     css = f"@font-face{{font-family:D;src:url('{fonts}/BebasNeue-Regular.ttf')}}@font-face{{font-family:O;src:url('{fonts}/Outfit-SemiBold.ttf')}}body{{margin:0;width:1920px;height:1080px;overflow:hidden;position:relative}}"
     (out / (n + ".html")).write_text(f"<meta charset=utf-8><style>{css}</style>" + "".join(h))
-    subprocess.run([chrome, "--headless", "--no-sandbox", "--hide-scrollbars", "--allow-file-access-from-files", "--window-size=1920,1080", f"--screenshot={out}/{n}_mock.png", f"file://{out}/{n}.html"], check=True, stderr=subprocess.DEVNULL)
+    subprocess.run([chrome, "--headless", "--no-sandbox", "--hide-scrollbars", "--allow-file-access-from-files", "--window-size=1920,1080", f"--screenshot={png}", f"file://{out}/{n}.html"], check=True, stderr=subprocess.DEVNULL)
 
-for f in sorted(out.glob("*_back.png")): page(f.name[:-9])
+def film(n, d):
+    """The whole reel over one screenshot per caption, at half size."""
+    from PIL import Image
+    base = {}
+    for s in sorted(set(d["reel"])):
+        page(n, d, s, f"{n}_reel/f{d['reel'].index(s):04d}.png", out / f"{n}_base{s}.png")
+        base[s] = Image.open(out / f"{n}_base{s}.png").convert("RGB")
+    ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1920x1080", "-r", "20", "-i", "-",
+        "-vf", "scale=960:-1:flags=area,split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", str(out / (n + ".gif"))], stdin=subprocess.PIPE)
+    for i, s in enumerate(d["reel"]):
+        f = base[s].copy(); f.paste(Image.open(out / f"{n}_reel/f{i:04d}.png").convert("RGB"), (SX, SY)); ff.stdin.write(f.tobytes())
+    ff.stdin.close(); ff.wait()
+
+for f in sorted(out.glob("*_back.png")):
+    n = f.name[:-9]; d = json.loads((out / (n + ".json")).read_text()); last = len(d["reel"]) - 1
+    if len(set(d["reel"])) > 2: film(n, d)
+    else: page(n, d, d["reel"][last], f"{n}_reel/f{last:04d}.png", out / f"{n}_mock.png")

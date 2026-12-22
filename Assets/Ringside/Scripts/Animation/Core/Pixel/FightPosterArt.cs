@@ -7,7 +7,7 @@ namespace Ringside.Animation.Pixel
     /// <summary>
     /// The pictures on the pre-match screen (the Tale of the Tape): a fight poster on a 320x180 canvas, shown at 6x on
     /// a 1920x1080 stage. The venue is printed in each corner's colour, the two sides stand life-size and cut off at
-    /// the hips, and a measuring tape hangs between them to carry the numbers. Pure C#; the texts and controls are
+    /// the hips, and a measuring tape hangs from a video screen between them to carry the numbers. Pure C#; the texts and controls are
     /// laid over it by TaleOfTheTapeScreen with the measures in <see cref="FightPosterLayout"/>.
     /// </summary>
     public static class FightPosterArt
@@ -17,9 +17,9 @@ namespace Ringside.Animation.Pixel
         public const int StageHeight = 117;
         /// <summary>One side's picture: wide enough for two partners, reaching a little into the middle.</summary>
         public const int CornerWidth = 150;
-        public const int TapeCanvasWidth = 92;
-        /// <summary>The tape itself, and where it leaves its case.</summary>
-        public const int TapeWidth = 28, TapeTop = 52, CaseY = 41;
+        public const int TapeCanvasWidth = 96;
+        /// <summary>The tape itself, and where it comes out from under the video screen.</summary>
+        public const int TapeWidth = 28, TapeTop = ScreenTop + ScreenHeight + CaptionHeight;
 
         static readonly Rgba Ink = Rgba.Hex(0x140E1C), Paper = Rgba.Hex(0xFFF7EB);
         static readonly Rgba[] RedPrint = { Rgba.Hex(0x22060F), Rgba.Hex(0x5E1018), Rgba.Hex(0xA32222), Rgba.Hex(0xD8492E) };
@@ -129,59 +129,43 @@ namespace Ringside.Animation.Pixel
         }
 
         /// <summary>
-        /// The tape: a case at the top and a marked yellow tape running down off the picture. The belt lies across the
-        /// case in a title match, a hardcore match wraps it in barbed wire, and an iron man match makes it a clock.
+        /// The middle: a video screen for the signature moves (the picture itself is live, see <see cref="SignatureReel"/>)
+        /// with a caption bar under it, and the marked yellow tape hanging from it. The frame is gold in a title match and
+        /// wrapped in barbed wire in a hardcore match.
         /// </summary>
         public static PixelCanvas Tape(Stakes stakes, MatchStipulation rules)
         {
             var c = new PixelCanvas(TapeCanvasWidth, StageHeight);
-            const int mid = TapeCanvasWidth / 2, left = mid - TapeWidth / 2, caseY = CaseY;
+            const int mid = TapeCanvasWidth / 2, left = mid - TapeWidth / 2;
             var tape = Rgba.Hex(0xF7CB3E); var edge = Rgba.Hex(0xB9821C);
-            c.FillRect(left - 1, TapeTop - 6, TapeWidth + 2, StageHeight, Ink);
-            c.FillRect(left, TapeTop - 6, TapeWidth, StageHeight, tape);
-            c.FillRect(left, TapeTop - 6, 1, StageHeight, tape.Lighten(0.5f));
-            c.FillRect(left + TapeWidth - 1, TapeTop - 6, 1, StageHeight, edge);
-            for (int y = TapeTop + 2, i = 0; y < StageHeight; y += 2, i++)
+            c.FillRect(left - 1, TapeTop, TapeWidth + 2, StageHeight, Ink);
+            c.FillRect(left, TapeTop, TapeWidth, StageHeight, tape);
+            c.FillRect(left, TapeTop, 1, StageHeight, tape.Lighten(0.5f));
+            c.FillRect(left + TapeWidth - 1, TapeTop, 1, StageHeight, edge);
+            for (int y = TapeTop + 1, i = 0; y < StageHeight; y += 2, i++)
             {
                 int len = i % 6 == 0 ? 4 : i % 3 == 0 ? 2 : 1;
                 c.FillRect(left, y, len, 1, Ink); c.FillRect(left + TapeWidth - len, y, len, 1, Ink);
             }
-            var shell = rules == MatchStipulation.IronMan ? Paper : Rgba.Hex(0xD9372F);
-            c.FillEllipse(mid, caseY, 18, 18, Ink);
-            c.FillEllipse(mid, caseY, 16, 16, shell);
-            if (rules == MatchStipulation.IronMan)
-                for (int i = 0; i < 12; i++)
-                {
-                    double a = i * Math.PI / 6;
-                    c.FillRect((int)Math.Round(mid + Math.Sin(a) * 13.5 - 1), (int)Math.Round(caseY - Math.Cos(a) * 13.5 - 1), 2, 2, Ink);
-                }
-            else
-            {
-                c.FillEllipse(mid, caseY, 14, 14, shell.Shade(0.7f));
-                c.FillEllipse(mid, caseY, 12, 12, shell);
-            }
+            var rim = stakes == Stakes.Title ? Rgba.Hex(0xE0A92E) : Rgba.Hex(0x8F8AA0);
+            int x0 = mid - ScreenWidth / 2 - 2, w = ScreenWidth + 4, h = ScreenHeight + CaptionHeight + 4;
+            c.FillRect(x0 - 1, ScreenTop - 3, w + 2, h + 2, Ink);
+            c.FillRect(x0, ScreenTop - 2, w, h, rim);
+            c.FillRect(x0, ScreenTop - 2, w, 1, rim.Lighten(0.5f));
+            c.FillRect(x0, ScreenTop + h - 3, w, 1, rim.Shade(0.6f));
+            c.FillRect(x0 + 1, ScreenTop - 1, w - 2, h - 2, Ink);
             if (rules == MatchStipulation.Hardcore)
-                for (int i = 0; i < 180; i++)
-                {
-                    if (i < 24 || i > 156 || (i > 66 && i < 114)) continue; // clear of the rules above and the tape below
-                    double a = i * Math.PI / 90, d = 20 + Math.Sin(i * 0.42) * 1.2;
-                    int x = (int)Math.Round(mid + Math.Sin(a) * d), y = (int)Math.Round(caseY - Math.Cos(a) * d);
-                    c.Set(x, y, Rgba.Hex(0xB4B0C4));
-                    if (i % 15 == 0) { c.Line(x - 2, y - 2, x + 2, y + 2, Paper); c.Line(x - 2, y + 2, x + 2, y - 2, Paper); }
-                }
-            if (stakes == Stakes.Title)
-            {
-                var belt = PixelLargeScenery.Belt();
-                c.FillRect(0, caseY - 11, c.Width, 24, Ink);
-                c.FillRect(0, caseY - 10, c.Width, 22, Rgba.Hex(0x9A2A34)); // a red strap: a black one would vanish on the dark strip
-                c.FillRect(0, caseY - 10, c.Width, 2, Rgba.Hex(0xC8434A));
-                c.Draw(belt, mid - belt.OriginX, caseY - belt.OriginY + 1);
-            }
+                for (int y = ScreenTop - 1, i = 0; y < ScreenTop + h - 3; y++, i++)
+                    foreach (int x in new[] { x0, x0 + w - 1 })
+                    {
+                        c.Set(x + (i % 4 < 2 ? 0 : 1) - (x == x0 ? 1 : 0), y, Paper);
+                        if (i % 7 == 3) c.FillRect(x - 1, y, 3, 1, Paper);
+                    }
             return c;
         }
 
-        /// <summary>A belt covers the "VS" on the case.</summary>
-        public static bool ShowsVersus(Stakes stakes) => stakes != Stakes.Title;
+        /// <summary>The video screen's picture (one canvas pixel here is two of the clip's) and the caption bar under it.</summary>
+        public const int ScreenTop = 25, ScreenWidth = SignatureReel.Width / 2, ScreenHeight = SignatureReel.Height / 2, CaptionHeight = 7;
     }
 
     /// <summary>Where the texts and controls go on the 1920x1080 stage, and how big the words are. Shared with the offline preview.</summary>
@@ -192,7 +176,10 @@ namespace Ringside.Animation.Pixel
         /// <summary>Top of the text panel (the bottom of the picture).</summary>
         public const int PanelTop = FightPosterArt.StageHeight * Pixel;
         /// <summary>The five numbers along the tape.</summary>
-        public const int RowTop = 360, RowHeight = 68, TapeSide = 116;
+        public const int RowTop = 472, RowHeight = 46, TapeSide = 116;
+        /// <summary>The video screen's picture and its caption.</summary>
+        public const int ScreenW = FightPosterArt.ScreenWidth * Pixel, ScreenH = FightPosterArt.ScreenHeight * Pixel, ScreenX = (StageWidth - ScreenW) / 2,
+            ScreenY = FightPosterArt.ScreenTop * Pixel, CaptionY = ScreenY + ScreenH, CaptionH = FightPosterArt.CaptionHeight * Pixel;
         public const int NameWidth = 640, NameBottom = PanelTop - 8;
         public const int InfoTop = PanelTop + 16, OddsTop = 822, OddsHeight = 44;
         public const int PlanTop = 916, PlanHeight = 112, PlanWidth = 278, PlanGap = 10, BellWidth = 372;
