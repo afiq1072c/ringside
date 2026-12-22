@@ -88,7 +88,11 @@ namespace Ringside.Sim
             {
                 switch (_result.Events[i].Type)
                 {
-                    case MatchEventType.CutOff: case MatchEventType.FireUp: case MatchEventType.HopeSpot: case MatchEventType.FightingSpirit:
+                    // momentum swinging to the man already on top (his move WAS the cut-off) doesn't break his sequence
+                    case MatchEventType.CutOff: case MatchEventType.FireUp: case MatchEventType.HopeSpot:
+                        int who = _result.Events[i].Actor;
+                        broken = _posCtrl < 0 || who < 0 || TeamOf(who) != _posCtrl; break;
+                    case MatchEventType.FightingSpirit:
                     case MatchEventType.NearFall: case MatchEventType.FinisherTease: case MatchEventType.Finisher: case MatchEventType.Tag:
                     case MatchEventType.HotTag: case MatchEventType.RollOut: case MatchEventType.StrikeExchange:
                         broken = true; break;
@@ -103,11 +107,12 @@ namespace Ringside.Sim
             _recipe = null;
         }
 
-        /// <summary>The man in control of a transit position (the other is running the ropes, or stuck in the corner) acts next.</summary>
+        /// <summary>The man in control of a set-up position (the other running the ropes, stuck in the corner or caught in a
+        /// hold) acts next, so a gut kick or a waistlock always pays off unless the other man counters it.</summary>
         bool SeqTransit(out int team)
         {
             team = _posCtrl;
-            return _posCtrl >= 0 && (_pos == RingPosition.RopeRun || _pos == RingPosition.Corner);
+            return _posCtrl >= 0 && _pos != RingPosition.Neutral && _pos != RingPosition.Down && _pos != RingPosition.Tied;
         }
 
         double SeqInitiativeBias(int team)
@@ -173,10 +178,12 @@ namespace Ringside.Sim
                 var l = list[i]; var mv = l.Move;
                 if (l.MinBeat > _beat) continue;
                 if (opener && (l.Leaves == RingPosition.Neutral || l.Leaves == RingPosition.Down)) continue;
+                // a strike flurry can't finish a hold, so it doesn't set one up (the corner has punches)
+                if (opener && (combo || StrikeOnly(team)) && l.Leaves != RingPosition.Corner) continue;
                 if (endersOnly && !l.Ender) continue;
                 if ((combo || StrikeOnly(team)) && mv.Kind != MoveKind.Strike) continue;
                 if (_beat >= MatchBeat.Comeback && mv.Kind == MoveKind.RestHold) continue; // no rest holds once the comeback starts
-                double x = l.W[ai] * KindMultiplier(mix, mv, hopeSpot);
+                double x = l.W[ai] * SetUpMultiplier(mv, KindMultiplier(mix, mv, hopeSpot)) * Freshness(atk, mv);
                 if (mv.IsBig) x *= mix.Big;
                 if (_debt > Balance.DebtRestHoldTrigger && mv.Kind == MoveKind.RestHold) x *= Balance.DebtRestHoldWeightMultiplier;
                 w[i] = x; total += x;
@@ -191,6 +198,34 @@ namespace Ringside.Sim
             for (int i = 0; i < list.Count; i++) { r -= w[i]; if (r <= 0 && w[i] > 0) return list[i]; }
             for (int i = list.Count - 1; i >= 0; i--) if (w[i] > 0) return list[i];
             return null;
+        }
+
+        // ------------------------------------------------------------------ variety
+
+        /// <summary>The whips and the waistlock stay on the menu when the beat has dropped chain wrestling; without them the
+        /// gut kick is the only way into a late-match sequence and it is all anyone does.</summary>
+        static double SetUpMultiplier(MoveDef mv, double mix)
+        {
+            if (mv == MoveCatalog.IrishWhip || mv == MoveCatalog.CornerWhip || mv == MoveCatalog.Waistlock) return Math.Max(mix, Balance.SeqSetUpFloor);
+            if (mv == MoveCatalog.GutKick) return Math.Min(mix, Balance.SeqGutKickCeiling);
+            return mix;
+        }
+
+        readonly string[] _lastMoveBy = new string[4];
+        readonly string[] _recentMoves = new string[3];
+        int _recentAt;
+
+        void RememberMove(int slot, string move)
+        {
+            _lastMoveBy[slot] = move;
+            _recentMoves[_recentAt] = move; _recentAt = (_recentAt + 1) % _recentMoves.Length;
+        }
+
+        /// <summary>Weight scale that keeps a man from doing the same thing over and over.</summary>
+        double Freshness(int slot, MoveDef mv)
+        {
+            if (_lastMoveBy[slot] == mv.Name) return Balance.RepeatOwnMoveWeight;
+            return Array.IndexOf(_recentMoves, mv.Name) >= 0 ? Balance.RepeatRecentMoveWeight : 1.0;
         }
 
         // ------------------------------------------------------------------ counters

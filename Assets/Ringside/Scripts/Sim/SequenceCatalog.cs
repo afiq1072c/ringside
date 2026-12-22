@@ -140,9 +140,8 @@ namespace Ringside.Sim
             // ---- Down (the other man on the mat)
             L(MoveCatalog.Stomp, D, D, 14, 8, 8, 14),
             L(MoveCatalog.ElbowDrop, D, D, 10, 8, 6, 10),
-            L(M_Gr, D, D, 8, 20, 6, 8),
             L(MoveCatalog.Moonsault, D, D, 0, 2, 14, 2),
-            L(M_Dk, D, D, 2, 4, 10, 4),
+            L(M_Dk, D, D, 0, 0, 0, 0), // only scripted: he pops up off an arm drag straight into it (recipe 4)
             L(M_Taunt, D, D, 4, 2, 4, 12),
             // ---- the quick strike as an opener (near-fall stretch)
             L(MoveCatalog.Superkick, N, D, 0, 4, 6, 8, min: MatchBeat.NearFall),
@@ -230,7 +229,7 @@ namespace Ringside.Sim
         public static readonly RecipeDef[] Recipes =
         {
             new RecipeDef { Id = 1, Name = "Headlock, whip, lariat, drop toe hold, dropkick", Start = N, Beats = Mid, WinnerIsA = false, Steps = new[]
-                { A(MoveCatalog.SideHeadlock), A(MoveCatalog.IrishWhip), A(MoveCatalog.Lariat, MoveCatalog.DropToeHold), B(M_Dk) } },
+                { A(MoveCatalog.SideHeadlock), A(MoveCatalog.IrishWhip), A(MoveCatalog.Lariat, MoveCatalog.DropToeHold), B(MoveCatalog.ElbowDrop) } },
             new RecipeDef { Id = 2, Name = "Headlock, push off, drop-down, leapfrog, arm drag", Start = T, Chain = true, Beats = ChainOnly, WinnerIsA = true, Steps = new[]
                 { A(MoveCatalog.SideHeadlock), A(MoveCatalog.HeadlockTakeover, MoveCatalog.PushOff), B(MoveCatalog.DropDown), B(MoveCatalog.Leapfrog), B(MoveCatalog.HipToss, MoveCatalog.ArmDrag) } },
             new RecipeDef { Id = 3, Name = "Wristlock reversals (mirror)", Start = T, Chain = true, Mirror = true, Beats = ChainOnly, WinnerIsA = false, Steps = new[]
@@ -240,7 +239,7 @@ namespace Ringside.Sim
             new RecipeDef { Id = 5, Name = "Back body drop telegraphed, gut kick, DDT", Start = N, Beats = Mid, WinnerIsA = false, Steps = new[]
                 { A(MoveCatalog.IrishWhip), A(MoveCatalog.BackBodyDrop, MoveCatalog.GutKick), B(MoveCatalog.Ddt) } },
             new RecipeDef { Id = 6, Name = "Snapmare into a rest hold", Start = N, Beats = new[] { MatchBeat.Heat }, WinnerIsA = true, Steps = new[]
-                { A(MoveCatalog.SideHeadlock), A(MoveCatalog.Snapmare), A(M_Gr) } },
+                { A(MoveCatalog.SideHeadlock), A(MoveCatalog.Snapmare), A(MoveCatalog.ElbowDrop) } },
             new RecipeDef { Id = 7, Name = "Corner chops, corner splash", Start = N, Beats = new[] { MatchBeat.Heat, MatchBeat.NearFall }, WinnerIsA = true, Steps = new[]
                 { A(MoveCatalog.CornerWhip), A(MoveCatalog.CornerChops), A(MoveCatalog.CornerChops), A(MoveCatalog.CornerSplash) } },
             new RecipeDef { Id = 8, Name = "German blocked, switch, elbows out, quick strike", Start = N, Beats = Late, WinnerIsA = true, Steps = new[]
