@@ -97,7 +97,10 @@ namespace Ringside.UI
             string span = from == int.MaxValue ? "" : from == to ? UiFormat.Week(from) : UiFormat.Week(from) + " to " + to;
             card.Add(UiKit.Text(played != null ? "What else happened. " + span : (kind == WeekKind.Skip ? "Time off. " : "Quick week. ") + span, 18, UiKit.Muted, true));
 
+            // The list takes only the room that is left, so the buttons never sit on its last line.
             var scroll = UiKit.Scroll();
+            scroll.style.flexBasis = 0;
+            scroll.contentContainer.style.paddingBottom = 12;
             card.Add(scroll);
 
             var career = app.Career;
@@ -135,7 +138,7 @@ namespace Ringside.UI
                 scroll.Add(rc);
             }
 
-            var row = UiKit.Row(); row.style.marginTop = 10;
+            var row = UiKit.Row(); row.style.marginTop = 10; row.style.flexShrink = 0;
             Action back = () => { app.Router.CloseModal(modal); next?.Invoke(); };
             if (played != null)
                 row.Add(UiKit.Button("Watch highlights", () =>

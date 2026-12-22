@@ -100,6 +100,8 @@ namespace Ringside.UI
             var pd = PresetWrestlers.Promotion(S.HomePromotionId);
 
 
+            page.Add(StoryCard()); // first: it is what the player is here for
+
             // ---- header: portrait + identity
             var head = UiKit.Card(UiKit.Paper, 16);
             var hr = UiKit.Row(); hr.style.flexWrap = Wrap.NoWrap; hr.style.alignItems = Align.FlexStart;
@@ -131,8 +133,6 @@ namespace Ringside.UI
             page.Add(C.IsYoungLion ? YoungLionCard() : C.IsOnExcursion ? ExcursionCard() : ProgressCard(tp));
 
             if (!S.Goal.Active && C.Season.Active) page.Add(SeasonCard());
-            page.Add(StoryCard());
-
             // ---- career health
             var (healthText, healthColor) = UiFormat.CareerHealth(p);
             var hc = UiKit.Card(UiKit.Paper, 14);

@@ -101,7 +101,7 @@ namespace Ringside.Career
                 int k = fresh[rng.Next(fresh.Count)];
                 NoteEvent(FlavorBank.FlavorKeys[k]);
                 string text = Flavor.Compose(FlavorBank.FlavorKeys[k], CareerSlots());
-                AddEvent(k == 1 ? CareerEventKind.PromoterDinner : CareerEventKind.Flavor, FlavorBank.FlavorTitles[k], text, new[] { Opt("Nice.", "Just a moment in the life.") }, 0, "");
+                Log("MOMENT", FlavorBank.FlavorTitles[k] + ": " + text); // nothing to decide: it is news
             }
             else if (p.Tier == 2 && roll < Balance.FlavorEventChance + Balance.SponsorEventChance && EventAllowed("sponsor", Balance.SponsorCooldownWeeks, Balance.SponsorLifetime))
             {

@@ -826,7 +826,6 @@ namespace Ringside.Career
                     r.FromBetrayal = true; r.HasHistory = true;
                     AddRivalry(r, Balance.BetrayalRivalryHeat);
                 }
-                AddEvent(CareerEventKind.PartnerBetrayal, "Betrayed", pt.Name + " left you laying in the ring.", new[] { Opt("Make it personal", "The rivalry is on.") }, 0, pt.NpcId);
                 int b = pt.Betrayals + 1;
                 SetPartner(new TagPartnerState { Betrayals = b });
                 if (_s.Stable.Active && _s.Stable.MemberIds.Contains(pt.NpcId))
