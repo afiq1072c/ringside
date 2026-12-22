@@ -25,6 +25,7 @@ Untrimmed originals: C:\Users\afiq\Desktop\Claude Assets\Treblo\raw\.
 - match_bed_rumble.ogg <- Treblo "Rumble in the Ring", 22.15-88.03 s (66 s loop). Match bed, the other matches.
 - match_comeback.ogg <- Treblo "Champion's Resolve", 18.69-70.42 s (52 s loop). Crossfades in once per match at MatchBeat.Comeback.
 - sting_victory.ogg <- Treblo "Championship Grapple Stage", last 11 s (the theme's ending). A match the player wins.
+- entrance_rival.ogg <- afiq's "Before It Has Begun" (final_showdown.mp3), 182.14-227.15 s, the climax (45 s loop, 250 ms crossfade). The Rival's entrance in normal matches.
 - sting_defeat.ogg <- Treblo "Career Menu", last 10 s, at -16 LUFS. A match the player loses.
 
 Where the Pixabay tracks still play: menu_hiphop_sport = Showman entrances; fight_intro_energetic = intro and Tale of the

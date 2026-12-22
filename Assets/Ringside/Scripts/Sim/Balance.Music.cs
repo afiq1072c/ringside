@@ -45,7 +45,7 @@ namespace Ringside
                 case "fight_action_rock_trailer": return 0.56f;
                 case "menu_hiphop_sport": return 0.60f;
                 case "entrance_heavy_hard_rock": return 0.60f;
-                default: return 1f; // final_showdown, and the Treblo score (ringside_theme, hub_*, match_*, sting_victory/defeat), mastered at -14 LUFS
+                default: return 1f; // final_showdown, entrance_rival, and the Treblo score (ringside_theme, hub_*, match_*, sting_victory/defeat), mastered at -14 LUFS
             }
         }
 

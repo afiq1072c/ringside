@@ -92,6 +92,14 @@ namespace Ringside.Presentation
         public static void PlayEntrance(Ringside.Sim.Archetype archetype) =>
             Play(EntranceThemeFor(archetype), 1f, Balance.MusicCrossfadeSeconds * 0.5f);
 
+        /// <summary>The Rival's entrance: the climax of afiq's "Before It Has Begun" (the Showdown song), so the final cutscene pays it off.</summary>
+        public static void PlayRivalEntrance()
+        {
+            string track = Resources.Load<AudioClip>("Ringside/Music/" + RivalEntrance) != null ? RivalEntrance : EntranceThemes[1];
+            Play(track, 1f, Balance.MusicCrossfadeSeconds * 0.5f);
+        }
+        public const string RivalEntrance = "entrance_rival";
+
         /// <summary>Older call: a song picked by name (kept for callers without an archetype).</summary>
         public static void PlayEntrance(string wrestlerName)
         {
