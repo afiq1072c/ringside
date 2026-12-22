@@ -50,8 +50,15 @@ namespace Ringside.Career
             if (last == null) return null;
             int gap = last == StoryChapter.Ringside ? Balance.StoryBeatGapAfterEnd : last == StoryChapter.EmptyChair ? Balance.StoryBeatGapTense : Balance.StoryBeatGapWeeks;
             if (_s.Week - Math.Max(_s.Story.LastWeek, _s.Story.LastBeatWeek) < gap) return null;
+            var found = NextBeatAfter(last.Value);
+            // The wait for the last night can be long: what the stretch before it had no time for still comes.
+            return found ?? (last == StoryChapter.PhoneCall ? NextBeatAfter(StoryChapter.OneMoreMatch) : null);
+        }
+
+        StoryBeat NextBeatAfter(StoryChapter c)
+        {
             foreach (var b in StoryScript.Beats)
-                if (b.DojoMatches < 0 && b.After == last && !_s.Story.Beats.Contains(b.Id) && (b.When == null || b.When(_s))) return b;
+                if (b.DojoMatches < 0 && b.After == c && !_s.Story.Beats.Contains(b.Id) && (b.When == null || b.When(_s))) return b;
             return null;
         }
 

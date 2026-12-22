@@ -19,6 +19,6 @@ namespace Ringside.Career
         public List<int> Answers = new List<int>();
         public int LastBeatWeek = -1000;
         /// <summary>How the manager and the wrestler get on, 0 to 10.</summary>
-        public int Bond = Ringside.Sim.Balance.StoryBondStart;
+        public int Bond = Ringside.Balance.StoryBondStart;
     }
 }

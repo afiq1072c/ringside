@@ -39,6 +39,8 @@ namespace Ringside.Animation.Pixel
                 case "ringside_empty": c = Ringside(false, false); break;
                 case "ringside_yard": c = Ringside(true, true); break;
                 case "door": c = Door(); break;
+                case "hotel": c = Hotel(); break;
+                case "dojo_late": c = PixelArenaPainter.CloseRing(1, global::Ringside.Sim.ArenaVenue.Dojo, 1, true); break;
                 case "ward": c = Ward(); break;
                 case "roadside": c = Roadside(); break;
                 case "dome": c = PixelArenaPainter.WideRing(3); break;

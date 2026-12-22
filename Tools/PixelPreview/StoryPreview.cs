@@ -137,8 +137,11 @@ namespace PixelPreview
         public static void Film(string outDir, string which, bool won)
         {
             MovesPreview.UseMotionAssets();
-            var ch = Enum.Parse<StoryChapter>(which);
-            var q = StoryScript.Build(ch, "Jon Raze", won); var sc = ScenesOf(q);
+            // A short scene by its id (with its first answer, or the second when "lost"), else a chapter.
+            var beat = StoryScript.Beat(which);
+            var q = beat != null ? StoryScript.BuildBeat(beat, "Jon Raze", "Benny Marsh") : StoryScript.Build(Enum.Parse<StoryChapter>(which), "Jon Raze", won);
+            if (beat != null && beat.Answers.Length > 0) StoryScript.Reply(q, beat.Answers[won ? 0 : 1], "Jon Raze", "Benny Marsh");
+            var sc = ScenesOf(q);
             const int W = 1280, H = 720, Fps = 24; float total = q.Seconds + 1.2f;
             var ass = new StringBuilder("[Script Info]\nPlayResX: 1280\nPlayResY: 720\nWrapStyle: 0\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Italic, Spacing, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV\n"
                 + "Style: Line,Outfit,37,&H00FFFFFF,&H00000000,&H00000000,0,0,0.3,1,0,0,8,60,60,624\nStyle: Who,Outfit SemiBold,21,&H006C6CFF,&H00000000,&H00000000,0,0,3,1,0,0,8,90,90,598\nStyle: Card,Jersey 10,70,&H00FFFFFF,&H00000000,&H00000000,0,0,9,1,0,0,2,40,40,316\nStyle: Cap,Jersey 10,44,&H00FFFFFF,&H00000000,&H00000000,0,0,8,1,0,1,1,70,90,160\n"

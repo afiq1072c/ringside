@@ -24,10 +24,10 @@ namespace Ringside.Animation.Pixel
                 Older(s).At(0f, 392f, 254f, "idle", true);
                 s.Front = (c, t) =>
                 {
-                    int x = 262 + (int)(13 * Sin(t * 2.2f)); // the head of the mop goes back and forth on the mat
-                    for (int i = -1; i <= 2; i++) c.Line(214 + i, 158, x + i, 246, i == -1 || i == 2 ? Rgba.Hex(0x140E1C) : Rgba.Hex(0xB08A5A));
+                    int x = 284 + (int)(13 * Sin(t * 2.2f)); // the head of the mop goes back and forth on the mat
+                    for (int i = -1; i <= 2; i++) c.Line(240 + i, 146, x + i, 246, i == -1 || i == 2 ? Rgba.Hex(0x140E1C) : Rgba.Hex(0xB08A5A));
                     c.FillEllipse(x + 2, 248, 17, 6, Rgba.Hex(0x140E1C)); c.FillEllipse(x + 2, 247, 15, 4, Rgba.Hex(0xD8D4C8));
-                    c.FillEllipse(236, 252, 60, 5, new Rgba(220, 236, 255, 40), true);
+                    c.FillEllipse(262, 252, 60, 5, new Rgba(220, 236, 255, 40), true);
                     StoryArt.Bucket(c, 120, 256);
                 };
             },
@@ -41,7 +41,7 @@ namespace Ringside.Animation.Pixel
             },
             ["beat_dojo_night"] = (s, k) =>
             {
-                s.SetName = "dark:Dojo"; s.Bench = (206, (int)F);
+                s.SetName = "dark:dojo_late"; s.Bench = (206, (int)F);
                 var p = s.Add(k.Player); p.Outfit = PixelOutfit.Tracksuit; p.At(0f, 220f, F, PixelCutsceneArt.ActSit);
                 Older(s).At(0f, 330f, 254f, "idle", true);
                 s.Behind = (c, t) => c.FillPolygon(new[] { 150f, 250f, 340f, 120f }, new[] { 0f, 0f, 264f, 264f }, new Rgba(180, 206, 255, 34), true); // the moon through a high window
@@ -157,12 +157,8 @@ namespace Ringside.Animation.Pixel
             // ---------------------------------------------------------------- the two of us
             ["beat_letter"] = (s, k) =>
             {
-                s.SetName = "dark:Corridor";
+                s.SetName = "hotel";
                 Older(s).At(0f, 240f, F, "idle", true).At(1.2f, 240f, F, StoryFigures.Kneel, true);
-                s.Behind = (c, t) =>
-                {
-                    StoryArt.HotelDoor(c, 116, 236);
-                };
                 s.Front = (c, t) => { StoryArt.Note(c, 176, 240, 24, 12, Paper); c.Line(177, 241, 187, 247, Rgba.Hex(0xA8A290)); c.Line(198, 241, 188, 247, Rgba.Hex(0xA8A290)); };
             },
             ["beat_wrist"] = (s, k) =>
@@ -179,8 +175,8 @@ namespace Ringside.Animation.Pixel
             ["beat_dive"] = (s, k) =>
             {
                 s.SetName = "Gym";
-                s.Behind = (c, t) => StoryArt.Crate(c, 316, 252, 84, 62);
-                s.Add(k.Player).At(0f, 316f, 192f, "idle", true).At(4f, 316f, 192f, "hands-up", true);
+                s.Behind = (c, t) => StoryArt.Crate(c, 316, 252, 84, 36);
+                s.Add(k.Player).At(0f, 316f, 218f, "idle", true);
                 Older(s).At(0f, 176f, 254f, "idle");
             },
             ["beat_small_kite"] = (s, k) =>
@@ -313,6 +309,20 @@ namespace Ringside.Animation.Pixel
             c.FillEllipse(x + 40, y - 92, 4, 4, Ink); c.FillEllipse(x + 40, y - 93, 3, 3, Rgba.Hex(0xA08850));
             c.FillRect(x - 36, y - 2, 84, 3, Rgba.Hex(0xFFD890));
             c.FillPolygon(new[] { x - 36f, x + 48f, x + 86f, x - 60f }, new[] { y + 1f, y + 1f, y + 26f, y + 26f }, new Rgba(255, 216, 144, 60), true);
+        }
+
+        /// <summary>The corridor of a cheap hotel at night: two doors, one with its light on.</summary>
+        static PixelCanvas Hotel()
+        {
+            var c = new PixelCanvas(W, H);
+            c.FillRect(0, 0, W, 226, Rgba.Hex(0x231F30)); for (int x = 4; x < W; x += 18) c.FillRect(x, 0, 6, 150, Rgba.Hex(0x282438));
+            c.FillRect(0, 150, W, 4, Rgba.Hex(0x3A3040)); c.FillRect(0, 154, W, 72, Rgba.Hex(0x1C1826)); c.FillRect(0, 220, W, 6, Rgba.Hex(0x30283A));
+            c.FillRect(0, 226, W, 44, Rgba.Hex(0x2A1A26)); for (int x = 0; x < W; x += 30) { c.FillRect(x + 6, 240, 12, 2, Rgba.Hex(0x3E2834)); c.FillRect(x + 20, 256, 12, 2, Rgba.Hex(0x3E2834)); }
+            HotelDoor(c, 116, 226);
+            var dark = Rgba.Hex(0x2C2434); Block(c, 330, 36, 104, 192, Rgba.Hex(0x221C2A)); Block(c, 338, 44, 88, 182, dark); Block(c, 350, 58, 64, 66, dark.Shade(0.8f)); Block(c, 350, 136, 64, 70, dark.Shade(0.8f)); c.FillEllipse(344, 134, 3, 3, Rgba.Hex(0x7A6840));
+            c.FillEllipse(250, 70, 46, 46, new Rgba(255, 214, 150, 26), true); c.FillEllipse(250, 70, 26, 26, new Rgba(255, 214, 150, 40), true); // a lamp on the wall
+            c.FillPolygon(new[] { 242f, 258f, 264f, 236f }, new[] { 54f, 54f, 74f, 74f }, Rgba.Hex(0xE8C890)); c.FillRect(248, 74, 4, 12, Rgba.Hex(0x7A6840));
+            return c;
         }
 
         // ------------------------------------------------------------------ the van
@@ -453,7 +463,8 @@ namespace Ringside.Animation.Pixel
             var hair = look.Head == PixelHead.Bald ? look.Skin.Shade(0.86f) : look.Head == PixelHead.Mask ? look.Boots : look.Hair;
             c.FillEllipse(160, 162, 20, 16, Ink); c.FillEllipse(160, 162, 18, 14, look.Skin); c.FillEllipse(149, 163, 9, 13, hair);
             c.FillRect(158, 146, 5, 7, Ink); c.FillRect(159, 148, 4, 6, look.Skin); // the nose
-            c.FillRect(166, 158, 5, 2, Ink); c.FillRect(149, 153, 24, 6, Rgba.Hex(0xEDEFEA)); c.FillRect(149, 158, 24, 1, Rgba.Hex(0xB4BCB8)); // a bandage across the brow
+            c.FillRect(156, 154, 2, 5, Ink); c.FillRect(170, 153, 2, 5, look.Skin.Shade(0.5f)); c.FillEllipse(157, 167, 3, 4, look.Skin.Shade(0.7f)); // an eye shut, the mouth, an ear
+            c.FillPolygon(new[] { 147f, 154f, 150f, 143f }, new[] { 148f, 147f, 177f, 175f }, Rgba.Hex(0xEDEFEA)); c.Line(154, 148, 150, 176, Rgba.Hex(0xA4ACA8)); // a bandage round the head
             // the body under the blanket
             c.FillPolygon(new[] { 180f, 206f, 262f, 348f, 348f, 180f }, new[] { 172f, 160f, 166f, 180f, 214f, 214f }, Ink);
             c.FillPolygon(new[] { 182f, 207f, 262f, 346f, 346f, 182f }, new[] { 175f, 163f, 169f, 183f, 212f, 212f }, blanket);

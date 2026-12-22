@@ -118,6 +118,7 @@ namespace Ringside.Career
                 new StoryAnswer { Label = "Tear it up", Bond = 2, Popularity = -3, Speaker = CraneName, Reply = "Everybody tears up the first one." },
             } },
             new StoryBeat { Id = "the_date", After = StoryChapter.OneMoreMatch },
+            new StoryBeat { Id = "photo", After = StoryChapter.OneMoreMatch },
 
             // ------------------------------------------------ after The Phone Call
             new StoryBeat { Id = "bump", After = StoryChapter.PhoneCall },
@@ -161,7 +162,7 @@ namespace Ringside.Career
             switch (beat.Id)
             {
                 case "dojo_mop":
-                    b.Shot("beat_mop", StoryCut.Black, 1f, 2.2f, KiteTheme).Cam(1.25f, 0.42f, 0.7f, 1.05f, 0.5f, 0.6f)
+                    b.Shot("beat_mop", StoryCut.Black, 1f, 2.2f, KiteTheme).Cam(1.15f, 0.46f, 0.6f, 1f, 0.5f, 0.58f)
                         .Tell("{player} was not allowed in the ring yet. Only to clean it.").Say(Kid, "How long did they make you two do this?").Say(Me, "Until we stopped asking.", 2f);
                     break;
                 case "dojo_name":
@@ -191,7 +192,7 @@ namespace Ringside.Career
                         .Say(Kid, "New boots. My size. There's no card.").Say(Me, "There's always a card.", 1.8f);
                     break;
                 case "bought_show":
-                    b.Shot("beat_bought", StoryCut.Black, 1f, 2f, CraneTheme).Cam(1.2f, 0.42f, 0.7f, 1f, 0.5f, 0.62f)
+                    b.Shot("beat_bought", StoryCut.Black, 1f, 2f, CraneTheme).Cam(1.12f, 0.5f, 0.6f, 1f, 0.5f, 0.6f)
                         .Say(CraneName, "I bought tonight's show. You are on first. Before the doors open.").Say(Kid, "There's nobody here.").Say(CraneName, "No.", 1.8f);
                     break;
                 case "partner_signed":
@@ -224,12 +225,12 @@ namespace Ringside.Career
                     break;
                 case "partner_hurt":
                 case "benny_hurt":
-                    b.Shot("beat_ward", StoryCut.Black, 1.2f, 2f, CraneTheme).Cam(1f, 0.5f, 0.55f, 1.2f, 0.42f, 0.62f);
+                    b.Shot("beat_ward", StoryCut.Black, 1.2f, 2f, CraneTheme).Cam(1f, 0.5f, 0.57f, 1.08f, 0.49f, 0.58f);
                     if (beat.Id == "benny_hurt") b.Tell("Benny Marsh worked the opening match. Nineteen years old.");
                     b.Say(CraneName, "{friend} had one more match in those legs. I only asked.").Say(Kid, beat.Id == "benny_hurt" ? "The doctor says he won't wrestle again." : "The doctor says six weeks.", 1.8f);
                     break;
                 case "dive":
-                    b.Shot("beat_dive", StoryCut.Black, 1f, 1.8f, KiteTheme).Cam(1f, 0.5f, 0.6f, 1.2f, 0.46f, 0.6f)
+                    b.Shot("beat_dive", StoryCut.Black, 1f, 1.8f, KiteTheme).Cam(1f, 0.5f, 0.55f, 1.08f, 0.5f, 0.55f)
                         .Say(Kid, "Teach me the dive. His dive.").Say(Me, "I only ever saw it from underneath.", 1.8f);
                     break;
                 case "small_kite":
@@ -245,12 +246,16 @@ namespace Ringside.Career
                         .Tell("It was the date. We drove out to the hill. Nobody brought a kite.").Say(Kid, "I was holding the string when he left for that show.", 0.8f)
                         .Tell("In all those years, I had never asked who was holding the string.", 2.6f);
                     break;
+                case "photo":
+                    b.Shot("story_photo", StoryCut.Black, 1.2f, 2.2f, KiteTheme, "rain").Cam(1.25f, 0.5f, 0.5f, 1f, 0.5f, 0.52f)
+                        .Tell("{player} was at my door again, straightening the photograph.").Say(Kid, "You both look so happy.").Say(Me, "We had just lost. In eleven minutes.", 2.4f);
+                    break;
                 case "bump":
                     b.Shot("beat_bump", StoryCut.Black, 1f, 2f, KiteTheme).Cam(1f, 0.5f, 0.62f, 1.2f, 0.5f, 0.66f)
                         .Tell("{player} was practising falls at six in the morning. I got in and took one too.").Say(Kid, "Are you hurt?").Say(Me, "Of course I'm hurt.", 0.8f).Tell("It was the first time we'd laughed since the phone.", 2f);
                     break;
                 case "best_seat":
-                    b.Shot("beat_best_seat", StoryCut.Black, 1.2f, 2.2f, CraneTheme).Cam(1.2f, 0.5f, 0.72f, 1f, 0.5f, 0.62f)
+                    b.Shot("beat_best_seat", StoryCut.Black, 1.2f, 2.2f, CraneTheme).Cam(1.12f, 0.5f, 0.6f, 1f, 0.5f, 0.6f)
                         .Say(CraneName, "This is the best seat in the house. You can see everything from it.", 1f).Say(CraneName, "That's the trouble with it.", 1f).Tell("He waited for me to get up. I didn't.", 2.4f);
                     break;
                 case "sunday":
