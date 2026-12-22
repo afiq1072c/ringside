@@ -44,6 +44,7 @@ namespace Ringside.Career
             var opp = pool.Count > 0 ? pool[rng.Next(pool.Count)] : PickOpponent(rng, abroad.Id);
             var pm = PlanSingles(rng, home, opp, Stakes.Standard, MatchKind.Singles, Balance.LabelExcursion);
             pm.IsExcursion = true;
+            pm.Config.Venue = ArenaVenue.Overseas;
             pm.ArenaName = pm.Config.ArenaName = Balance.ExcursionArena;
             return pm;
         }

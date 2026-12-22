@@ -140,6 +140,8 @@ namespace Ringside.Career
                 if (!n.IsRival && (weakest == null || n.StatAverage() < weakest.StatAverage())) weakest = n;
             var pm = PlanSingles(rng, pd, weakest ?? PickOpponent(rng, pd.Id), Stakes.Standard, MatchKind.Singles, "Tutorial");
             pm.IsTutorialMatch = true;
+            // A Young Lion learns in the dojo, and this first loss is as free as the others.
+            if (_s.YoungLion.Active) { pm.IsYoungLion = true; pm.Config.Venue = ArenaVenue.Dojo; }
             return pm;
         }
 
