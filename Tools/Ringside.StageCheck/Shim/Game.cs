@@ -72,6 +72,7 @@ namespace Ringside.Presentation
         public static void PlayDefeat() { }
         public static void PlayEntrance(Archetype a) { }
         public static void PlayFightBed() { }
+        public static void PlayRivalEntrance() { }
         public static void PlayShowdown(float level = 1f) { }
         public static void PlaySting() { }
         public static void SetMatchShape(float goal) { }
