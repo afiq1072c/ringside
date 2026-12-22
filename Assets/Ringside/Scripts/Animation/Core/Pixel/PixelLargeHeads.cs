@@ -360,7 +360,7 @@ namespace Ringside.Animation.Pixel
             for (int i = 0; i < gone.Length; i++) if (gone[i]) c.Pixels[i] = Rgba.Clear;
 
             // The crest adds rows on top of the art, so the skull is measured from the bottom.
-            int aw = art.GetLength(0), ah = art.GetLength(1), ax = (front || back ? FrontCx : SideCx) + 1, ay = ah - Side.Length - 3 + Cy + 2;
+            int aw = art.GetLength(0), ah = art.GetLength(1), ax = (front || back ? FrontCx : SideCx) + (IsHeavy(look) ? front || back ? 2 : 3 : 1), ay = ah - Side.Length - 3 + Cy + 2;
             if (turn == 0) cy -= NeckRise; // lift the head off the shoulders so the neck shows
             for (int u = 0; u < aw; u++)
                 for (int v = 0; v < ah; v++)
@@ -390,6 +390,8 @@ namespace Ringside.Animation.Pixel
                 for (int k = 0; k < gap; k++) c.Pixels[(py + k) * w + px] = col;
             }
         }
+
+        static bool IsHeavy(PixelLook look) => look != null && !look.Referee && look.BodyResolved == PixelBody.Heavy;
 
         // ------------------------------------------------------------------ drawing
 
@@ -500,8 +502,12 @@ namespace Ringside.Animation.Pixel
             }
 
             // Life size next to a wrestler's shoulders: repeat a few rows and columns that run through plain skin or hair.
-            int[] cols = front || back ? new[] { 2, 10, 19 } : new[] { 3, 16, 21 };
-            int[] rows = { top + 4, top + 7, top + 16 };
+            // A heavyweight gets a few more, or the head looks tiny on those shoulders.
+            bool big = IsHeavy(look);
+            int[] cols = front || back
+                ? big ? new[] { 2, 3, 10, 11, 18, 19 } : new[] { 2, 10, 19 }
+                : big ? new[] { 3, 6, 8, 16, 17, 21 } : new[] { 3, 16, 21 };
+            int[] rows = big ? new[] { top + 2, top + 4, top + 7, top + 16, top + 18, top + 23 } : new[] { top + 4, top + 7, top + 16 };
             var pal = PixelWrestlerPainter.Palette(look);
             var art2 = new Rgba[w + cols.Length, h + rows.Length];
             for (int y = 0, oy = 0; y < h; y++)

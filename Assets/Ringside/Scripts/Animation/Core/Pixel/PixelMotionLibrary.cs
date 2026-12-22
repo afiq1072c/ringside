@@ -205,6 +205,7 @@ namespace Ringside.Animation.Pixel
             var c = new PixelCanvas(f.W, f.H) { OriginX = f.Ox, OriginY = f.Oy };
             int stride = atlas.Width * 4;
             byte Idx(int x, int y) => x < 0 || y < 0 || x >= f.W || y >= f.H ? (byte)0 : atlas.Rgba[(f.Y + y) * stride + (f.X + x) * 4];
+            var idx = new byte[f.W * f.H];
             for (int y = 0; y < f.H; y++)
                 for (int x = 0; x < f.W; x++)
                 {
@@ -218,8 +219,10 @@ namespace Ringside.Animation.Pixel
                     // Large singlets cover the whole body, also the back a bent wrestler shows above his chin.
                     if (_detail > 1 && look.Singlet && !look.Referee && (fl & (FlagHead | FlagSleeve | FlagLeg | FlagKneePad)) == 0)
                         i = i == Skin ? Trunk : i == SkinShade ? TrunkShade : i == SkinLight ? TrunkLight : i;
-                    c.Pixels[y * f.W + x] = pal[i];
+                    idx[y * f.W + x] = i;
                 }
+            if (!look.Referee && _detail == 1) PixelWrestlerPainter.GearTrim(idx, f.W, f.H);
+            for (int k = 0; k < idx.Length; k++) if (idx[k] != 0) c.Pixels[k] = pal[idx[k]];
             return c;
         }
 
