@@ -126,7 +126,7 @@ namespace Ringside.Career
                 if (t != null && !t.ChampionIsPlayer) return PlanTitleMatch(t, rng, false, "Road to the Title");
             }
 
-            if (p.Tier >= 1 && rng.NextDouble() < Balance.TagMatchChance[p.Tier])
+            if (p.Tier >= 1 && rng.NextDouble() < Balance.TagMatchChance[p.Tier] + (_s.Stable.Active ? Balance.StableTagBonus : 0))
             {
                 var tag = PlanTagMatch(rng, pd, null);
                 if (tag != null) return tag;
@@ -263,10 +263,11 @@ namespace Ringside.Career
 
         PendingMatch PlanTagMatch(Random rng, PromotionDef pd, TitleState tagTitle)
         {
+            TeamWithStable();
             var partnerNpc = EnsurePartner(pd);
             if (partnerNpc == null || _s.Partner.InjuredWeeks > 0) return null;
             var avail = _s.World.Available(pd.Id);
-            avail.RemoveAll(n => n.Id == partnerNpc.Id || n.IsRival);
+            avail.RemoveAll(n => n.Id == partnerNpc.Id || n.IsRival || Stablemate(n.Id));
             if (avail.Count < 2) return null;
             NpcWrestler o1, o2;
             if (tagTitle != null && !tagTitle.Vacant && _s.World.Npc(tagTitle.ChampionId) != null)
@@ -277,8 +278,13 @@ namespace Ringside.Career
             }
             else
             {
-                int i = rng.Next(avail.Count); o1 = avail[i]; avail.RemoveAt(i);
-                o2 = avail[rng.Next(avail.Count)];
+                var enemies = EnemiesIn(avail);
+                if (enemies.Count == 2) { o1 = enemies[0]; o2 = enemies[1]; }
+                else
+                {
+                    int i = rng.Next(avail.Count); o1 = avail[i]; avail.RemoveAt(i);
+                    o2 = avail[rng.Next(avail.Count)];
+                }
             }
             var me = PlayerSnapshot();
             var cfg = MatchConfig.Tag(me, partnerNpc.ToSnapshot(), OpponentSnapshot(o1, false), OpponentSnapshot(o2, false), _s.Player.Tier, MatchSeed());
@@ -365,7 +371,7 @@ namespace Ringside.Career
         {
             var avail = _s.World.Available(promotionId);
             string partnerId = _s.Partner.Active ? _s.Partner.NpcId : "";
-            avail.RemoveAll(n => n.Id == partnerId);
+            avail.RemoveAll(n => n.Id == partnerId || Stablemate(n.Id));
             if (avail.Count == 0)
             {
                 // Never a dead end: an implied roster always has someone.
@@ -378,6 +384,10 @@ namespace Ringside.Career
             var fresh = avail.FindAll(n => !recent.Contains(n.Id));
             var rnpc = _s.World.Npc(_s.Rival.NpcId);
             if (rnpc != null && avail.Contains(rnpc) && rnpc.Id != lastId && rng.NextDouble() < Balance.RivalMeetChance) return rnpc;
+            // The feud between the factions: their members keep ending up across the ring.
+            var foes = EnemiesIn(avail);
+            foes.RemoveAll(n => n.Id == lastId);
+            if (foes.Count > 0 && rng.NextDouble() < Balance.StableFeudMeetChance) return foes[rng.Next(foes.Count)];
             if (rng.NextDouble() < Balance.RivalryOpponentBias)
             {
                 var hot = new List<NpcWrestler>();
@@ -537,6 +547,7 @@ namespace Ringside.Career
             if (won && pm.Label == Balance.LabelContender) EarnTitleShot(pm);
             WearAndInjury(pm);
             if (pm.IsTournament) ResolveTournament(pm, won);
+            StableAfterMatch(pm, won);
             if (pm.IsTag) ResolvePartner(pm, result, won);
             MarkedManAfterMatch(pm, won);
             if (pm.LegendMatch) _milestones.TryAward(MilestoneType.ComebackFromRetirement, pm.OpponentName + " came out of retirement to face " + p.Name);
@@ -793,6 +804,12 @@ namespace Ringside.Career
                 AddEvent(CareerEventKind.PartnerBetrayal, "Betrayed", pt.Name + " left you laying in the ring.", new[] { Opt("Make it personal", "The rivalry is on.") }, 0, pt.NpcId);
                 int b = pt.Betrayals + 1;
                 _s.Partner = new TagPartnerState { Betrayals = b };
+                if (_s.Stable.Active && _s.Stable.MemberIds.Contains(pt.NpcId))
+                {
+                    _s.Stable.LastTurnName = pt.Name;
+                    _s.Stable.Betrayals++;
+                    EndStable(pt.Name + " takes " + _s.Stable.Name + " with them. You're out.", "Thrown out of " + _s.Stable.Name);
+                }
                 return;
             }
             if (pt.Trust >= Balance.PartnerLoyalTrust && !pt.LoyalRunOffered)
