@@ -65,6 +65,12 @@ namespace Ringside.Presentation
             return s;
         }
 
+        void OnDestroy()
+        {
+            foreach (var s in _sprites.Values) PixelSprites.Destroy(s);
+            _sprites.Clear();
+        }
+
         void LateUpdate()
         {
             if (_hideTimer > 0f)

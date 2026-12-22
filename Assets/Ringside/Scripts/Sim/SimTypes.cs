@@ -265,6 +265,10 @@ namespace Ringside.Sim
         TimeLimit,
         /// <summary>Iron man: the limit is up with the falls level. The next fall wins.</summary>
         Overtime,
+        /// <summary>Tag only. Actor, the illegal partner, runs in to break up Target's winning pin or hold on his man.
+        /// Value = the slot of Target's partner, who goes to cut him off. MoveName = the finish being saved.
+        /// Detail = "pin" or "submission" (saved: the match goes on) or "cutoff" (he is stopped: the finish follows).</summary>
+        PinSave,
         /// <summary>Actor's side has a game plan. Value = (int)GamePlan, Detail "start" (announced at the bell),
         /// "pays" or "backfires" (each at most once).</summary>
         GamePlan,

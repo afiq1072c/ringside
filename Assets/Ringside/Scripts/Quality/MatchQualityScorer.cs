@@ -19,7 +19,7 @@ namespace Ringside.Quality
         public static readonly MatchEventType[] VarietyTypes =
         {
             MatchEventType.Tag, MatchEventType.HotTag, MatchEventType.Finisher, MatchEventType.NearFall,
-            MatchEventType.Counter, MatchEventType.Reversal, MatchEventType.Comeback, MatchEventType.Signature,
+            MatchEventType.Counter, MatchEventType.Reversal, MatchEventType.Comeback, MatchEventType.Signature, MatchEventType.PinSave,
         };
 
         // ================================================================== pre-match hype

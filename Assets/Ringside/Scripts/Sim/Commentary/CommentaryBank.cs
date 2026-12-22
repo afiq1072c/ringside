@@ -71,7 +71,7 @@ namespace Ringside.Sim.Commentary
         public static readonly string[] EventKeys =
         {
             "move.big", "move.small", "counter", "reversal", "reversal.finisher", "nearfall", "kickout", "kickout.finisher",
-            "finisher", "finisher.hold", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "fall.iron.pin", "fall.iron.submission", "fall.iron.next", "weapon.chair", "weapon.table", "weapon.tablebreak", "blood", "timelimit", "overtime", "tag", "hottag", "comeback", "signature", "trait",
+            "finisher", "finisher.hold", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "fall.iron.pin", "fall.iron.submission", "fall.iron.next", "weapon.chair", "weapon.table", "weapon.tablebreak", "blood", "pinsave", "pinsave.cutoff", "timelimit", "overtime", "tag", "hottag", "comeback", "signature", "trait",
             "phase.finish", "crowd.hot", "doubleteam", "intervention.PepTalk", "intervention.CallFinish", "intervention.Tactics", "intervention.Brace", "intervention.WorkPart",
             "color.control", "color.even", "color.crowd", "color.rivalry", "color.narrative", "color.late",
             "outside.rollout", "outside.dive", "outside.dive.miss", "outside.brawl", "outside.barricade", "outside.apron",
@@ -217,6 +217,10 @@ namespace Ringside.Sim.Commentary
                 case MatchEventType.Reversal:
                     if (!string.IsNullOrEmpty(e.CounterOf) && e.Detail != "finisher countered") { line = NamedCounterLine(e, ctx); break; }
                     line = Say(e.Detail == "finisher countered" ? "reversal.finisher" : "reversal", e, ctx);
+                    break;
+
+                case MatchEventType.PinSave:
+                    line = Say(e.Detail == MatchSimulator.PinSaveCutOff ? "pinsave.cutoff" : "pinsave", e, ctx);
                     break;
 
                 case MatchEventType.NearFall:
@@ -895,6 +899,18 @@ namespace Ringside.Sim.Commentary
                 "Time! {winner} held on, and {loser} is left looking at the clock.",
                 "It is over on time. {winner} did enough, and {loser} ran out of minutes.",
                 "The bell! {winner} takes it on falls!");
+            c.Register("pinsave",
+                "{a} comes flying in and breaks it up! That was the match!",
+                "No! {a} is in to save it! {d} had this won!",
+                "{a} stomps the count to pieces! This one is still alive!",
+                "Saved by the partner! {a} got there with no time to spare!",
+                "{d} was a heartbeat away, and {a} takes it from them!");
+            c.Register("pinsave.cutoff",
+                "{a} tries to get in, but the other man cuts them off!",
+                "Here comes {a} to make the save... and there is no way through!",
+                "{a} is stopped cold! Nobody can help now!",
+                "The save is coming, and it is cut off on the way in!",
+                "{a} never gets there! {d} has nobody to stop them!");
             c.Register("overtime",
                 "Time is up and the falls are level! Sudden death: the next fall wins!",
                 "All square at the limit! Nobody is going home with a draw.",
