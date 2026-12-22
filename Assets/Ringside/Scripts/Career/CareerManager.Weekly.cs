@@ -15,7 +15,7 @@ namespace Ringside.Career
         {
             var p = _s.Player;
             string last = _s.MatchHistory.Count > 0 ? _s.MatchHistory[_s.MatchHistory.Count - 1].Label : "";
-            var top = p.Tier >= 1 ? _s.World.TopTitle(pd.Id) : null;
+            var top = _s.World.TopTitle(pd.Id);
             string partnerId = _s.Partner.Active ? _s.Partner.NpcId : "";
             var recent = RecentOpponentIds(Balance.OpponentRecentAvoid);
 
