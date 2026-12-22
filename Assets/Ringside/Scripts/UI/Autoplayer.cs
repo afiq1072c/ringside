@@ -70,6 +70,10 @@ namespace Ringside.UI
             catch (Exception e) { Debug.LogWarning("[Autoplay] " + e.Message); }
             _logPath = Path.Combine(_dir, "log.txt");
             Application.logMessageReceived += OnLog;
+#if UNITY_EDITOR
+            Application.runInBackground = true;
+            Write("editor focused: " + UnityEditorInternal.InternalEditorUtility.isApplicationActive);
+#endif
             _startTime = Time.realtimeSinceStartup;
             Write("AUTOPLAY START " + DateTime.Now.ToString("HH:mm:ss") + " screen " + Screen.width + "x" + Screen.height);
         }
@@ -145,6 +149,9 @@ namespace Ringside.UI
                 yield return new WaitForSecondsRealtime(pick != null ? 0.9f : 1.5f);
             }
             Shot("zz_final");
+#if UNITY_EDITOR
+            Write("editor focused: " + UnityEditorInternal.InternalEditorUtility.isApplicationActive);
+#endif
             Write("AUTOPLAY END: steps " + steps + ", clicks " + _clicks + ", errors " + _errors + ", warnings " + _warnings);
             Write("clicks by button: " + string.Join(", ", _clickCounts.OrderByDescending(k => k.Value).Select(k => k.Key + "=" + k.Value)));
             if (GameRoot.Instance != null && GameRoot.Instance.Career != null)

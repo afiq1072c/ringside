@@ -16,7 +16,56 @@ namespace Ringside.EditorTools
         static readonly string CmdPath = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "..", "Temp", "ringside-cmd.txt"));
         static double _next;
 
-        static AutoplayMenu() { EditorApplication.update += Poll; }
+        // Set while a remote run is in play mode, so it keeps going with another window in front.
+        const string BackgroundKey = "Ringside.BackgroundRun";
+        const string OldModeKey = "Ringside.OldInteractionMode";
+
+        static AutoplayMenu()
+        {
+            EditorApplication.update += Poll;
+            EditorApplication.update += KeepTicking;
+            EditorApplication.playModeStateChanged += s => { if (s == PlayModeStateChange.EnteredEditMode) EndBackgroundRun(); };
+        }
+
+        static void KeepTicking()
+        {
+            if (!SessionState.GetBool(BackgroundKey, false) || !EditorApplication.isPlaying) return;
+            Application.runInBackground = true; // this play session only; the player setting is untouched
+            EditorApplication.QueuePlayerLoopUpdate();
+        }
+
+        /// <summary>The editor throttles itself when unfocused; turn that off (an editor preference) for the run.</summary>
+        static void BeginBackgroundRun()
+        {
+            if (!SessionState.GetBool(BackgroundKey, false)) SessionState.SetInt(OldModeKey, EditorPrefs.GetInt("InteractionMode", 0));
+            SessionState.SetBool(BackgroundKey, true);
+            SetInteractionMode(1); // No Throttling
+            Debug.Log("[Ringside] background run; editor focused: " + UnityEditorInternal.InternalEditorUtility.isApplicationActive);
+        }
+
+        static void EndBackgroundRun()
+        {
+            if (!SessionState.GetBool(BackgroundKey, false) || SessionState.GetBool(StartingKey, false)) return;
+            SessionState.SetBool(BackgroundKey, false);
+            SetInteractionMode(SessionState.GetInt(OldModeKey, 0));
+        }
+
+        const string StartingKey = "Ringside.BackgroundStarting";
+
+        static void SetInteractionMode(int mode)
+        {
+            EditorPrefs.SetInt("InteractionMode", mode);
+            var apply = typeof(EditorApplication).GetMethod("UpdateInteractionModeSettings",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            apply?.Invoke(null, null);
+        }
+
+        static void StartPlaying()
+        {
+            SessionState.SetBool(StartingKey, false);
+            Application.runInBackground = true;
+            EditorApplication.isPlaying = true;
+        }
 
         static void Poll()
         {
@@ -56,7 +105,9 @@ namespace Ringside.EditorTools
             if (EditorApplication.isPlaying || EditorApplication.isCompiling) return;
             OpenGameScene();
             SetPlayMaximized();
-            EditorApplication.delayCall += () => EditorApplication.isPlaying = true;
+            SessionState.SetBool(StartingKey, true);
+            BeginBackgroundRun();
+            StartPlaying();
         }
 
         static void OpenGameScene()
@@ -106,7 +157,10 @@ namespace Ringside.EditorTools
             PlayerPrefs.SetInt(Ringside.UI.Autoplayer.FlagKey, 1);
             PlayerPrefs.SetInt(Ringside.UI.Autoplayer.StepsKey, steps);
             PlayerPrefs.Save();
-            EditorApplication.delayCall += () => EditorApplication.isPlaying = true;
+            // StartingKey stops a run that is only now leaving play mode from undoing the background settings.
+            SessionState.SetBool(StartingKey, true);
+            BeginBackgroundRun();
+            if (EditorApplication.isPlaying) EditorApplication.delayCall += StartPlaying; else StartPlaying();
         }
     }
 }
