@@ -313,7 +313,7 @@ namespace Ringside.Presentation
             _cam.FocusPx = null;
             _cam.SnapTo(0f);
             EnsureLight();
-            if (_pixel) { _pixArena = PixelArenaView.Build(_world, cfg.Tier, cfg.Seed); _arena = _pixArena; }
+            if (_pixel) { _pixArena = PixelArenaView.Build(_world, cfg.Tier, cfg.Seed, cfg.Venue); _arena = _pixArena; }
             else { _pixArena = null; _arena = ArenaView.Build(_world, cfg.Tier, cfg.Seed); }
             _cam.SetBackground(_arena.SkyColor);
             _audio = MatchAudio.Ensure(transform);
