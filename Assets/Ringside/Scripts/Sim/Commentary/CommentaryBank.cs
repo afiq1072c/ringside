@@ -71,7 +71,7 @@ namespace Ringside.Sim.Commentary
         public static readonly string[] EventKeys =
         {
             "move.big", "move.small", "counter", "reversal", "reversal.finisher", "nearfall", "kickout", "kickout.finisher",
-            "finisher", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "tag", "hottag", "comeback", "signature", "trait",
+            "finisher", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "weapon.chair", "weapon.table", "weapon.tablebreak", "blood", "tag", "hottag", "comeback", "signature", "trait",
             "phase.finish", "crowd.hot", "doubleteam", "intervention.PepTalk", "intervention.CallFinish", "intervention.Tactics", "intervention.Brace", "intervention.WorkPart",
             "color.control", "color.even", "color.crowd", "color.rivalry", "color.narrative", "color.late",
             "outside.rollout", "outside.dive", "outside.dive.miss", "outside.brawl", "outside.barricade", "outside.apron",
@@ -94,6 +94,8 @@ namespace Ringside.Sim.Commentary
             {
                 case MatchEventType.Fall: return 98;
                 case MatchEventType.FallStart: return 72;
+                case MatchEventType.Blood: return 74;
+                case MatchEventType.Weapon: return 73;
                 case MatchEventType.FinisherTease: return 88;
                 case MatchEventType.FightingSpirit: return 78;
                 case MatchEventType.FireUp: return 76;
@@ -218,6 +220,14 @@ namespace Ringside.Sim.Commentary
 
                 case MatchEventType.FallStart:
                     line = Say((int)e.Value >= 3 ? "fall.decider" : "fall.second", e, ctx);
+                    break;
+
+                case MatchEventType.Weapon:
+                    line = Say(e.Detail == "chair" ? "weapon.chair" : e.Detail == "table" ? "weapon.table" : "weapon.tablebreak", e, ctx);
+                    break;
+
+                case MatchEventType.Blood:
+                    line = Say("blood", e, ctx);
                     break;
 
                 case MatchEventType.Tag:
@@ -386,7 +396,7 @@ namespace Ringside.Sim.Commentary
                 slots["loser"] = ctx.NameOf(target);
                 slots["why"] = Capitalize(LossReason(e, ctx, slots, skipCallback: key == "pin.callback"));
             }
-            if (e.Type == MatchEventType.Fall || e.Type == MatchEventType.FallStart)
+            if (e.Type == MatchEventType.Fall || e.Type == MatchEventType.FallStart || e.Type == MatchEventType.Weapon || e.Type == MatchEventType.Blood)
             {
                 slots["winner"] = ctx.NameOf(actor);
                 slots["loser"] = ctx.NameOf(target);
@@ -765,6 +775,30 @@ namespace Ringside.Sim.Commentary
                 "The deciding fall! The {crowdNoun} {crowdReaction}!",
                 "All square. Everything these two have left goes into this one.",
                 "One apiece! Nobody in the {crowdNoun} is sitting down now.");
+            c.Register("weapon.chair",
+                "{winner} has a steel chair!",
+                "Oh no. {winner} is coming with the chair!",
+                "A chair! There is no disqualification, and {winner} knows it.",
+                "{winner} folds the chair up and measures {loser}.",
+                "Steel in the hands of {winner}. Look out, {loser}!");
+            c.Register("weapon.table",
+                "{winner} is setting up a table! The {crowdNoun} {crowdReaction}!",
+                "Here comes the table. {winner} has plans for {loser}.",
+                "A table in the ring! Somebody is going through that.",
+                "{winner} drags out the table, and everyone knows what it is for.",
+                "That is a solid wooden table, and {winner} wants {loser} on it.");
+            c.Register("weapon.tablebreak",
+                "THROUGH THE TABLE! {loser} has gone through the table!",
+                "{winner} puts {loser} clean through the wood!",
+                "The table explodes! {loser} is lying in the wreckage!",
+                "Oh my word! {loser} straight through the table!",
+                "Splinters everywhere! {winner} has destroyed {loser} and the table!");
+            c.Register("blood",
+                "{winner} is busted open!",
+                "There is blood! {winner} has been cut.",
+                "{winner} is bleeding, and it is a bad one.",
+                "That shot opened {winner} up. Look at the face.",
+                "{winner} is wearing a crimson mask, and still fighting.");
             c.Register("submission",
                 "{loser} TAPS! {winner} wins by submission! {why}.",
                 "He tapped! {winner} makes {loser} quit! {why}.",

@@ -6,7 +6,7 @@ using Ringside.Sim;
 
 namespace Ringside.Tests
 {
-    /// <summary>Match stipulations: two out of three falls.</summary>
+    /// <summary>Match stipulations: two out of three falls, hardcore.</summary>
     public class StipulationTests
     {
         static MatchConfig Falls(int i, bool tag = false)
@@ -105,6 +105,57 @@ namespace Ringside.Tests
             var one = cfg.WithSeed(cfg.Seed);
             one.Stipulation = MatchStipulation.Standard;
             Assert.That(watch, Is.GreaterThan(MatchPacing.EstimateMatchSeconds(new MatchSimulator(one).RunToEnd()).after));
+        }
+
+        // ------------------------------------------------------------------ hardcore
+
+        static MatchConfig Hard(int i, bool tag = false)
+        {
+            var c = Falls(i, tag);
+            c.Stipulation = MatchStipulation.Hardcore;
+            return c;
+        }
+
+        [Test]
+        public void Hardcore_UsesWeapons_InMostMatches_AndOnlyAfterTheOpening()
+        {
+            const int n = 300;
+            int chairs = 0, tables = 0, broken = 0, bled = 0;
+            for (int i = 0; i < n; i++)
+            {
+                var r = new MatchSimulator(Hard(i, tag: i % 5 == 0)).RunToEnd();
+                var w = r.Events.Where(e => e.Type == MatchEventType.Weapon).ToList();
+                if (w.Any(e => e.Detail == "chair")) chairs++;
+                if (w.Any(e => e.Detail == "table")) tables++;
+                if (w.Any(e => e.Detail == "table broken")) broken++;
+                if (r.Events.Any(e => e.Type == MatchEventType.Blood)) bled++;
+                Assert.That(w.Count(e => e.Detail == "chair"), Is.LessThanOrEqualTo(Balance.HardcoreMaxChairShots), $"seed {i}");
+                Assert.That(w.Count(e => e.Detail == "table"), Is.LessThanOrEqualTo(1), $"seed {i}");
+                Assert.That(w.Count(e => e.Detail == "table broken"), Is.LessThanOrEqualTo(w.Count(e => e.Detail == "table")), $"seed {i}");
+                if (w.Count > 0) Assert.That(w.Min(e => e.Tick), Is.GreaterThan(15), $"seed {i}: opens with wrestling");
+                foreach (var b in r.Events.Where(e => e.Type == MatchEventType.Blood))
+                    Assert.That(b.Value, Is.InRange(1, Balance.HardcoreMaxBlood), $"seed {i}");
+                Assert.That(r.MaxConsecutiveTicksBySide, Is.LessThanOrEqualTo(Balance.MaxConsecutiveTicks), $"seed {i}");
+            }
+            TestContext.WriteLine($"chairs {chairs}, tables {tables}, broken {broken}, bled {bled} of {n}");
+            Assert.That(chairs, Is.GreaterThan(n * 9 / 10));
+            Assert.That(tables, Is.GreaterThan(n / 3));
+            Assert.That(broken, Is.GreaterThan(n / 5));
+            Assert.That(bled, Is.InRange(n / 2, n * 99 / 100));
+        }
+
+        [Test]
+        public void Hardcore_SellingDebt_ScorerAgrees_AndOtherMatchesNeverSeeWeapons()
+        {
+            for (int i = 0; i < 60; i++)
+            {
+                var cfg = Hard(i);
+                var r = new MatchSimulator(cfg).RunToEnd();
+                Assert.That(MatchQualityScorer.RecomputeSellingDebt(cfg, r.Events), Is.EqualTo(r.FinalSellingDebt).Within(1e-9), $"seed {i}");
+                cfg.Stipulation = MatchStipulation.Standard;
+                var plain = new MatchSimulator(cfg).RunToEnd();
+                Assert.That(plain.Events.Any(e => e.Type == MatchEventType.Weapon || e.Type == MatchEventType.Blood), Is.False, $"seed {i}");
+            }
         }
 
         [Test]

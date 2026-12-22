@@ -201,6 +201,7 @@ namespace Ringside.Presentation
             _hud?.Destroy(); _hud = null;
             _lock = null; _inEntrance = false; _refCount = null;
             _ref = null; _refView = null; _refRoot = null; _pinCount = null;
+            ResetHardcore();
             if (_world != null) Destroy(_world.gameObject);
             _world = null; _stage = null; _sim = null;
             for (int i = 0; i < 4; i++) _views[i] = null;
@@ -389,7 +390,8 @@ namespace Ringside.Presentation
 
         string TitleText()
         {
-            string rules = _cfg.Stipulation == MatchStipulation.TwoOutOfThreeFalls ? "  |  2 OUT OF 3 FALLS" : "";
+            string rules = _cfg.Stipulation == MatchStipulation.TwoOutOfThreeFalls ? "  |  2 OUT OF 3 FALLS"
+                         : _cfg.Stipulation == MatchStipulation.Hardcore ? "  |  HARDCORE" : "";
             if (!string.IsNullOrEmpty(_opts.MatchTitle)) return _opts.MatchTitle + rules;
             string stakes = _opts.ResolveIsTitle(_cfg) ? "TITLE MATCH" : _cfg.Stakes == Stakes.Grudge ? "GRUDGE MATCH" :
                 _cfg.Stakes == Stakes.TournamentLate || _cfg.Stakes == Stakes.TournamentEarly ? "TOURNAMENT" : _cfg.IsTag ? "TAG TEAM MATCH" : "SINGLES MATCH";
@@ -483,6 +485,7 @@ namespace Ringside.Presentation
             EndMovesFrame();
             for (int i = 0; i < 4; i++) _views[i]?.Anim.Apply();
             ApplyReferee();
+            ApplyWeapons();
             PlaceMoveCaption();
 
             var a = Legal(0); var b = Legal(1);
@@ -638,6 +641,7 @@ namespace Ringside.Presentation
             _legal[0] = _sim.LegalSlot(0); _legal[1] = _sim.LegalSlot(1);
             PlaceAll(spread: false);
             SyncFallScore();
+            SyncHardcore();
             var winner = View(r.WinnerSlot); var loser = View(r.LoserSlot);
             loser?.Core.SetPose(PoseNames.Down);
             winner?.Core.Play(Db.Moves.Move("Celebrate"));
@@ -715,6 +719,8 @@ namespace Ringside.Presentation
             var spoken = events;
             if (events.Exists(ev => ev.Type == MatchEventType.Kickout && ev.Detail == "ropes"))
                 spoken = events.FindAll(ev => ev.Type != MatchEventType.NearFall && ev.Type != MatchEventType.Kickout); // a rope break, not a cover
+            if (!_opts.ShowBlood) spoken = spoken.FindAll(ev => ev.Type != MatchEventType.Blood);
+            if (_cfg.Stipulation == MatchStipulation.Hardcore) spoken = spoken.FindAll(ev => ev.Type != MatchEventType.RefCount); // no count-outs, no count
             foreach (var line in _commentator.LinesFor(spoken, _sim.CurrentCrowd))
             {
                 if (subEnd && _heldFinishLine == null) _heldFinishLine = line; // "X TAPS OUT": after the struggle, not before
@@ -763,6 +769,7 @@ namespace Ringside.Presentation
             if (main != null)
             {
                 if (_pixel) yield return EnsureInRing(main);
+                PrepareHardcore(events, main);
                 if (_pixel && doubleTeam != null) yield return DoubleTeamAssist(doubleTeam);
                 if (_pixel && IsTieUp(main.MoveName) && !SeqContinuing(main)) yield return LockupApproach(View(main.Actor), View(main.Target));
                 bool finisher = main.MoveName == MoveCatalog.FinisherMoveId;
@@ -779,6 +786,8 @@ namespace Ringside.Presentation
                 else yield return PresentMove(main, counter); // MatchDirector.Moves: variant + set-up (whip, turnbuckle...), then the exchange
                 if (finisher) yield return WaitScaled(Balance.FinisherHoldSeconds);
             }
+
+            FinishHardcore(events);
 
             if (main != null && HasOutside(events, mainIdx + 1, events.Count)) yield return PresentOutside(events, mainIdx + 1, events.Count);
 
@@ -803,9 +812,11 @@ namespace Ringside.Presentation
             int hitStop = finisher ? Balance.HitStopFramesFinisher : (move != null && move.Value >= Balance.HeavyHitValue) ? Balance.HitStopFramesHeavy
                         : move != null && move.Value <= 2 ? Balance.HitStopFramesLight : Balance.HitStopFrames;
             Begin(atk, def);
-            string banner = finisher ? (atk.W?.FinisherName ?? "FINISHER") : main.Hit && _signatureAnim != null && main.Actor == _signatureActor ? _signatureName : null;
+            bool weapon = move == MoveCatalog.ChairShot || move == MoveCatalog.TableSlam;
+            string banner = finisher ? (atk.W?.FinisherName ?? "FINISHER") : weapon && main.Hit ? move.Name.ToUpperInvariant() : main.Hit && _signatureAnim != null && main.Actor == _signatureActor ? _signatureName : null;
             bool aerial = (move != null && move.Kind == MoveKind.Aerial) || ExtraMoves.IsDive(seq.Name);
             CaptionMove(atk, def, seq.Name, MoveCaptions.Sub(main.Hit, aerial: aerial), move != null && move.Value >= Balance.HeavyHitValue, banner);
+            if (move == MoveCatalog.TableSlam && _tableBreaking) sellName = ExtraMoves.SellWrecked; // he lies in the wreck
             var sell = main.Hit ? Db.Moves.Sell(sellName) : null;
             if (ExtraMoves.TargetDown(seq.Name)) sell = GroundSell.ForDowned(sell); // he is already on the mat: no pop up to his feet
             var ex = _stage.PlayExchange(atk.Core, def.Core, seq, sell, main.Hit, hitStop);
@@ -827,6 +838,7 @@ namespace Ringside.Presentation
         void HandleImpact(Exchange ex)
         {
             if (!(ex.Tag is ImpactInfo info) || _sim == null) return;
+            WeaponImpact(info);
             int dir = info.Atk.Anim.Facing;
             if (_pixel && info.Spot.HasValue) { OutsideImpact(info, ex.Landed, dir); return; }
             if (_pixel && info.Move != null && (info.Move.Kind == MoveKind.RestHold || IsTieUp(info.Move.Name))) { _audio.Impact(false); return; } // lock-up: hands on, no strike FX
@@ -1072,6 +1084,7 @@ namespace Ringside.Presentation
                 _stage.ClearHitStop();
                 PlaceAll(spread: false);
                 SyncFallScore();
+                SyncHardcore();
                 _hud.ClearCommentary();
                 _hud.Banner("REPLAY " + (k + 1) + "/" + ticks.Count, "", new Color(0.7f, 0.85f, 1f), Balance.HighlightCardSeconds);
                 yield return WaitScaled(Balance.HighlightCardSeconds);

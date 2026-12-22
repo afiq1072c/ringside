@@ -25,6 +25,8 @@ namespace Ringside.Sim
         Standard = 0,
         /// <summary>First to win two falls (pinfall or submission). The match goes on after the first.</summary>
         TwoOutOfThreeFalls = 1,
+        /// <summary>No disqualification: chairs, a table and blood.</summary>
+        Hardcore = 2,
     }
 
     public enum TagStrategy { StartStrong, SaveHotTag }
@@ -234,6 +236,12 @@ namespace Ringside.Sim
         Fall,
         /// <summary>The bell for the next fall. Value = the fall's number (2, 3); Actor won the last one, Target lost it.</summary>
         FallStart,
+        /// <summary>Hardcore only. Detail "chair" (Actor pulls one out, the Chair Shot Move follows on this tick),
+        /// "table" (Actor set the table up) or "table broken" (Actor put Target through it).</summary>
+        Weapon,
+        /// <summary>Hardcore only. Actor is bleeding (Target drew the blood). Value = level 1..3. Always emitted by the
+        /// sim; whether it is shown or mentioned is the presentation's setting.</summary>
+        Blood,
     }
 
     public static class MatchEventTypes

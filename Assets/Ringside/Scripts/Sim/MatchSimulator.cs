@@ -203,6 +203,8 @@ namespace Ringside.Sim
 
             // 2) Finisher attempt?
             if (!forced && move == null && TryFinisher(atkTeam, atk, def)) return;
+            _settingTable = false;
+            if (!forced && move == null) move = PickHardcoreMove(atk, def);
 
             // 3) Pick a move and resolve it: attacker stat vs defender Toughness, capped, plus breaker bias.
             //    In an exchange the man in control works the position (MatchSimulator.Sequences.cs).
@@ -247,6 +249,7 @@ namespace Ringside.Sim
                 Emit(new MatchEvent { Type = MatchEventType.Interaction, Actor = atk, Target = def, MoveName = move.Name, HitFrame = move.HitFrame, Hit = true, Value = gain, BodyPart = part });
 
                 ApplyDebt(atk, move, true);
+                if (Hardcore) AfterHardcoreHit(atk, def, move);
 
                 bool signature = move.IsBig && move == MoveCatalog.Signature(_w[atk].Archetype);
                 bool peak = signature && _beat == MatchBeat.Comeback && atkTeam == _comebackTeam && !_comebackPeaked;
@@ -780,6 +783,7 @@ namespace Ringside.Sim
             if (style == Archetype.Powerhouse || style == Archetype.Showman) p *= Balance.OutsideBrawlerMultiplier;
             else if (style == Archetype.Technician) p *= Balance.OutsideTechnicianMultiplier;
             if (_cfg.Stakes == Stakes.Grudge) p *= Balance.OutsideGrudgeMultiplier;
+            if (Hardcore) p *= Balance.HardcoreOutsideMultiplier;
             if (_cfg.RivalryMeter >= Balance.OutsideHotRivalryMeter) p *= Balance.OutsideHotRivalryMultiplier;
             if (u >= p) return;
 

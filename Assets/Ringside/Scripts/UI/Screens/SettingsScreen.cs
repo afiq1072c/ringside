@@ -128,6 +128,12 @@ namespace Ringside.UI
                 App.SaveSettings();
                 Refresh();
             }, s.PlayIntro ? UiKit.Green : UiKit.PaperDim));
+            aRow.Add(UiKit.Button("Blood in hardcore: " + (s.Blood ? "ON" : "OFF"), () =>
+            {
+                s.Blood = !s.Blood;
+                App.SaveSettings();
+                Refresh();
+            }, s.Blood ? UiKit.Green : UiKit.PaperDim));
             ac.Add(aRow);
             ac.Add(UiKit.Text("Reduce motion makes screen transitions, pop-ups, confetti, shakes and counting numbers instant, and turns the cinematic pans and particles off. Matches are not affected. Play intro shows the short opening when the game starts.", 14, UiKit.Muted));
 

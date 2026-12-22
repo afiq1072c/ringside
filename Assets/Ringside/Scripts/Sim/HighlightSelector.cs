@@ -58,6 +58,9 @@ namespace Ringside.Sim
                     case MatchEventType.Submission:
                         Offer(byTick, e, Category.Finisher, 2.0);
                         break;
+                    case MatchEventType.Weapon:
+                        if (e.Detail == "table broken") Offer(byTick, e, Category.Drama, 3.0);
+                        break;
                     case MatchEventType.Fall:
                         Offer(byTick, e, Category.Finisher, 1.5);
                         break;
