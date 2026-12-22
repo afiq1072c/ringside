@@ -23,6 +23,8 @@ namespace Ringside
         public const float MusicDropOutSeconds = 0.2f;
         /// <summary>A kick-out: the music slams back in this fast.</summary>
         public const float MusicSlamBackSeconds = 0.06f;
+        /// <summary>Bed to comeback song crossfade when the match turns (MatchBeat.Comeback).</summary>
+        public const float MusicComebackCrossfadeSeconds = 1.5f;
         /// <summary>Safety: a drop-out that nobody ends (a skip mid-count) lifts itself after this many real seconds.</summary>
         public const float MusicDropOutMaxSeconds = 8f;
 
@@ -43,7 +45,7 @@ namespace Ringside
                 case "fight_action_rock_trailer": return 0.56f;
                 case "menu_hiphop_sport": return 0.60f;
                 case "entrance_heavy_hard_rock": return 0.60f;
-                default: return 1f; // final_showdown is already the quietest
+                default: return 1f; // final_showdown, and the Treblo score (ringside_theme, hub_*, match_*, sting_victory/defeat), mastered at -14 LUFS
             }
         }
 

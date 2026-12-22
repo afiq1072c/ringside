@@ -4,15 +4,20 @@ namespace Ringside.Presentation
 {
     /// <summary>
     /// Background music: menus, training, the fight intro, entrance themes, a low bed under the match and the
-    /// result sting. Tracks are Pixabay (free for commercial use, see Resources/Ringside/Music/SOURCES.md),
+    /// result sting. The Ringside score (theme, hub, match beds, comeback, stings) was made in Treblo and is owned
+    /// by afiq; the entrance songs are Pixabay (free for commercial use). See Resources/Ringside/Music/SOURCES.md. Tracks are
     /// loaded from Resources/Ringside/Music. Two sources crossfade; asking for the track that is already
     /// playing does nothing, so the menu music runs on across screens. Volume = GameSettings.MusicVolume
     /// (master volume is applied by AudioListener). Never throws: a missing clip is just silence.
     /// </summary>
     public sealed class Music : MonoBehaviour
     {
-        public const string MenuTitle = "menu_hiphop_sport", MenuHub = "menu_hiphop_power", Training = "training_oldschool_workout";
-        public const string FightIntro = "fight_intro_energetic", FightBed = "fight_action_rock_trailer", Sting = "sting_rock_power";
+        public const string MenuTitle = "ringside_theme", MenuHub = "hub_training_days", Training = MenuHub;
+        public const string FightIntro = "fight_intro_energetic", FightBed = "match_bed_brawl", Sting = "sting_victory", Defeat = "sting_defeat";
+        public const string Comeback = "match_comeback";
+        /// <summary>Two beds, taken in turn, so back-to-back matches never repeat the same loop (loop fatigue).</summary>
+        static readonly string[] FightBeds = { "match_bed_brawl", "match_bed_rumble" };
+        static int _bedTurn;
         static readonly string[] EntranceThemes = { "entrance_hard_rock_fireman", "entrance_heavy_hard_rock", "entrance_motivation_epic_rock" };
 
         static Music _i;
@@ -67,9 +72,9 @@ namespace Ringside.Presentation
         }
 
         public static void PlayMenu() => Play(MenuTitle);
-        // One song across the title, the hub and every tab: afiq found the music changed too often.
-        public static void PlayHub() => Play(MenuTitle);
-        public static void PlayTraining() => Play(MenuTitle);
+        // One song across the hub and every tab (afiq found the music changed too often); the theme is the title's.
+        public static void PlayHub() => Play(MenuHub);
+        public static void PlayTraining() => Play(MenuHub);
         public static void PlayFightIntro() => Play(FightIntro);
 
         /// <summary>The entrance song for an archetype: every Powerhouse walks out to the same song, and so on.</summary>
@@ -80,7 +85,7 @@ namespace Ringside.Presentation
                 case Ringside.Sim.Archetype.Powerhouse: return "entrance_heavy_hard_rock";
                 case Ringside.Sim.Archetype.Technician: return "entrance_hard_rock_fireman";
                 case Ringside.Sim.Archetype.HighFlyer: return "entrance_motivation_epic_rock";
-                default: return MenuTitle; // Showman: the swagger of the hip-hop track
+                default: return "menu_hiphop_sport"; // Showman: the swagger of the hip-hop track
             }
         }
 
@@ -101,8 +106,22 @@ namespace Ringside.Presentation
             Play(track, level, Balance.MusicCrossfadeSeconds);
         }
         /// <summary>The bell: a quiet bed under the crowd for the match itself.</summary>
-        public static void PlayFightBed() => Play(FightBed, Balance.MusicMatchBedLevel);
+        public static void PlayFightBed() => Play(FightBeds[_bedTurn++ % FightBeds.Length], Balance.MusicMatchBedLevel);
         public static void PlaySting() => Play(Sting, 1f, 0.3f, loop: false);
+        /// <summary>A loss: a short, quiet phrase instead of silence.</summary>
+        public static void PlayDefeat() => Play(Defeat, 1f, 0.6f, loop: false);
+
+        /// <summary>The comeback: the bed crossfades to the full-power comeback song once per match. The match shaping
+        /// (heat, near-fall drop-outs) carries on over the new song. Does nothing if the bed isn't playing or is the Showdown.</summary>
+        public static void PlayComeback()
+        {
+            if (_i == null || !_i._shaping || System.Array.IndexOf(FightBeds, _i._current) < 0) return;
+            if (Resources.Load<AudioClip>("Ringside/Music/" + Comeback) == null) return;
+            var m = _i;
+            float shape = m._shape, shapeGoal = m._shapeGoal, hold = m._hold, holdGoal = m._holdGoal, holdRate = m._holdRate, holdTimer = m._holdTimer;
+            m.FadeTo(Comeback, Balance.MusicComebackCrossfadeSeconds, m._level, true);
+            m._shaping = true; m._shape = shape; m._shapeGoal = shapeGoal; m._hold = hold; m._holdGoal = holdGoal; m._holdRate = holdRate; m._holdTimer = holdTimer;
+        }
         /// <summary>Quiet crowd murmur under the boot intro, before the music's first hit (level 0..1, fade in seconds).</summary>
         public static void PlayCrowdBed(float level = 0.5f, float fadeSeconds = 1.5f)
         {

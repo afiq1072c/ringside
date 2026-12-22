@@ -112,7 +112,7 @@ namespace Ringside.Presentation
             for (int i = 0; i < team.Count; i++)
             {
                 var look = looks != null && slotBase + i < looks.Length && looks[slotBase + i] != null ? looks[slotBase + i] : WrestlerLook.FromName(team[i].Name, team[i].Archetype);
-                portraits.Add(Portrait(look, color, i == 0 ? 1f : 0.75f));
+                portraits.Add(Portrait(look, team[i], color, i == 0 ? 1f : 0.75f));
             }
             col.Add(portraits);
 
@@ -159,8 +159,7 @@ namespace Ringside.Presentation
             parent.Add(row);
         }
 
-        /// <summary>Colored placeholder portrait (head + torso). SPRITE SWAP POINT: WrestlerData.Portrait goes here.</summary>
-        static VisualElement Portrait(WrestlerLook look, Color frame, float scale)
+        static VisualElement Portrait(WrestlerLook look, WrestlerSnapshot w, Color frame, float scale)
         {
             float s = 170 * scale;
             var box = new VisualElement();
@@ -170,43 +169,7 @@ namespace Ringside.Presentation
             box.style.overflow = Overflow.Hidden;
             box.style.alignItems = Align.Center;
             box.style.justifyContent = Justify.FlexEnd;
-
-            var head = new VisualElement();
-            head.style.width = s * 0.48f; head.style.height = s * 0.46f;
-            head.style.backgroundColor = look.Head == HeadVariant.Mask ? look.Secondary : look.Skin;
-            UiKit.Border(head, 4, UiKit.Ink); UiKit.Radius(head, 8);
-            head.style.marginBottom = -4;
-            if (look.Head == HeadVariant.ShortHair || look.Head == HeadVariant.LongHair || look.Head == HeadVariant.Mohawk)
-            {
-                var hair = new VisualElement();
-                hair.style.height = look.Head == HeadVariant.Mohawk ? s * 0.08f : s * 0.12f;
-                hair.style.backgroundColor = look.Hair;
-                if (look.Head == HeadVariant.Mohawk) { hair.style.width = s * 0.1f; hair.style.alignSelf = Align.Center; }
-                head.Add(hair);
-            }
-            var eyes = UiKit.Row(Justify.SpaceAround);
-            eyes.style.marginTop = s * 0.08f;
-            for (int i = 0; i < 2; i++)
-            {
-                var eye = new VisualElement();
-                eye.style.width = s * 0.05f; eye.style.height = s * 0.09f;
-                eye.style.backgroundColor = UiKit.Ink;
-                eyes.Add(eye);
-            }
-            head.Add(eyes);
-            box.Add(head);
-
-            var torso = new VisualElement();
-            torso.style.width = s * 0.78f; torso.style.height = s * 0.42f;
-            torso.style.backgroundColor = look.Skin;
-            UiKit.Border(torso, 4, UiKit.Ink);
-            torso.style.borderTopLeftRadius = 18; torso.style.borderTopRightRadius = 18;
-            torso.style.justifyContent = Justify.FlexEnd;
-            var trunks = new VisualElement();
-            trunks.style.height = s * 0.14f;
-            trunks.style.backgroundColor = look.Primary;
-            torso.Add(trunks);
-            box.Add(torso);
+            box.Add(Ringside.UI.WrestlerPortrait.Head(look, w.Archetype, w.Name, s - 16));
             return box;
         }
 
