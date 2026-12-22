@@ -139,12 +139,22 @@ namespace Ringside.UI
 
         // ------------------------------------------------------------------ playing a booked match
 
+        /// <summary>The debut cutscene has played for the career that is loaded.</summary>
+        bool _debutShown;
+
         void PlayPendingMatch(PendingMatch pm, WeekKind kind)
         {
             Busy = true;
             if (pm.IsTutorialMatch) pm.Config.Tutorial = true; // scripted-ish first match (same config object is stored for replay)
             var looks = new WrestlerLook[4];
             looks[0] = WrestlerLook.Of(Career.Player);
+
+            if (Career.Player.Matches == 0 && !_debutShown)
+            {
+                _debutShown = true;
+                CareerScenes.Debut(this, Career.Player.Name, () => PlayPendingMatch(pm, kind));
+                return;
+            }
 
             if (pm.IsTutorialMatch)
             {
@@ -336,6 +346,7 @@ namespace Ringside.UI
             }
             else if (kind != WeekKind.Normal) Career.ClearMissedEvents();
 
+            AddSceneSteps(steps, report);
             AddCelebrationSteps(steps);
 
             steps.Add(next =>

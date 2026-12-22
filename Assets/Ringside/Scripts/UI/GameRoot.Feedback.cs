@@ -62,6 +62,14 @@ namespace Ringside.UI
             }
         }
 
+        /// <summary>Cutscenes for this week's career moments (before the celebration cards).</summary>
+        void AddSceneSteps(List<Action<Action>> steps, WeekReport report)
+        {
+            if (_weekBefore == null) return;
+            try { CareerScenes.AddSteps(this, steps, _weekLog, report?.Match); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+
         /// <summary>After the hub is back: week tick, money / popularity floaters, stat bars filling.</summary>
         void PlayWeekFeedback()
         {

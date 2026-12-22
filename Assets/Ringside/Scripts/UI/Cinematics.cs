@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
+using Ringside.Animation;
+using Ringside.Animation.Pixel;
 using Ringside.Career;
+using Ringside.Data;
+using Ringside.Sim;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -36,6 +40,32 @@ namespace Ringside.UI
         public const string TrainWeights = "train_weights", TrainRopes = "train_ropes", TrainSparring = "train_sparring";
         public const string Tier0 = "tier0_backyard", Tier1 = "tier1_indie_hall", Tier2 = "tier2_tv_studio", Tier3 = "tier3_stadium";
         public const string TheFall = "the_fall", TitleWinRaise = "title_win_raise", TitleWinKneel = "title_win_kneel";
+
+        // ------------------------------------------------------------------ who is in the staged scenes
+
+        /// <summary>The career whose wrestler and rival act the scenes (null on the title screen: stock wrestlers).</summary>
+        public static Func<CareerManager> CareerSource;
+        /// <summary>The opponent of the moment being shown (the last match's), in place of The Rival.</summary>
+        public static string FoeName;
+        public static Archetype FoeArchetype;
+
+        public static CineCast Cast()
+        {
+            var cast = new CineCast();
+            try
+            {
+                var career = CareerSource?.Invoke();
+                if (career == null) return cast;
+                var p = career.Player;
+                cast.Player = PixelSprites.LookFrom(WrestlerLook.Of(p), p.Archetype, p.Name);
+                string foe = !string.IsNullOrEmpty(FoeName) ? FoeName : career.Rival?.Name;
+                var arch = !string.IsNullOrEmpty(FoeName) ? FoeArchetype : Archetype.Technician;
+                if (!string.IsNullOrEmpty(foe)) cast.Rival = PixelSprites.LookFrom(WrestlerLook.FromName(foe, arch), arch, foe);
+                cast.Other = PixelSprites.LookFrom(WrestlerLook.FromName("Old Friend", Archetype.Powerhouse), Archetype.Powerhouse, "Old Friend");
+            }
+            catch (Exception e) { Debug.LogException(e); }
+            return cast;
+        }
 
         static readonly Dictionary<string, Texture2D> Cache = new Dictionary<string, Texture2D>();
 
@@ -274,7 +304,12 @@ namespace Ringside.UI
     public sealed class StillView : VisualElement
     {
         readonly VisualElement _img, _vignette;
-        readonly Texture2D _tex;
+        Texture2D _tex;
+        readonly CineScene _scene;
+        PixelCanvas _canvas;
+        Color32[] _pixels;
+        float _sceneStart;
+        IVisualElementScheduledItem _act;
         readonly float _mL, _mR, _mT, _mB;
         Shot _shot;
         float _t;
@@ -282,8 +317,10 @@ namespace Ringside.UI
         float _left, _top, _iw, _ih;
         IVisualElementScheduledItem _run;
 
-        public bool HasImage => _tex != null;
+        public bool HasImage => _tex != null || _scene != null;
         public string Still { get; }
+        /// <summary>Acted by the stage (its own pyro and weather), not a painted still.</summary>
+        public bool Staged => _scene != null;
 
         public StillView(string still, Shot shot, bool vignette = true)
         {
@@ -294,7 +331,17 @@ namespace Ringside.UI
             UiKit.Fill(this);
             style.overflow = Overflow.Hidden;
             style.backgroundColor = Color.black;
-            _tex = Cinematics.Load(still);
+            // Any moment the stage knows is acted live by the match's wrestlers; the still is only a fallback.
+            if (CineScenes.Has(still))
+            {
+                try
+                {
+                    PixelMotionAssets.EnsureLoaded();
+                    _scene = CineScenes.Build(still, Cinematics.Cast());
+                }
+                catch (Exception e) { Debug.LogException(e); _scene = null; }
+            }
+            if (_scene == null) _tex = Cinematics.Load(still);
             _img = new VisualElement { name = "StillImage", pickingMode = PickingMode.Ignore };
             _img.style.position = Position.Absolute;
             if (_tex != null)
@@ -312,6 +359,11 @@ namespace Ringside.UI
                 _vignette = UiKit.Fill(new VisualElement { name = "Vignette", pickingMode = PickingMode.Ignore });
                 Add(_vignette);
             }
+            if (_scene != null)
+            {
+                RegisterCallback<AttachToPanelEvent>(_ => StartScene());
+                RegisterCallback<DetachFromPanelEvent>(_ => StopScene());
+            }
             if (_tex != null && Cinematics.IsKling(still))
             {
                 var credit = UiKit.Text(Balance.UiCineCreditText, Balance.UiCineCreditSize, new Color(1f, 1f, 1f, 0.85f));
@@ -327,6 +379,60 @@ namespace Ringside.UI
             RegisterCallback<GeometryChangedEvent>(_ => Apply());
         }
 
+        void StartScene()
+        {
+            if (_tex == null)
+            {
+                _tex = new Texture2D(CineStage.Width, CineStage.Height, TextureFormat.RGBA32, false)
+                    { name = "Scene_" + Still, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+                _img.style.backgroundImage = Background.FromTexture2D(_tex);
+                _img.style.backgroundSize = new BackgroundSize(Length.Percent(100), Length.Percent(100));
+            }
+            _sceneStart = Time.realtimeSinceStartup;
+            _act?.Pause();
+            if (Motion.Reduced) { DrawScene(_scene.Hero); return; }
+            DrawScene(0f);
+            _act = schedule.Execute(() => DrawScene(Time.realtimeSinceStartup - _sceneStart)).Every(50);
+            Apply();
+        }
+
+        void StopScene()
+        {
+            _act?.Pause();
+            _act = null;
+            if (_tex == null) return;
+            _img.style.backgroundImage = StyleKeyword.None;
+            UnityEngine.Object.Destroy(_tex);
+            _tex = null;
+        }
+
+        void DrawScene(float t)
+        {
+            if (_tex == null) return;
+            try
+            {
+                if (_canvas == null) _canvas = new PixelCanvas(CineStage.Width, CineStage.Height);
+                CineStage.Render(_scene, t, _canvas);
+                int w = _canvas.Width, h = _canvas.Height;
+                if (_pixels == null) _pixels = new Color32[w * h];
+                for (int y = 0; y < h; y++)
+                {
+                    int src = y * w, dst = (h - 1 - y) * w; // texture rows run bottom-up
+                    for (int x = 0; x < w; x++) { var c = _canvas.Pixels[src + x]; _pixels[dst + x] = new Color32(c.R, c.G, c.B, c.A); }
+                }
+                _tex.SetPixels32(_pixels);
+                _tex.Apply(false);
+                _img.MarkDirtyRepaint();
+            }
+            catch (Exception e) { Debug.LogException(e); _act?.Pause(); }
+        }
+
+        /// <summary>Start the acting again from the top (a layer that only now comes into view).</summary>
+        public void Restart()
+        {
+            if (_scene != null) _sceneStart = Time.realtimeSinceStartup;
+        }
+
         /// <summary>Jump to a point of the shot (0 = start, 1 = end).</summary>
         public void Set(float t01) { _t = t01; Apply(); }
 
@@ -336,6 +442,8 @@ namespace Ringside.UI
         public void Play(float ms, Func<float, float> ease = null)
         {
             _run?.Pause();
+            // The shot and the acting start together.
+            if (_scene != null) _sceneStart = Time.realtimeSinceStartup;
             if (Motion.Reduced || ms <= 0f) { Set(1f); return; }
             ease = ease ?? Motion.Linear;
             float secs = ms / 1000f;
@@ -359,7 +467,7 @@ namespace Ringside.UI
 
         void Apply()
         {
-            if (_tex == null) return;
+            if (!HasImage) return;
             float w = layout.width, h = layout.height;
             if (float.IsNaN(w) || float.IsNaN(h) || w <= 1f || h <= 1f) return;
             float W = Balance.UiCineWidth, H = Balance.UiCineHeight;
@@ -374,6 +482,13 @@ namespace Ringside.UI
             float t = Mathf.Clamp01(_t);
             float z = Mathf.Max(Balance.UiCineMinZoom, Mathf.Lerp(_shot.Zoom0, _shot.Zoom1, t));
             float u = Mathf.Lerp(_shot.U0, _shot.U1, t), v = Mathf.Lerp(_shot.V0, _shot.V1, t);
+            if (_scene != null)
+            {
+                // The shots were framed for the old stills: keep their push and drift, centred on the scene's action.
+                z *= _scene.Zoom / 1.15f;
+                u = _scene.FocusU + (u - 0.5f) * 0.3f;
+                v = _scene.FocusV + (v - 0.5f) * 0.15f;
+            }
 
             // Watermarks: the window must fit between the edge margins (zoom in if it can't), then clamp its centre.
             float spanU = Mathf.Max(0.2f, 1f - _mL - _mR), spanV = Mathf.Max(0.2f, 1f - _mT - _mB);

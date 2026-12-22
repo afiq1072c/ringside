@@ -196,7 +196,7 @@ namespace Ringside.UI
             layer.style.opacity = 0f;
             var view = new StillView(still, shot);
             layer.Add(view);
-            if (fx != null && !Motion.Reduced) { fx.Map = view.ToLocal; if (b.Kind == ShowdownBeatKind.Arena) fx.Map = null; layer.Add(fx); }
+            if (fx != null && !Motion.Reduced && !view.Staged) { fx.Map = view.ToLocal; if (b.Kind == ShowdownBeatKind.Arena) fx.Map = null; layer.Add(fx); }
             layer.Add(Cinematics.Dim(dim));
 
             var bv = new BeatView { Data = b, Layer = layer, View = view, Start = start, Length = length, Full = b.Line ?? "" };
