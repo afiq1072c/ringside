@@ -41,7 +41,7 @@ namespace Ringside.Career
             {
                 Kind = OfferKind.Booking, Booking = kind, PromotionId = pd.Id, PromotionName = pd.Name, Tier = pd.Tier, DifficultyTier = pd.Tier,
                 Stakes = Ringside.Sim.Stakes.Title, OpponentId = t.ChampionId, OpponentName = t.Vacant ? "Top contender" : t.ChampionName,
-                Pay = Balance.TierPay[pd.Tier] * 2, Stipulation = RollStipulation(pd.Tier, Balance.TwoFallsTitleShotChance, 61), Headline = headline, Description = "A shot at the " + t.Name + ". Winner walks out champion.",
+                Pay = Balance.TierPay[pd.Tier] * 2, Stipulation = TitleRules(pd.Tier, Balance.IronManTitleShotChance, Balance.TwoFallsTitleShotChance, 61), Headline = headline, Description = "A shot at the " + t.Name + ". Winner walks out champion.",
             }, CareerRng.For(_s.Seed, _s.Week, CareerRng.StreamOffers, 13));
         }
 
@@ -105,7 +105,7 @@ namespace Ringside.Career
                     {
                         Kind = OfferKind.Booking, Booking = BookingKind.Grudge, PromotionId = home.Id, PromotionName = home.Name, Tier = p.Tier, DifficultyTier = npc.Tier,
                         Stakes = Ringside.Sim.Stakes.Grudge, OpponentId = npc.Id, OpponentName = npc.Name, Pay = Balance.TierPay[p.Tier] * 2,
-                        Stipulation = RollStipulation(p.Tier, Balance.TwoFallsGrudgeChance, 62), Headline = "GRUDGE MATCH vs " + npc.Name, Description = "One time only. Settle it for good.", ExpiresWeek = _s.Week + Balance.OfferExpiryMaxWeeks,
+                        Stipulation = GrudgeRules(p.Tier, 62), Headline = "GRUDGE MATCH vs " + npc.Name, Description = "One time only. Settle it for good.", ExpiresWeek = _s.Week + Balance.OfferExpiryMaxWeeks,
                     }, rng);
                 }
                 // Title shot when #1 contender.

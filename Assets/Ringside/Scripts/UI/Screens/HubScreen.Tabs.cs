@@ -304,7 +304,8 @@ namespace Ringside.UI
                 if (!string.IsNullOrEmpty(o.OpponentName)) c.Add(UiKit.KeyValue("Opponent", o.OpponentName + (o.IsTag ? " (tag team)" : "")));
                 c.Add(UiKit.KeyValue("Difficulty", "Tier " + o.DifficultyTier + " opposition (" + UiFormat.TierName(o.DifficultyTier) + ")"));
                 c.Add(UiKit.KeyValue("Stakes", o.Booking == BookingKind.DreamMatch ? "Dream match" : UiFormat.StakesName(o.Stakes)));
-                if (o.Stipulation == MatchStipulation.TwoOutOfThreeFalls) c.Add(UiKit.KeyValue("Rules", "Two out of three falls"));
+                if (o.Stipulation != MatchStipulation.Standard) c.Add(UiKit.KeyValue("Rules",
+                    o.Stipulation == MatchStipulation.Hardcore ? "Hardcore" : o.Stipulation == MatchStipulation.IronMan ? "Iron man" : "Two out of three falls"));
             }
             if (contract) c.Add(UiKit.KeyValue("Deal", UiFormat.Money(o.Pay) + " per week for " + o.ContractWeeks + " weeks"));
             else c.Add(UiKit.KeyValue("Pay", UiFormat.Money(o.Pay)));
