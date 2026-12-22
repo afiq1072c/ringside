@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Ringside.Animation;
 using Ringside.Animation.Pixel;
 using Ringside.Sim;
@@ -104,14 +105,56 @@ namespace Ringside.Presentation
             _audio.Pop(1f);
         }
 
+        /// <summary>Between falls everyone gets up and walks back to where a fall starts, inside the pause for the bell.</summary>
+        void ResetForFall()
+        {
+            for (int slot = 0; slot < 4; slot++)
+            {
+                var v = _views[slot];
+                if (v == null) continue;
+                if (slot != _legal[v.Team])
+                {
+                    if (v.Loc != RingLocation.Apron) StartCoroutine(PartnerBackToApron(v, 0f));
+                    continue;
+                }
+                StartCoroutine(WalkToStart(v));
+            }
+        }
+
+        IEnumerator WalkToStart(WrestlerView v)
+        {
+            if (v.Loc != RingLocation.InRing)
+            {
+                yield return SlideBackIn(new List<WrestlerView> { v });
+                yield break;
+            }
+            int side = v.Team == 0 ? -1 : 1;
+            float x = Sx(v.Anim), y = Sy(v.Anim), tx = PixelLayout.ScreenX(side * Spacing);
+            string shown = v.Anim.ShownSprite;
+            bool down = shown != null && shown.StartsWith(PoseNames.Down);
+            int rise = down ? Balance.PixelSlideInGetUpFrames : 0;
+            int walk = Mathf.Min(WalkFrames(x, tx, Balance.PixelTagWalkPxPerFrame), Mathf.RoundToInt(Balance.FallStartSeconds * Balance.AnimFramesPerSecond) - rise);
+            var path = new PixelPath(x, y);
+            if (down) path.Hold(rise, PoseNames.GetUp);
+            path.To(tx, Balance.PixelFeetY, walk, PixelPath.Walk);
+            v.Anim.Facing = tx >= x ? 1 : -1;
+            StartPath(v, path, idlePose: true);
+            yield return WaitPaths(v);
+            v.Anim.Facing = -side;
+        }
+
         IEnumerator FallStartSequence(MatchEvent start)
         {
             _ref?.Watch();
             _refCount?.Hide();
-            _legal[0] = _sim.LegalSlot(0); _legal[1] = _sim.LegalSlot(1);
             _scripted = false;
             ReleaseAllLazy();
-            PlaceAll(spread: true);
+            if (_pixel) ReleaseGrapple();
+            // A tag in this tick swaps its own side when it is played; otherwise take the sim's legal man.
+            for (int team = 0; team < 2; team++)
+                if (_tickEvents == null || !_tickEvents.Exists(e => (e.Type == MatchEventType.Tag) && e.Actor / 2 == team))
+                    _legal[team] = _sim.LegalSlot(team);
+            if (_pixel) ResetForFall(); else PlaceAll(spread: true);
             string title = _cfg.Stipulation == MatchStipulation.IronMan ? (_sim.InOvertime ? "SUDDEN DEATH" : "NEXT FALL")
                          : (int)start.Value >= 3 ? "DECIDING FALL" : "SECOND FALL";
             _hud.Banner(title, _shownFallsA + " - " + _shownFallsB, Color.white, Real(Balance.FallStartSeconds));

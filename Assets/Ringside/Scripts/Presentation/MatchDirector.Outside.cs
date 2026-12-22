@@ -40,7 +40,7 @@ namespace Ringside.Presentation
         {
             if (v == null || path == null) return;
             if (_lock != null && (_lock.Info.Def == v || _lock.Info.Atk == v)) ReleaseGrapple();
-            v.Path = path; v.PathFrame = 0;
+            v.Path = path; v.PathFrame = -1; // the next animation frame is the path's first, not its second
             v.Anim.MinX = float.NegativeInfinity; v.Anim.MaxX = float.PositiveInfinity;
             v.Anim.CancelKnockback(); v.Anim.WalkTarget = null;
             if (idlePose) v.Core.SetPose(PoseNames.Idle);
@@ -50,10 +50,13 @@ namespace Ringside.Presentation
         void ApplyPath(WrestlerView v)
         {
             if (v?.Path == null) return;
+            var a = v.Anim;
+            // A path starts from where the body is now: it may have moved since the path was planned (a delayed
+            // path, or a plan that assumed both stood on one line).
+            if (v.PathFrame >= v.Path.Delay && !v.Path.Started) v.Path.StartFrom(Sx(a), Sy(a));
             var s = v.Path.Sample(v.PathFrame);
             if (!s.Active) return;
-            var a = v.Anim;
-            a.CancelKnockback(); a.WalkTarget = null; a.Core.RootX = 0f;
+            a.CancelKnockback(); a.WalkTarget = null; a.Core.HoldRoot();
             a.HomeX = PixelLayout.WorldX(s.X); a.BaseY = PixelLayout.WorldY(s.Y);
             a.LiftPx = s.Lift;
             a.ShowShadow = true;
@@ -89,7 +92,7 @@ namespace Ringside.Presentation
                     break;
                 }
             }
-            a.HomeX = Mathf.Clamp(a.HomeX, a.MinX, a.MaxX);
+            // no clamp here: a body outside the new bounds walks back in (PoseAnimator.FrameTick)
         }
 
         void PutOnFloor(WrestlerView v, float x)
@@ -225,7 +228,8 @@ namespace Ringside.Presentation
             if (v == null) yield break;
             // Let the hit sell first (down on the mat), then roll under the bottom rope toward the camera.
             float t = 0f;
-            while (v.Core.IsPlaying && v.Anim.ShownSprite != PoseNames.Down && t < 1.2f && !_skipRequested) { t += Time.deltaTime * PlayRate; yield return null; }
+            // (and is put down first: he does not drop out of a hold in mid-air)
+            while (((v.Core.IsPlaying && v.Anim.ShownSprite != PoseNames.Down && t < 1.2f) || (_lock != null && _lock.Info.Def == v && t < 2.5f)) && !_skipRequested) { t += Time.deltaTime * PlayRate; yield return null; }
             StartPath(v, OutsideChoreo.RollOut(Sx(v.Anim), Sy(v.Anim)), idlePose: true);
             v.Loc = RingLocation.Floor; v.InRing = false;
             _audio.Pop(0.3f);

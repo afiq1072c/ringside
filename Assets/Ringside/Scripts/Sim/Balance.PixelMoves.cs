@@ -55,7 +55,7 @@ namespace Ringside
         /// corner", how far he staggers out afterwards (px, frames) and how long he stays pinned there if nothing follows (frames).</summary>
         public const int PixelCornerWorkGapPx = 16, PixelCornerNearPx = 34, PixelCornerStaggerOutPx = 34, PixelCornerStaggerFrames = 18, PixelCornerHoldFrames = 150;
         /// <summary>A charge into the corner starts this far back (px) so there is a run to show.</summary>
-        public const int PixelCornerChargeBackPx = 76;
+        public const int PixelCornerChargeBackPx = 48;
         /// <summary>Superplex: lift (px) of the man sat on the top turnbuckle, frames he is lifted up there, and the gap (px) between the two on the corner.</summary>
         public const int PixelSuperplexSeatLiftPx = 22, PixelSuperplexSeatFrames = 10, PixelSuperplexGapPx = 14;
         /// <summary>Climbing the turnbuckle: frames per step (two steps), then the balance wobble frames.</summary>
@@ -88,6 +88,9 @@ namespace Ringside
         public const float SubmissionTapBeatSeconds = 0.5f, SubmissionReliefSeconds = 0.9f;
         /// <summary>How far (px) the held pair crawls toward the nearest rope at the most.</summary>
         public const int SubmissionCrawlPx = 7;
+        /// <summary>Fastest a man is pulled into (or across) a grapple, px per animation frame: a hold closes over a few
+        /// frames instead of putting him there at once.</summary>
+        public const float PixelGrapplePullPxPerFrame = 5f;
         /// <summary>The victim's pained shake is one pixel, flipping every this many animation frames.</summary>
         public const int SubmissionShakeFrames = 3;
         /// <summary>Struggle loop: the victim's frames (strain) shrink from the first to the last, the attacker's cranks grow.</summary>

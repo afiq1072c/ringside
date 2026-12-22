@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Ringside/Scripts/Presentation/MatchDirector*.cs" />
+    <Compile Include="../../Assets/Ringside/Scripts/Presentation/MatchPresentationOptions.cs" />
+    <Compile Include="../../Assets/Ringside/Scripts/Presentation/MatchCommentator.cs" />
+    <Compile Include="../../Assets/Ringside/Scripts/Animation/PoseAnimator.cs" />
+    <Compile Include="Shim/*.cs" />
+    <Compile Include="../../Assets/Ringside/Scripts/Data/WrestlerLook.cs" />
+    <Compile Include="../PixelPreview/Png.cs" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Ringside.Core/Ringside.Core.csproj" />
+  </ItemGroup>
+</Project>
