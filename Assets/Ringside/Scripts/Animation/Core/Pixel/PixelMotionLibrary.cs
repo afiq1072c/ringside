@@ -55,6 +55,7 @@ namespace Ringside.Animation.Pixel
         int _detail = 1;
         /// <summary>Optional light/heavy body atlases (same frame rects and anchors as the standard ones); null = use standard.</summary>
         PixelMotionAtlas _lightShort, _lightLong, _heavyShort, _heavyLong;
+        PixelMotionAtlas _referee;
 
         /// <summary>Every sprite name this library draws (pass to the painter's sprite set).</summary>
         public IEnumerable<string> ShownNames => _shown.Keys;
@@ -84,6 +85,8 @@ namespace Ringside.Animation.Pixel
                 lib._lightLong = Checked(loadAtlas(MiniJson.Str(atl, "light_long"))) ?? lib._lightShort;
                 lib._heavyShort = Checked(loadAtlas(MiniJson.Str(atl, "heavy_short")));
                 lib._heavyLong = Checked(loadAtlas(MiniJson.Str(atl, "heavy_long"))) ?? lib._heavyShort;
+                string referee = MiniJson.Str(atl, "referee");
+                if (!string.IsNullOrEmpty(referee)) lib._referee = Checked(loadAtlas(referee));
 
                 foreach (var kv in MiniJson.Obj(root["frames"]))
                 {
@@ -202,7 +205,8 @@ namespace Ringside.Animation.Pixel
             if (!_frames.TryGetValue(id, out var f)) return null;
             var atlas = AtlasFor(look);
             var pal = PixelWrestlerPainter.Palette(look);
-            var c = new PixelCanvas(f.W, f.H) { OriginX = f.Ox, OriginY = f.Oy };
+            int lift = NeckLift(look, f, AtlasFor(look));
+            var c = new PixelCanvas(f.W, f.H + lift) { OriginX = f.Ox, OriginY = f.Oy + lift };
             int stride = atlas.Width * 4;
             byte Idx(int x, int y) => x < 0 || y < 0 || x >= f.W || y >= f.H ? (byte)0 : atlas.Rgba[(f.Y + y) * stride + (f.X + x) * 4];
             var idx = new byte[f.W * f.H];
@@ -223,6 +227,7 @@ namespace Ringside.Animation.Pixel
                 }
             if (look.Referee && _detail > 1) RefereeTrim(idx, Flags(look, shownName), f.W, f.H);
             if (!look.Referee && _detail == 1) PixelWrestlerPainter.GearTrim(idx, f.W, f.H);
+            if (lift > 0) idx = RaiseHead(idx, Flags(look, shownName), f.W, f.H + lift, lift);
             for (int k = 0; k < idx.Length; k++) if (idx[k] != 0) c.Pixels[k] = pal[idx[k]];
             return c;
         }
@@ -236,12 +241,13 @@ namespace Ringside.Animation.Pixel
             if (_arch.Count > 0 && _arch.TryGetValue(look.Archetype.ToString(), out var byName) && byName.TryGetValue(shownName, out var archId)) id = archId;
             if (!_frames.TryGetValue(id, out var f)) return null;
             var atlas = AtlasFor(look);
-            var flags = new byte[f.W * f.H];
+            int lift = NeckLift(look, f, AtlasFor(look));
+            var flags = new byte[f.W * (f.H + lift)];
             for (int y = 0; y < f.H; y++)
                 for (int x = 0; x < f.W; x++)
                 {
                     int o = ((f.Y + y) * atlas.Width + f.X + x) * 4;
-                    if (atlas.Rgba[o + 3] != 0) flags[y * f.W + x] = atlas.Rgba[o + 1];
+                    if (atlas.Rgba[o + 3] != 0) flags[(y + lift) * f.W + x] = atlas.Rgba[o + 1];
                 }
             return flags;
         }
@@ -274,8 +280,47 @@ namespace Ringside.Animation.Pixel
         }
 
         /// <summary>The atlas for a look's body type and hair length; a body atlas that is missing or a different size falls back to the standard one.</summary>
+        /// <summary>Rows a heavy match wrestler's head is raised, so a neck shows above the shoulders.</summary>
+        int NeckLift(PixelLook look, Frame f, PixelMotionAtlas atlas)
+        {
+            if (_detail != 1 || look == null || look.Referee || look.BodyResolved != PixelBody.Heavy) return 0;
+            for (int y = 0; y < f.H; y++)
+                for (int x = 0; x < f.W; x++)
+                {
+                    int o = ((f.Y + y) * atlas.Width + f.X + x) * 4;
+                    if (atlas.Rgba[o + 3] != 0 && (atlas.Rgba[o + 1] & FlagHead) != 0) return 2;
+                }
+            return 0;
+        }
+
+        /// <summary><paramref name="src"/> (without the headroom) with the head moved up and a neck drawn under it.
+        /// <paramref name="flags"/> and the result are <paramref name="h"/> rows, headroom included.</summary>
+        static byte[] RaiseHead(byte[] src, byte[] flags, int w, int h, int lift)
+        {
+            var to = new byte[w * h];
+            Array.Copy(src, 0, to, lift * w, src.Length);
+            bool Head(int at) => at >= 0 && at < to.Length && (flags[at] & FlagHead) != 0;
+            var moved = (byte[])to.Clone();
+            for (int at = 0; at < to.Length; at++) if (Head(at)) moved[at] = 0;
+            for (int at = lift * w; at < to.Length; at++) if (Head(at) && to[at] != 0) moved[at - lift * w] = to[at];
+
+            // Where the head was and the body carries on below, fill in a neck, lined off from the shoulders.
+            var neck = new bool[w * h];
+            for (int at = 0; at < to.Length; at++)
+            {
+                if (!Head(at) || moved[at] != 0) continue;
+                for (int k = 1; k <= lift && at + k * w < to.Length; k++)
+                    if (!Head(at + k * w)) { neck[at] = to[at + k * w] != 0; break; }
+            }
+            for (int at = 1; at < to.Length - 1; at++)
+                if (neck[at]) moved[at] = neck[at - 1] && neck[at + 1] ? SkinShade : Outline;
+            return moved;
+        }
+
         PixelMotionAtlas AtlasFor(PixelLook look)
         {
+            // The referee has his own slimmer, shorter body without knee pads (large frames only).
+            if (look.Referee && _referee != null) return _referee;
             bool lng = look.Head == PixelHead.LongHair;
             PixelMotionAtlas a = null;
             switch (look.BodyResolved)
@@ -365,7 +410,7 @@ namespace Ringside.Animation.Pixel
         }
 
         /// <summary>
-        /// Trousers, not boots and pads: the lines around the knee pad and boot top go, and the shin keeps the
+        /// Trousers, not boots: the muscle lines and the line round the boot top go, and the shin keeps the
         /// width of the leg above it instead of tapering to an ankle.
         /// </summary>
         static void StraightTrousers(byte[] idx, byte[] flags, int w, int h)
@@ -382,17 +427,12 @@ namespace Ringside.Animation.Pixel
                     if (idx[at] != Outline || idx[at - 1] == 0 || idx[at + 1] == 0 || idx[at - w] == 0 || idx[at + w] == 0) continue;
                     bool above = Cloth(idx[at - w]) || Cloth(idx[at - 2 * w]);
                     bool below = Cloth(idx[at + w]) || Cloth(idx[at + 2 * w]);
-                    bool knee = false;
-                    for (int dy = -2; dy <= 2; dy++)
-                        for (int dx = -2; dx <= 2; dx++)
-                            knee |= (flags[at + dy * w + dx] & (FlagSleeve | FlagKneePad)) == FlagKneePad;
-                    if (knee || above && below && IsLeg(at)) seams.Add(at);
+                    if (above && below && IsLeg(at)) seams.Add(at);
                 }
             foreach (int at in seams) idx[at] = Trunk;
-            // The pad's patch takes the shading of the cloth above it, so no disc shows on the knee.
+            // Knee and shin strokes take the shading of the cloth above them.
             for (int at = w; at < idx.Length; at++)
-                if ((flags[at] & (FlagSleeve | FlagKneePad)) == FlagKneePad && idx[at] != Outline && idx[at] != 0 && Cloth(idx[at - w]))
-                    idx[at] = idx[at - w];
+                if (IsLeg(at) && (flags[at] & FlagDetail) != 0 && Cloth(idx[at]) && Cloth(idx[at - w])) idx[at] = idx[at - w];
             foreach (int at in seams) if (Cloth(idx[at - w])) idx[at] = idx[at - w];
 
             for (int y = 1; y < h; y++)
