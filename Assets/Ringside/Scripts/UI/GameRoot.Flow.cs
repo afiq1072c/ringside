@@ -139,8 +139,8 @@ namespace Ringside.UI
 
         // ------------------------------------------------------------------ playing a booked match
 
-        /// <summary>The debut cutscene has played for the career that is loaded.</summary>
-        bool _debutShown;
+        /// <summary>The wrestler (by generation) whose debut has been handled since the career was loaded.</summary>
+        int _debutShown = -1;
 
         void PlayPendingMatch(PendingMatch pm, WeekKind kind)
         {
@@ -149,11 +149,15 @@ namespace Ringside.UI
             var looks = new WrestlerLook[4];
             looks[0] = WrestlerLook.Of(Career.Player);
 
-            if (Career.Player.Matches == 0 && !_debutShown)
+            int generation = Career.Save.Generation;
+            if (Career.Player.Matches == 0 && _debutShown != generation)
             {
-                _debutShown = true;
-                CareerScenes.Debut(this, Career.Player.Name, () => PlayPendingMatch(pm, kind));
-                return;
+                _debutShown = generation;
+                if (CareerScenes.ShouldPlay(this, "debut:" + generation))
+                {
+                    CareerScenes.Debut(this, Career.Player.Name, () => PlayPendingMatch(pm, kind));
+                    return;
+                }
             }
 
             if (pm.IsTutorialMatch)
@@ -199,6 +203,7 @@ namespace Ringside.UI
         void BeforeBell(PendingMatch pm, WrestlerLook[] looks, WeekKind kind)
         {
             if (pm == null || !pm.IsShowdown) { StartMatch(pm, looks, kind); return; }
+            Cinematics.FoeName = null; // the Showdown is against The Rival, not last week's opponent
             ShowdownIntro intro;
             try
             {

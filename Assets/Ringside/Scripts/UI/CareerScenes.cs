@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Ringside.Career;
+using Ringside.Sim;
 using UnityEngine.UIElements;
 
 namespace Ringside.UI
@@ -28,6 +29,7 @@ namespace Ringside.UI
             var shots = new List<(string still, Shot move, float seconds, string caption)> { shot };
             Interstitials.OnAttach(overlay, () => Celebrations.PlayShots(overlay, shots, () =>
             {
+                Ringside.Presentation.Music.Duck(1f); // PlayShots turned it down
                 app.Router.CloseModal(overlay);
                 next?.Invoke();
             }));
@@ -78,14 +80,17 @@ namespace Ringside.UI
             var team = match?.Config?.TeamB;
             if (team != null && team.Count > 0) { Cinematics.FoeName = team[0].Name; Cinematics.FoeArchetype = team[0].Archetype; }
 
-            var found = new List<(int weight, string scene, string caption)>();
-            void Add(int weight, string scene, string caption)
+            // Each scene keeps who it is about: not always the man from this week's match.
+            var matchFoe = Cinematics.FoeName;
+            var matchArch = Cinematics.FoeArchetype;
+            var found = new List<(int weight, string scene, string caption, string foe, string friend)>();
+            void Add(int weight, string scene, string caption, string foe = null, string friend = null)
             {
-                if (!found.Exists(f => f.weight == weight)) found.Add((weight, scene, caption));
+                if (!found.Exists(f => f.weight == weight)) found.Add((weight, scene, caption, foe, friend));
             }
             // Moments that come round again take turns between their stagings.
             string Turn(params string[] scenes) => scenes[week % scenes.Length];
-            void Rival(string caption) => Add(50, Turn("rival_face_off", "rival_ambush", "rival_ring"), caption);
+            void Rival(string caption, string foe) => Add(50, Turn("rival_face_off", "rival_ambush", "rival_ring"), caption, foe);
 
             if (match != null)
             {
@@ -110,27 +115,24 @@ namespace Ringside.UI
                     case "TITLE_LOSS": Add(90, Turn("title_loss", "title_loss_alone"), "AND THE BELT IS GONE"); break;
                     case "INJURY": Add(85, Turn("injury", "injury_locker"), "SOMETHING GAVE"); break;
                     case "BETRAYAL":
-                        Cinematics.FriendName = Between(d, "", " turns on you");
-                        Add(80, "tag_split", "WITH FRIENDS LIKE THESE");
+                        Add(80, "tag_split", "WITH FRIENDS LIKE THESE", friend: Between(d, "", " turns on you"));
                         break;
                     case "TIER_DOWN": Add(75, "tier_down", "BACK DOWN THE ROAD"); break;
                     case "RELEASE": Add(74, "released", "LET GO"); break;
                     case "EXCURSION": if (d.Contains("leaves on excursion")) Add(72, "depart", "NEXT STOP: OVERSEAS"); break;
-                    case "DREAM_BUILDUP": Add(70, "dream_announce", "THE MATCH EVERYONE WANTS"); break;
-                    case "EARNED_SHOT": Add(60, "contender", "NUMBER ONE CONTENDER"); break;
+                    case "DREAM_BUILDUP": Add(70, "dream_announce", "THE MATCH EVERYONE WANTS", career.Save.Dream.OpponentName); break;
+                    // The belt in this scene is the champion's, not the one just beaten for the shot.
+                    case "EARNED_SHOT": Add(60, "contender", "NUMBER ONE CONTENDER", career.Save.Offers.Find(o => o.Earned)?.OpponentName); break;
                     case "TITLE_DEFENSE": Add(48, "title_defense", "AND STILL"); break;
                     case "PARTNER":
-                                    if (d.StartsWith("Teaming with ", StringComparison.Ordinal))
-                        {
-                            Cinematics.FriendName = d.Substring("Teaming with ".Length);
-                            Add(45, "tag_formed", "A NEW TEAM");
-                        }
+                        if (d.StartsWith("Teaming with ", StringComparison.Ordinal))
+                            Add(45, "tag_formed", "A NEW TEAM", friend: d.Substring("Teaming with ".Length));
                         break;
-                    case "MENTOR": if (d.StartsWith("Took ", StringComparison.Ordinal)) Add(42, "mentor", "THE STUDENT ARRIVES"); break;
+                    case "MENTOR": if (d.StartsWith("Took ", StringComparison.Ordinal)) Add(42, "mentor", "THE STUDENT ARRIVES", friend: career.Save.Protege.Name); break;
                     case "RECOVERED": Add(40, "cleared", "CLEARED TO WRESTLE"); break;
                     case "MARKED_MAN": if (d.Contains("straight wins")) Add(38, "marked", "A MARKED MAN"); break;
-                    case "RIVALRY": if (!d.StartsWith("Clean handshake", StringComparison.Ordinal)) Rival("THIS ISN'T OVER"); break;
-                    case "GRUDGE": if (d.StartsWith("Rivalry with", StringComparison.Ordinal)) Rival("ONE SCORE TO SETTLE"); break;
+                    case "RIVALRY": if (!d.StartsWith("You shook hands", StringComparison.Ordinal)) Rival("THIS ISN'T OVER", Between(d, "You called out ", " on the mic")); break;
+                    case "GRUDGE": if (d.StartsWith("Rivalry with", StringComparison.Ordinal)) Rival("ONE SCORE TO SETTLE", Between(d, "Rivalry with ", " hits ")); break;
                 }
             }
 
@@ -142,7 +144,24 @@ namespace Ringside.UI
                 if (!ShouldPlay(app, f.scene)) continue;
                 queued++;
                 var shot = One(f.scene, f.caption);
-                steps.Add(next => app.Router.PushModal(Modal(app, shot, next)));
+                var cast = f;
+                steps.Add(next =>
+                {
+                    // The cast is read as the scene is built, then handed back to this week's match for the cards after it.
+                    if (!string.IsNullOrEmpty(cast.foe))
+                    {
+                        Cinematics.FoeName = cast.foe;
+                        Cinematics.FoeArchetype = career.World.Roster.Find(n => n.Name == cast.foe)?.Archetype ?? Archetype.Technician;
+                    }
+                    Cinematics.FriendName = cast.friend;
+                    app.Router.PushModal(Modal(app, shot, () =>
+                    {
+                        Cinematics.FoeName = matchFoe;
+                        Cinematics.FoeArchetype = matchArch;
+                        Cinematics.FriendName = null;
+                        next?.Invoke();
+                    }));
+                });
             }
         }
     }

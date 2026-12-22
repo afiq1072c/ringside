@@ -154,7 +154,7 @@ namespace Ringside.Presentation
         public void Pop(float strength = 1f)
         {
             Swell(strength);
-            PlayVaried(CrowdPop, Balance.CrowdPopVolume * Mathf.Clamp01(strength) * AudioLevels.Crowd);
+            PlayVaried(CrowdPop, Balance.CrowdPopVolume * Mathf.Clamp01(strength), AudioLevels.Crowd);
         }
 
         void Swell(float strength) => _roarBoost = Mathf.Max(_roarBoost, Mathf.Clamp01(strength) * Balance.CrowdSwellStrength);
@@ -166,7 +166,9 @@ namespace Ringside.Presentation
         public void Tick() => PlayVaried(ClockTick, Balance.ClockTickVolume);
 
         /// <summary>One-shot with a little pitch and level change, so a repeated hit never sounds stamped out.</summary>
-        void PlayVaried(AudioClip clip, float volume)
+        void PlayVaried(AudioClip clip, float volume) => PlayVaried(clip, volume, AudioLevels.Sfx);
+
+        void PlayVaried(AudioClip clip, float volume, float bus)
         {
             if (clip == null || _varied == null) return;
             float now = Time.unscaledTime;
@@ -175,7 +177,7 @@ namespace Ringside.Presentation
             var src = _varied[_nextVaried];
             _nextVaried = (_nextVaried + 1) % _varied.Length;
             src.pitch = Random.Range(1f - Balance.SfxPitchJitter, 1f + Balance.SfxPitchJitter);
-            src.PlayOneShot(clip, volume * Random.Range(0.85f, 1f) * AudioLevels.Sfx);
+            src.PlayOneShot(clip, volume * Random.Range(0.85f, 1f) * bus);
         }
 
         // ------------------------------------------------------------------ procedural placeholders

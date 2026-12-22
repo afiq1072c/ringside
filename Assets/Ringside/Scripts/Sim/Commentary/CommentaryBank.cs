@@ -569,6 +569,9 @@ namespace Ringside.Sim.Commentary
                 case "Cutter": return "a cutter";
                 case "Elbow Drop": return "an elbow drop";
                 case "Moonsault": return "a moonsault";
+                case "Superplex": return "a superplex";
+                case "Chair Shot": return "a chair shot";
+                case "Table Slam": return "a table slam";
                 default: return string.IsNullOrEmpty(move) ? "a move" : move;
             }
         }

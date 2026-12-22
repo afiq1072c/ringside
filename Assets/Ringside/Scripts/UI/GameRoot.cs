@@ -204,7 +204,7 @@ namespace Ringside.UI
             Cinematics.CareerSource = () => Career;
             Cinematics.FoeName = null;
             Cinematics.FriendName = null;
-            _debutShown = false;
+            _debutShown = -1;
             Slot = slot;
             RecentLog.Clear();
             LastReport = null;
