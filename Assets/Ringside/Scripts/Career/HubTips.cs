@@ -26,7 +26,7 @@ namespace Ringside.Career
                     return youngLion ? "A session raises one stat and adds wear, and the dojo puts you on the card." : "A session raises one stat, costs money and adds wear.";
                 default:
                     if (worn) return "Your body is worn down, so open Training and rest before the next match.";
-                    if (youngLion) return matches < 2 ? "Open Training and pick this week's session." : "Good matches earn the dojo's respect, won or lost.";
+                    if (youngLion) return matches < 2 ? "Open Training and pick this week's session." : "Every dojo match makes you better; beat your classmate to graduate.";
                     if (matches == 0) return "Open Training or Booking and pick this week's move.";
                     if (matches == 1) return "You get one move a week: train a stat or take a booking.";
                     return "Popularity and prestige move you up a tier, as the road below shows.";

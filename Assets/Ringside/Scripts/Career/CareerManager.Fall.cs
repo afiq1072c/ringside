@@ -93,17 +93,25 @@ namespace Ringside.Career
             double roll = rng.NextDouble();
             if (roll < Balance.FlavorEventChance)
             {
-                int k = rng.Next(FlavorBank.FlavorKeys.Length);
+                // Only the moments that have not come round lately.
+                var fresh = new List<int>();
+                for (int i = 0; i < FlavorBank.FlavorKeys.Length; i++)
+                    if (EventAllowed(FlavorBank.FlavorKeys[i], Balance.FlavorCooldownWeeks, Balance.FlavorLifetime)) fresh.Add(i);
+                if (fresh.Count == 0) return;
+                int k = fresh[rng.Next(fresh.Count)];
+                NoteEvent(FlavorBank.FlavorKeys[k]);
                 string text = Flavor.Compose(FlavorBank.FlavorKeys[k], CareerSlots());
                 AddEvent(k == 1 ? CareerEventKind.PromoterDinner : CareerEventKind.Flavor, FlavorBank.FlavorTitles[k], text, new[] { Opt("Nice.", "Just a moment in the life.") }, 0, "");
             }
-            else if (p.Tier == 2 && roll < Balance.FlavorEventChance + Balance.SponsorEventChance)
+            else if (p.Tier == 2 && roll < Balance.FlavorEventChance + Balance.SponsorEventChance && EventAllowed("sponsor", Balance.SponsorCooldownWeeks, Balance.SponsorLifetime))
             {
+                NoteEvent("sponsor");
                 AddEvent(CareerEventKind.Sponsor, "Sponsor Deal", Flavor.Compose("event.sponsor_deal", CareerSlots()),
                     new[] { Opt("Take the money", "+" + Balance.SponsorMoney + " money, -" + Balance.SponsorScrutinyConfidence + " confidence (scrutiny)."), Opt("Pass", "Nothing changes.") }, 1, "");
             }
-            else if (p.Tier == 3 && roll < Balance.FlavorEventChance + Balance.MediaEventChance)
+            else if (p.Tier == 3 && roll < Balance.FlavorEventChance + Balance.MediaEventChance && EventAllowed("media", Balance.MediaCooldownWeeks, Balance.MediaLifetime))
             {
+                NoteEvent("media");
                 AddEvent(CareerEventKind.Media, "Press Conference", Flavor.Compose("event.press", CareerSlots()),
                     new[] { Opt("Talk big", "+" + Balance.MediaPopularity + " popularity, more heat with " + _s.Rival.Name + "."), Opt("Stay humble", "+" + Balance.MediaConfidence + " confidence.") }, 1, "");
             }
