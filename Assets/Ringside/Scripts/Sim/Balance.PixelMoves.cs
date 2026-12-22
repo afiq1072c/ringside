@@ -82,12 +82,19 @@ namespace Ringside
         /// 2.5x that: the ref checks in, the victim claws toward the ropes in a struggle loop while the attacker cranks in pulses.
         /// </summary>
         public const float SubmissionLeadSeconds = 0.35f;
-        /// <summary>The held struggle before the tap, and before the rope break.</summary>
-        public const float SubmissionHoldSeconds = 2.7f, SubmissionRopeBreakSeconds = 2.4f;
+        /// <summary>The held struggle before the tap, and before the rope break: in a routine match, and in a main event (title, grudge),
+        /// where lead, hold and tap come to about 8 real seconds at 1x and he nearly makes the ropes once.</summary>
+        public const float SubmissionHoldSeconds = 3.6f, SubmissionRopeBreakSeconds = 3.0f, SubmissionHoldMainEventSeconds = 5.8f, SubmissionRopeBreakMainEventSeconds = 3.8f;
+        /// <summary>The near-escape, as parts of the hold: he starts for the ropes, his fingers are there, he is dragged back, he is back in the middle.</summary>
+        public const float SubmissionReachFrom = 0.18f, SubmissionRopesAt = 0.50f, SubmissionDraggedFrom = 0.61f, SubmissionDraggedBy = 0.72f;
+        /// <summary>How far (px) from his feet the hand of the man in the hold reaches, how short of the rope the near-escape stops, and how far he can crawl.</summary>
+        public const float SubmissionHandPx = 25f, SubmissionShortPx = 4f, SubmissionEscapeCrawlPx = 100f;
+        /// <summary>He only gains ground between the cranks; this part of the time he is moving.</summary>
+        public const float SubmissionCrawlDuty = 0.55f;
         /// <summary>The beat after the tap (the ref calls it) and after a rope break (relief).</summary>
         public const float SubmissionTapBeatSeconds = 0.5f, SubmissionReliefSeconds = 0.9f;
         /// <summary>How far (px) the held pair crawls toward the nearest rope at the most.</summary>
-        public const int SubmissionCrawlPx = 7;
+        public const int SubmissionCrawlPx = 16;
         /// <summary>Fastest a man is pulled into (or across) a grapple, px per animation frame: a hold closes over a few
         /// frames instead of putting him there at once.</summary>
         public const float PixelGrapplePullPxPerFrame = 5f;

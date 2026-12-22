@@ -92,7 +92,7 @@ namespace Ringside.Presentation
         {
             _scripted = true;
             ReleaseLazy(winner); ReleaseLazy(loser);
-            if (_pixel && _ref != null) { _refAutoCheck = false; _ref.CheckHold(Sx(loser.Anim), Sy(loser.Anim), loser.Anim.Facing); }
+            if (_pixel && _ref != null) { _refAutoCheck = false; _ref.CheckHold(Sx(loser.Anim), Sy(loser.Anim), HoldHeadSide(loser.Anim)); }
             loser.Core.BlendTo(PoseNames.Down, 8);
             var hold = SubmissionHoldFor(winner);
             winner.Core.Play(ExtraMoves.StruggleHold(hold, Mathf.RoundToInt(Balance.PinSaveHoldSeconds * 2f * Balance.AnimFramesPerSecond), release: false));

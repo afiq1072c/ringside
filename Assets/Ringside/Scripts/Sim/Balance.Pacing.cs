@@ -94,10 +94,10 @@ namespace Ringside
         public const double EstNearFallSeconds = 3.2;
         /// <summary>A pinfall finish: cover, the slower count to three, the bell and the raised hand.</summary>
         public const double EstPinSeconds = 5.6;
-        /// <summary>A submission finish: the longer held struggle (SubmissionLead + Hold + TapBeat = 3.55 instead of 1.35), the bell, the raised hand.</summary>
-        public const double EstSubmissionSeconds = 5.8;
+        /// <summary>A submission finish: the held struggle and the tap, then the bell and the raised hand.</summary>
+        public const double EstSubmissionSeconds = SubmissionHoldSeconds + SubmissionTapBeatSeconds + 2.25, EstSubmissionMainEventSeconds = SubmissionHoldMainEventSeconds + SubmissionTapBeatSeconds + 2.25;
         /// <summary>A submission finisher the man escapes: the held struggle, then the rope break and relief.</summary>
-        public const double EstRopeBreakSeconds = 4.3;
+        public const double EstRopeBreakSeconds = SubmissionRopeBreakSeconds + SubmissionReliefSeconds + 0.6, EstRopeBreakMainEventSeconds = SubmissionRopeBreakMainEventSeconds + SubmissionReliefSeconds + 0.6;
         public const double EstFinisherSeconds = 1.2;
         public const double EstTagSeconds = 1.4;
         /// <summary>The cover, the partner's run-in and the referee sending him back.</summary>

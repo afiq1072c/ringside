@@ -274,7 +274,6 @@ namespace Ringside.Presentation
             foreach (var b in _speedButtons.Values) b.style.display = speed ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
-        float _feedUntil;
 
         public void AddCommentary(string line, Color? color = null)
         {
@@ -286,19 +285,29 @@ namespace Ringside.Presentation
             l.style.paddingLeft = 16; l.style.paddingRight = 16; l.style.paddingTop = 4; l.style.paddingBottom = 6;
             l.pickingMode = PickingMode.Ignore;
             _feed.Add(l);
-            _lines.Add(l);
-            _feedUntil = Time.unscaledTime + Balance.CommentaryLineSeconds;
-            while (_lines.Count > Balance.CommentaryFeedLines) { _feed.Remove(_lines[0]); _lines.RemoveAt(0); }
-            for (int i = 0; i < _lines.Count; i++)
-                _lines[i].style.opacity = i == _lines.Count - 1 ? 1f : 0.55f;
+            _lines.Add(l); _said.Add(Time.unscaledTime); _until.Add(Time.unscaledTime + Balance.CommentaryLineSeconds);
+            while (_lines.Count > Balance.CommentaryFeedLines) DropLine(0);
+            FadeOlderLines();
             UiKit.Pop(l, 0.18f);
         }
 
-        public void ClearCommentary()
+        readonly List<float> _said = new List<float>(), _until = new List<float>();
+
+        void DropLine(int i) { _feed.Remove(_lines[i]); _lines.RemoveAt(i); _said.RemoveAt(i); _until.RemoveAt(i); }
+
+        void FadeOlderLines()
         {
-            foreach (var l in _lines) _feed.Remove(l);
-            _lines.Clear();
+            for (int i = 0; i < _lines.Count; i++) _lines[i].style.opacity = i == _lines.Count - 1 ? 1f : 0.55f;
         }
+
+        /// <summary>The next move starts: lines said before <paramref name="time"/> (unscaled) go, as soon as there was time to read them.</summary>
+        public void EndCommentaryBefore(float time)
+        {
+            for (int i = 0; i < _lines.Count; i++)
+                if (_said[i] < time) _until[i] = Mathf.Min(_until[i], _said[i] + Balance.CommentaryReadSeconds);
+        }
+
+        public void ClearCommentary() { while (_lines.Count > 0) DropLine(0); }
 
         /// <summary>Big center text (FINISHER!, 1... 2..., KICKOUT!). Hides after realSeconds.</summary>
         public void Banner(string text, string sub, Color color, float realSeconds)
@@ -367,7 +376,7 @@ namespace Ringside.Presentation
                 _bannerUntil = 0;
                 UiKit.FadeOut(_banner, 0.25f);
             }
-            if (_feedUntil > 0f && Time.unscaledTime > _feedUntil) { _feedUntil = 0f; ClearCommentary(); }
+            for (int i = _lines.Count - 1; i >= 0; i--) if (Time.unscaledTime > _until[i]) { DropLine(i); FadeOlderLines(); }
             if (_captionUntil > 0 && Time.unscaledTime > _captionUntil)
             {
                 _captionUntil = 0;

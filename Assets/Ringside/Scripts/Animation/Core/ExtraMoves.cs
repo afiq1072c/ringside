@@ -66,6 +66,22 @@ namespace Ringside.Animation
         /// <summary>The move lands on a defender lying on the mat (the presentation puts him down first).</summary>
         public static bool TargetDown(string sequence) => sequence != null && DownTargets.Contains(sequence);
 
+        // A hold by its name: the animation that holds the part the name says (first match wins).
+        static readonly (string Key, string Hold)[] NamedHolds =
+        {
+            ("ankle", "Sharpshooter"), ("leg", "Sharpshooter"), ("figure", "Sharpshooter"), ("sharpshooter", "Sharpshooter"), ("scorpion", "Sharpshooter"),
+            ("crab", "Boston Crab"), ("arm", "Armbar"), ("sleeper", "Sleeper"), ("choke", "Sleeper"),
+            ("crossface", "Crossface"), ("lock", "Crossface"), ("clutch", "Crossface"), ("stretch", "Crossface"), ("hold", "Crossface"), ("submission", "Crossface"),
+        };
+
+        /// <summary>The hold animation a submission called <paramref name="finisherName"/> is shown as, or null when the name does not say.</summary>
+        public static string HoldNamed(string finisherName)
+        {
+            if (string.IsNullOrWhiteSpace(finisherName)) return null;
+            foreach (var (key, hold) in NamedHolds) if (finisherName.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0) return hold;
+            return null;
+        }
+
         /// <summary>A hold kept on: the keys through the hit, then its last two hold frames alternating for <paramref name="frames"/>.</summary>
         public static MoveSequence Held(MoveSequence hold, int frames)
         {
@@ -131,8 +147,9 @@ namespace Ringside.Animation
         /// A submission hold on screen for <paramref name="frames"/> after the hit: the victim strains in the hold's first frame for a
         /// while, then the attacker cranks it (its second frame, a shove into him) in pulses that come faster and harder. With
         /// <paramref name="release"/> the hold lets go at the end (a rope break); without, the tap beat follows the hold.
+        /// With <paramref name="nearEscape"/> he gets his fingers to the ropes first (no crank while he does) and is dragged back.
         /// </summary>
-        public static MoveSequence StruggleHold(MoveSequence hold, int frames, bool release)
+        public static MoveSequence StruggleHold(MoveSequence hold, int frames, bool release, bool nearEscape = false)
         {
             var seq = new MoveSequence { Name = hold.Name + " (struggle)", Sell = SellNames.None };
             string a = null, b = null;
@@ -142,7 +159,7 @@ namespace Ringside.Animation
                 if (k.IsHit) { a = k.PoseName; break; }
             }
             if (a == null) return hold;
-            foreach (var k in hold.Keys) if (k.PoseName != a && PixelGrapplePairs.TryGet(k.PoseName, out _)) b = k.PoseName;
+            foreach (var k in hold.Keys) if (k.PoseName != a && !k.PoseName.EndsWith(PixelPosesExtra.ReachSuffix, StringComparison.Ordinal) && PixelGrapplePairs.TryGet(k.PoseName, out _)) b = k.PoseName;
             b = b ?? a;
             // Holds with the drawn struggle tell it in order: strain, a hand out for the ropes, fading, then the tap.
             string stem = a.EndsWith("-b", StringComparison.Ordinal) ? a.Substring(0, a.Length - 2) : a;
@@ -154,13 +171,17 @@ namespace Ringside.Animation
                 strain = Math.Min(strain, frames - f);
                 crank = Math.Min(crank, frames - f - strain);
                 float p = f / (float)frames;
-                string held = !drawn || p < 0.3f ? a
-                    : release || p < 0.65f ? stem + PixelPosesExtra.ReachSuffix
+                float reachFrom = nearEscape || release ? Balance.SubmissionReachFrom : 0.3f, reachTo = nearEscape ? Balance.SubmissionDraggedFrom : 0.65f;
+                string held = !drawn || p < reachFrom ? a
+                    : release || p < reachTo ? stem + PixelPosesExtra.ReachSuffix
+                    : nearEscape && p < Balance.SubmissionDraggedBy ? b // dragged back
                     : stem + PixelPosesExtra.FadeSuffix;
                 seq.Add(held, strain, EaseType.Snap, false, -shoved); f += strain;
                 shoved = 0f;
                 if (crank <= 0) continue;
-                seq.Add(b, crank, EaseType.Snap, false, lunge); f += crank;
+                bool atRopes = drawn && nearEscape && p >= Balance.SubmissionRopesAt - 0.06f && p < Balance.SubmissionDraggedFrom;
+                if (atRopes) lunge = 0f;
+                seq.Add(atRopes ? held : b, crank, EaseType.Snap, false, lunge); f += crank;
                 shoved = lunge;
             }
             if (!release && drawn)
