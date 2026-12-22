@@ -41,8 +41,8 @@ namespace Ringside.Presentation
             title.style.unityTextAlign = TextAnchor.MiddleCenter;
             title.style.unityTextOutlineColor = UiKit.Ink; title.style.unityTextOutlineWidth = 3;
             overlay.Add(title);
-            var sub = UiKit.Label(StakesLine(cfg, billing), 26, UiKit.Muted, true);
-            sub.style.marginBottom = 20;
+            var sub = Centred(UiKit.Label(StakesLine(cfg, billing), 26, UiKit.Muted, true));
+            sub.style.marginBottom = 20; sub.style.maxWidth = 1680;
             overlay.Add(sub);
 
             var row = UiKit.Row(Justify.Center, Align.FlexStart);
@@ -95,8 +95,8 @@ namespace Ringside.Presentation
             var n = UiKit.Label(names.ToUpperInvariant(), team.Count == 2 ? 30 : 40, color, true);
             n.style.unityTextAlign = TextAnchor.MiddleCenter;
             col.Add(n);
-            col.Add(UiKit.Label(w.Archetype + "  |  Finisher: " + w.FinisherName, 20, UiKit.Muted, true));
-            col.Add(UiKit.Label("Signature: " + SignatureMoves.NameFor(w), 18, UiKit.Muted, true));
+            col.Add(Centred(UiKit.Label(Ringside.UI.UiFormat.ArchetypeName(w.Archetype) + "  |  Finisher: " + w.FinisherName, 20, UiKit.Muted, true)));
+            col.Add(Centred(UiKit.Label("Signature: " + SignatureMoves.NameFor(w), 18, UiKit.Muted, true)));
             if (!string.IsNullOrEmpty(w.Hometown)) col.Add(UiKit.Label("From " + w.Hometown, 18, UiKit.Muted));
 
             var stats = UiKit.Column(Align.Stretch);
@@ -228,6 +228,12 @@ namespace Ringside.Presentation
             odds.Add(bar);
             col.Add(odds);
             return col;
+        }
+
+        static Label Centred(Label l)
+        {
+            l.style.unityTextAlign = TextAnchor.MiddleCenter;
+            return l;
         }
 
         static string Words(string s)
