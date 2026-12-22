@@ -46,10 +46,13 @@ namespace Ringside.UI
             tag.style.unityTextOutlineColor = UiKit.Ink;
             tag.style.unityTextOutlineWidth = 1f;
             col.Add(tag);
-            _tip = UiKit.Text("", 15, UiKit.PaperDim);
+            // On its own dark strip: thin small text over the arena picture cannot be read.
+            _tip = UiKit.Text("", 17, UiKit.Paper, true);
             _tip.style.unityTextAlign = TextAnchor.MiddleCenter;
-            _tip.style.unityTextOutlineColor = UiKit.Ink;
-            _tip.style.unityTextOutlineWidth = 1f;
+            _tip.style.backgroundColor = new Color(UiKit.Ink.r, UiKit.Ink.g, UiKit.Ink.b, 0.88f);
+            _tip.style.paddingLeft = 14; _tip.style.paddingRight = 14; _tip.style.paddingTop = 6; _tip.style.paddingBottom = 6;
+            _tip.style.marginTop = 10;
+            UiKit.Radius(_tip, 8);
             _tip.pickingMode = PickingMode.Ignore;
             col.Add(_tip);
 
