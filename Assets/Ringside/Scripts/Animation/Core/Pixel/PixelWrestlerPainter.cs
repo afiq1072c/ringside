@@ -54,10 +54,10 @@ namespace Ringside.Animation.Pixel
         {
             switch (a)
             {
-                case Archetype.Powerhouse: return new PixelBuild { Scale = 1.05f, Chest = 7.6f, Waist = 6.4f, Arm = 2.1f, Hand = 2.4f, Thigh = 2.7f, Shin = 2.2f, HeadRx = 3.7f, HeadRy = 4.2f };
-                case Archetype.HighFlyer: return new PixelBuild { Scale = 0.95f, Chest = 5.4f, Waist = 4.2f, Arm = 1.5f, Hand = 1.9f, Thigh = 2.0f, Shin = 1.6f, HeadRx = 3.5f, HeadRy = 4.1f };
-                case Archetype.Showman: return new PixelBuild { Scale = 1.0f, Chest = 6.5f, Waist = 5.2f, Arm = 1.8f, Hand = 2.1f, Thigh = 2.3f, Shin = 1.9f, HeadRx = 3.6f, HeadRy = 4.2f };
-                default: return new PixelBuild { Scale = 1.0f, Chest = 6.0f, Waist = 4.8f, Arm = 1.7f, Hand = 2.0f, Thigh = 2.2f, Shin = 1.8f, HeadRx = 3.6f, HeadRy = 4.2f };
+                case Archetype.Powerhouse: return new PixelBuild { Scale = 1.05f, Chest = 7.6f, Waist = 6.4f, Arm = 2.4f, Hand = 2.6f, Thigh = 2.7f, Shin = 2.2f, HeadRx = 3.7f, HeadRy = 4.2f };
+                case Archetype.HighFlyer: return new PixelBuild { Scale = 0.95f, Chest = 5.4f, Waist = 4.2f, Arm = 1.75f, Hand = 2.1f, Thigh = 2.0f, Shin = 1.6f, HeadRx = 3.5f, HeadRy = 4.1f };
+                case Archetype.Showman: return new PixelBuild { Scale = 1.0f, Chest = 6.5f, Waist = 5.2f, Arm = 2.1f, Hand = 2.3f, Thigh = 2.3f, Shin = 1.9f, HeadRx = 3.6f, HeadRy = 4.2f };
+                default: return new PixelBuild { Scale = 1.0f, Chest = 6.0f, Waist = 4.8f, Arm = 2.0f, Hand = 2.2f, Thigh = 2.2f, Shin = 1.8f, HeadRx = 3.6f, HeadRy = 4.2f };
             }
         }
     }

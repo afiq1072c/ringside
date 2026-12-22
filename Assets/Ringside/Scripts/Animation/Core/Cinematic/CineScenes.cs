@@ -372,7 +372,7 @@ namespace Ringside.Animation.Pixel
             // Marks spread so nobody stands in front of anybody: the referee keeps to the side.
             s.Add(me).At(0f, 135f, Mat, "walk").At(1.8f, 176f, Mat, "ready").At(4f, 176f, Mat, "ready").At(4.3f, 210f, Mat, "lockup");
             s.Add(foe).At(0f, 320f, Mat, "walk", true).At(1.8f, 286f, Mat, "ready", true).At(4f, 286f, Mat, "ready", true).At(4.3f, 246f, Mat, "lockup", true);
-            s.Add(referee).At(0f, 348f, 132f, PixelRefereePoses.Watch, true);
+            s.Add(referee).At(0f, 348f, 132f, PixelRefereePoses.Idle, true);
         }
     }
 }
