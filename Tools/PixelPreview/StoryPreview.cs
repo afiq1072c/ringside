@@ -86,12 +86,14 @@ namespace PixelPreview
         public static void Shots(string outDir, string which)
         {
             MovesPreview.UseMotionAssets();
-            foreach (var ch in StoryScript.Order)
+            // "Epilogue" is the film after the ending, not a chapter.
+            foreach (var ch in which == "Epilogue" ? new[] { StoryChapter.Ringside } : StoryScript.Order)
                 foreach (bool won in new[] { true, false })
                 {
-                    if (which != "all" && which != ch.ToString()) continue;
+                    if (which != "all" && which != "Epilogue" && which != ch.ToString()) continue;
+                    if (which == "Epilogue" && !won) continue;
                     if (!won && ch != StoryChapter.LearnToFall && ch != StoryChapter.Ringside) continue;
-                    var q = StoryScript.Build(ch, "Jon Raze", won); var sc = ScenesOf(q);
+                    var q = which == "Epilogue" ? StoryScript.Epilogue("Jon Raze") : StoryScript.Build(ch, "Jon Raze", won); var sc = ScenesOf(q);
                     const int W = 480, H = 270; var rgb = new byte[W * H * 3];
                     var sheet = new PixelCanvas(W * 3 + 8, (H - 60) * q.Shots.Count); sheet.Clear(Rgba.White);
                     for (int i = 0; i < q.Shots.Count; i++)
@@ -102,7 +104,7 @@ namespace PixelPreview
                             Frame(q, sc, t, W, H, rgb);
                             for (int y = 14; y < 220; y++) for (int x = 0; x < W; x++) { int o = (y * W + x) * 3; sheet.Set(k * (W + 4) + x, i * (H - 60) + y - 14, new Rgba(rgb[o], rgb[o + 1], rgb[o + 2])); }
                         }
-                    Png.Save(sheet, Path.Combine(outDir, "shots_" + ch + (won ? "" : "_lost") + ".png"));
+                    Png.Save(sheet, Path.Combine(outDir, "shots_" + (which == "Epilogue" ? which : ch.ToString()) + (won ? "" : "_lost") + ".png"));
                     Console.WriteLine(ch + " " + q.Seconds.ToString("0.0", CultureInfo.InvariantCulture) + " s, " + q.Shots.Count + " shots");
                 }
         }
@@ -139,7 +141,7 @@ namespace PixelPreview
             MovesPreview.UseMotionAssets();
             // A short scene by its id (with its first answer, or the second when "lost"), else a chapter.
             var beat = StoryScript.Beat(which);
-            var q = beat != null ? StoryScript.BuildBeat(beat, "Jon Raze", "Benny Marsh") : StoryScript.Build(Enum.Parse<StoryChapter>(which), "Jon Raze", won);
+            var q = beat != null ? StoryScript.BuildBeat(beat, "Jon Raze", "Benny Marsh") : which == "Epilogue" ? StoryScript.Epilogue("Jon Raze") : StoryScript.Build(Enum.Parse<StoryChapter>(which), "Jon Raze", won);
             if (beat != null && beat.Answers.Length > 0) StoryScript.Reply(q, beat.Answers[won ? 0 : 1], "Jon Raze", "Benny Marsh");
             var sc = ScenesOf(q);
             const int W = 1280, H = 720, Fps = 24; float total = q.Seconds + 1.2f;

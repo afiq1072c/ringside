@@ -242,6 +242,9 @@ namespace Ringside.World
 
         // ------------------------------------------------------------------ titles
 
+        /// <summary>The story keeps The Rival back (Career/ShowdownRules.HeldBack): he defends a belt he has, but goes after no other.</summary>
+        public bool RivalWaits;
+
         public void RefreshContenders(TitleState t)
         {
             var pool = RosterOf(t.PromotionId);
@@ -250,7 +253,7 @@ namespace Ringside.World
             foreach (var n in pool)
             {
                 if (t.Contenders.Count >= Balance.ContenderListSize) break;
-                if (n.Id == t.ChampionId || n.InjuredWeeks > 0) continue;
+                if (n.Id == t.ChampionId || n.InjuredWeeks > 0 || (RivalWaits && n.IsRival)) continue;
                 t.Contenders.Add(n.Id);
             }
         }
@@ -493,7 +496,7 @@ namespace Ringside.World
         void TickRival(Random rng, int week, WorldTickInput input, RivalState rival, NewsBank news, WorldTickOutput o)
         {
             var npc = Npc(rival.NpcId);
-            if (npc == null) return;
+            if (npc == null || npc.Retired) return;
             rival.Progress += Balance.RivalProgressPerWeekMin + rng.NextDouble() * (Balance.RivalProgressPerWeekMax - Balance.RivalProgressPerWeekMin);
             bool catchUp = rival.Tier < input.PlayerTier - 1;
             bool earned = rival.Progress >= Balance.RivalClimbThreshold && rival.Tier < Balance.MaxTier && rival.Tier + 1 <= input.PlayerTier + 1;
@@ -522,7 +525,7 @@ namespace Ringside.World
                 return;
             }
 
-            if (string.IsNullOrEmpty(rival.CurrentTitleId) && rng.NextDouble() < Balance.RivalTitleChance)
+            if (!RivalWaits && string.IsNullOrEmpty(rival.CurrentTitleId) && rng.NextDouble() < Balance.RivalTitleChance)
             {
                 var t = TopTitle(npc.PromotionId);
                 if (t != null && !t.ChampionIsPlayer)

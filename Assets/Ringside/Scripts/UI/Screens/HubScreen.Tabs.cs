@@ -73,7 +73,7 @@ namespace Ringside.UI
                 said.style.marginBottom = 8;
                 c.Add(said);
             }
-            c.Add(UiKit.Text(next.HasValue ? StoryScript.GoalOf(next.Value) : "\u201C" + StoryScript.KiteLine + "\u201D", note.HasValue ? 17 : 21, note.HasValue ? UiKit.Yellow : UiKit.Paper, true));
+            c.Add(UiKit.Text(next.HasValue ? C.StoryGoalNow() : "\u201C" + StoryScript.KiteLine + "\u201D", note.HasValue ? 17 : 21, note.HasValue ? UiKit.Yellow : UiKit.Paper, true));
             if (C.StoryRunning && C.StorySeen(StoryChapter.LearnToFall))
             {
                 var bond = UiKit.Text("You and " + C.Player.Name + ": " + C.StoryBondName.ToLowerInvariant(), 16, UiKit.Paper, true);
@@ -555,7 +555,7 @@ namespace Ringside.UI
                 th.Add(UiKit.Chip("TIER " + tier, UiFormat.TierColor(tier)));
                 th.Add(UiKit.Text(UiFormat.TierName(tier), 24, null, true));
                 if (here) th.Add(UiKit.Chip("YOU ARE HERE", UiKit.Red, UiKit.Paper));
-                if (tier == S.Rival.Tier) th.Add(UiKit.Chip("RIVAL: " + S.Rival.Name, UiKit.Purple, UiKit.Paper));
+                if (tier == S.Rival.Tier && !C.RivalWentHome) th.Add(UiKit.Chip("RIVAL: " + S.Rival.Name, UiKit.Purple, UiKit.Paper));
                 tc.Add(th);
                 foreach (var pd in PresetWrestlers.PromotionsAt(tier)) tc.Add(PromotionBlock(pd, w));
                 page.Add(tc);
@@ -579,6 +579,13 @@ namespace Ringside.UI
             var antagonists = new List<string>();
             foreach (var pd in PresetWrestlers.Promotions) if (pd.IsAntagonist) antagonists.Add(pd.Name + " (Tier " + pd.Tier + ")");
             rc.Add(UiKit.Text(rv.ManagerName + ", " + rv.Name + "'s manager, has it in for you" + (antagonists.Count > 0 ? ", and so does " + string.Join(", ", antagonists) : "") + ".", 16));
+            if (C.RivalWentHome)
+            {
+                rc.Clear();
+                rc.Add(UiKit.Section("The rival", UiKit.Purple));
+                rc.Add(Face(rv.Name));
+                rc.Add(UiKit.Text(rv.Name + " went home to Greenwich. Nobody has seen " + rv.ManagerName + " at ringside since.", 18, null, true));
+            }
             page.Add(rc);
 
             // News feed

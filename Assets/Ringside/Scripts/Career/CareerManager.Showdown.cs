@@ -22,8 +22,49 @@ namespace Ringside.Career
             if (ShowdownRules.CountsWeek(_s.ShowdownPlayed, _s.Player.Tier, _s.Rival.Tier)) _s.ShowdownWeeksReady++;
         }
 
+        /// <summary>After the story's ending The Rival has gone home for good.</summary>
+        public bool RivalWentHome => StoryRunning && _s.ShowdownPlayed;
+
+        bool RivalHeldBack(bool title = false)
+        {
+            if (!StoryRunning) return false;
+            var r = Rivalry(_s.Rival.NpcId);
+            return ShowdownRules.HeldBack(_s.ShowdownPlayed, _s.Player.Tier, StorySeen(StoryChapter.PhoneCall), r == null ? 0 : r.PlayerWins + r.PlayerLosses, title);
+        }
+
+        /// <summary>Is this opponent The Rival, on a week the story keeps him back?</summary>
+        bool HeldBack(string npcId, bool title = false) => npcId == _s.Rival.NpcId && RivalHeldBack(title);
+
+        /// <summary>He hands in his belt and goes home to his father: no more matches, news or challenges.</summary>
+        void SendRivalHome()
+        {
+            var r = RivalNpc();
+            if (!RivalWentHome || r == null || r.Retired) return;
+            foreach (var t in _s.World.Titles)
+                if (t.ChampionId == r.Id)
+                {
+                    _s.World.VacateTitle(t);
+                    _s.World.AddNews(new NewsItem { Week = _s.Week, Tier = t.Tier, Kind = "title_change", Headline = r.Name + " has handed in the " + t.Name + " and gone home." });
+                }
+            _s.Rival.CurrentTitleId = "";
+            r.Retired = true;
+            _s.Offers.RemoveAll(o => o.OpponentId == r.Id);
+        }
+
+        /// <summary>Weeks to the last night once the phone has rung (0 or less: this week), or null before that.</summary>
+        int? WeeksToLastNight() => StoryRunning && !_s.ShowdownPlayed && StorySeen(StoryChapter.PhoneCall) ? _s.Story.LastWeek + Balance.StoryLastNightWeeks - _s.Week : (int?)null;
+
         bool ShowdownDue()
         {
+            var weeks = WeeksToLastNight();
+            if (weeks.HasValue)
+            {
+                var r = RivalNpc();
+                if (r == null || r.Retired || !ShowdownRules.StoryDue(_s.ShowdownPlayed, _s.Player.Tier, Balance.StoryLastNightWeeks - weeks.Value, _s.Fall.Stage != FallStage.None || _s.FinalRun.Active)) return false;
+                r.InjuredWeeks = 0; // hurt or not, Crane sends him out: that is the story
+                return true;
+            }
+            if (StoryRunning && StorySeen(StoryChapter.Greenwich)) return false; // the phone call comes first
             return ShowdownRules.ShouldForce(_s.ShowdownPlayed, _s.Player.Tier, _s.Rival.Tier, RivalHealthy(RivalNpc()), _s.ShowdownWeeksReady,
                 _s.Fall.Stage != FallStage.None || _s.FinalRun.Active, _s.Tournament.Active);
         }
@@ -70,6 +111,7 @@ namespace Ringside.Career
             _s.Player.Legacy += Balance.ShowdownLegacyBonus + (won ? Balance.ShowdownLegacyWinBonus : 0);
             AddNotable("showdown:" + pm.OpponentId + (won ? ":won" : ":lost"));
             Log("SHOWDOWN", "The Showdown " + (won ? "won" : "lost") + " vs " + pm.OpponentName + ". The biggest night of the rivalry is in the books.");
+            SendRivalHome();
         }
 
         /// <summary>Context for the Showdown cutscene: names, records, head-to-head, whether it ends the story.</summary>

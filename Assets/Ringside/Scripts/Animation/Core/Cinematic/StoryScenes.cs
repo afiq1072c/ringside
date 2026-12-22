@@ -330,6 +330,36 @@ namespace Ringside.Animation.Pixel
                 EmptyHouse(s, "ringside_empty", Pair, false, c =>
                 { StoryArt.SeatedBack(c, 176, StoryCrowd.RowY, MyCoat, MyHair); StoryArt.SeatedBack(c, 304, StoryCrowd.RowY, gear, hair); StoryArt.Boots(c, 240, StoryCrowd.RowY); });
             },
+            // ---------------------------------------------------------------- afterwards
+            ["story_lake"] = (s, k) =>
+            {
+                // Two chairs again. Father and son, a line each, nothing biting.
+                s.SetName = "lake";
+                var hair = HairFromBehind(k.Rival);
+                s.Front = (c, t) =>
+                {
+                    StoryArt.SeatedBack(c, 184, StoryCrowd.RowY, Rgba.Hex(0xC8A850), hair); StoryArt.SeatedBack(c, 296, StoryCrowd.RowY, Rgba.Hex(0x5A4634), Rgba.Hex(0xB0A898));
+                    Rod(c, 151, 196, 84, 104, 58, 166, t, 0f); Rod(c, 329, 196, 412, 98, 440, 158, t, 1.7f);
+                    float j = t - 6.2f; // one jumps, well clear of both lines
+                    if (j > 0f && j < 0.9f) { int x = 252 + (int)(j * 26), y = 162 - (int)(52 * j * (0.9f - j) / 0.2f * 0.4f); c.FillEllipse(x, y, 4, 2, Rgba.Hex(0xE8EEF4)); c.FillRect(x - 6, y - 1, 2, 3, Rgba.Hex(0xE8EEF4)); }
+                    foreach (var (at, x) in new[] { (6.2f, 252), (7.1f, 275) }) { float r = t - at; if (r > 0f && r < 1.8f) { int w = (int)(4 + r * 16); var ring = new Rgba(255, 236, 214, (byte)(150 * (1f - r / 1.8f))); c.FillRect(x - w, 163, w * 2, 1, ring, true); c.FillRect(x - w / 2, 166, w, 1, ring, true); } }
+                };
+            },
+            ["story_watch"] = (s, k) => EmptyHouse(s, "ringside_empty", Packed, true, c =>
+            {
+                StoryArt.Chair(c, 240, StoryCrowd.RowY);
+                var gold = Rgba.Hex(0xD8B048); int x = 240, y = 256; // on the floor under it
+                c.FillEllipse(x, y + 2, 34, 7, new Rgba(255, 246, 220, 46), true);
+                c.FillRect(x - 17, y - 2, 34, 6, Rgba.Hex(0x140E1C)); c.FillRect(x - 16, y - 1, 32, 4, Rgba.Hex(0x4A3226));
+                c.FillEllipse(x, y, 8, 7, Rgba.Hex(0x140E1C)); c.FillEllipse(x, y, 7, 6, gold); c.FillEllipse(x, y, 5, 4, Rgba.Hex(0xF4F0E4));
+                c.Line(x, y, x, y - 3, Rgba.Hex(0x140E1C)); c.Line(x, y, x + 3, y + 1, Rgba.Hex(0x140E1C));
+            }),
+            ["story_friday"] = (s, k) =>
+            {
+                var p = s.Add(k.Player); p.NoShadow = true; p.At(0f, 96f, StoryArt.RingFeet, "walk").At(2.6f, 214f, StoryArt.RingFeet, "idle").At(4.4f, 214f, StoryArt.RingFeet, "hands-up");
+                FrontRow(s, "ringside", "friday", WithBoots, i => i % 2 == 1 ? FanMood.Cheer : FanMood.Sit, c =>
+                { StoryArt.SeatedBack(c, 240, StoryCrowd.RowY, MyCoat, MyHair); StoryArt.Boots(c, 304, StoryCrowd.RowY); });
+            },
             // ---------------------------------------------------------------- 10 the boots, again
             ["story_last_boots"] = (s, k) =>
             {
@@ -400,6 +430,16 @@ namespace Ringside.Animation.Pixel
                 }
                 c.Draw(row, 0, 0);
             };
+        }
+
+        /// <summary>A fishing rod from the hand to its tip, and the line down to a float that bobs.</summary>
+        static void Rod(PixelCanvas c, int x0, int y0, int x1, int y1, int fx, int fy, float t, float phase)
+        {
+            int bob = (int)Math.Round(1.4f * Sin(t * 1.6f + phase));
+            for (int i = 0; i < 2; i++) c.Line(x0, y0 + i, x1, y1 + i, Rgba.Hex(i == 0 ? 0xB08A5A : 0x140E1C));
+            c.Line(x1, y1, fx, fy + bob, new Rgba(240, 240, 248, 150), true);
+            c.FillRect(fx - 1, fy + bob, 4, 3, StoryArt.KiteRed); c.FillRect(fx - 1, fy + bob + 3, 4, 2, Rgba.White);
+            c.FillRect(fx - 7, fy + 6, 16, 1, new Rgba(255, 236, 214, 90), true);
         }
 
         static Rgba HairFromBehind(PixelLook l) => l.Head == PixelHead.Bald ? l.Skin : l.Head == PixelHead.Mask ? l.Boots : l.Hair;

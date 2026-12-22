@@ -13,6 +13,10 @@ namespace Ringside
         public const int ShowdownGrudgeMinTier = 3; // the story ends at the Grand Dome, not on the way there
         /// <summary>The story: quiet weeks between two chapters, and from the night at the Dome to the phone call.</summary>
         public const int StoryGapWeeks = 2, StoryPhoneCallWeeks = 6;
+        /// <summary>From the phone call to the last night: the countdown to the Showdown, with a line from somebody every week of it.</summary>
+        public const int StoryLastNightWeeks = 7, StoryNoteEveryCountdown = 1;
+        /// <summary>Before that, the player meets The Rival this often in ordinary matches, and never at the Grand Dome.</summary>
+        public const int StoryRivalMeetings = 2;
         /// <summary>From the empty chair to the night the manager says no: after a lost match, or at the latest.</summary>
         public const int StoryBadNightWeeks = 7, StoryBadNightLatestWeeks = 12;
         /// <summary>Weeks from a chapter or a short scene to the next short scene: normally, while the two aren't speaking, and after the end.</summary>

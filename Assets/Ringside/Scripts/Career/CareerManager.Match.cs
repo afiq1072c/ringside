@@ -107,9 +107,10 @@ namespace Ringside.Career
 
             if (_s.FinalRun.Active && _s.FinalRun.WeeksRemaining <= 0) return PlanFinalMatch(rng, pd);
 
-            if (_s.Tournament.Active && _s.Tournament.PromotionId == pd.Id) return PlanTournamentMatch(rng, pd);
-
+            // The last night of the story does not wait for a tournament: that goes on the week after.
             if (ShowdownDue()) { var sd = PlanShowdown(rng, pd); if (sd != null) return sd; }
+
+            if (_s.Tournament.Active && _s.Tournament.PromotionId == pd.Id) return PlanTournamentMatch(rng, pd);
 
             if (!string.IsNullOrEmpty(_s.CurrentTitleId))
             {
@@ -120,7 +121,7 @@ namespace Ringside.Career
             if (_ctx.RoadToTitle && IsContender())
             {
                 var t = _s.World.TopTitle(pd.Id);
-                if (t != null && !t.ChampionIsPlayer && !Stablemate(t.ChampionId)) return PlanTitleMatch(t, rng, false, "Road to the Title");
+                if (t != null && !t.ChampionIsPlayer && !Stablemate(t.ChampionId) && !HeldBack(t.ChampionId, true)) return PlanTitleMatch(t, rng, false, "Road to the Title");
             }
             var booked = PlanBooker(rng, pd);
             if (booked != null) return booked;
@@ -209,7 +210,7 @@ namespace Ringside.Career
         {
             NpcWrestler opp = null;
             var rnpc = _s.World.Npc(_s.Rival.NpcId);
-            if (rnpc != null && rnpc.Tier == _s.Player.Tier) opp = rnpc;
+            if (rnpc != null && !rnpc.Retired && rnpc.Tier == _s.Player.Tier) opp = rnpc;
             var t = _s.World.TopTitle(pd.Id);
             PendingMatch pm;
             if (t != null && !t.ChampionIsPlayer && opp == null) pm = PlanTitleMatch(t, rng, false, "The Final Match");
@@ -241,7 +242,7 @@ namespace Ringside.Career
                 opp = first != null ? _s.World.Npc(first) : PickOpponent(rng, pd.Id);
                 // The rival in the same promotion always wants the belt.
                 var r = _s.World.Npc(_s.Rival.NpcId);
-                if (r != null && r.PromotionId == pd.Id && r.InjuredWeeks <= 0 && rng.NextDouble() < Balance.RivalTitleChallengeChance) opp = r;
+                if (r != null && !RivalHeldBack() && r.PromotionId == pd.Id && r.InjuredWeeks <= 0 && rng.NextDouble() < Balance.RivalTitleChallengeChance) opp = r;
             }
             else
             {
@@ -373,7 +374,7 @@ namespace Ringside.Career
         {
             var avail = _s.World.Available(promotionId);
             string partnerId = _s.Partner.Active ? _s.Partner.NpcId : "";
-            avail.RemoveAll(n => n.Id == partnerId || Stablemate(n.Id));
+            avail.RemoveAll(n => n.Id == partnerId || Stablemate(n.Id) || HeldBack(n.Id));
             if (avail.Count == 0)
             {
                 // Never a dead end: an implied roster always has someone.
@@ -542,7 +543,8 @@ namespace Ringside.Career
                 else if (stars >= Balance.TvRatingsGoodStars) { pop += Balance.TvRatingsPopSwing; if (ps != null) ps.Rating = Math.Min(100, ps.Rating + Balance.TvRatingStep); }
             }
             if (won && _s.Partner.CarryArc && !pm.IsTag) pop += Balance.CarryArcPopularityBonus;
-            AddPopularity(pop > 0 ? pop * mult : pop);
+            double draw = CharismaDraw(p.Charisma, pm.Tier);
+            AddPopularity(pop > 0 ? pop * mult * draw : pop);
             double prest = (won ? Balance.PrestigeWin[pm.Tier] : Balance.PrestigeLoss[pm.Tier]) + Math.Max(0, stars - Balance.StarsPivot) * Balance.PrestigePerStar;
             if (learning && !won) prest = Math.Max(0, stars - Balance.StarsPivot) * Balance.PrestigePerStar;
             AddPrestige(prest * mult);
@@ -550,6 +552,7 @@ namespace Ringside.Career
             else if (!streakCapped && !learning) AddConfidence(-Balance.ConfidenceLoss + StoryComfort);
             int pay = Balance.TierPay[pm.Tier];
             if (ComebackUnlocked && _s.NotableHistory.Count > 0) pay = (int)(pay * Balance.VeteranPayMultiplier);
+            pay = (int)(pay * draw);
             p.Money += pay;
 
             Log("MATCH", (won ? "W" : "L") + " vs " + pm.OpponentName + (pm.IsTag ? " (tag w/ " + pm.PartnerName + ")" : "") + " | " + pm.Label + " | " + StarText(stars)
@@ -574,6 +577,10 @@ namespace Ringside.Career
             _milestones.OnMatch(rec, p.Matches);
             if (won && pm.Kind == MatchKind.Grudge) { /* resolution handled in UpdateRivalry */ }
         }
+
+        /// <summary>A charismatic player draws: purse and popularity gains scale with Charisma above the tier's usual.</summary>
+        public static double CharismaDraw(int charisma, int tier) =>
+            1.0 + Math.Max(0, Math.Min(Balance.CharismaPayMax, (charisma - Balance.OpponentStatBase[tier]) * Balance.CharismaPayPerPoint));
 
         static string StarText(double stars) => stars.ToString("0.0") + "★";
 
