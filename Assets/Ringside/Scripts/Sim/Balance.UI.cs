@@ -114,7 +114,7 @@ namespace Ringside
 
         /// <summary>Training: flash card length (ms), fade in/out (ms), strip height (% of screen); Training tab header height (px).</summary>
         public const float UiTrainFlashMs = 1200f, UiTrainFlashFadeInMs = 160f, UiTrainFlashFadeOutMs = 320f, UiTrainFlashHeightPct = 40f;
-        public const float UiTrainHeaderHeight = 150f, UiTrainHeaderDriftSeconds = 30f;
+        public const float UiTrainHeaderHeight = 216f;
 
         /// <summary>Celebration / tier intro backdrop: pan length (s) and darkening alpha.</summary>
         public const float UiCelebrateStillPanSeconds = 16f, UiCelebrateStillDim = 0.55f, UiTierIntroStillDim = 0.45f;
