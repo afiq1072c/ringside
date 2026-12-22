@@ -20,16 +20,28 @@ namespace Ringside.Animation.Pixel
         /// <summary>
         /// A copy of a wrestler sprite with blood on it. It only recolours pixels the sprite already has around the head
         /// (and, at level 3, down the chest), so it never floats and flips with the sprite. <paramref name="sprite"/> is
-        /// the name the canvas was painted or baked for. Level 0 returns <paramref name="src"/> itself.
+        /// the name the canvas was painted or baked for; pass the wrestler's <paramref name="look"/> too so a baked sprite
+        /// is read from the right body. Level 0 returns <paramref name="src"/> itself.
         /// </summary>
-        public static PixelCanvas Bloodied(PixelCanvas src, string sprite, int level)
+        public static PixelCanvas Bloodied(PixelCanvas src, string sprite, int level, PixelLook look = null)
         {
             if (src == null || level <= 0) return src;
             level = Math.Min(level, MaxBlood);
             var o = new PixelCanvas(src.Width, src.Height) { OriginX = src.OriginX, OriginY = src.OriginY };
             Array.Copy(src.Pixels, o.Pixels, src.Pixels.Length);
-            var pose = PixelPoses.Get(sprite);
-            int hx = src.OriginX + (int)Math.Round(pose.Head.X), hy = src.OriginY - (int)Math.Round(pose.Head.Y);
+            // Baked frames do not follow the procedural skeletons, so their head comes from the atlas itself.
+            int hx, hy, nx, ny;
+            var motion = PixelMotionLibrary.Active;
+            if (motion != null && motion.TryGetHeadAndChest(look, sprite, out hx, out hy, out int tx, out int ty))
+            {
+                nx = (hx + tx) / 2; ny = (hy + ty) / 2;
+            }
+            else
+            {
+                var pose = PixelPoses.Get(sprite);
+                hx = src.OriginX + (int)Math.Round(pose.Head.X); hy = src.OriginY - (int)Math.Round(pose.Head.Y);
+                nx = src.OriginX + (int)Math.Round(pose.Neck.X); ny = src.OriginY - (int)Math.Round(pose.Neck.Y);
+            }
 
             // The cut on the brow, then streams down the face; deeper levels are wider and longer.
             Dab(o, hx + 1, hy - 3, Blood); Dab(o, hx + 2, hy - 3, BloodDark); Dab(o, hx + 2, hy - 2, Blood);
@@ -43,7 +55,6 @@ namespace Ringside.Animation.Pixel
                 for (int y = -2; y <= 2; y++)
                     for (int x = -1; x <= 4; x++)
                         if (((x * 7 + y * 5) & 7) < 5) Dab(o, hx + x, hy + y, ((x + y) & 1) == 0 ? Blood : BloodDark);
-                int nx = src.OriginX + (int)Math.Round(pose.Neck.X), ny = src.OriginY - (int)Math.Round(pose.Neck.Y);
                 for (int i = 0; i < 9; i++) Dab(o, nx + 1 + (i % 3 == 2 ? 1 : 0), ny + i, i < 5 ? Blood : BloodDark);
                 for (int i = 2; i < 7; i++) Dab(o, nx - 2, ny + i, BloodDark);
             }

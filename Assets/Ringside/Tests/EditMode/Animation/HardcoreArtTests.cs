@@ -32,6 +32,37 @@ namespace Ringside.Tests.Animation
         }
 
         [Test]
+        public void Blood_OnABakedSprite_FollowsTheAtlasHead_NotTheSkeleton()
+        {
+            // A 40x40 baked frame of solid skin whose only head pixels sit in the bottom-right corner.
+            const string manifest = @"{ ""atlases"": { ""short"": ""s"", ""long"": ""s"" },
+              ""frames"": { ""a.0"": [0, 0, 40, 40, 20, 39] }, ""sprites"": { ""down"": [ {""frame"": ""a.0"", ""hold"": 0} ] } }";
+            var atlas = new PixelMotionAtlas { Width = 40, Height = 40, Rgba = new byte[40 * 40 * 4] };
+            for (int y = 0; y < 40; y++)
+                for (int x = 0; x < 40; x++)
+                {
+                    int o = (y * 40 + x) * 4;
+                    atlas.Rgba[o] = 2; atlas.Rgba[o + 3] = 255;
+                    if (x >= 28 && y >= 28) atlas.Rgba[o + 1] = PixelMotionLibrary.FlagHead;
+                }
+            try
+            {
+                PixelMotionLibrary.Active = PixelMotionLibrary.Load(manifest, _ => atlas);
+                var src = PixelMotionLibrary.Active.Paint(Look, PoseNames.Down);
+                var b = PixelHardcorePainter.Bloodied(src, PoseNames.Down, 2, Look);
+                int changed = 0;
+                for (int i = 0; i < src.Pixels.Length; i++)
+                    if (!b.Pixels[i].Equals(src.Pixels[i]))
+                    {
+                        changed++;
+                        Assert.That(i % 40 >= 28 && i / 40 >= 28, Is.True, "blood off the head at " + i % 40 + "," + i / 40);
+                    }
+                Assert.That(changed, Is.GreaterThan(5));
+            }
+            finally { PixelMotionLibrary.Active = null; }
+        }
+
+        [Test]
         public void TheChairShot_HoldsTheChair_AndAWreckedSellExists()
         {
             var lib = new MoveLibrary();

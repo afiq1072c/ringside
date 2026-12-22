@@ -206,6 +206,33 @@ namespace Ringside.Animation.Pixel
             return c;
         }
 
+        /// <summary>
+        /// Where a baked sprite's head and chest are, in the pixels of the canvas <see cref="Paint"/> returns (the middle
+        /// of the pixels the atlas flags as head and torso). False when the sprite is not baked or has no head pixels.
+        /// </summary>
+        public bool TryGetHeadAndChest(PixelLook look, string shownName, out int headX, out int headY, out int chestX, out int chestY)
+        {
+            headX = headY = chestX = chestY = 0;
+            if (shownName == null || !_shown.TryGetValue(shownName, out var id)) return false;
+            look = look ?? new PixelLook();
+            if (_arch.Count > 0 && _arch.TryGetValue(look.Archetype.ToString(), out var byName) && byName.TryGetValue(shownName, out var archId)) id = archId;
+            if (!_frames.TryGetValue(id, out var f)) return false;
+            var atlas = AtlasFor(look);
+            int hn = 0, tn = 0, hx = 0, hy = 0, tx = 0, ty = 0;
+            for (int y = 0; y < f.H; y++)
+                for (int x = 0; x < f.W; x++)
+                {
+                    int o = ((f.Y + y) * atlas.Width + f.X + x) * 4;
+                    if (atlas.Rgba[o + 3] == 0 || atlas.Rgba[o] == 0) continue;
+                    if ((atlas.Rgba[o + 1] & FlagHead) != 0) { hx += x; hy += y; hn++; }
+                    else if ((atlas.Rgba[o + 1] & FlagTorso) != 0) { tx += x; ty += y; tn++; }
+                }
+            if (hn == 0) return false;
+            headX = (hx + hn / 2) / hn; headY = (hy + hn / 2) / hn;
+            chestX = tn == 0 ? headX : (tx + tn / 2) / tn; chestY = tn == 0 ? headY + 7 : (ty + tn / 2) / tn;
+            return true;
+        }
+
         /// <summary>The atlas for a look's body type and hair length; a body atlas that is missing or a different size falls back to the standard one.</summary>
         PixelMotionAtlas AtlasFor(PixelLook look)
         {
