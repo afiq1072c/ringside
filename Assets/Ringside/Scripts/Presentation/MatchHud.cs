@@ -8,8 +8,7 @@ namespace Ringside.Presentation
 {
     /// <summary>
     /// In-match HUD (UI Toolkit, code-built): per-team momentum bars, match clock, crowd meter,
-    /// scrolling commentary feed, banner for big moments, impact flash, speed controls + Skip, and the
-    /// optional corner (<see cref="CornerPanel"/>: shouts and a stance). Never required to finish a match.
+    /// scrolling commentary feed, banner for big moments, impact flash and speed controls + Skip.
     /// </summary>
     public sealed class MatchHud
     {
@@ -24,9 +23,7 @@ namespace Ringside.Presentation
         readonly Label _nameA, _nameB, _clock, _title, _bannerText, _bannerSub, _mode;
         readonly VisualElement _momA, _momB, _crowdFill;
         readonly Button _skip, _skipEntrance;
-        readonly CornerPanel _corner;
         readonly SubmissionCue _submission;
-        bool _cornerAllowed = true;
         readonly VisualElement _card, _cardAccent;
         readonly Label _cardName, _cardLine2, _cardLine3;
         readonly Dictionary<float, Button> _speedButtons = new Dictionary<float, Button>();
@@ -39,8 +36,6 @@ namespace Ringside.Presentation
         float _captionUntil;
 
         public VisualElement Root => _root;
-        /// <summary>The corner panel: wire its OnFireUp / OnFinish / OnBrace / OnWork / OnStance.</summary>
-        public CornerPanel Corner => _corner;
         /// <summary>The struggle meter shown while a submission hold is on (SubmissionCue).</summary>
         public SubmissionCue Submission => _submission;
 
@@ -167,8 +162,6 @@ namespace Ringside.Presentation
             UiKit.Border(_feed, 3, UiKit.Ink);
             _root.Add(_feed);
 
-            // ---- the corner (bottom-left): shouts + stance, speech bubble, "what changed" floaters
-            _corner = new CornerPanel(_root);
             _submission = new SubmissionCue(_root);
 
             // ---- skip entrance (bottom-right; the speed bar and Skip live in the top bar)
@@ -180,7 +173,7 @@ namespace Ringside.Presentation
             _controls.Insert(0, _skipEntrance);
             _root.Add(_controls);
 
-            // ---- entrance lower-third (bottom-left, above the corner buttons)
+            // ---- entrance lower-third (bottom-left, )
             _card = UiKit.Row(Justify.FlexStart, Align.Stretch);
             _card.style.position = Position.Absolute;
             _card.style.left = 16; _card.style.bottom = 176;
@@ -235,7 +228,6 @@ namespace Ringside.Presentation
         public void SetEntranceMode(bool on)
         {
             _skipEntrance.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
-            _corner.SetEntrance(on);
             _skip.style.display = on ? DisplayStyle.None : DisplayStyle.Flex;
             if (!on) HideEntranceCard();
         }
@@ -274,19 +266,10 @@ namespace Ringside.Presentation
             foreach (var kv in _speedButtons) UiKit.SetButtonColor(kv.Value, Mathf.Approximately(kv.Key, _currentSpeed) ? UiKit.ButtonHot : UiKit.ButtonBg);
         }
 
-        public void ShowControls(bool speed, bool interventions)
+        public void ShowControls(bool speed)
         {
             _speedVisible = speed;
             foreach (var b in _speedButtons.Values) b.style.display = speed ? DisplayStyle.Flex : DisplayStyle.None;
-            _cornerAllowed = interventions;
-            if (!interventions) _corner.Set(default);
-        }
-
-        /// <summary>Per frame: the corner's state (hidden when not allowed, on Skip, in replays and highlights).</summary>
-        public void SetCorner(CornerState state)
-        {
-            if (!_cornerAllowed) state.Visible = false;
-            _corner.Set(state);
         }
 
         public void AddCommentary(string line, Color? color = null)
@@ -396,7 +379,6 @@ namespace Ringside.Presentation
                 else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) OnSpeed?.Invoke(MatchSpeeds.FromDigit(3));
             }
             if (kb.sKey.wasPressedThisFrame && _skip.resolvedStyle.display != DisplayStyle.None && _skip.enabledInHierarchy) OnSkip?.Invoke();
-            _corner.UpdateKeys(kb);
         }
 
         public void SetVisible(bool v) => _root.style.display = v ? DisplayStyle.Flex : DisplayStyle.None;

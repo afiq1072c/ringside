@@ -31,7 +31,6 @@ namespace Ringside.Presentation
         public float? Speed;
         /// <summary>Which team the player manages (interventions apply to it).</summary>
         public int PlayerTeam = 0;
-        public bool AllowInterventions = Ringside.Balance.MatchCornerEnabled;
         /// <summary>Show the results panel at the end (Watch Highlights / Replay / Continue). Continue calls onFinished.</summary>
         public bool ShowResultsPanel = true;
         /// <summary>Looks by slot (0,1 team A; 2,3 team B). Null entries = derived from the name.</summary>

@@ -413,50 +413,25 @@ namespace Ringside.UI
             page.Add(skip);
         }
 
-        // ================================================================== EVENTS
+        // ================================================================== EVENTS (in the weekly feed)
 
-        void EventsTab(VisualElement page)
+        VisualElement EventCard(CareerEvent e)
         {
-            page.Add(PageTitle("EVENTS", "Story moments that need a decision. Choosing one is your move for the week."));
-            var fall = C.PendingFall;
-            if (fall != null)
+            var c = UiKit.Card(UiKit.Yellow, 10);
+            c.Add(UiKit.Text(e.Title, 18, null, true));
+            if (e.ExpiresWeek > 0) c.Add(UiKit.Text("Until " + UiFormat.Week(e.ExpiresWeek), 14, UiKit.Muted));
+            c.Add(UiKit.Text(e.Text, 15));
+            for (int i = 0; i < e.Options.Count; i++)
             {
-                var fc = UiKit.Card(UiKit.Red, 18);
-                fc.Add(UiKit.Text(fall.Title.ToUpperInvariant(), 34, UiKit.Paper, true));
-                fc.Add(UiKit.Text(fall.Prose, 16, UiKit.Paper));
-                fc.Add(UiKit.Button("Face it (full screen)", () => App.OpenFall(C.PendingFall), UiKit.Yellow, null, 20));
-                page.Add(fc);
+                int idx = i;
+                var o = e.Options[i];
+                var b = UiKit.Button(o.Label, () => App.DoAction(CareerAction.Resolve(e.Id, idx)), i == e.SafeOptionIndex ? UiKit.Paper : UiKit.PaperDim, null, 15);
+                b.style.marginTop = 6; b.style.marginRight = 0;
+                c.Add(b);
+                c.Add(UiKit.Text(o.ConsequencePreview, 14, UiKit.Muted));
             }
-            else if (!string.IsNullOrEmpty(C.FallForeshadow))
-                page.Add(Notice("Warning signs: " + C.FallForeshadow, UiKit.Orange));
-
-            if (C.Events.Count == 0 && fall == null)
-                page.Add(Notice("Quiet week. Nothing needs you right now.", UiKit.Paper));
-            foreach (var e in C.Events)
-            {
-                var c = UiKit.Card(UiKit.Paper, 16);
-                var head = UiKit.Row();
-                head.Add(UiKit.Text(e.Title, 24, null, true));
-                head.Add(UiKit.Grow());
-                if (e.ExpiresWeek > 0) head.Add(UiKit.Text("Until " + UiFormat.Week(e.ExpiresWeek), 14, UiKit.Muted));
-                c.Add(head);
-                c.Add(UiKit.Text(e.Text, 17));
-                for (int i = 0; i < e.Options.Count; i++)
-                {
-                    int idx = i;
-                    var o = e.Options[i];
-                    var r = UiKit.Row(); r.style.flexWrap = Wrap.NoWrap; r.style.marginTop = 6;
-                    var b = UiKit.Button(o.Label, () => App.DoAction(CareerAction.Resolve(e.Id, idx)), i == e.SafeOptionIndex ? UiKit.Yellow : UiKit.PaperDim, null, 17);
-                    b.style.width = 280; b.style.flexShrink = 0;
-                    r.Add(b);
-                    var preview = UiKit.Text(o.ConsequencePreview, 15, UiKit.Muted);
-                    preview.style.flexShrink = 1; preview.style.minWidth = 0;
-                    r.Add(preview);
-                    c.Add(r);
-                }
-                c.Add(UiKit.Text("Choosing is this week's action.", 13, UiKit.Muted));
-                page.Add(c);
-            }
+            c.Add(UiKit.Text("Choosing is this week's action.", 14, UiKit.Muted));
+            return c;
         }
 
         // ================================================================== WORLD / TIER MAP
@@ -572,13 +547,32 @@ namespace Ringside.UI
 
         void HistoryTab(VisualElement page)
         {
-            page.Add(PageTitle("CAREER HISTORY", "Your matches and everything that happened, newest first. Any match can be replayed as highlights."));
-            var tabs = UiKit.Row();
-            tabs.Add(UiKit.Button("Matches (" + S.MatchHistory.Count + ")", () => { _historyTimeline = false; _historyPage = 0; Refresh(); }, !_historyTimeline ? UiKit.Yellow : UiKit.Paper));
-            tabs.Add(UiKit.Button("Timeline (" + S.History.Count + ")", () => { _historyTimeline = true; _historyPage = 0; Refresh(); }, _historyTimeline ? UiKit.Yellow : UiKit.Paper));
-            page.Add(tabs);
+            var bar = UiKit.Row();
+            SubButton(bar, HistorySub.Matches, "Matches (" + S.MatchHistory.Count + ")");
+            SubButton(bar, HistorySub.Timeline, "Timeline (" + S.History.Count + ")");
+            SubButton(bar, HistorySub.Record, "Record");
+            SubButton(bar, HistorySub.Rivalries, "Rivalries");
+            SubButton(bar, HistorySub.HallOfFame, "Hall of Fame");
+            page.Add(bar);
+            switch (_sub)
+            {
+                case HistorySub.Record: RecordTab(page); break;
+                case HistorySub.Rivalries: RivalriesTab(page); break;
+                case HistorySub.HallOfFame: HallOfFameTab(page); break;
+                default: MatchLog(page); break;
+            }
+        }
 
-            int total = _historyTimeline ? S.History.Count : S.MatchHistory.Count;
+        void SubButton(VisualElement bar, HistorySub sub, string label)
+        {
+            bar.Add(UiKit.Button(label, () => { _sub = sub; _historyPage = 0; ResetScrollOnNextRefresh(); Refresh(); }, _sub == sub ? UiKit.Yellow : UiKit.Paper));
+        }
+
+        void MatchLog(VisualElement page)
+        {
+            bool timeline = _sub == HistorySub.Timeline;
+            page.Add(PageTitle("CAREER HISTORY", "Your matches and everything that happened, newest first. Any match can be replayed as highlights."));
+            int total = timeline ? S.History.Count : S.MatchHistory.Count;
             int size = Balance.UiHistoryPageSize;
             int pages = Math.Max(1, (total + size - 1) / size);
             _historyPage = Mathf.Clamp(_historyPage, 0, pages - 1);
@@ -592,10 +586,10 @@ namespace Ringside.UI
                 page.Add(mc);
             }
 
-            if (total == 0) page.Add(Notice(_historyTimeline ? "Nothing logged yet." : "No matches yet.", UiKit.Paper));
+            if (total == 0) page.Add(Notice(timeline ? "Nothing logged yet." : "No matches yet.", UiKit.Paper));
             for (int i = hi; i >= lo; i--)
             {
-                if (_historyTimeline) page.Add(LogRow(S.History[i]));
+                if (timeline) page.Add(LogRow(S.History[i]));
                 else page.Add(MatchRow(S.MatchHistory[i]));
             }
             if (pages > 1)
@@ -710,21 +704,6 @@ namespace Ringside.UI
             page.Add(lc);
         }
 
-        // ================================================================== SAVE / LOAD
 
-        void SavesTab(VisualElement page)
-        {
-            page.Add(PageTitle("SAVE / LOAD", "Autosaves after every week. A backup is taken before every week; the last 3 are kept."));
-            if (App.Saves == null) { page.Add(Notice("The save folder couldn't be opened.", UiKit.Red)); return; }
-            var r = UiKit.Row();
-            r.Add(UiKit.Button("Save now", () => { if (App.Autosave()) { App.Toasts.Show("Saved", UiFormat.Week(C.Week), Balance.UiShortToastSeconds); Refresh(); } }, UiKit.Yellow));
-            r.Add(UiKit.Button("Load another career", App.ShowLoad, UiKit.Paper));
-            page.Add(r);
-            SaveSummary mine = null;
-            foreach (var s in App.Saves.ListSlots()) if (s.Slot == App.Slot) { mine = s; break; }
-            if (mine != null) page.Add(LoadScreen.SlotCard(App, mine, Refresh, false));
-            else page.Add(Notice("Not saved yet.", UiKit.Paper));
-            page.Add(UiKit.Text("Save file: " + App.Saves.Store.PathFor(App.Slot), 13, UiKit.PaperDim));
-        }
     }
 }

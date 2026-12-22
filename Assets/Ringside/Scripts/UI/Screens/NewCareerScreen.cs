@@ -70,6 +70,9 @@ namespace Ringside.UI
             var top = UiKit.Row();
             top.Add(UiKit.Headline("NEW CAREER", 56));
             top.Add(UiKit.Grow());
+            var quick = UiKit.Button("QUICK START: random rookie", QuickStart, UiKit.Yellow, null, 22);
+            quick.tooltip = "Skip all of this: a random wrestler, straight to your first match.";
+            top.Add(quick);
             top.Add(UiKit.Button("Back", App.ShowTitle, UiKit.Paper));
             root.Add(top);
 
@@ -299,6 +302,24 @@ namespace Ringside.UI
                 row.Add(b);
             }
             return row;
+        }
+
+        /// <summary>Everything rolled for the player (difficulty and simple mode stay as they were last picked).</summary>
+        void QuickStart()
+        {
+            var r = new System.Random(Environment.TickCount);
+            var archetypes = (Archetype[])Enum.GetValues(typeof(Archetype));
+            var framings = (ManagerFraming[])Enum.GetValues(typeof(ManagerFraming));
+            _name = _nick = _finisher = _signature = "";
+            _arch = archetypes[r.Next(archetypes.Length)];
+            _trait = StartingTraits.Default(_arch);
+            _framing = framings[r.Next(framings.Length)];
+            _look = r.Next(6);
+            _choice = WrestlerLook.ChoiceFromVariant(_look);
+            _dojo = false;
+            _storySeed = r.Next();
+            RollStory();
+            StartCareer();
         }
 
         void RandomiseLook()

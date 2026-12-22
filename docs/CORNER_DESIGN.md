@@ -1,5 +1,7 @@
 # The corner: in-match shouts and stance
 
+> Cut from the game. The panel, buttons and tutorial hint were removed; only the sim hooks below remain, so that old replays with recorded calls still match.
+
 The player is the wrestler's manager. During a match they stand in the corner. The corner is **optional**: a match with
 no input plays exactly as it did before (the sim makes no extra rolls, so the log stays the same byte for byte).
 

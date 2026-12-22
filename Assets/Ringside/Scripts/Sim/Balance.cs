@@ -331,7 +331,6 @@ namespace Ringside
         public const double CommentaryNarrativeColorChance = 0.2;
         /// <summary>Tutorial: tick of the "watch the momentum bars" explanation and of the pep-talk prompt.</summary>
         public const int TutorialMomentumHintTick = 6;
-        public const int TutorialPepTalkHintTick = 48;
         /// <summary>Big hits a loser must absorb for the "worn down" loss explanation.</summary>
         public const int CommentaryWornDownHits = 14;
     }

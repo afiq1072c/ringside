@@ -305,7 +305,7 @@ namespace Ringside.Presentation
             }
             _hud.HideEntranceCard();
             _hud.SetEntranceMode(false);
-            _hud.ShowControls(true, _opts.AllowInterventions);
+            _hud.ShowControls(true);
             if (!_bellRung) { _bellRung = true; _audio.RingBell(); }
             _inEntrance = false;
             PlaceReferee();
