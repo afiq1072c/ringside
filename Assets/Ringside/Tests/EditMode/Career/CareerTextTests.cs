@@ -14,9 +14,12 @@ namespace Ringside.Tests.Career
             {
                 var o = CareerTestUtil.Options(seed);
                 var seen = new List<string>();
-                o.EventPolicy = e => { if (e.Kind == CareerEventKind.Flavor || e.Kind == CareerEventKind.PromoterDinner) seen.Add(e.Text); return e.SafeOptionIndex; };
                 var cm = CareerManager.NewCareer(o);
-                for (int w = 0; w < 300; w++) cm.QuickWeek();
+                for (int w = 0; w < 300; w++)
+                {
+                    seen.AddRange(cm.QuickWeek().Log.Where(l => l.Type == "MOMENT").Select(l => l.Detail));
+                    Assert.That(cm.Events.Where(e => e.Options.Count < 2), Is.Empty, "a decision needs something to decide");
+                }
                 Assert.That(seen.Count, Is.GreaterThan(30));
                 foreach (var t in seen)
                 {
