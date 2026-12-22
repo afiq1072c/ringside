@@ -98,7 +98,7 @@ namespace Ringside.Career
             var rng = CareerRng.For(_s.Seed, _s.Week, CareerRng.StreamEvents, 57);
             var nicks = new List<string>(PresetWrestlers.Nicknames);
             nicks.Remove(p.Nickname);
-            var finishers = new List<string>(PresetWrestlers.Finishers);
+            var finishers = new List<string>(PresetWrestlers.FinishersFor(p.FinisherType));
             finishers.Remove(p.FinisherName);
             var options = new List<EventOption>();
             var picks = new List<string>();
