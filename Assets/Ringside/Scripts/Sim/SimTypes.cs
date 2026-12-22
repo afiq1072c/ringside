@@ -275,6 +275,9 @@ namespace Ringside.Sim
         /// <summary>Tag only. Actor, cut off from his corner, gets close to the tag and Target drags him back.
         /// Value = which near-tag of this heat (1, 2).</summary>
         NearTag,
+        /// <summary>Actor's stats are telling: Detail "gas" (fresher late, Stamina) or "crowd" (behind and carried
+        /// by the people, Charisma). Each at most once a match.</summary>
+        StatEdge,
     }
 
     public static class MatchEventTypes

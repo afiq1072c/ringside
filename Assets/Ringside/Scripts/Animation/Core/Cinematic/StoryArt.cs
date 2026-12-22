@@ -34,6 +34,7 @@ namespace Ringside.Animation.Pixel
             {
                 case "hill": c = Hill(); break;
                 case "sky": c = Sky(); break;
+                case "lake": c = Lake(); break;
                 case "kitchen": c = Kitchen(); break;
                 case "ringside": c = Ringside(true, false); break;
                 case "ringside_empty": c = Ringside(false, false); break;
@@ -287,6 +288,38 @@ namespace Ringside.Animation.Pixel
         {
             var c = new PixelCanvas(W, H);
             SkyOver(c, H);
+            return c;
+        }
+
+        /// <summary>A lake at the end of the day, and the jetty we are standing on.</summary>
+        static PixelCanvas Lake()
+        {
+            var c = new PixelCanvas(W, H);
+            SkyOver(c, 118);
+            var rng = new Random(5);
+            for (int x = 0; x < W; x += 5) // trees along the far shore
+            {
+                int h = 9 + rng.Next(9) + (int)(7 * Math.Sin(x * 0.021)); var tree = Rgba.Hex(rng.Next(2) == 0 ? 0x3E4C54 : 0x46565A);
+                c.FillRect(x, 118 - h, 6, h + 3, tree); c.FillRect(x + 1, 116 - h, 3, 2, tree);
+            }
+            c.FillRect(352, 100, 26, 18, Rgba.Hex(0x5A4A48)); c.FillPolygon(new[] { 347f, 365f, 383f }, new[] { 101f, 89f, 101f }, Rgba.Hex(0x3E3438)); c.FillRect(359, 106, 6, 7, Rgba.Hex(0xFFD890)); // the house, with a light on
+            for (int y = 120; y < H; y++) c.FillRect(0, y, W, 1, Rgba.Hex(0xE0B088).Mix(Rgba.Hex(0x34506E), Math.Min(1f, (y - 120) / 96f)));
+            c.FillRect(0, 119, W, 2, Rgba.Hex(0x2E3A44));
+            for (int i = 0; i < 200; i++)
+            {
+                int y = 124 + rng.Next(H - 126), w = 4 + (y - 120) / 8 + rng.Next(14);
+                c.FillRect(rng.Next(W), y, w, 1, rng.Next(3) == 0 ? Rgba.Hex(0xF4CFA4) : Rgba.Hex(0x4A6A88));
+            }
+            for (int y = 122; y < 168; y += 3) c.FillRect(359 + rng.Next(4), y, 7, 1, Rgba.Hex(0xFFDCA0)); // its light on the water
+            var plank = Rgba.Hex(0x7A6048);
+            for (int i = 0, y = 206; y < H; i++) // the jetty, wider towards us
+            {
+                int h = 7 + i * 2, half = 126 + (y - 206) * 7 / 10;
+                c.FillRect(240 - half - 2, y - 1, half * 2 + 4, h + 1, Ink); c.FillRect(240 - half, y, half * 2, h - 1, plank.Shade(0.92f + 0.05f * (i % 3))); c.FillRect(240 - half, y, half * 2, 1, plank.Lighten(0.2f));
+                for (int k = 0; k < 5; k++) c.FillRect(240 - half + rng.Next(half * 2 - 24), y + 2 + rng.Next(Math.Max(1, h - 4)), 8 + rng.Next(16), 1, plank.Shade(0.76f));
+                y += h;
+            }
+            foreach (int x in new[] { 112, 362 }) { Block(c, x, 180, 9, 42, Rgba.Hex(0x5C4836)); c.FillRect(x - 6, 222, 22, 2, new Rgba(20, 14, 28, 90), true); }
             return c;
         }
 

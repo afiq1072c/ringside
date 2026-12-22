@@ -338,7 +338,7 @@ namespace Ringside.UI
             if (last != null)
             {
                 var m = UiKit.Card(last.Won ? UiKit.Yellow : UiKit.PaperDim, 10);
-                m.style.marginTop = 8; m.style.marginBottom = 0;
+                m.style.marginTop = 8; m.style.marginBottom = 0; m.style.flexShrink = 0;
                 m.Add(UiKit.Text("Last match: " + (last.Won ? "WON" : "LOST") + " vs " + last.OpponentName, 15, null, true));
                 m.Add(UiKit.StarRow(last.DisplayStars, 14));
                 m.Add(UiKit.Button("Watch highlights", () => App.WatchHighlights(last), UiKit.Blue, UiKit.Paper, 14));

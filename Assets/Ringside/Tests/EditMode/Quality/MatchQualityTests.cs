@@ -174,7 +174,7 @@ namespace Ringside.Tests
             Assert.That(q.FinishPayoff, Is.InRange(0, Balance.FinishPayoffMax));
             Assert.That(q.Novelty, Is.InRange(0, Balance.NoveltyMax));
             Assert.That(q.Performance, Is.EqualTo(Math.Min(Balance.PerformanceMax, q.InternalLogic + q.Shape + q.CrowdInvestment + q.FinishPayoff + q.Novelty)).Within(1e-9));
-            Assert.That(q.Stars, Is.EqualTo(Math.Max(1, Math.Min(5, q.Hype.Total + q.Performance))).Within(1e-9));
+            Assert.That(q.Stars, Is.EqualTo(Math.Max(1, Math.Min(5, q.Hype.Total + q.Performance + MatchQualityScorer.CharismaStars(cfg)))).Within(1e-9));
             Assert.That(q.DisplayStars, Is.EqualTo(MatchQualityScorer.RoundToHalf(q.Stars)));
             Assert.That(q.Notes, Is.Not.Empty);
         }

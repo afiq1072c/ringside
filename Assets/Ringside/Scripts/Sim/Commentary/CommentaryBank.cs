@@ -97,7 +97,7 @@ namespace Ringside.Sim.Commentary
             "outside.reversal", "outside.count", "outside.return", "outside.beatcount",
             "chain.lockup", "chain.hold", "chain.takedown", "chain.reversal", "chain.break", "chain.standoff",
             "cutoff", "cutoff.hope", "cutoff.comeback", "cutoff.hottag", "hopespot", "fireup", "finisher.tease",
-            "exchange.start", "exchange.forearm", "exchange.won", "fightingspirit", "plan.start", "plan.pays", "plan.backfires",
+            "exchange.start", "exchange.forearm", "exchange.won", "fightingspirit", "plan.start", "plan.pays", "plan.backfires", "stat.gas", "stat.crowd",
             "nearfall.rollup", "kickout.one", "kickout.close",
             "seq.counter", "seq.counter2", "seq.droptoe", "seq.duck", "seq.leapfrog", "seq.pushoff", "seq.headscissors",
             "seq.sidestep", "seq.quick", "seq.callback", "seq.recipe", "seq.mirror",
@@ -125,6 +125,7 @@ namespace Ringside.Sim.Commentary
                 case MatchEventType.CutOff: return 58;
                 case MatchEventType.HopeSpot: return 52;
                 case MatchEventType.GamePlan: return 66;
+                case MatchEventType.StatEdge: return 64;
                 default: return 0;
             }
         }
@@ -242,6 +243,10 @@ namespace Ringside.Sim.Commentary
 
                 case MatchEventType.GamePlan:
                     line = Say("plan." + e.Detail, e, ctx);
+                    break;
+
+                case MatchEventType.StatEdge:
+                    line = Say("stat." + e.Detail, e, ctx);
                     break;
 
                 case MatchEventType.FightingSpirit:
@@ -1464,6 +1469,18 @@ namespace Ringside.Sim.Commentary
                 "{d} saw that coming. Time for {a} to think again.",
                 "Stubborn from {a}! You don't {plan} against {d}.",
                 "That is backfiring on {a}. {d} wants exactly this fight.");
+            c.Register("stat.gas",
+                "{d} is blowing hard, and {a} still looks fresh. That stamina is telling now!",
+                "Deep water, and {a} is the one still swimming. {d} is running on fumes.",
+                "Look at the legs on {d}. Gone! {a} has a whole tank left.",
+                "This is where the roadwork pays. {a} has another gear and {d} doesn't.",
+                "{a} is just getting started while {d} is sucking wind!");
+            c.Register("stat.crowd",
+                "Listen to them! The {crowdNoun} want {a} back in this, and here {a} comes!",
+                "{a} was in trouble, but these people will not let it end that way!",
+                "You can't teach that. {a} is feeding off the {crowdNoun}!",
+                "Every voice is behind {a}, and you can see the life coming back!",
+                "That's star power! The {crowdNoun} just lifted {a} off the floor.");
             c.Register("fightingspirit",
                 "{a} NO-SELLS IT! He's back on his feet!",
                 "{d} hits {move} and {a} just gets up! Fighting spirit!",
