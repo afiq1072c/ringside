@@ -32,6 +32,18 @@ namespace Ringside.Tests.Animation
         }
 
         [Test]
+        public void TheChairShot_HoldsTheChair_AndAWreckedSellExists()
+        {
+            var lib = new MoveLibrary();
+            ExtraMoves.AddMissing(lib);
+            Assert.That(lib.Move(ExtraMoves.ChairShot).Sell, Is.EqualTo(SellNames.Heavy));
+            Assert.That(lib.Sell(ExtraMoves.SellWrecked), Is.Not.Null);
+            foreach (var pose in new[] { PixelPosesExtra.ChairWindup, PixelPosesExtra.ChairSwing })
+                Assert.That(PixelHardcorePainter.ChairInHands(pose, out _, out _).CountOpaque(), Is.GreaterThan(10), pose);
+            Assert.That(PixelHardcorePainter.ChairInHands(PoseNames.Idle, out _, out _), Is.Null);
+        }
+
+        [Test]
         public void Weapons_AndStains_PaintSomething()
         {
             var all = new[]
