@@ -14,5 +14,11 @@ namespace Ringside.Career
         public int LastWeek = -1000;
         /// <summary>How the first match went, for watching that chapter again.</summary>
         public bool FirstMatchWon;
+        /// <summary>Short scenes already shown (StoryBeat ids), the answer given to each (-1 = it did not ask), and the week of the last.</summary>
+        public List<string> Beats = new List<string>();
+        public List<int> Answers = new List<int>();
+        public int LastBeatWeek = -1000;
+        /// <summary>How the manager and the wrestler get on, 0 to 10.</summary>
+        public int Bond = Ringside.Sim.Balance.StoryBondStart;
     }
 }

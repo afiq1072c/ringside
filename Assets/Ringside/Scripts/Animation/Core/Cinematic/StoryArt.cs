@@ -8,7 +8,7 @@ namespace Ringside.Animation.Pixel
     /// wrestlers (about 92 px to a metre, 480x270, drawn 1:1). Three things come back all through the story: the empty
     /// chair, the red boots and the red kite. In a memory everything is grey except what is red on purpose.
     /// </summary>
-    public static class StoryArt
+    public static partial class StoryArt
     {
         const int W = PixelLargeScenery.Width, H = PixelLargeScenery.Height;
         static readonly Rgba Ink = Rgba.Hex(0x140E1C);
@@ -39,6 +39,8 @@ namespace Ringside.Animation.Pixel
                 case "ringside_empty": c = Ringside(false, false); break;
                 case "ringside_yard": c = Ringside(true, true); break;
                 case "door": c = Door(); break;
+                case "ward": c = Ward(); break;
+                case "roadside": c = Roadside(); break;
                 case "dome": c = PixelArenaPainter.WideRing(3); break;
                 case "black": c = new PixelCanvas(W, H); c.Clear(Rgba.Hex(0x050408)); break;
                 default:

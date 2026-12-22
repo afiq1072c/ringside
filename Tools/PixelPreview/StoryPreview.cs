@@ -107,6 +107,30 @@ namespace PixelPreview
                 }
         }
 
+        /// <summary>Every short scene, two moments of each: dotnet run -- outDir storybeats [id].</summary>
+        public static void Beats(string outDir, string which)
+        {
+            MovesPreview.UseMotionAssets();
+            var ids = StoryScript.Beats.Select(b => b.Id).Distinct().Where(b => which == "all" || b == which).ToList();
+            const int W = 480, H = 270, Per = 8; var rgb = new byte[W * H * 3];
+            for (int part = 0; part * Per < ids.Count; part++)
+            {
+                var some = ids.Skip(part * Per).Take(Per).ToList();
+                var sheet = new PixelCanvas(W * 4 + 12, 210 * ((some.Count + 1) / 2)); sheet.Clear(Rgba.White);
+                for (int i = 0; i < some.Count; i++)
+                {
+                    var q = StoryScript.BuildBeat(StoryScript.Beat(some[i]), "Jon Raze", "Benny Marsh"); var sc = ScenesOf(q);
+                    for (int k = 0; k < 2; k++)
+                    {
+                        Frame(q, sc, k == 0 ? 2.2f : q.Seconds - 1f, W, H, rgb);
+                        for (int y = 14; y < 220; y++) for (int x = 0; x < W; x++) { int o = (y * W + x) * 3; sheet.Set((i % 2 * 2 + k) * (W + 4) + x, i / 2 * 210 + y - 14, new Rgba(rgb[o], rgb[o + 1], rgb[o + 2])); }
+                    }
+                    Console.WriteLine(some[i] + " " + q.Seconds.ToString("0.0", CultureInfo.InvariantCulture) + " s");
+                }
+                Png.Save(sheet, Path.Combine(outDir, "beats_" + (which == "all" ? part.ToString() : which) + ".png"));
+            }
+        }
+
         static string Ts(float s) => TimeSpan.FromSeconds(Math.Max(0, s)).ToString(@"h\:mm\:ss\.ff", CultureInfo.InvariantCulture);
 
         /// <summary>One chapter as a film with its words and sound, the way the game plays it (needs ffmpeg).</summary>

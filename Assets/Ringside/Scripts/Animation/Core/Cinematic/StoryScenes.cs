@@ -8,7 +8,7 @@ namespace Ringside.Animation.Pixel
     /// the life-size stage's own: feet near y 248, 480 wide. The manager telling the story is never shown, only a
     /// shape: a silhouette, or the back of somebody in the ringside chair.
     /// </summary>
-    public static class StoryScenes
+    public static partial class StoryScenes
     {
         public static readonly PixelLook Crane = new PixelLook
         {

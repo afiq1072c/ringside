@@ -297,7 +297,7 @@ namespace Ringside.UI
             bool wonIt = report?.Match != null && report.Match.Won;
             // A story chapter (or the Showdown's ending) takes the place of this week's career scene.
             bool storyWeek = _storyThisWeek || _showdownEnding != null ||
-                (Career.StoryRunning && Career.StoryAfterWeek(report?.Match != null && !wonIt).Count > 0);
+                (Career.StoryRunning && (Career.StoryAfterWeek(report?.Match != null && !wonIt).Count > 0 || Career.StoryBeatNow(report?.Match != null && !wonIt) != null));
             _storyThisWeek = false;
             if (_showdownEnding != null && Career.StoryRunning && !Career.StorySeen(StoryChapter.Ringside))
             {
@@ -344,6 +344,8 @@ namespace Ringside.UI
 
             // The story last: it leads into the hub, or into the fall.
             steps.Add(next => StoryPlayer.Play(this, Career.StoryAfterWeek(report?.Match != null && !wonIt), wonIt, next));
+            // Or a short scene, in a week that has no chapter.
+            steps.Add(next => StoryPlayer.Beat(this, Career.StoryBeatNow(report?.Match != null && !wonIt), next));
 
             Action finish = () =>
             {

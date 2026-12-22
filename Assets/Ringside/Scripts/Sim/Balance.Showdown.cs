@@ -15,6 +15,10 @@ namespace Ringside
         public const int StoryGapWeeks = 2, StoryPhoneCallWeeks = 6;
         /// <summary>From the empty chair to the night the manager says no: after a lost match, or at the latest.</summary>
         public const int StoryBadNightWeeks = 7, StoryBadNightLatestWeeks = 12;
+        /// <summary>Weeks from a chapter or a short scene to the next short scene: normally, while the two aren't speaking, and after the end.</summary>
+        public const int StoryBeatGapWeeks = 6, StoryBeatGapTense = 4, StoryBeatGapAfterEnd = 10;
+        /// <summary>The bond between the manager and the wrestler: from 0 to this, and where it starts.</summary>
+        public const int StoryBondMax = 10, StoryBondStart = 4;
         /// <summary>Between chapters: the first note this many weeks after one, then one every so many weeks.</summary>
         public const int StoryNoteFirstWeek = 1, StoryNoteEveryWeeks = 3;
         /// <summary>The booth's story lines: no more than this many a match, the first after this sim tick and then this far apart.</summary>
