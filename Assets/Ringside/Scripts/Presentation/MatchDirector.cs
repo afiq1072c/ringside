@@ -657,7 +657,7 @@ namespace Ringside.Presentation
 
             foreach (var e in events)
                 if (e.Type == MatchEventType.Tag)
-                    yield return TagSequence(e, hotTag != null);
+                    yield return TagSequence(e, hotTag != null && hotTag.Detail != MatchSimulator.HotTagStopped);
 
             if (main == null || main.Exchange <= 0 || main.Link == 0) ReleaseAllLazy(); // a corner hold lasts only as long as its exchange
             if (main != null)

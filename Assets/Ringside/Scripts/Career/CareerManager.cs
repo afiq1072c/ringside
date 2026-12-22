@@ -469,6 +469,7 @@ namespace Ringside.Career
             FormWeek();
             SeasonWeek();
             FallClock(CareerRng.For(_s.Seed, week, CareerRng.StreamFall));
+            if (PendingFall == null) SafetyNet(CareerRng.For(_s.Seed, week, CareerRng.StreamOffers));
 
             _s.Week++;
             _s.World.Week = _s.Week;
