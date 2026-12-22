@@ -275,6 +275,8 @@ namespace Ringside.Sim
         /// <summary>Tag only. Actor, cut off from his corner, gets close to the tag and Target drags him back.
         /// Value = which near-tag of this heat (1, 2).</summary>
         NearTag,
+        /// <summary>Iron man: Actor's side is behind with the clock running out and goes all out. Value = falls behind.</summary>
+        Urgency,
     }
 
     public static class MatchEventTypes

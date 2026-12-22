@@ -33,6 +33,13 @@ namespace Ringside
         /// <summary>Past this share of the limit the side behind fights twice as hard to get level.</summary>
         public const double IronManDesperation = 0.7;
         public const int IronManNearFallCap = 2;
+        /// <summary>From this share of the limit the side behind is desperate: it presses (second-wind bias times
+        /// IronManUrgencyWind), drops holds and taunts, covers after anything solid and goes early for the finisher.</summary>
+        public const double IronManUrgencyFrom = 0.75, IronManUrgencyWind = 2.0, IronManUrgencyBigMoves = 1.8;
+        public const double IronManUrgencyThreshold = 10.0, IronManUrgencyFinisherChance = 0.18;
+        public const int IronManCoverMoveValue = 4, IronManExtraCovers = 3, IronManCoverCooldownTicks = 6, IronManCloseTicks = 30;
+        public const double IronManUrgencyCounter = 0.30;
+        public const double IronManCoverChance = 0.25, CrowdPopUrgency = 0.7;
 
         // hardcore
         /// <summary>Chance a regular exchange is a chair shot, by MatchBeat (none while feeling out).</summary>

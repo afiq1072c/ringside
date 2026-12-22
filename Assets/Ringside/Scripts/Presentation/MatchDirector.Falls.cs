@@ -17,6 +17,15 @@ namespace Ringside.Presentation
         int _lastTickSecond = -1;
 
         /// <summary>Iron man: one tick for each new second on the clock as the time limit runs down.</summary>
+        /// <summary>The sim's Urgency: the man behind is told to the crowd and the screen.</summary>
+        void UrgencyCall(MatchEvent e)
+        {
+            var v = View(e.Actor);
+            _hud.Banner("TIME IS RUNNING OUT!", v?.W?.Name ?? "", new Color(1f, 0.55f, 0.25f), Real(1.4f));
+            _arena.Pop(1f);
+            _audio.Roar(0.8f);
+        }
+
         void TickIronManClock(double secondsLeft)
         {
             if (_cfg.Stipulation != MatchStipulation.IronMan || _skipRequested || _sim.InOvertime) return;

@@ -84,6 +84,7 @@ namespace Ringside.Sim
                     case MatchEventType.Finisher: case MatchEventType.FinisherTease: case MatchEventType.Signature:
                     case MatchEventType.Tag: case MatchEventType.HotTag: case MatchEventType.NearTag: case MatchEventType.DoubleTeam:
                     case MatchEventType.CutOff: case MatchEventType.FireUp: case MatchEventType.HopeSpot: case MatchEventType.FightingSpirit:
+                    case MatchEventType.Urgency: // iron man: the man behind goes all out
                     case MatchEventType.StrikeExchange: case MatchEventType.Weapon: case MatchEventType.Blood: case MatchEventType.Intervention:
                         return true;
                 }

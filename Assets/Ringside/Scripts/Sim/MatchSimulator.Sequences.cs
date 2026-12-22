@@ -187,6 +187,7 @@ namespace Ringside.Sim
                 if (endersOnly && !l.Ender) continue;
                 if ((combo || StrikeOnly(team)) && mv.Kind != MoveKind.Strike) continue;
                 if (_beat >= MatchBeat.Comeback && mv.Kind == MoveKind.RestHold) continue; // no rest holds once the comeback starts
+                if (mv.Kind == MoveKind.RestHold && Desperate(team)) continue; // iron man: no time for holds
                 double x = l.W[ai] * SetUpMultiplier(mv, KindMultiplier(mix, mv, hopeSpot)) * Freshness(atk, mv) * ChoiceWeight(atk, team, mv);
                 if (mv.IsBig) x *= mix.Big;
                 if (_debt > Balance.DebtRestHoldTrigger && mv.Kind == MoveKind.RestHold) x *= Balance.DebtRestHoldWeightMultiplier;
