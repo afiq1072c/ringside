@@ -36,6 +36,8 @@ namespace Ringside.Presentation
                 case MatchEventType.MatchEnd: return 99;
                 case MatchEventType.Fall: return 98;
                 case MatchEventType.FallStart: return 72;
+                case MatchEventType.TimeLimit: return 100;
+                case MatchEventType.Overtime: return 97;
                 case MatchEventType.Blood: return 74;
                 case MatchEventType.Weapon: return 73;
                 case MatchEventType.Finisher: return 90;
@@ -117,6 +119,8 @@ namespace Ringside.Presentation
                 case MatchEventType.Submission: return Pick($"{t} TAPS OUT! {a} wins!", $"{a} makes {t} submit!");
                 case MatchEventType.Fall: return e.Detail == "submission" ? Pick($"{t} taps! {a} takes the fall!") : Pick($"Three! {a} takes the fall!");
                 case MatchEventType.FallStart: return Pick("And we go again!");
+                case MatchEventType.TimeLimit: return Pick($"Time! {a} wins on falls!");
+                case MatchEventType.Overtime: return Pick("Level at time: sudden death!");
                 case MatchEventType.Weapon: return Pick($"{a} has a weapon!");
                 case MatchEventType.Blood: return Pick($"{a} is busted open!");
                 case MatchEventType.Finisher: return Pick($"{a} hits the {e.MoveName}!", $"THE {e.MoveName.ToUpperInvariant()}! {a} connects!", $"{a} plants {t} with the {e.MoveName}!");

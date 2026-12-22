@@ -598,7 +598,7 @@ namespace Ringside.UI
             r.Add(res);
             var mid = UiKit.Column(); mid.style.flexShrink = 1; mid.style.flexGrow = 1;
             mid.Add(UiKit.Text("vs " + m.OpponentName + (m.TitleChanged ? "  ·  TITLE CHANGE" : "") + (m.Tutorial ? "  ·  tutorial" : ""), 18, null, true));
-            mid.Add(UiKit.Text(UiFormat.Week(m.Week) + " · " + UiFormat.TierName(m.Tier) + " · " + (string.IsNullOrEmpty(m.Label) ? UiFormat.StakesName(m.Stakes) : m.Label) + " · " + m.Finish +
+            mid.Add(UiKit.Text(UiFormat.Week(m.Week) + " · " + UiFormat.TierName(m.Tier) + " · " + (string.IsNullOrEmpty(m.Label) ? UiFormat.StakesName(m.Stakes) : m.Label) + " · " + UiFormat.FinishName(m.Finish) +
                                (m.Interventions.Count > 0 ? " · " + m.Interventions.Count + " corner call" + (m.Interventions.Count == 1 ? "" : "s") : ""), 14, UiKit.Muted));
             r.Add(mid);
             r.Add(UiKit.StarRow(m.DisplayStars, 16));

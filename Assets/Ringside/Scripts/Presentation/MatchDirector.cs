@@ -391,7 +391,8 @@ namespace Ringside.Presentation
         string TitleText()
         {
             string rules = _cfg.Stipulation == MatchStipulation.TwoOutOfThreeFalls ? "  |  2 OUT OF 3 FALLS"
-                         : _cfg.Stipulation == MatchStipulation.Hardcore ? "  |  HARDCORE" : "";
+                         : _cfg.Stipulation == MatchStipulation.Hardcore ? "  |  HARDCORE"
+                         : _cfg.Stipulation == MatchStipulation.IronMan ? "  |  IRON MAN" : "";
             if (!string.IsNullOrEmpty(_opts.MatchTitle)) return _opts.MatchTitle + rules;
             string stakes = _opts.ResolveIsTitle(_cfg) ? "TITLE MATCH" : _cfg.Stakes == Stakes.Grudge ? "GRUDGE MATCH" :
                 _cfg.Stakes == Stakes.TournamentLate || _cfg.Stakes == Stakes.TournamentEarly ? "TOURNAMENT" : _cfg.IsTag ? "TAG TEAM MATCH" : "SINGLES MATCH";
@@ -501,7 +502,8 @@ namespace Ringside.Presentation
                 {
                     _hud.SetCrowd(crowd);
                     _hud.SetMomentum(_sim.Momentum(_sim.LegalSlot(0)), _sim.Momentum(_sim.LegalSlot(1)));
-                    _hud.SetClock(MatchPacing.ClockSeconds(_sim.CurrentTick, _clockScale));
+                    // iron man counts down to its limit; everything else counts up
+                    _hud.SetClock(MatchPacing.ClockSeconds(_cfg.Stipulation == MatchStipulation.IronMan ? _sim.TicksRemaining : _sim.CurrentTick, _clockScale));
                     _hud.SetCorner(_highlightMode ? default : CornerNow());
                     _hud.Tick();
                 }
@@ -730,7 +732,7 @@ namespace Ringside.Presentation
             _tickEvents = events;
 
             MatchEvent corner = null;
-            MatchEvent main = null, counter = null, nearFall = null, kickout = null, end = null, hotTag = null, doubleTeam = null, fall = null, fallStart = null;
+            MatchEvent main = null, counter = null, nearFall = null, kickout = null, end = null, hotTag = null, doubleTeam = null, fall = null, fallStart = null, timeUp = null, overtime = null;
             foreach (var e in events)
             {
                 switch (e.Type)
@@ -741,6 +743,8 @@ namespace Ringside.Presentation
                     case MatchEventType.Kickout: if (kickout == null) kickout = e; break;
                     case MatchEventType.Pin: case MatchEventType.Submission: end = e; break;
                     case MatchEventType.Fall: fall = e; break;
+                    case MatchEventType.TimeLimit: timeUp = e; break;
+                    case MatchEventType.Overtime: overtime = e; break;
                     case MatchEventType.FallStart: fallStart = e; break;
                     case MatchEventType.HotTag: hotTag = e; break;
                     case MatchEventType.DoubleTeam: doubleTeam = e; break;
@@ -792,7 +796,10 @@ namespace Ringside.Presentation
             if (main != null && HasOutside(events, mainIdx + 1, events.Count)) yield return PresentOutside(events, mainIdx + 1, events.Count);
 
             if (end != null) { yield return PinSequence(end, nearFall != null); SyncFallScore(); yield break; }
-            if (fall != null) { yield return FallSequence(fall); yield break; }
+            if (fall != null) yield return FallSequence(fall);
+            if (timeUp != null) { yield return TimeLimitSequence(timeUp); yield break; }
+            if (overtime != null) OvertimeCall();
+            if (fall != null) yield break;
             if (nearFall != null) yield return NearFallSequence(nearFall, kickout);
         }
 

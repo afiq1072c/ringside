@@ -156,6 +156,7 @@ namespace Ringside.Sim
                 ApplyDecayAndApronRecovery();
                 if (FallTick >= _maxTicks) ForceFinish();
             }
+            if (!_over) CheckIronManClock();
 
             EmitMomentumChanges(before);
             UpdateCrowd(before);
@@ -1080,6 +1081,7 @@ namespace Ringside.Sim
                 case MatchEventType.HotTag: OnHotTag?.Invoke(e); break;
                 case MatchEventType.Pin:
                 case MatchEventType.Submission:
+                case MatchEventType.TimeLimit:
                     Emit(new MatchEvent { Type = MatchEventType.MatchEnd, Actor = e.Actor, Target = e.Target, Value = _result.WinningTeam });
                     OnMatchEnd?.Invoke(_result);
                     break;

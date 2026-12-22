@@ -20,6 +20,15 @@ namespace Ringside
         /// <summary>Selling debt left after the break between falls (MatchQualityScorer mirrors this).</summary>
         public const double FallRestDebtFactor = 0.5;
 
+        // iron man
+        /// <summary>The limit, in ticks: about twice a normal match.</summary>
+        public const int IronManTicks = 360;
+        /// <summary>Fall lengths as a fraction of a one-fall match: the first is wrestled out, later ones come quicker.</summary>
+        public const double IronManFirstFallLength = 0.60, IronManFallLength = 0.48, IronManFallVariance = 0.40;
+        /// <summary>Past this share of the limit the side behind fights twice as hard to get level.</summary>
+        public const double IronManDesperation = 0.7;
+        public const int IronManNearFallCap = 2;
+
         // hardcore
         /// <summary>Chance a regular exchange is a chair shot, by MatchBeat (none while feeling out).</summary>
         public static readonly double[] HardcoreChairChance = { 0, 0.10, 0.16, 0.12, 0.18, 0.18 };

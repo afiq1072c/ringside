@@ -6,7 +6,7 @@ using Ringside.Sim;
 
 namespace Ringside.Tests
 {
-    /// <summary>Match stipulations: two out of three falls, hardcore.</summary>
+    /// <summary>Match stipulations: two out of three falls, hardcore, iron man.</summary>
     public class StipulationTests
     {
         static MatchConfig Falls(int i, bool tag = false)
@@ -167,6 +167,71 @@ namespace Ringside.Tests
             Assert.That(r.Events.Any(e => e.Type == MatchEventType.Fall || e.Type == MatchEventType.FallStart), Is.False);
             Assert.That(r.Falls[r.WinningTeam], Is.EqualTo(1));
             Assert.That(r.Falls[1 - r.WinningTeam], Is.EqualTo(0));
+        }
+
+        static MatchConfig Iron(int i, bool tag = false)
+        {
+            var c = Falls(i, tag);
+            c.Stipulation = MatchStipulation.IronMan;
+            return c;
+        }
+
+        [Test]
+        public void IronMan_RunsToTheLimit_AndMostFallsWins()
+        {
+            const int n = 300;
+            int onTime = 0, suddenDeath = 0, falls = 0, most = 0;
+            for (int i = 0; i < n; i++)
+            {
+                var sim = new MatchSimulator(Iron(i, tag: i % 5 == 0));
+                var r = sim.RunToEnd();
+                int total = r.Falls[0] + r.Falls[1];
+                falls += total; most = System.Math.Max(most, total);
+                Assert.That(r.Ticks, Is.GreaterThanOrEqualTo(Balance.IronManTicks), $"seed {i}: nothing ends it before the limit");
+                Assert.That(r.Falls[r.WinningTeam], Is.GreaterThan(r.Falls[1 - r.WinningTeam]), $"seed {i}");
+                Assert.That(r.Events.Count(e => e.Type == MatchEventType.MatchEnd), Is.EqualTo(1), $"seed {i}");
+                Assert.That(r.Events.Count(e => e.Type == MatchEventType.Fall || e.Type == MatchEventType.Pin || e.Type == MatchEventType.Submission),
+                    Is.EqualTo(total), $"seed {i}");
+                var overtime = r.Events.FirstOrDefault(e => e.Type == MatchEventType.Overtime);
+                if (overtime != null)
+                {
+                    suddenDeath++;
+                    Assert.That(System.Math.Abs(r.Falls[0] - r.Falls[1]), Is.EqualTo(1), $"seed {i}: the next fall wins");
+                    Assert.That(r.FinishType, Is.Not.EqualTo(FinishType.TimeLimit), $"seed {i}");
+                }
+                else
+                {
+                    onTime++;
+                    Assert.That(r.FinishType, Is.EqualTo(FinishType.TimeLimit), $"seed {i}");
+                    Assert.That(r.Ticks, Is.EqualTo(Balance.IronManTicks), $"seed {i}");
+                    Assert.That(r.Events.Count(e => e.Type == MatchEventType.TimeLimit), Is.EqualTo(1), $"seed {i}");
+                    Assert.That(sim.TicksRemaining, Is.Zero);
+                }
+                var score = MatchQualityScorer.Score(Iron(i, tag: i % 5 == 0), r, 50);
+                Assert.That(score, Is.Not.Null);
+            }
+            TestContext.WriteLine($"on time {onTime}, sudden death {suddenDeath}, falls per match {falls / (double)n:0.0} (most {most})");
+            Assert.That(falls / (double)n, Is.InRange(2.0, 5.0));
+            Assert.That(onTime, Is.GreaterThan(n / 3));
+            Assert.That(suddenDeath, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void IronMan_SameSeed_SameMatch_AndTheBetterWrestlerUsuallyWins()
+        {
+            var a = new MatchSimulator(Iron(7)).RunToEnd();
+            var b = new MatchSimulator(Iron(7)).RunToEnd();
+            Assert.That(string.Join("\n", b.Events), Is.EqualTo(string.Join("\n", a.Events)));
+
+            int wins = 0;
+            for (int i = 0; i < 200; i++)
+            {
+                var c = MatchConfig.Singles(WrestlerSnapshot.Uniform("A", 85, Archetype.Powerhouse), WrestlerSnapshot.Uniform("B", 50, Archetype.Powerhouse), 2, 900 + i);
+                c.Stipulation = MatchStipulation.IronMan;
+                if (new MatchSimulator(c).RunToEnd().WinningTeam == 0) wins++;
+            }
+            TestContext.WriteLine($"85 v 50 wins {wins}/200");
+            Assert.That(wins, Is.GreaterThan(140));
         }
     }
 }

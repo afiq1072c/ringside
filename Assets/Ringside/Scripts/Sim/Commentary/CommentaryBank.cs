@@ -71,7 +71,7 @@ namespace Ringside.Sim.Commentary
         public static readonly string[] EventKeys =
         {
             "move.big", "move.small", "counter", "reversal", "reversal.finisher", "nearfall", "kickout", "kickout.finisher",
-            "finisher", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "weapon.chair", "weapon.table", "weapon.tablebreak", "blood", "tag", "hottag", "comeback", "signature", "trait",
+            "finisher", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "weapon.chair", "weapon.table", "weapon.tablebreak", "blood", "timelimit", "overtime", "tag", "hottag", "comeback", "signature", "trait",
             "phase.finish", "crowd.hot", "doubleteam", "intervention.PepTalk", "intervention.CallFinish", "intervention.Tactics", "intervention.Brace", "intervention.WorkPart",
             "color.control", "color.even", "color.crowd", "color.rivalry", "color.narrative", "color.late",
             "outside.rollout", "outside.dive", "outside.dive.miss", "outside.brawl", "outside.barricade", "outside.apron",
@@ -94,6 +94,8 @@ namespace Ringside.Sim.Commentary
             {
                 case MatchEventType.Fall: return 98;
                 case MatchEventType.FallStart: return 72;
+                case MatchEventType.TimeLimit: return 100;
+                case MatchEventType.Overtime: return 97;
                 case MatchEventType.Blood: return 74;
                 case MatchEventType.Weapon: return 73;
                 case MatchEventType.FinisherTease: return 88;
@@ -220,6 +222,15 @@ namespace Ringside.Sim.Commentary
 
                 case MatchEventType.FallStart:
                     line = Say((int)e.Value >= 3 ? "fall.decider" : "fall.second", e, ctx);
+                    break;
+
+                case MatchEventType.TimeLimit:
+                    _matchOver = true;
+                    line = Say("timelimit", e, ctx);
+                    break;
+
+                case MatchEventType.Overtime:
+                    line = Say("overtime", e, ctx);
                     break;
 
                 case MatchEventType.Weapon:
@@ -396,7 +407,7 @@ namespace Ringside.Sim.Commentary
                 slots["loser"] = ctx.NameOf(target);
                 slots["why"] = Capitalize(LossReason(e, ctx, slots, skipCallback: key == "pin.callback"));
             }
-            if (e.Type == MatchEventType.Fall || e.Type == MatchEventType.FallStart || e.Type == MatchEventType.Weapon || e.Type == MatchEventType.Blood)
+            if (e.Type == MatchEventType.Fall || e.Type == MatchEventType.FallStart || e.Type == MatchEventType.Weapon || e.Type == MatchEventType.Blood || e.Type == MatchEventType.TimeLimit)
             {
                 slots["winner"] = ctx.NameOf(actor);
                 slots["loser"] = ctx.NameOf(target);
@@ -799,6 +810,18 @@ namespace Ringside.Sim.Commentary
                 "{winner} is bleeding, and it is a bad one.",
                 "That shot opened {winner} up. Look at the face.",
                 "{winner} is wearing a crimson mask, and still fighting.");
+            c.Register("timelimit",
+                "That is time! {winner} has more falls and wins it!",
+                "The clock runs out, and {winner} is the iron man!",
+                "Time! {winner} held on, and {loser} is left looking at the clock.",
+                "It is over on time. {winner} did enough, and {loser} ran out of minutes.",
+                "The bell! {winner} takes it on falls!");
+            c.Register("overtime",
+                "Time is up and the falls are level! Sudden death: the next fall wins!",
+                "All square at the limit! Nobody is going home with a draw.",
+                "The clock is done but these two are not. Next fall takes it!",
+                "Level at time! One more fall decides everything.",
+                "They could not be separated. Sudden death!");
             c.Register("submission",
                 "{loser} TAPS! {winner} wins by submission! {why}.",
                 "He tapped! {winner} makes {loser} quit! {why}.",

@@ -56,6 +56,7 @@ namespace Ringside.Sim
                         break;
                     case MatchEventType.Pin:
                     case MatchEventType.Submission:
+                    case MatchEventType.TimeLimit:
                         Offer(byTick, e, Category.Finisher, 2.0);
                         break;
                     case MatchEventType.Weapon:
