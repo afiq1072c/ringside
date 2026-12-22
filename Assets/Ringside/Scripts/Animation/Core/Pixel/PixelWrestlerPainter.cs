@@ -129,10 +129,17 @@ namespace Ringside.Animation.Pixel
         public static Dictionary<string, PixelCanvas> PaintAll(PixelLook look)
         {
             var d = new Dictionary<string, PixelCanvas>(StringComparer.OrdinalIgnoreCase);
-            foreach (var n in PixelPoseMap.SpriteNames) d[n] = Paint(look, n);
-            var motion = PixelMotionLibrary.Active;
-            if (motion != null) foreach (var n in motion.ShownNames) d[n] = motion.Paint(look, n);
+            foreach (var n in AllSpriteNames()) d[n] = Paint(look, n);
             return d;
+        }
+
+        /// <summary>Every sprite name a wrestler has: the pose map's, plus the baked motion frames.</summary>
+        public static HashSet<string> AllSpriteNames()
+        {
+            var names = new HashSet<string>(PixelPoseMap.SpriteNames, StringComparer.OrdinalIgnoreCase);
+            var motion = PixelMotionLibrary.Active;
+            if (motion != null) names.UnionWith(motion.ShownNames);
+            return names;
         }
 
         public static PixelCanvas Paint(PixelLook look, string spriteName)

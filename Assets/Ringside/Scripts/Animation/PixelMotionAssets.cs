@@ -63,6 +63,7 @@ namespace Ringside.Animation
                     rgba[o] = p.r; rgba[o + 1] = p.g; rgba[o + 2] = p.b; rgba[o + 3] = p.a;
                 }
             }
+            Resources.UnloadAsset(tex); // the bytes are copied; the texture itself is never drawn
             return new PixelMotionAtlas { Width = w, Height = h, Rgba = rgba };
         }
     }
