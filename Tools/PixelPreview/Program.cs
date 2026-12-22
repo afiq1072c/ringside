@@ -10,13 +10,13 @@ namespace PixelPreview
         static int Main(string[] args)
         {
             string outDir = args.Length > 0 ? args[0] : "output";
+            MovesPreview.UseMotionAssets(); // every mode draws what the game draws, or stops
             Directory.CreateDirectory(outDir);
             if (args.Length > 1 && args[1] == "blender") return BlenderMix(outDir, args.Length > 2 ? args[2] : null);
             if (args.Length > 1 && args[1] == "anims")
             {
                 string media = args.Length > 2 ? args[2] : null;
                 string only = args.Length > 3 ? args[3] : null;
-                MovesPreview.UseMotionAssets();
                 string G(string n) => media == null ? null : Path.Combine(media, n + ".gif");
                 if (only == null || only == "directions") MovesPreview.SaveGif(MovesPreview.Directions(Looks), Path.Combine(outDir, "directions"), G("anim_directions"));
                 if (only == null || only == "exit") MovesPreview.SaveGif(MovesPreview.RingExit(Looks), Path.Combine(outDir, "exit"), G("anim_ring_exit"));
@@ -41,7 +41,6 @@ namespace PixelPreview
             {
                 string media = args.Length > 2 ? args[2] : null;
                 string only = args.Length > 3 ? args[3] : null;
-                MovesPreview.UseMotionAssets();
                 if (only == null || only == "sheet") RefPreview.Sheet(Path.Combine(outDir, "referee_sheet.png"));
                 string G(string n) => media == null ? null : Path.Combine(media, n + ".gif");
                 if (only == null || only == "pin") MovesPreview.SaveGif(RefPreview.PinCount(Looks), Path.Combine(outDir, "ref_pin"), G("ref_pin_count"));
@@ -50,7 +49,6 @@ namespace PixelPreview
             }
             if (args.Length > 1 && args[1] == "readable")
             {
-                MovesPreview.UseMotionAssets();
                 ReadablePreview.Run(Looks, Path.Combine(outDir, "readable"), args.Length > 2 ? args[2].Split(',') : null);
                 return 0;
             }
@@ -58,7 +56,6 @@ namespace PixelPreview
             {
                 string media = args.Length > 2 ? args[2] : null;
                 string only = args.Length > 3 ? args[3] : null;
-                MovesPreview.UseMotionAssets();
                 string G(string n) => media == null ? null : Path.Combine(media, n + ".gif");
                 if (only == null || only == "chain") MovesPreview.SaveGif(FlowPreview.Chain(Looks), Path.Combine(outDir, "flow_chain"), G("flow_chain"));
                 if (only == null || only == "corner") MovesPreview.SaveGif(FlowPreview.Corner(Looks), Path.Combine(outDir, "flow_corner"), G("flow_corner"));
@@ -67,7 +64,6 @@ namespace PixelPreview
             }
             if (args.Length > 2 && args[1] == "pick")
             {
-                MovesPreview.UseMotionAssets();
                 var pick = new System.Collections.Generic.List<string>(args[2].Split(','));
                 for (int i = 0; i < 2; i++) MovesPreview.Sheet(Path.Combine(outDir, "pick" + i + ".png"), pick, Looks[i], 8, 3);
                 return 0;
