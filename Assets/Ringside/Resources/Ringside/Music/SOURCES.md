@@ -23,7 +23,8 @@ Untrimmed originals: C:\Users\afiq\Desktop\Claude Assets\Treblo\raw\.
 - sting_victory.ogg <- Treblo "Championship Grapple Stage", last 11 s (the theme's ending). A match the player wins.
 - entrance_rival.ogg <- afiq's "Before It Has Begun" (final_showdown.mp3), 182.14-227.15 s, the climax (45 s loop, 250 ms crossfade). The Rival's entrance in normal matches.
 - hub_tier1.ogg <- Treblo "Career Management", 16.90-76.33 s (59 s loop). Hub at tier 1 (indie).
-- hub_tier2.ogg <- Treblo "The Indie Grind", 24.57-107.69 s (83 s loop). Hub at tier 2 and up (until a big-league take is made).
+- hub_tier2.ogg <- Treblo "The Indie Grind", 24.57-107.69 s (83 s loop). Hub at tier 2.
+- hub_tier3.ogg <- Treblo "Manage Career" (arena rock prompt), 28.47-96.43 s (68 s loop). Hub at tier 3 (big league).
 - entrance_powerhouse.ogg <- Treblo "Unstoppable Juggernaut", 0-72 s, faded on a bar line. Powerhouse entrances.
 - entrance_technician.ogg <- Treblo "Technical Knockout", 0-74 s. Technician entrances.
 - entrance_highflyer.ogg <- Treblo "Top Rope High Flyer", 0-74 s. High Flyer entrances.

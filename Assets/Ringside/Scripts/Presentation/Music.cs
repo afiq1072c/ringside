@@ -17,7 +17,7 @@ namespace Ringside.Presentation
         public const string Comeback = "match_comeback", TierUp = "sting_tier_up";
         /// <summary>The hub's song per venue tier (backyard, indie, regional, big league): same key, tempo and instruments,
         /// bigger as the career grows. A tier without its own song uses the one below it.</summary>
-        static readonly string[] HubByTier = { "hub_training_days", "hub_tier1", "hub_tier2" };
+        static readonly string[] HubByTier = { "hub_training_days", "hub_tier1", "hub_tier2", "hub_tier3" };
         /// <summary>The player's venue tier; GameRoot sets it before asking for the hub music.</summary>
         public static int HubTier;
         static string HubTrack => HubByTier[Mathf.Clamp(HubTier, 0, HubByTier.Length - 1)];
