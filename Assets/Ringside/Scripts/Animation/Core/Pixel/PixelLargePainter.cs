@@ -1,8 +1,13 @@
 using System;
-using System.Collections.Generic;
 
 namespace Ringside.Animation.Pixel
 {
+    /// <summary>A large wrestler's expression. Auto picks one from the pose.</summary>
+    public enum PixelFace { Auto, Neutral, Angry, Hurt, Happy }
+
+    /// <summary>What a large wrestler wears: ring gear, or a tracksuit for scenes outside the arena.</summary>
+    public enum PixelOutfit { Gear, Tracksuit }
+
     /// <summary>
     /// The match wrestlers drawn large for cutscenes: the same 3D model, gear colours, head styles and body types,
     /// about 170 px tall standing, facing right (flip for left). Draw 1:1 on the 480x270 cutscene canvas with the
@@ -23,13 +28,56 @@ namespace Ringside.Animation.Pixel
         /// The pose for one look, or null when the large frames are not loaded. <paramref name="heldFrames"/> (at 60
         /// per second) drives the walk cycle, breathing and the get-up.
         /// </summary>
-        public static PixelCanvas Paint(PixelLook look, string poseName, long heldFrames = 0)
+        public static PixelCanvas Paint(PixelLook look, string poseName, long heldFrames = 0,
+            PixelFace face = PixelFace.Auto, PixelOutfit outfit = PixelOutfit.Gear)
         {
             var lib = Library;
             if (lib == null) return null;
             look = look ?? new PixelLook();
             if (look.Referee) look = RefereeLook(look);
-            return lib.Paint(look, Resolve(look, poseName, heldFrames));
+            string shown = Resolve(look, poseName, heldFrames);
+            var c = lib.Paint(look, shown, outfit);
+            if (c == null) return null;
+            if (face == PixelFace.Auto) face = FaceFor(poseName);
+            var flags = lib.Flags(look, shown);
+            c = Pad(c, ref flags);
+            PixelLargeHeads.Replace(c, flags, look, face, shown);
+            return c;
+        }
+
+        /// <summary>Frames are cut close to the render; the drawn head, neck and crest need room round them.</summary>
+        static PixelCanvas Pad(PixelCanvas c, ref byte[] flags)
+        {
+            const int Side = 14, Top = 18;
+            var o = new PixelCanvas(c.Width + 2 * Side, c.Height + Top) { OriginX = c.OriginX + Side, OriginY = c.OriginY + Top };
+            var f = new byte[o.Width * o.Height];
+            for (int y = 0; y < c.Height; y++)
+            {
+                Array.Copy(c.Pixels, y * c.Width, o.Pixels, (y + Top) * o.Width + Side, c.Width);
+                Array.Copy(flags, y * c.Width, f, (y + Top) * o.Width + Side, c.Width);
+            }
+            flags = f;
+            return o;
+        }
+
+        /// <summary>The expression a pose wears when the scene does not ask for one.</summary>
+        public static PixelFace FaceFor(string poseName)
+        {
+            string n = (poseName ?? "").Trim().ToLowerInvariant();
+            int dot = n.IndexOf('.');
+            if (dot >= 0) n = n.Substring(0, dot);
+            switch (n)
+            {
+                case "hit-react": case "hurt": case "sell": case "stagger": case "down": case "lying": case "prone":
+                case "hurt-back": case "thrown": case "rocked": case "get-up": case "act-helped-up":
+                    return PixelFace.Hurt;
+                case "act-stare": case "ready": case "lockup": case "strike": case "punch": case "chop": case "windup":
+                case "forearm": case "forearm-windup": case "kick": case "kick-chamber": case "act-point":
+                    return PixelFace.Angry;
+                case "hands-up": case "celebrate": case "celebrate-b": case "act-wave": case "act-belt-up": case "taunt": case "flex":
+                    return PixelFace.Happy;
+                default: return PixelFace.Neutral;
+            }
         }
 
         /// <summary>The frame name shown for a pose name.</summary>
