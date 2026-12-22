@@ -23,7 +23,7 @@ Untrimmed originals: C:\Users\afiq\Desktop\Claude Assets\Treblo\raw\.
 - hub_career.ogg <- Treblo "Career Menu", 29.47-69.86 s (40 s loop). Spare hub arrangement, not played yet.
 - match_bed_brawl.ogg <- Treblo "The Brawl", 22.27-88.73 s (66 s loop). Match bed, every other match.
 - match_bed_rumble.ogg <- Treblo "Rumble in the Ring", 22.15-88.03 s (66 s loop). Match bed, the other matches.
-- match_comeback.ogg <- Treblo comeback take (see below). Crossfades in once per match at MatchBeat.Comeback.
+- match_comeback.ogg <- Treblo "Champion's Resolve", 18.69-70.42 s (52 s loop). Crossfades in once per match at MatchBeat.Comeback.
 - sting_victory.ogg <- Treblo "Championship Grapple Stage", last 11 s (the theme's ending). A match the player wins.
 - sting_defeat.ogg <- Treblo "Career Menu", last 10 s, at -16 LUFS. A match the player loses.
 
