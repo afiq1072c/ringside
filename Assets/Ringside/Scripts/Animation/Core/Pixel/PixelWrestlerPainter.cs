@@ -266,6 +266,14 @@ namespace Ringside.Animation.Pixel
             bool r = look.Referee;
             var b = r ? PixelBuild.Referee : PixelBuild.For(look.Archetype);
             var s = pose.Scale(b.Scale);
+            // Big shoulders swallow the head: drop them a little and push the head out, so a neck shows.
+            if (!r && look.BodyResolved == PixelBody.Heavy)
+            {
+                var up = (s.Neck - s.Pelvis).Normalized;
+                s.ShB = s.ShB - up * 2f; s.ShF = s.ShF - up * 2f;
+                s.Head += up * 1f;
+                s.Neck = s.Neck - up * 1.5f;
+            }
             var dst = new byte[N * N];
             if (s.View != PixelView.Side) { PaintFacing(dst, look, s, b); if (r) { Stripes(dst); Uniform(dst); } return dst; }
 
