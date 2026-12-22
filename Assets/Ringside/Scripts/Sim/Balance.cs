@@ -54,8 +54,9 @@ namespace Ringside
         // STAT CAP MATH (hard rule): winProb = base + clamp(statDiff * k, -cap, +cap)
         // =====================================================================
         public const double WinProbBase = 0.5;
-        /// <summary>k = cap / this, per tier: a 50-point stat gap saturates the tier's cap.</summary>
-        public const double StatGapForFullCap = 50.0;
+        /// <summary>k = cap / this: a 24-point stat gap saturates the tier's cap. (It was 50, which made a week of training worth
+        /// almost nothing: +25 on every stat only reached 65%. Players could not feel their choices.)</summary>
+        public const double StatGapForFullCap = 24.0;
         /// <summary>Tier-scaled caps on how much stats can shift a match. Index = tier.</summary>
         public static readonly double[] TierStatCap = { 0.30, 0.25, 0.20, 0.15 };
         /// <summary>
