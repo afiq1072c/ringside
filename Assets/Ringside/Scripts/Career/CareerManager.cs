@@ -114,6 +114,10 @@ namespace Ringside.Career
         {
             if (save == null) return;
             var p = save.Player;
+            if (p != null) p.FinisherType = PresetWrestlers.TypeFor(p.FinisherName, p.FinisherType);
+            if (save.World?.Roster != null)
+                foreach (var n in save.World.Roster)
+                    if (n != null) n.FinisherType = PresetWrestlers.TypeFor(n.Finisher, n.FinisherType);
             if (p != null && string.IsNullOrWhiteSpace(p.SignatureName)) p.SignatureName = SignatureMoves.DefaultName(p.Name, p.Archetype, p.FinisherName);
             if (save.World?.Roster == null) return;
             foreach (var n in save.World.Roster)
@@ -122,12 +126,14 @@ namespace Ringside.Career
 
         internal static WrestlerState MakeRookie(Random rng, string name, Archetype arch, string hometown, string dream, string fear, string taunt, string finisher, int statFloor, List<Trait> legacyTraits, Trait startingTrait = Trait.None)
         {
+            var finishType = arch == Archetype.Technician ? FinishType.Submission : FinishType.Pinfall;
+            var listed = PresetWrestlers.FinishersFor(finishType);
             var p = new WrestlerState
             {
                 Name = string.IsNullOrEmpty(name) ? PresetWrestlers.RookieName(rng) : name,
                 Archetype = arch,
                 Hometown = hometown ?? "", Dream = dream ?? "", Fear = fear ?? "", Taunt = taunt ?? "",
-                FinisherName = string.IsNullOrEmpty(finisher) ? PresetWrestlers.Finishers[rng.Next(PresetWrestlers.Finishers.Length)] : finisher,
+                FinisherName = string.IsNullOrEmpty(finisher) ? listed[rng.Next(listed.Length)] : finisher,
             };
             int b = Balance.RookieStatBase, bias = Balance.RookieArchetypeBias;
             p.Power = p.Speed = p.Toughness = p.Charisma = p.Stamina = b;
@@ -144,7 +150,7 @@ namespace Ringside.Career
                     if (p.Stat(st) < statFloor) p.SetStat(st, statFloor);
             if (legacyTraits != null)
                 foreach (var t in legacyTraits) if (!p.Traits.Contains(t)) p.Traits.Add(t);
-            p.FinisherType = arch == Archetype.Technician ? FinishType.Submission : FinishType.Pinfall;
+            p.FinisherType = PresetWrestlers.TypeFor(p.FinisherName, finishType);
             p.SignatureName = SignatureMoves.DefaultName(p.Name, arch, p.FinisherName); // no RNG: the career streams stay as they were
             return p;
         }

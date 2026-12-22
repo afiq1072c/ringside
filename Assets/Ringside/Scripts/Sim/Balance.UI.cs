@@ -70,8 +70,8 @@ namespace Ringside
         public const float UiCardBorder = 3f, UiCardShadow = 6f, UiCardRadius = 12f;
         /// <summary>Spacing scale (px): xs, s, m, l, xl.</summary>
         public const float UiSpaceXs = 4f, UiSpaceS = 8f, UiSpaceM = 12f, UiSpaceL = 18f, UiSpaceXl = 28f;
-        /// <summary>The display face (Bebas Neue) is condensed: its sizes are scaled up by this.</summary>
-        public const float UiDisplayFontScale = 1.14f;
+        /// <summary>The display face (Jersey 10) is small for its size: its sizes are scaled up by this.</summary>
+        public const float UiDisplayFontScale = 1.2f;
         /// <summary>Training: stat bar fill (ms), "+3 POWER" float (ms), burst particles.</summary>
         public const float UiStatGainMs = 900f, UiFloaterMs = 1400f, UiFloaterRisePx = 54f;
         public const int UiBurstParticles = 14;
@@ -110,7 +110,7 @@ namespace Ringside
         public const float UiIntroHintDelayMs = 400f, UiIntroHintBlinkHz = 1.1f, UiIntroLetterboxPct = 7f;
 
         /// <summary>Title screen: still drift period (s, one there-and-back), darkening alpha over it.</summary>
-        public const float UiTitleStillDriftSeconds = 46f, UiTitleStillDim = 0.52f;
+        public const float UiTitleStillDriftSeconds = 46f, UiTitleStillDim = 0.22f;
 
         /// <summary>Training: flash card length (ms), fade in/out (ms), strip height (% of screen); Training tab header height (px).</summary>
         public const float UiTrainFlashMs = 1200f, UiTrainFlashFadeInMs = 160f, UiTrainFlashFadeOutMs = 320f, UiTrainFlashHeightPct = 40f;
