@@ -582,5 +582,6 @@ namespace Ringside.Career
         public int ShowdownWeeksReady;
         /// <summary>0 = not played, 1 = the player won it, -1 = the player lost it.</summary>
         public int ShowdownResult;
+        public StoryState Story = new StoryState();
     }
 }

@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace Ringside.UI
 {
-    /// <summary>Title: New Career / Continue / Load / Hall of Fame / Settings.</summary>
+    /// <summary>Title: Start Game / Continue / Load / Hall of Fame / Settings.</summary>
     public sealed class TitleScreen : UiScreen
     {
         protected override void Build(VisualElement root)
@@ -76,7 +76,7 @@ namespace Ringside.UI
                 var slot = latest.Slot;
                 menu.Add(Big("CONTINUE  ·  " + latest.Name + ", " + UiFormat.Week(latest.Week), () => App.LoadSlot(slot), UiKit.Red, UiKit.Paper));
             }
-            menu.Add(Big("NEW CAREER", App.ShowNewCareer, latest != null && latest.Ok ? UiKit.Yellow : UiKit.Red, latest != null && latest.Ok ? UiKit.Ink : UiKit.Paper));
+            menu.Add(Big("START GAME", App.StartGame, latest != null && latest.Ok ? UiKit.Yellow : UiKit.Red, latest != null && latest.Ok ? UiKit.Ink : UiKit.Paper));
             menu.Add(Big("LOAD", App.ShowLoad, UiKit.Paper, UiKit.Ink));
             menu.Add(Big("HALL OF FAME", App.ShowGlobalHallOfFame, UiKit.Paper, UiKit.Ink));
             menu.Add(Big("SETTINGS", () => App.ShowSettings(App.ShowTitle), UiKit.Paper, UiKit.Ink));

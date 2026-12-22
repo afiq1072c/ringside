@@ -4,7 +4,7 @@ namespace Ringside.Career
     /// THE SHOWDOWN scheduling rules (pure, testable). The Showdown is the climactic meeting with The Rival; it happens
     /// once per Rival (a new generation's new Rival gets their own). It is whichever comes FIRST of:
     ///   1. a title match against The Rival at Tier 3 (<see cref="Balance.ShowdownTitleMinTier"/>),
-    ///   2. the rivalry's one-time Grudge Match against The Rival at Tier 2+ (<see cref="Balance.ShowdownGrudgeMinTier"/>),
+    ///   2. the rivalry's one-time Grudge Match against The Rival at Tier 3 (<see cref="Balance.ShowdownGrudgeMinTier"/>),
     ///   3. the Final Match, when its opponent is The Rival,
     ///   4. a booking the career makes itself after <see cref="Balance.ShowdownForceAfterWeeks"/> match-weeks at Tier 3 with
     ///      The Rival there (so it ALWAYS happens in a normal career).

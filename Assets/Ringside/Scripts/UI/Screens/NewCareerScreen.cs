@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 
 namespace Ringside.UI
 {
-    /// <summary>New Career: name, look, archetype (stat preview + starting-trait pick), manager framing, difficulty, simple mode.</summary>
+    /// <summary>New Career: name, look, archetype (stat preview + starting-trait pick), difficulty, simple mode.</summary>
     public sealed class NewCareerScreen : UiScreen
     {
         public override bool OnBack() { App.ShowTitle(); return true; }
@@ -21,7 +21,6 @@ namespace Ringside.UI
         LookChoice _choice = WrestlerLook.ChoiceFromVariant(0);
         Archetype _arch = Archetype.Powerhouse;
         Trait _trait = StartingTraits.Default(Archetype.Powerhouse);
-        ManagerFraming _framing = ManagerFraming.NeverGoodEnough;
         Difficulty _difficulty;
         bool _simple;
         bool _dojo;
@@ -68,7 +67,7 @@ namespace Ringside.UI
             UiKit.Pad(root, 28);
 
             var top = UiKit.Row();
-            top.Add(UiKit.Headline("NEW CAREER", 56));
+            top.Add(UiKit.Headline("WHAT DO I CALL YOU?", 56));
             top.Add(UiKit.Grow());
             var quick = UiKit.Button("QUICK START: random rookie", QuickStart, UiKit.Yellow, null, 22);
             quick.tooltip = "Skip all of this: a random wrestler, straight to your first match.";
@@ -124,7 +123,7 @@ namespace Ringside.UI
             left.Add(UiKit.KeyValue("Taunt", _taunt));
             left.Add(UiKit.Button("Reroll story", () => { _storySeed++; RollStory(); Refresh(); }, UiKit.PaperDim, null, 15));
 
-            // ---------------- right: archetype, framing, difficulty
+            // ---------------- right: archetype, difficulty
             var right = UiKit.Column();
             right.style.flexGrow = 1;
             cols.Add(right);
@@ -185,18 +184,6 @@ namespace Ringside.UI
             pathCard.Add(pathRow);
             pathCard.Add(UiKit.Text(_dojo ? "Learn the hard way: wrestle seniors who will mostly beat you. Losses cost nothing. Good matches earn the dojo's respect and a head start when you graduate."
                                           : "Straight into the backyard scene: take offers, win, climb.", 15, UiKit.Muted));
-
-            var frameCard = UiKit.Card(UiKit.Paper, 18);
-            right.Add(frameCard);
-            frameCard.Add(UiKit.Section("Who are you to them?"));
-            foreach (ManagerFraming f in Enum.GetValues(typeof(ManagerFraming)))
-            {
-                var ff = f;
-                var b = UiKit.Button("\u201C" + UiFormat.FramingLine(f) + "\u201D", () => { _framing = ff; Refresh(); }, f == _framing ? UiKit.Yellow : UiKit.PaperDim, null, 18);
-                b.style.unityTextAlign = TextAnchor.MiddleLeft;
-                frameCard.Add(b);
-            }
-            frameCard.Add(UiKit.Text("Colors the falls and the Final Match arc.", 13, UiKit.Muted));
 
             var diffCard = UiKit.Card(UiKit.Paper, 18);
             right.Add(diffCard);
@@ -309,11 +296,9 @@ namespace Ringside.UI
         {
             var r = new System.Random(Environment.TickCount);
             var archetypes = (Archetype[])Enum.GetValues(typeof(Archetype));
-            var framings = (ManagerFraming[])Enum.GetValues(typeof(ManagerFraming));
             _name = _nick = _finisher = _signature = "";
             _arch = archetypes[r.Next(archetypes.Length)];
             _trait = StartingTraits.Default(_arch);
-            _framing = framings[r.Next(framings.Length)];
             _look = r.Next(6);
             _choice = WrestlerLook.ChoiceFromVariant(_look);
             _dojo = false;
@@ -352,7 +337,6 @@ namespace Ringside.UI
                 LookVariant = _look,
                 Look = _choice,
                 Nickname = (_nick ?? "").Trim(),
-                Framing = _framing,
                 Difficulty = _difficulty,
                 SimpleMode = _simple,
                 YoungLion = _dojo,

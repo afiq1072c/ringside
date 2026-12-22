@@ -16,3 +16,6 @@ commercial licence. Same filenames and similar lengths and levels as before, so 
 | finisher_sting.mp3 | 3 s | Brass-style hit. A-minor stack of detuned saws, fast filter-opening envelope, sub boom and noise transient, soft clip, hall reverb. |
 
 Seeded RNG, so re-running the script reproduces the same sounds.
+
+The story's sounds, made in code by Tools/AudioGen/synth_story.py (seeded too): story_phone.ogg (four rings of a wall phone),
+story_fall.ogg (a body on the mat, then one bell), story_snap.ogg (a kite string), story_wind.ogg and story_rain.ogg (loops).

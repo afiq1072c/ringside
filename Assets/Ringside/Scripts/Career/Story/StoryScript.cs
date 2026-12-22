@@ -93,7 +93,7 @@ namespace Ringside.Career
                 case StoryChapter.LearnToFall: return "Get through the first match.";
                 case StoryChapter.GoodSuit: return "Make it out of the back yards. Somebody is watching.";
                 case StoryChapter.EmptyChair: return "Make it to television.";
-                case StoryChapter.OneMoreMatch: return "Every career has a fall. Be there for it.";
+                case StoryChapter.OneMoreMatch: return "A bad night is coming. Be there for it.";
                 case StoryChapter.Greenwich: return "Reach the Grand Dome.";
                 case StoryChapter.PhoneCall: return "Watch Grant Sterling. Something is wrong.";
                 case StoryChapter.LastNight:
@@ -136,7 +136,7 @@ namespace Ringside.Career
             public B Quiet(float seconds) { _at += seconds; _s.Seconds = _at; return this; }
         }
 
-        const string Me = "ME", TheoName = "THEO", CraneName = "SILAS CRANE", GrantName = "GRANT STERLING", Kid = "{PLAYER}";
+        const string Me = "ME", TheoName = "THEO", CraneName = "SILAS CRANE", GrantName = "GRANT STERLING", Kid = "{PLAYER}", Stranger = "THE KID AT THE DOOR";
 
         /// <summary>A chapter as it plays now. <paramref name="won"/> matters after the first match and after the Showdown.</summary>
         public static StorySequence Build(StoryChapter chapter, string player, bool won = true)
@@ -158,6 +158,8 @@ namespace Ringside.Career
             }
             var q = b.Seq;
             q.Chapter = chapter; q.Title = TitleOf(chapter);
+            // A chapter opens with its name, as a film would; the opening and the last night do not stop for one.
+            if (chapter != StoryChapter.Prologue && chapter != StoryChapter.LastNight && chapter != StoryChapter.Ringside) q.Shots[0].Caption = q.Title.ToUpperInvariant();
             string name = string.IsNullOrEmpty(player) ? "The kid" : player;
             foreach (var s in q.Shots)
                 foreach (var l in s.Lines)
@@ -195,9 +197,12 @@ namespace Ringside.Career
             b.Shot("story_chair_after", StoryCut.Dissolve, 1.6f, 5.4f).Cam(1.12f, 0.5f, 0.55f, 1.75f, 0.5f, 0.92f);
             b.Shot("story_string", StoryCut.Dissolve, 1f, 5.4f, bed: "wind", sfx: "story_snap", sfxAt: 1.2f).Cam(1.1f, 0.52f, 0.4f, 1f, 0.5f, 0.5f);
             b.Shot("story_black", StoryCut.Dissolve, 1f, 1.2f, bed: "").Tell("I heard about it on the radio.", 1f);
-            b.Shot("story_door", StoryCut.Black, 2f, 4.2f, bed: "rain", caption: "FIFTEEN YEARS LATER").Cam(1f, 0.5f, 0.5f, 1.35f, 0.5f, 0.5f)
-                .Say("THE KID AT THE DOOR", "You're the one in the photograph. You were his partner.")
-                .Say("THE KID AT THE DOOR", "He told me, if I ever wanted to learn, find the one who holds the string.")
+            b.Shot("story_door", StoryCut.Black, 2f, 4.6f, bed: "rain", caption: "FIFTEEN YEARS LATER").Cam(1f, 0.5f, 0.5f, 1.22f, 0.5f, 0.5f)
+                .Say(Stranger, "You're the one in the photograph. You were his partner.");
+            b.Shot("story_photo", StoryCut.Cut, lead: 0.8f).Cam(1.25f, 0.5f, 0.5f, 1.4f, 0.53f, 0.46f).Quiet(2.6f);
+            b.Shot("story_door_boots", StoryCut.Cut, lead: 0.7f).Cam(2.6f, 0.6f, 0.6f, 2.9f, 0.6f, 0.62f)
+                .Say(Stranger, "He told me: if I ever wanted to learn, find the one who holds the string.");
+            b.Shot("story_door", StoryCut.Dissolve, 1f, 1.4f).Cam(1.2f, 0.5f, 0.48f, 1.5f, 0.52f, 0.46f)
                 .Tell("I should have told the truth, right there at the door.").Say(Me, "What do I call you?", 0.8f);
         }
 
@@ -212,7 +217,7 @@ namespace Ringside.Career
 
         static void LearnToFall(B b, bool won)
         {
-            b.Shot(won ? "story_won" : "story_lost", StoryCut.Black, 1f, won ? 1.2f : 2.8f, "").Cam(1.1f, 0.5f, 0.55f, 1.35f, 0.5f, 0.68f);
+            b.Shot(won ? "story_won" : "story_lost", StoryCut.Black, 1f, won ? 1.2f : 2.8f, "").Cam(1.08f, 0.5f, 0.64f, 1.35f, 0.5f, 0.7f);
             if (won) b.Say(Kid, "I won. So why does everything hurt?").Say(Me, "Because you don't know how to land.");
             else b.Say(Kid, "I lost.").Say(Me, "You got up. We can work with that.");
             b.Shot("story_hill_fall", StoryCut.Dissolve, 1.2f, 2f, KiteTheme, "wind").Cam(1.05f, 0.5f, 0.55f, 1.25f, 0.48f, 0.66f)
@@ -236,7 +241,7 @@ namespace Ringside.Career
         static void EmptyChair(B b)
         {
             b.Shot("story_studio", StoryCut.Black, 1f, 2.4f, CraneTheme).Cam(1f, 0.5f, 0.58f, 1.15f, 0.5f, 0.56f)
-                .Say(CraneName, "Has nobody told you about the chair?").Say(CraneName, "They kept one free at the Grand Dome, the night your father died. Ask your manager whose it was.");
+                .Say(CraneName, "Has nobody told you about the chair?").Say(CraneName, "They kept one free at the Grand Dome, the night your father died.").Say(CraneName, "Ask your manager whose it was.");
             b.Shot("story_whose", StoryCut.Black, 1.2f, 2f, "").Cam(1f, 0.5f, 0.6f, 1.3f, 0.5f, 0.62f)
                 .Say(Kid, "Was it yours?", 1.6f).Say(Me, "Yes.", 1.6f).Say(Kid, "You let me thank you.", 1.2f);
             b.Shot("story_turned", StoryCut.Black, 1.4f, 2f, KiteTheme).Cam(1f, 0.5f, 0.6f, 1.35f, 0.5f, 0.8f)
@@ -262,18 +267,18 @@ namespace Ringside.Career
                 .Say(GrantName, "Did you ring my dad? Is he coming tonight?").Say(CraneName, "I rang him, Grant. He said no.", 1f)
                 .Say(CraneName, "One more match.", 0.8f);
             b.Shot("story_grant_walk", lead: 1.6f).Cam(1f, 0.5f, 0.58f, 1.12f, 0.5f, 0.58f)
-                .Say(Kid, "He can hardly stand up.").Say(Me, "I know.").Tell("I had heard the story of Theo's last night a hundred times. I had never heard that part.", 0.8f);
+                .Say(Kid, "He can hardly stand up.").Say(Me, "I know.").Tell("I had heard about Theo's last night a hundred times.").Tell("I had never seen it.", 0.8f);
         }
 
         static void PhoneCall(B b)
         {
             b.Shot("story_rain", StoryCut.Black, 1.2f, 3f, "", "rain").Cam(1f, 0.5f, 0.5f, 1.25f, 0.58f, 0.52f)
-                .Say(GrantName, "I rang my dad myself. Nobody had called him. He'd been sitting by the phone.", 0.8f)
-                .Say(GrantName, "Crane tells it like a joke. He says he used the same line on the Red Kite.");
+                .Say(GrantName, "I rang my dad myself. Nobody had ever called him.").Say(GrantName, "He'd been sitting by the phone.", 0.8f)
+                .Say(GrantName, "Crane laughed. He said he used the same line on the Red Kite.");
             b.Shot("story_onemore", StoryCut.Cut, lead: 1.2f, music: CraneTheme, bed: "").Cam(1.15f, 0.48f, 0.62f, 1.3f, 0.52f, 0.58f)
                 .Say(TheoName, "Did you ring? There's a chair out there.").Say(CraneName, "I rang. The answer was no.", 0.9f).Say(CraneName, "One more match, Theo.");
             b.Shot("story_phone_quiet", StoryCut.Black, 1.4f, 2.6f, "").Cam(1.25f, 0.5f, 0.4f, 1.9f, 0.545f, 0.36f)
-                .Tell("I was home that night. I'd made up my mind that if it rang, I would answer.", 1.8f).Tell("It never rang.", 2.4f);
+                .Tell("I was home that night. I'd promised myself that if it rang, I would answer.", 1.8f).Tell("It never rang.", 2.4f);
             b.Shot("story_he_asked", StoryCut.Black, 1f, 1.6f, KiteTheme, "rain").Cam(1.1f, 0.5f, 0.55f, 1.3f, 0.5f, 0.62f)
                 .Say(Kid, "He asked for you.", 2.6f);
         }
@@ -281,7 +286,7 @@ namespace Ringside.Career
         /// <summary>Before the Showdown (the words around it are ShowdownScript's).</summary>
         static void LastNight(B b)
         {
-            b.Shot("story_two_chairs", StoryCut.Black, 1.2f, 1.6f).Cam(1.3f, 0.5f, 0.7f, 1f, 0.5f, 0.62f)
+            b.Shot("story_two_chairs", StoryCut.Black, 1.2f, 1.6f, "", "crowd").Cam(1.3f, 0.5f, 0.7f, 1f, 0.5f, 0.62f)
                 .Tell("I put out two chairs that night.", 0.8f);
         }
 

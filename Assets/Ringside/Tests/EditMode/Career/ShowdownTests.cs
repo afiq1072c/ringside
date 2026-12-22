@@ -9,12 +9,12 @@ namespace Ringside.Tests.Career
     public class ShowdownTests
     {
         [Test]
-        public void Rules_TitleAtTier3_GrudgeAtTier2_FinalMatch()
+        public void Rules_TitleAtTier3_GrudgeAtTier3_FinalMatch()
         {
             Assert.IsTrue(ShowdownRules.Qualifies(false, true, false, false, 3, true, false, false, false), "tier 3 title match vs the rival");
             Assert.IsFalse(ShowdownRules.Qualifies(false, true, false, false, 2, true, false, false, false), "tier 2 title match alone is not enough");
-            Assert.IsTrue(ShowdownRules.Qualifies(false, true, false, false, 2, false, true, false, false), "tier 2 grudge match vs the rival");
-            Assert.IsFalse(ShowdownRules.Qualifies(false, true, false, false, 1, false, true, false, false), "tier 1 grudge is too early");
+            Assert.IsTrue(ShowdownRules.Qualifies(false, true, false, false, 3, false, true, false, false), "tier 3 grudge match vs the rival");
+            Assert.IsFalse(ShowdownRules.Qualifies(false, true, false, false, 2, false, true, false, false), "tier 2 grudge is too early: the story ends at the Dome");
             Assert.IsTrue(ShowdownRules.Qualifies(false, true, false, false, 1, false, false, true, false), "final match vs the rival");
             Assert.IsFalse(ShowdownRules.Qualifies(false, false, false, false, 3, true, true, true, true), "not the rival");
             Assert.IsFalse(ShowdownRules.Qualifies(false, true, false, false, 3, true, false, false, false, 2), "a tier 3 title match the week you arrive is not the Showdown yet");
@@ -105,12 +105,12 @@ namespace Ringside.Tests.Career
         [Test]
         public void Script_BankHasNoUnfilledSlots_AndIsDeterministic()
         {
-            foreach (ManagerFraming f in System.Enum.GetValues(typeof(ManagerFraming)))
+            foreach (bool story in new[] { true, false })
             {
                 var c = new ShowdownContext
                 {
                     PlayerName = "Test Kid", RivalName = "\"Golden Boy\" Grant Sterling", RivalManager = "Silas Crane", ArenaName = "Apex Arena",
-                    PromotionName = "Apex", TitleName = "World Title", Framing = f, Seed = 7, IsTitleMatch = true,
+                    PromotionName = "Apex", TitleName = "World Title", Story = story, Seed = 7, IsTitleMatch = true,
                 };
                 var a = ShowdownScript.BuildIntro(c); var b = ShowdownScript.BuildIntro(c);
                 for (int i = 0; i < a.Beats.Count; i++)

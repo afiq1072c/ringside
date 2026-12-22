@@ -49,7 +49,7 @@ namespace PixelPreview
             if (a <= 0f) return;
             var c = CineStage.Render(scenes[i], local);
             StoryTimeline.Camera(q.Shots[i], local, false, out float u, out float v, out float w, out float h);
-            int top = (int)(H * (1f - StoryTimeline.PictureShare) / 2f), ph = H - 2 * top;
+            int top = (int)(H * StoryTimeline.TopShare), ph = (int)(H * StoryTimeline.PictureShare);
             for (int y = 0; y < ph; y++)
             {
                 int sy = Math.Clamp((int)((v - h / 2 + h * (y + 0.5f) / ph) * c.Height), 0, c.Height - 1);
@@ -82,7 +82,7 @@ namespace PixelPreview
                             float t = StoryTimeline.StartOf(q, i) + Math.Max(q.Shots[i].FadeIn, q.Shots[i].Seconds * (0.08f + 0.44f * k));
                             t = Math.Min(t, StoryTimeline.StartOf(q, i) + q.Shots[i].Seconds - 0.05f);
                             Frame(q, sc, t, W, H, rgb);
-                            for (int y = 32; y < H - 32; y++) for (int x = 0; x < W; x++) { int o = (y * W + x) * 3; sheet.Set(k * (W + 4) + x, i * (H - 60) + y - 32, new Rgba(rgb[o], rgb[o + 1], rgb[o + 2])); }
+                            for (int y = 14; y < 220; y++) for (int x = 0; x < W; x++) { int o = (y * W + x) * 3; sheet.Set(k * (W + 4) + x, i * (H - 60) + y - 14, new Rgba(rgb[o], rgb[o + 1], rgb[o + 2])); }
                         }
                     Png.Save(sheet, Path.Combine(outDir, "shots_" + ch + (won ? "" : "_lost") + ".png"));
                     Console.WriteLine(ch + " " + q.Seconds.ToString("0.0", CultureInfo.InvariantCulture) + " s, " + q.Shots.Count + " shots");
@@ -99,7 +99,7 @@ namespace PixelPreview
             var q = StoryScript.Build(ch, "Jon Raze", won); var sc = ScenesOf(q);
             const int W = 1280, H = 720, Fps = 24; float total = q.Seconds + 1.2f;
             var ass = new StringBuilder("[Script Info]\nPlayResX: 1280\nPlayResY: 720\nWrapStyle: 0\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Italic, Spacing, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV\n"
-                + "Style: Line,Outfit,29,&H00F0ECE8,&H00000000,&H00000000,0,0,0.3,1,0,0,8,90,90,662\nStyle: Who,Outfit SemiBold,17,&H005A5AE0,&H00000000,&H00000000,0,0,3,1,0,0,8,90,90,640\nStyle: Cap,Bebas Neue,44,&H00F0ECE8,&H00000000,&H00000000,0,0,8,1,0,1,1,70,90,120\n"
+                + "Style: Line,Outfit,37,&H00FFFFFF,&H00000000,&H00000000,0,0,0.3,1,0,0,8,60,60,624\nStyle: Who,Outfit SemiBold,21,&H006C6CFF,&H00000000,&H00000000,0,0,3,1,0,0,8,90,90,598\nStyle: Cap,Bebas Neue,44,&H00FFFFFF,&H00000000,&H00000000,0,0,8,1,0,1,1,70,90,160\n"
                 + "[Events]\nFormat: Layer, Start, End, Style, Text\n");
             var ins = new StringBuilder(); var fx = new StringBuilder(); var mix = new StringBuilder(); int n = 1;
             string res = Path.GetFullPath(Path.Combine(outDir, ".")); string root = AppContext.BaseDirectory; while (!Directory.Exists(Path.Combine(root, "Assets"))) root = Path.GetDirectoryName(root);

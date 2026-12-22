@@ -69,7 +69,10 @@ namespace Ringside.Animation.Pixel
         }
 
         /// <summary>A memory of somebody who wore red: the red stays.</summary>
-        public static Rgba GreyKeepRed(Rgba p) => p.R > 60 && p.G < p.R * 0.40f && p.B < p.R * 0.45f ? p : Grey(p);
+        public static Rgba GreyKeepRed(Rgba p) => IsRed(p) ? p : Grey(p);
+
+        /// <summary>Cloth red, its shade and its highlight; never skin or brown hair, which have more green than blue.</summary>
+        static bool IsRed(Rgba p) => p.R > 60 && p.G < p.R * 0.62f && System.Math.Abs(p.G - p.B) < p.R * 0.12f;
 
         /// <summary>The lights are off.</summary>
         public static Rgba Dark(Rgba p) => new Rgba((byte)(p.R * 0.26f + 4), (byte)(p.G * 0.28f + 5), (byte)(p.B * 0.40f + 12), p.A);
@@ -78,7 +81,7 @@ namespace Ringside.Animation.Pixel
         public static Rgba Silhouette(Rgba p) => new Rgba(12, 10, 20, p.A);
 
         /// <summary>A silhouette whose red boots still catch the light.</summary>
-        public static Rgba SilhouetteKeepRed(Rgba p) => p.R > 60 && p.G < p.R * 0.40f && p.B < p.R * 0.45f ? p.Shade(0.8f) : Silhouette(p);
+        public static Rgba SilhouetteKeepRed(Rgba p) => IsRed(p) ? p.Shade(0.8f) : Silhouette(p);
 
         /// <summary>A smaller copy of a sprite with hard pixels: each new pixel takes the commonest colour under it, and
         /// the outline is kept.</summary>

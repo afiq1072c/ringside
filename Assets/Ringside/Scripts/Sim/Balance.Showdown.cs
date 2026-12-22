@@ -10,7 +10,11 @@ namespace Ringside
         /// <summary>A title match against The Rival at this tier or higher is the Showdown.</summary>
         public const int ShowdownTitleMinTier = 3;
         /// <summary>The rivalry's one-time Grudge Match against The Rival at this tier or higher is the Showdown (if it comes first).</summary>
-        public const int ShowdownGrudgeMinTier = 2;
+        public const int ShowdownGrudgeMinTier = 3; // the story ends at the Grand Dome, not on the way there
+        /// <summary>The story: quiet weeks between two chapters, and from the night at the Dome to the phone call.</summary>
+        public const int StoryGapWeeks = 2, StoryPhoneCallWeeks = 6;
+        /// <summary>From the empty chair to the night the manager says no: after a lost match, or at the latest.</summary>
+        public const int StoryBadNightWeeks = 7, StoryBadNightLatestWeeks = 12;
         /// <summary>A natural Tier 3 title meeting counts as the Showdown only after this many weeks at Tier 3 (it should not land the week you arrive).</summary>
         public const int ShowdownMinWeeksAtTier3 = 10;
         /// <summary>The Rival must have climbed to this tier before the Showdown is forced onto the calendar.</summary>

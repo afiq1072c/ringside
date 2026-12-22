@@ -253,7 +253,7 @@ namespace Ringside.Career
             {
                 Id = NextId("fall"), Type = f.PendingType, Cycle = p.FallsThisWrestler + 1, WeekPresented = _s.Week, FromTier = t,
                 IsFirstFall = _s.FallCycleCount == 0, RequiresConfirmation = true,
-                FramingLine = "This is where legends are made. " + PresetWrestlers.FramingLine(_s.Framing),
+                FramingLine = "This is where legends are made.",
             };
             if (fe.IsFirstFall)
                 fe.FirstFallLine = "Every career falls. This one is the point, not a punishment: the climb back is faster, different, and yours. Nothing you've built is lost.";

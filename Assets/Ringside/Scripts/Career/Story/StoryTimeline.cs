@@ -23,6 +23,8 @@ namespace Ringside.Career
     {
         /// <summary>The picture is a wide strip (about 2.35:1): this share of a 16:9 screen's height. Words sit in the bar below it.</summary>
         public const float PictureShare = 0.76f;
+        /// <summary>The bar above it; the rest is the bar below, tall enough for the speaker and two lines.</summary>
+        public const float TopShare = 0.055f;
         public const float LineFade = 0.35f;
 
         static float Clamp01(float x) => x < 0f ? 0f : x > 1f ? 1f : x;
@@ -47,11 +49,17 @@ namespace Ringside.Career
             return m;
         }
 
+        /// <summary>How far along its move the camera is, 0 to 1: never quite stops, never jerks.</summary>
+        public static float Travel(StoryShot s, float local)
+        {
+            float p = s.Seconds <= 0f ? 1f : Clamp01(local / s.Seconds);
+            return (p + Smooth(p)) * 0.5f;
+        }
+
         /// <summary>The part of the 16:9 picture the camera shows: centre and size, 0 to 1 (v runs down), kept inside.</summary>
         public static void Camera(StoryShot s, float local, bool still, out float u, out float v, out float w, out float h)
         {
-            float p = still ? 0.5f : s.Seconds <= 0f ? 1f : Clamp01(local / s.Seconds);
-            p = (p + Smooth(p)) * 0.5f; // never quite stops, never jerks
+            float p = still ? 0.5f : Travel(s, local);
             float z = Math.Max(1f, s.Zoom0 + (s.Zoom1 - s.Zoom0) * p);
             u = s.U0 + (s.U1 - s.U0) * p; v = s.V0 + (s.V1 - s.V0) * p;
             w = 1f / z; h = PictureShare / z;

@@ -94,7 +94,7 @@ namespace Ringside.UI
 
             if (match != null)
             {
-                if (match.Won && p.Wins == 1) Add(65, "first_win", "YOUR FIRST WIN");
+                if (match.Won && p.Wins == 1 && !(career.StoryRunning && p.Matches == 1)) Add(65, "first_win", "YOUR FIRST WIN");
                 var mine = match.Config?.TeamA;
                 if (match.Won && mine != null && mine.Count > 0 && team != null && team.Count > 0 && Total(team[0]) - Total(mine[0]) >= 25)
                     Add(55, "upset", "NOBODY SAW THAT COMING");

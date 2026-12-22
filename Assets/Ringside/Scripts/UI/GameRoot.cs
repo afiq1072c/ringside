@@ -137,6 +137,14 @@ namespace Ringside.UI
         }
 
         public void ShowNewCareer() => Router.Show(new NewCareerScreen());
+
+        /// <summary>START GAME: a slow fade to black, the story's opening, then its last question: "What do I call you?"</summary>
+        public void StartGame() => StoryPlayer.FromTitle(this, () =>
+        {
+            Ringside.Presentation.Music.Play(StoryScript.KiteTheme, 0.6f, 2f);
+            ShowNewCareer();
+        });
+
         public void ShowLoad() => Router.Show(new LoadScreen());
         public void ShowSettings(Action back) => Router.Show(new SettingsScreen(back));
         public void ShowGlobalHallOfFame() => Router.Show(new HallOfFameScreen());

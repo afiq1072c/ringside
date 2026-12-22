@@ -392,7 +392,7 @@ namespace Ringside.UI
             float t = Mathf.Clamp01(_t);
             float z = Mathf.Max(Balance.UiCineMinZoom, Mathf.Lerp(_shot.Zoom0, _shot.Zoom1, t));
             float u = Mathf.Lerp(_shot.U0, _shot.U1, t), v = Mathf.Lerp(_shot.V0, _shot.V1, t);
-            if (_scene != null)
+            if (_scene != null && !_scene.ExactFrame)
             {
                 // Keep their push and drift, centred on the scene's action.
                 z *= _scene.Zoom / 1.15f;

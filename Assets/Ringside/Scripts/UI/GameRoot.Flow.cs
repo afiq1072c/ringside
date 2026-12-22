@@ -138,8 +138,15 @@ namespace Ringside.UI
             var looks = new WrestlerLook[4];
             looks[0] = WrestlerLook.Of(Career.Player);
 
+            var story = Career.StoryBeforeMatch(pm);
+            if (story.Count > 0)
+            {
+                StoryPlayer.Play(this, story, true, () => ShowTape(pm, looks, kind));
+                return;
+            }
+
             int generation = Career.Save.Generation;
-            if (Career.Player.Matches == 0 && _debutShown != generation)
+            if (generation > 0 && Career.Player.Matches == 0 && _debutShown != generation)
             {
                 _debutShown = generation;
                 if (CareerScenes.ShouldPlay(this, "debut:" + generation))
@@ -304,6 +311,14 @@ namespace Ringside.UI
             if (report != null) Autosave();
             var steps = new List<Action<Action>>();
 
+            bool wonIt = report?.Match != null && report.Match.Won;
+            if (_showdownEnding != null && Career.StoryRunning && !Career.StorySeen(StoryChapter.Ringside))
+            {
+                // The end of the story is the ending, won or lost.
+                bool won = _showdownEnding.Won;
+                _showdownEnding = null;
+                steps.Add(next => StoryPlayer.Play(this, new List<StoryChapter> { StoryChapter.Ringside }, won, next));
+            }
             if (_showdownEnding != null)
             {
                 var end = _showdownEnding;
@@ -337,6 +352,9 @@ namespace Ringside.UI
                 if (intro == null) { next(); return; }
                 Router.PushModal(Interstitials.TierIntro(this, intro, () => { Career.AcknowledgeTierIntro(); Autosave(); next(); }));
             });
+
+            // The story last: it leads into the hub, or into the fall.
+            steps.Add(next => StoryPlayer.Play(this, Career.StoryAfterWeek(report?.Match != null && !wonIt), wonIt, next));
 
             Action finish = () =>
             {

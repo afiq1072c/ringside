@@ -20,11 +20,15 @@ namespace Ringside.Animation.Pixel
         public static PixelLook Theo(CineCast cast)
         {
             var kid = cast?.Player ?? new PixelLook();
-            return new PixelLook { Skin = kid.Skin, Hair = kid.Hair, Trunks = StoryArt.KiteRed, Boots = StoryArt.KiteRed, Head = PixelHead.ShortHair, Body = PixelBody.Standard };
+            return new PixelLook { Skin = kid.Skin, Hair = kid.Hair, Trunks = StoryArt.KiteRed, Boots = StoryArt.KiteRed, Tights = true, Head = PixelHead.ShortHair, Body = PixelBody.Standard };
         }
 
         static PixelLook Child(PixelLook parent, Rgba jacket) => new PixelLook
         { Skin = parent.Skin, Hair = parent.Hair, Trunks = jacket, Boots = Rgba.Hex(0xD8D8E0), Head = PixelHead.ShortHair, Body = PixelBody.Light };
+
+        /// <summary>The same person in a red jacket.</summary>
+        static PixelLook Dad(PixelLook l) => new PixelLook
+        { Skin = l.Skin, Hair = l.Hair, Trunks = StoryArt.KiteRed, Boots = l.Boots, Head = l.Head, Archetype = l.Archetype, Body = l.Body };
 
         static readonly Rgba MyCoat = Rgba.Hex(0x3C4048), MyHair = Rgba.Hex(0x6A6664);
         const float F = PixelLargePainter.FeetY;
@@ -100,13 +104,29 @@ namespace Ringside.Animation.Pixel
                 };
             },
             ["story_black"] = (s, k) => s.SetName = "black",
+            ["story_door_boots"] = (s, k) => Shots["story_door"](s, k),
+            ["story_photo"] = (s, k) =>
+            {
+                // The two of us, in the frame by the door. Lightning crosses the glass.
+                s.SetName = "grey:IndieHall";
+                Shape(s.Add(new PixelLook { Body = PixelBody.Heavy })).At(0f, 196f, 240f, "idle");
+                var th = Memory(s.Add(Theo(k))); th.Face = PixelFace.Happy; th.At(0f, 282f, 244f, "idle.down");
+                s.Front = (c, t) =>
+                {
+                    Rgba wood = Rgba.Hex(0x3A2C2A), lit = Rgba.Hex(0x5A4640), wall = Rgba.Hex(0x15131C);
+                    c.FillRect(0, 0, 90, 270, wall); c.FillRect(390, 0, 90, 270, wall); c.FillRect(0, 0, 480, 34, wall); c.FillRect(0, 252, 480, 18, wall);
+                    c.FillRect(84, 28, 312, 12, wood); c.FillRect(84, 28, 312, 3, lit); c.FillRect(84, 246, 312, 12, wood); c.FillRect(84, 28, 12, 230, wood); c.FillRect(84, 28, 3, 230, lit); c.FillRect(384, 28, 12, 230, wood);
+                    c.FillPolygon(new[] { 300f, 340f, 250f, 210f }, new[] { 40f, 40f, 246f, 246f }, new Rgba(220, 230, 250, 14), true);
+                    Lightning(c, t - 1.5f);
+                };
+            },
             ["story_door"] = (s, k) =>
             {
                 s.SetName = "door"; s.Fx = CineFx.None;
                 var a = s.Add(new PixelLook { Boots = Rgba.Hex(0x101010), Trunks = Rgba.Hex(0x101010) }); a.Tint = StoryArt.Silhouette; a.TintName = "sil"; a.Outfit = PixelOutfit.Tracksuit;
                 a.At(0f, 240f, 232f, "idle.down");
                 s.Behind = (c, t) => { for (int i = 0; i < 46; i++) { int y = 22 + (int)((i * 37 + t * 210) % 180), x = 186 + i * 53 % 108; c.Line(x, y, x - 1, Math.Min(206, y + 6), new Rgba(220, 232, 250, 110), true); } };
-                s.Front = (c, t) => StoryArt.Boots(c, 284, 180); // held by the laces
+                s.Front = (c, t) => { StoryArt.Boots(c, 284, 180); Lightning(c, t - 6.2f); }; // held by the laces
             },
 
             // ---------------------------------------------------------------- 1 the boots
@@ -118,7 +138,7 @@ namespace Ringside.Animation.Pixel
             },
             ["story_curtain"] = (s, k) =>
             {
-                s.SetName = "Curtain";
+                s.SetName = "Backyard"; // the first ring, before anybody comes
                 s.Add(k.Player).At(0f, 240f, 256f, "idle.up");
             },
             ["story_first_chair"] = (s, k) => ChairShot(s, "ringside_yard", true, true),
@@ -130,8 +150,9 @@ namespace Ringside.Animation.Pixel
             {
                 s.SetName = "grey:hill";
                 var th = Theo(k);
-                Memory(s.Add(th)).At(0f, 176f, F, PixelCutsceneArt.ActKneel).At(3.4f, 176f, F, PixelCutsceneArt.ActHelpUp);
-                var c0 = s.Add(Child(th, Rgba.Hex(0xB8BAC4))); c0.Outfit = PixelOutfit.Tracksuit; c0.Scale = 0.6f; Memory(c0);
+                var da = Memory(s.Add(Dad(th))); da.Outfit = PixelOutfit.Tracksuit;
+                da.At(0f, 176f, F, PixelCutsceneArt.ActKneel).At(3.4f, 176f, F, PixelCutsceneArt.ActHelpUp);
+                var c0 = s.Add(Child(th, Rgba.Hex(0x4C4E5C))); c0.Outfit = PixelOutfit.Tracksuit; c0.Scale = 0.6f; Memory(c0);
                 c0.At(0f, 300f, F, "hands-up", true).At(1.2f, 300f, F, "down", true).At(3.8f, 292f, F, "idle", true);
             },
             ["story_again"] = (s, k) =>
@@ -345,9 +366,10 @@ namespace Ringside.Animation.Pixel
         {
             s.SetName = memory ? "grey:hill" : "hill";
             var th = Theo(k);
-            if (memory) Memory(s.Add(th)).At(0f, 128f, F, PixelCutsceneArt.ActKneel);
-            else { var p = s.Add(k.Player); p.Outfit = PixelOutfit.Tracksuit; p.Face = PixelFace.Happy; p.At(0f, 128f, F, PixelCutsceneArt.ActKneel); }
-            var kid = s.Add(Child(memory ? th : new PixelLook { Hair = Rgba.Hex(0x5A3A1E), Skin = Rgba.Hex(0xD8A070) }, memory ? Rgba.Hex(0xB8BAC4) : Rgba.Hex(0x3C78B8)));
+            // Everyday clothes and a red jacket, both times: the second hill is the first one, handed on.
+            if (memory) { var p = Memory(s.Add(Dad(th))); p.Outfit = PixelOutfit.Tracksuit; p.Face = PixelFace.Happy; p.At(0f, 128f, F, PixelCutsceneArt.ActKneel); }
+            else { var p = s.Add(Dad(k.Player)); p.Outfit = PixelOutfit.Tracksuit; p.Face = PixelFace.Happy; p.At(0f, 128f, F, PixelCutsceneArt.ActKneel); }
+            var kid = s.Add(Child(memory ? th : new PixelLook { Hair = Rgba.Hex(0x5A3A1E), Skin = Rgba.Hex(0xD8A070) }, memory ? Rgba.Hex(0x4C4E5C) : Rgba.Hex(0x3C78B8)));
             kid.Outfit = PixelOutfit.Tracksuit; kid.Scale = 0.6f; kid.Face = PixelFace.Happy;
             if (memory) Memory(kid);
             kid.At(0f, 218f, F, PixelCutsceneArt.ActHelpUp);
@@ -379,6 +401,14 @@ namespace Ringside.Animation.Pixel
                 if (me) StoryArt.SeatedBack(c, 240, 252, MyCoat, MyHair); else StoryArt.Chair(c, 240, 250);
                 if (boots) StoryArt.Boots(c, 316, 252);
             };
+        }
+
+        /// <summary>Two quick flickers, then gone.</summary>
+        static void Lightning(PixelCanvas c, float t)
+        {
+            if (t < 0f || t > 0.7f) return;
+            float a = t < 0.08f ? 0.34f : t < 0.16f ? 0.06f : 0.26f * (1f - (t - 0.16f) / 0.54f);
+            c.FillRect(0, 0, c.Width, c.Height, new Rgba(206, 220, 255, (byte)(255 * a)), true);
         }
 
         static void Flash(PixelCanvas c, float t)

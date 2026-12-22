@@ -1,0 +1,269 @@
+using System;
+using System.Collections.Generic;
+using Ringside.Career;
+using Ringside.Presentation;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Ringside.UI
+{
+    /// <summary>
+    /// Plays the story (words and shots: Career/Story/StoryScript, timing: StoryTimeline, pictures: StoryScenes) as a
+    /// film: a wide strip, slow camera, cuts, dissolves and fades, the words in the bar below, no voices. It runs by
+    /// itself; click, Space or Enter goes to the next line, Esc or Skip ends the scene. The whole thing is one quiet
+    /// modal, so whatever comes next is already waiting under the black.
+    /// </summary>
+    public static class StoryPlayer
+    {
+        /// <summary>Seconds of the fade from the title screen, the black after it, and the fade at a chapter's end.</summary>
+        const float TitleFade = 2.6f, TitleHold = 0.9f, EndFade = 1.2f;
+        const float HintSeconds = 5f;
+
+        static readonly Color White = Color.white, Red = new Color(1f, 0.42f, 0.42f);
+
+        /// <summary>The autoplayer tests careers, not films.</summary>
+        public static bool Off => PlayerPrefs.GetInt(Autoplayer.FlagKey, 0) == 1 || UnityEngine.Object.FindAnyObjectByType<Autoplayer>() != null;
+
+        /// <summary>START GAME: the title fades slowly to black, the music with it, and the story opens. Then <paramref name="done"/>.</summary>
+        public static void FromTitle(GameRoot app, Action done)
+        {
+            if (Off) { done?.Invoke(); return; }
+            Run(app, new List<StorySequence> { StoryScript.Build(StoryChapter.Prologue, "") }, TitleFade, TitleHold, done);
+        }
+
+        /// <summary>Chapters of the running career, one after the other, each marked as told. Calls next at the end (at once when there are none).</summary>
+        public static void Play(GameRoot app, List<StoryChapter> chapters, bool won, Action next)
+        {
+            if (chapters == null || chapters.Count == 0) { next?.Invoke(); return; }
+            var career = app.Career;
+            var films = new List<StorySequence>();
+            foreach (var c in chapters)
+            {
+                films.Add(StoryScript.Build(c, career.StoryName(c), won));
+                career.MarkStory(c, won);
+            }
+            if (career.PendingMatch == null) app.Autosave();
+            if (Off) { next?.Invoke(); return; }
+            Run(app, films, 0f, 0f, next);
+        }
+
+        /// <summary>A chapter again, from the hub.</summary>
+        public static void Again(GameRoot app, StoryChapter c)
+        {
+            var career = app.Career;
+            bool won = c == StoryChapter.Ringside ? career.Save.ShowdownResult >= 0 : career.Story.FirstMatchWon;
+            Run(app, new List<StorySequence> { StoryScript.Build(c, career.StoryName(c), won) }, 0.8f, 0.2f, Music.PlayHub);
+        }
+
+        // ------------------------------------------------------------------ the film
+
+        static void Run(GameRoot app, List<StorySequence> films, float fadeOut, float hold, Action done)
+        {
+            Cinematics.FoeName = null; // the Rival of these scenes is Grant Sterling, not last week's opponent
+            Cinematics.FriendName = null;
+            var root = UiKit.Fill(new VisualElement { name = "Story", pickingMode = PickingMode.Position });
+            root.AddToClassList(PadNav.OwnPadClass);
+            root.style.backgroundColor = Color.black;
+            root.style.overflow = Overflow.Hidden;
+            root.style.opacity = fadeOut > 0f ? 0f : 1f;
+
+            var strip = new VisualElement { name = "Picture", pickingMode = PickingMode.Ignore };
+            strip.style.position = Position.Absolute; strip.style.left = 0; strip.style.right = 0;
+            strip.style.top = Length.Percent(StoryTimeline.TopShare * 100f); strip.style.height = Length.Percent(StoryTimeline.PictureShare * 100f);
+            strip.style.overflow = Overflow.Hidden;
+            root.Add(strip);
+            var views = UiKit.Fill(new VisualElement { pickingMode = PickingMode.Ignore });
+            strip.Add(views);
+            var dark = UiKit.Fill(new VisualElement { pickingMode = PickingMode.Ignore });
+            dark.style.backgroundColor = Color.black;
+            strip.Add(dark);
+
+            var caption = UiKit.Headline("", 46, White);
+            caption.style.position = Position.Absolute; caption.style.left = 70; caption.style.bottom = 24;
+            caption.style.letterSpacing = 10; caption.style.unityTextOutlineWidth = 0; caption.style.opacity = 0f;
+            caption.pickingMode = PickingMode.Ignore;
+            strip.Add(caption);
+
+            var words = new VisualElement { pickingMode = PickingMode.Ignore };
+            words.style.position = Position.Absolute; words.style.left = 50; words.style.right = 50; words.style.bottom = 0;
+            words.style.top = Length.Percent((StoryTimeline.TopShare + StoryTimeline.PictureShare) * 100f);
+            words.style.alignItems = Align.Center; words.style.paddingTop = 8;
+            root.Add(words);
+            var who = UiKit.Text("", 21, Red, true);
+            who.style.letterSpacing = 4; who.style.unityTextAlign = TextAnchor.MiddleCenter; who.style.height = 28;
+            words.Add(who);
+            var line = UiKit.Text("", 36, White);
+            line.style.unityTextAlign = TextAnchor.UpperCenter; line.style.whiteSpace = WhiteSpace.Normal;
+            words.Add(line);
+
+            var hint = UiKit.Text("CLICK / SPACE: NEXT     ESC: SKIP", 14, new Color(1f, 1f, 1f, 0.7f), true);
+            hint.style.position = Position.Absolute; hint.style.left = 22; hint.style.bottom = 10; hint.style.letterSpacing = 3;
+            hint.pickingMode = PickingMode.Ignore;
+            root.Add(hint);
+
+            var sound = new Sound(app.transform);
+            bool finished = false;
+            Action finish = () =>
+            {
+                if (finished) return;
+                finished = true;
+                sound.End();
+                Curtain.Dip(app.transform);
+                try { done?.Invoke(); } // under the black, so the next screen is there when it lifts
+                catch (Exception e) { Debug.LogException(e); }
+                app.Router.CloseModal(root, true);
+            };
+            var skip = UiKit.Button("Skip", finish, new Color(0f, 0f, 0f, 0.55f), UiKit.Paper, 15);
+            skip.style.position = Position.Absolute; skip.style.right = 18; skip.style.bottom = 8; skip.style.marginRight = 0;
+            UiKit.SetButtonBorder(skip, UiKit.Paper, 2);
+            root.Add(skip);
+
+            float last = -1f, lead = fadeOut + hold, t = 0f, hintUntil = lead + HintSeconds, now = 0f;
+            root.RegisterCallback<PointerMoveEvent>(e => { if (e.deltaPosition.sqrMagnitude > 4f) hintUntil = Mathf.Max(hintUntil, now + 2.5f); });
+            int film = 0, shot = -1, sfxShot = -1;
+            var open = new Dictionary<int, StillView>();
+            if (fadeOut > 0f) Music.Stop(fadeOut);
+
+            Interstitials.OnAttach(root, () =>
+            {
+                app.Router.SetDismiss(root, finish);
+                Cinematics.Loop(root, clock =>
+                {
+                    if (finished) return false;
+                    float dt = last < 0f ? 0f : Mathf.Min(0.1f, clock - last);
+                    last = clock; now += dt;
+                    var press = now > 0.35f ? ShowdownCutscene.ReadInput() : ShowdownCutscene.Press.None;
+                    if (press == ShowdownCutscene.Press.Skip) { finish(); return false; }
+                    float h = Mathf.Clamp01((hintUntil - now) / 0.6f);
+                    hint.style.opacity = h; skip.style.opacity = h;
+
+                    if (now < lead)
+                    {
+                        float k = Mathf.Clamp01(now / Mathf.Max(0.01f, fadeOut));
+                        root.style.opacity = k * k * (3f - 2f * k);
+                        dark.style.opacity = 1f;
+                        return true;
+                    }
+                    root.style.opacity = 1f;
+
+                    var q = films[film];
+                    if (press == ShowdownCutscene.Press.Next) t = StoryTimeline.NextBeat(q, t);
+                    else t += dt;
+                    if (t >= q.Seconds)
+                    {
+                        if (++film >= films.Count) { finish(); return false; }
+                        foreach (var v in open.Values) v.RemoveFromHierarchy();
+                        open.Clear(); shot = sfxShot = -1; t = 0f;
+                        q = films[film];
+                    }
+
+                    var m = StoryTimeline.Sample(q, t);
+                    for (; shot < m.Shot; shot++) sound.Enter(q.Shots[shot + 1], shot < 0);
+                    var s = q.Shots[m.Shot];
+                    if (s.Sfx != null && sfxShot != m.Shot && m.Local >= s.SfxAt) { sfxShot = m.Shot; if (m.Local < s.SfxAt + 1f) sound.Play(s.Sfx); }
+                    sound.Tick(dt);
+
+                    Show(views, open, q, m.Shot, m.Local, m.Mix);
+                    if (m.Under >= 0) Show(views, open, q, m.Under, m.UnderLocal, 1f);
+                    foreach (var i in new List<int>(open.Keys))
+                        if (i != m.Shot && i != m.Under) { open[i].RemoveFromHierarchy(); open.Remove(i); }
+                    dark.style.opacity = Mathf.Max(m.Dark, 1f - Mathf.Clamp01((q.Seconds - t) / EndFade));
+
+                    float ca = StoryTimeline.CaptionAlpha(s, m.Local);
+                    caption.style.opacity = ca;
+                    if (ca > 0f && caption.text != s.Caption) caption.text = s.Caption;
+
+                    var l = StoryTimeline.LineAt(s, m.Local, out float la);
+                    who.style.opacity = la; line.style.opacity = la;
+                    if (l != null && line.text != l.Text)
+                    {
+                        line.text = l.Text; who.text = l.Speaker;
+                        line.style.unityFontStyleAndWeight = l.Speaker.Length == 0 ? FontStyle.Italic : FontStyle.Normal; // the telling, not the talking
+                    }
+                    return true;
+                });
+            });
+            app.Router.PushModal(root, true);
+        }
+
+        static void Show(VisualElement host, Dictionary<int, StillView> open, StorySequence q, int i, float local, float alpha)
+        {
+            var s = q.Shots[i];
+            if (!open.TryGetValue(i, out var view))
+            {
+                open[i] = view = new StillView(s.Scene, new Shot(s.Zoom0, s.U0, s.V0, s.Zoom1, s.U1, s.V1), false);
+                host.Add(view); // later shots lie over earlier ones
+            }
+            view.Set(Motion.Reduced ? 0.5f : StoryTimeline.Travel(s, local));
+            view.style.opacity = alpha;
+        }
+
+        /// <summary>The film's own sound: a bed under the shot (wind, rain) and the one-shots. Music and crowd are the game's.</summary>
+        sealed class Sound
+        {
+            readonly GameObject _go;
+            readonly AudioSource _bed, _one;
+            string _bedName = "", _wanted = "";
+            float _gain, _oneGain = 1f;
+            bool _oneOut, _crowd;
+
+            public Sound(Transform parent)
+            {
+                _go = new GameObject("StorySound");
+                _go.transform.SetParent(parent, false);
+                _bed = _go.AddComponent<AudioSource>(); _one = _go.AddComponent<AudioSource>();
+                foreach (var a in new[] { _bed, _one }) { a.playOnAwake = false; a.spatialBlend = 0f; a.ignoreListenerPause = true; a.volume = 0f; }
+                _bed.loop = true;
+            }
+
+            static AudioClip Clip(string name) => Resources.Load<AudioClip>("Ringside/Audio/" + name);
+
+            public void Enter(StoryShot s, bool first)
+            {
+                if (s.Music != null)
+                {
+                    if (s.Music.Length == 0) Music.Stop(s.Cut == StoryCut.Cut ? 0.25f : 1.5f);
+                    else Music.Play(s.Music, 1f, 1.2f);
+                }
+                else if (first) Music.Stop(1.2f);
+                if (s.Bed != null)
+                {
+                    bool crowd = s.Bed == "crowd";
+                    if (crowd && !_crowd) Music.PlayCrowdBed(0.6f, 0.8f); else if (!crowd && _crowd) Music.StopCrowdBed(s.Cut == StoryCut.Cut ? 0.15f : 1f);
+                    _crowd = crowd;
+                    _wanted = crowd || s.Bed.Length == 0 ? "" : "story_" + s.Bed;
+                }
+                _oneOut = s.Cut == StoryCut.Cut; // a hard cut takes the last sound with it (the phone stops)
+            }
+
+            public void Play(string name)
+            {
+                var clip = Clip(name);
+                if (clip == null) return;
+                _one.Stop(); _one.clip = clip; _oneGain = 1f; _oneOut = false; _one.volume = AudioLevels.Sfx; _one.Play();
+            }
+
+            public void Tick(float dt)
+            {
+                if (_oneOut) _oneGain = Mathf.MoveTowards(_oneGain, 0f, dt / 0.15f);
+                _one.volume = _oneGain * AudioLevels.Sfx;
+                bool same = _bedName == _wanted;
+                _gain = Mathf.MoveTowards(_gain, same && _bedName.Length > 0 ? 1f : 0f, dt / 0.9f);
+                if (!same && _gain <= 0f)
+                {
+                    _bed.Stop(); _bedName = _wanted;
+                    _bed.clip = _bedName.Length > 0 ? Clip(_bedName) : null;
+                    if (_bed.clip != null) _bed.Play();
+                }
+                _bed.volume = _gain * AudioLevels.Sfx;
+            }
+
+            public void End()
+            {
+                if (_crowd) Music.StopCrowdBed(0.8f);
+                Music.Stop(1.2f); // the caller starts what comes next
+                UnityEngine.Object.Destroy(_go);
+            }
+        }
+    }
+}

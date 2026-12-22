@@ -208,7 +208,7 @@ namespace Ringside.UI
         }
 
         /// <summary>Show a modal (from UiKit.Modal). Pops in; returns it so callers can close it.</summary>
-        public VisualElement PushModal(VisualElement modal)
+        public VisualElement PushModal(VisualElement modal, bool quiet = false)
         {
             HideTip();
             _modals.Add(modal);
@@ -216,6 +216,7 @@ namespace Ringside.UI
             (modal.panel?.focusController.focusedElement as VisualElement)?.Blur(); // nothing behind the card stays focused
             if (UiKit.KeyboardNav) modal.schedule.Execute(EnsureFocus).StartingIn(60);
             var card = modal.Q(className: UiKit.ModalCardClass);
+            if (quiet) return modal; // a film fades itself in, without the click of a card
             UiSound.Play(UiSfx.Open, 0.7f);
             Motion.LockInput(Balance.UiInputLockMs);
             Motion.Run(modal, Balance.UiModalInMs, t =>
@@ -235,7 +236,7 @@ namespace Ringside.UI
         }
 
         /// <summary>Close a modal: it stops taking input at once (a blocker covers it) and shrinks away.</summary>
-        public void CloseModal(VisualElement modal)
+        public void CloseModal(VisualElement modal, bool quiet = false)
         {
             if (modal == null) return;
             bool wasOpen = _modals.Remove(modal);
@@ -247,8 +248,8 @@ namespace Ringside.UI
             modal.Add(blocker);
             modal.SetEnabled(false);
             var card = modal.Q(className: UiKit.ModalCardClass);
-            UiSound.Play(UiSfx.Close, 0.5f);
-            Motion.Run(modal, Balance.UiModalOutMs, t =>
+            if (!quiet) UiSound.Play(UiSfx.Close, 0.5f);
+            Motion.Run(modal, quiet ? Balance.UiModalOutMs * 4f : Balance.UiModalOutMs, t =>
             {
                 modal.style.opacity = 1f - t;
                 if (card != null) Motion.SetScale(card, Mathf.Lerp(1f, 0.95f, t));

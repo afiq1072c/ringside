@@ -34,3 +34,7 @@ Untrimmed originals: C:\Users\afiq\Desktop\Claude Assets\Treblo\raw\.
 
 Where the Pixabay tracks still play: fight_intro_energetic = intro and Tale of the Tape; entrance_motivation_epic_rock =
 Showdown fallback if final_showdown.mp3 is missing. The other Pixabay files are no longer played and can be deleted.
+
+Made in code for this game by Tools/AudioGen/synth_story.py (no samples, owned by the project):
+- story_kite.ogg: the story's theme, 87 s loop. Felt piano and music box in A minor, 3/4, strings the second time round. The opening, the quiet chapters, naming your wrestler.
+- story_crane.ogg: Silas Crane, 24 s loop. A low drone, a semitone that never resolves, a watch.

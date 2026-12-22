@@ -288,15 +288,5 @@ namespace Ringside.Career
 
         public static string RookieName(Random rng) =>
             FirstNames[rng.Next(FirstNames.Length)] + " " + LastNames[rng.Next(LastNames.Length)];
-
-        public static string FramingLine(ManagerFraming f)
-        {
-            switch (f)
-            {
-                case ManagerFraming.LittleBrother: return "He's your little brother.";
-                case ManagerFraming.PromotersKid: return "You're a promoter's kid with something to prove.";
-                default: return "You were never good enough. He might be.";
-            }
-        }
     }
 }
