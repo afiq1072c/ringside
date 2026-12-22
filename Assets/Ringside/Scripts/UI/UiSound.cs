@@ -21,7 +21,7 @@ namespace Ringside.UI
             if (g != null && g.Settings != null && !g.Settings.UiSounds) return;
             if (s == UiSfx.Hover)
             {
-                if (Time.realtimeSinceStartup - _lastHover < 0.06f) return;
+                if (Time.realtimeSinceStartup - _lastHover < 0.09f) return;
                 _lastHover = Time.realtimeSinceStartup;
             }
             var src = Source();
@@ -49,7 +49,7 @@ namespace Ringside.UI
             switch (s)
             {
                 case UiSfx.Click: c = ProceduralAudio.Blip(720f, 0.06f); break;
-                case UiSfx.Hover: c = Tone("Hover", new[] { 1320f }, 0.035f, 60f, 0.12f); break;
+                case UiSfx.Hover: c = Tone("Hover", new[] { 880f }, 0.035f, 70f, 0.08f); break;
                 case UiSfx.Tick: c = Tone("Tick", new[] { 1760f }, 0.03f, 80f, 0.2f); break;
                 case UiSfx.Whoosh: c = Noise("Whoosh", 0.16f, true); break;
                 case UiSfx.Open: c = Arp("Open", new[] { 523.25f, 783.99f }, 0.05f, 0.18f); break;

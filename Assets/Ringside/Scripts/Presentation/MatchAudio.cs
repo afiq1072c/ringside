@@ -154,7 +154,7 @@ namespace Ringside.Presentation
         public void Pop(float strength = 1f)
         {
             Swell(strength);
-            Play(CrowdPop, Balance.CrowdPopVolume * Mathf.Clamp01(strength) * AudioLevels.Crowd);
+            PlayVaried(CrowdPop, Balance.CrowdPopVolume * Mathf.Clamp01(strength) * AudioLevels.Crowd);
         }
 
         void Swell(float strength) => _roarBoost = Mathf.Max(_roarBoost, Mathf.Clamp01(strength) * Balance.CrowdSwellStrength);
