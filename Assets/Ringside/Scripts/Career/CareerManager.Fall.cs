@@ -113,7 +113,7 @@ namespace Ringside.Career
             {
                 NoteEvent("media");
                 AddEvent(CareerEventKind.Media, "Press Conference", Flavor.Compose("event.press", CareerSlots()),
-                    new[] { Opt("Talk big", "+" + Balance.MediaPopularity + " popularity, more heat with " + _s.Rival.Name + "."), Opt("Stay humble", "+" + Balance.MediaConfidence + " confidence.") }, 1, "");
+                    new[] { Opt("Talk big", "+" + Balance.MediaPopularity + " popularity" + (RivalWentHome ? "." : ", more heat with " + _s.Rival.Name + ".")), Opt("Stay humble", "+" + Balance.MediaConfidence + " confidence.") }, 1, "");
             }
             // Comeback-only: veteran traits.
             if (ComebackUnlocked && _s.VeteranTraitOffered < p.FallsThisWrestler && !HasEventOfKind(CareerEventKind.VeteranTrait))

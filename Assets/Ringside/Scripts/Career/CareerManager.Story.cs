@@ -14,13 +14,15 @@ namespace Ringside.Career
         public bool StoryRunning => _s.Generation == 0;
         public bool StorySeen(StoryChapter c) => _s.Story.Seen.Contains((int)c);
 
-        /// <summary>The chapter was shown (or skipped). Tells the save, never the simulation.</summary>
+        /// <summary>The chapter was shown (or skipped). Tells the save, not the simulation, except that Grant Sterling gets to the Dome.</summary>
         public void MarkStory(StoryChapter c, bool won = true)
         {
             if (StorySeen(c)) return;
             _s.Story.Seen.Add((int)c);
             _s.Story.LastWeek = _s.Week;
             if (c == StoryChapter.LearnToFall) _s.Story.FirstMatchWon = won;
+            // Wherever he was, he is at the Dome by the time the story is.
+            if (c == StoryChapter.Greenwich && StoryRunning && _s.Rival.Tier < _s.Player.Tier) _s.Rival.Progress = System.Math.Max(_s.Rival.Progress, Balance.RivalClimbThreshold);
             BondAfter(c);
         }
 
@@ -106,8 +108,8 @@ namespace Ringside.Career
             if (since < 0) return null;
             var notes = StoryNotes.After(last.Value, _s.Player.Name);
             if (notes.Count == 0) return null;
-            int i = since / Balance.StoryNoteEveryWeeks;
-            isNew = since % Balance.StoryNoteEveryWeeks == 0 && i < notes.Count;
+            int every = last.Value == StoryChapter.PhoneCall ? Balance.StoryNoteEveryCountdown : Balance.StoryNoteEveryWeeks, i = since / every;
+            isNew = since % every == 0 && i < notes.Count;
             return notes[System.Math.Min(i, notes.Count - 1)];
         }
 
@@ -127,8 +129,32 @@ namespace Ringside.Career
         }
 
         /// <summary>What the booth may say about it in this match (empty when it has nothing to see).</summary>
-        public List<string> StoryBoothLines(PendingMatch pm) =>
-            StoryCornerFor(pm) == null || pm.IsTutorialMatch ? new List<string>() : StoryNotes.BoothAfter(StoryLast().Value, _s.Player.Name);
+        public List<string> StoryBoothLines(PendingMatch pm)
+        {
+            if (StoryCornerFor(pm) == null || pm.IsTutorialMatch) return new List<string>();
+            if (pm.IsShowdown && StoryRunning) return StoryNotes.BoothLastNight(_s.Player.Name);
+            var lines = StoryNotes.BoothAfter(StoryLast().Value, _s.Player.Name);
+            if (pm.OpponentId == _s.Rival.NpcId) lines.RemoveAll(l => l.Contains(_s.Rival.Name)); // he can't watch from the tunnel and be in the ring
+            return lines;
+        }
+
+        /// <summary>What the story is waiting for, as things stand this week (the hub's story card), or null when it has been told.</summary>
+        public string StoryGoalNow()
+        {
+            var next = StoryNext();
+            if (next == null) return null;
+            int tier = _s.Player.Tier;
+            var c = next.Value;
+            if (c == StoryChapter.GoodSuit && IsYoungLion) return "Get out of the dojo first. Somebody is watching.";
+            if (c == StoryChapter.GoodSuit && tier >= 1) return "Out of the back yards at last. Somebody noticed.";
+            if (c == StoryChapter.EmptyChair && tier >= 2) return "On television now. Silas Crane has seen it too.";
+            if (c == StoryChapter.Greenwich && tier >= 3) return "The Grand Dome. The building where Theo fell.";
+            var weeks = WeeksToLastNight();
+            if (!weeks.HasValue) return StoryScript.GoalOf(c);
+            if (tier < Balance.ShowdownTitleMinTier) return "Get back to the Grand Dome. Grant Sterling is still up there.";
+            return weeks.Value <= 0 ? "The last night. " + _s.Player.Name + " and Grant Sterling, at the Grand Dome."
+                : (weeks.Value == 1 ? "One week" : weeks.Value + " weeks") + " to the last night: Grant Sterling, at the Grand Dome.";
+        }
 
         /// <summary>The next chapter this career is heading for, or null when the story has been told.</summary>
         public StoryChapter? StoryNext()

@@ -47,7 +47,7 @@ namespace Ringside.Career
 
         Offer MakeTitleShotOffer(TitleState t, BookingKind kind, string headline)
         {
-            if (Stablemate(t.ChampionId)) return null;
+            if (Stablemate(t.ChampionId) || HeldBack(t.ChampionId, true)) return null;
             var pd = PresetWrestlers.Promotion(t.PromotionId);
             return AddOffer(new Offer
             {
@@ -111,7 +111,7 @@ namespace Ringside.Career
                 {
                     if (!r.GrudgeAvailable || Stablemate(r.OpponentId) || HasBooking(BookingKind.Grudge, r.OpponentId)) continue;
                     var npc = _s.World.Npc(r.OpponentId);
-                    if (npc == null || npc.Retired) continue;
+                    if (npc == null || npc.Retired || (StoryRunning && npc.Id == _s.Rival.NpcId)) continue; // that one is settled on the last night
                     var pd = PresetWrestlers.Promotion(npc.PromotionId) ?? home;
                     AddOffer(new Offer
                     {
@@ -147,7 +147,7 @@ namespace Ringside.Career
                         foreach (var r in _s.Rivalries)
                         {
                             var npc = _s.World.Npc(r.OpponentId);
-                            if (r.HasHistory && npc != null && !Stablemate(npc.Id) && !npc.Retired && npc.InjuredWeeks <= 0 && !npc.IsLegend) old.Add(r);
+                            if (r.HasHistory && npc != null && !HeldBack(npc.Id) && !Stablemate(npc.Id) && !npc.Retired && npc.InjuredWeeks <= 0 && !npc.IsLegend) old.Add(r);
                         }
                         if (old.Count > 0)
                         {

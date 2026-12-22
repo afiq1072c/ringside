@@ -165,12 +165,18 @@ namespace Ringside.Career
             var q = b.Seq;
             q.Chapter = chapter; q.Title = TitleOf(chapter);
             RoomTone(q);
+            Named(q, player);
             // A chapter opens with its name on black, as a film would; the opening and the last night do not stop for one.
             if (chapter != StoryChapter.Prologue && chapter != StoryChapter.LastNight && chapter != StoryChapter.Ringside)
             {
                 q.Shots.Insert(0, new StoryShot { Scene = CardScene, Cut = StoryCut.Black, FadeIn = 0.4f, Seconds = CardSeconds, Zoom1 = 1f, Caption = q.Title.ToUpperInvariant(), Music = q.Shots[0].Music, Bed = q.Shots[0].Bed }); // the place is heard before it is seen
                 q.Shots[1].Music = q.Shots[1].Bed = null;
             }
+            return q;
+        }
+
+        static void Named(StorySequence q, string player)
+        {
             string name = string.IsNullOrEmpty(player) ? "The kid" : player;
             foreach (var s in q.Shots)
                 foreach (var l in s.Lines)
@@ -178,6 +184,29 @@ namespace Ringside.Career
                     l.Speaker = l.Speaker.Replace("{PLAYER}", name.ToUpperInvariant());
                     l.Text = l.Text.Replace("{player}", name);
                 }
+        }
+
+        /// <summary>After the ending, won or lost: what became of everybody, and the names of who made it. The career goes on after it.</summary>
+        public static StorySequence Epilogue(string player)
+        {
+            var b = new B();
+            b.Shot("story_lake", StoryCut.Black, 1.8f, 2.4f, KiteTheme, "wind", caption: "GREENWICH").Cam(1.2f, 0.52f, 0.56f, 1.02f, 0.5f, 0.54f)
+                .Tell("Grant Sterling went home. He writes to us once a month, mostly about fish.").Tell("They are always very small fish.", 1.2f);
+            b.Shot("story_watch", StoryCut.Black, 1.4f, 1.8f, bed: "").Cam(1f, 0.5f, 0.6f, 1.45f, 0.5f, 0.74f)
+                .Tell("Nobody has seen Silas Crane at ringside since.").Tell("They found his watch under the front row. It had stopped.", 1.2f);
+            b.Shot("story_friday", StoryCut.Black, 1.4f, 1.8f, bed: "crowd").Cam(1.25f, 0.5f, 0.74f, 1f, 0.5f, 0.6f)
+                .Tell("{player} had a match that Friday.").Tell("I was in the chair.", 1.8f);
+            b.Shot("story_kite_color", StoryCut.Black, 2f, 2.6f, bed: "wind", caption: "RINGSIDE").Cam(1.3f, 0.52f, 0.44f, 1.04f, 0.5f, 0.52f)
+                .Say("A GAME BY", "afiq", 0.6f)
+                .Say("MUSIC", "Songs by afiq, made with Treblo. The story's own score was made in code.", 0.6f)
+                .Say("PICTURES AND SOUND", "Drawn and made in code for Ringside.", 0.6f)
+                .Say("MOVES", "Some of the motion comes from the CMU Graphics Lab Motion Capture Database.", 0.6f)
+                .Say("ENGINE", "Made with Unity.", 0.6f)
+                .Say("AND YOU", "Thank you for staying in the chair.", 1.4f)
+                .Tell("{player}'s career goes on.", 2.4f);
+            var q = b.Seq;
+            q.Chapter = StoryChapter.Ringside; q.Title = "Afterwards";
+            RoomTone(q); Named(q, player);
             return q;
         }
 

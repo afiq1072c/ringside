@@ -305,6 +305,7 @@ namespace Ringside.UI
                 bool won = _showdownEnding.Won;
                 _showdownEnding = null;
                 steps.Add(next => StoryPlayer.Play(this, new List<StoryChapter> { StoryChapter.Ringside }, won, next));
+                steps.Add(next => StoryPlayer.Epilogue(this, next));
             }
             if (_showdownEnding != null)
             {

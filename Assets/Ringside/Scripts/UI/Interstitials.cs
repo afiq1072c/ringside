@@ -125,7 +125,7 @@ namespace Ringside.UI
             var other = missed.FindAll(x => !known.Contains(x.Kind));
             if (other.Count > 0) Group(scroll, "Also", other, null, UiKit.Muted);
 
-            if (career != null)
+            if (career != null && !career.RivalWentHome)
             {
                 var rv = career.Rival;
                 var rc = UiKit.Card(UiKit.PaperDim, 12);
