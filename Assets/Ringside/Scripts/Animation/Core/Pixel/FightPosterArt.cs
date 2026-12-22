@@ -18,6 +18,11 @@ namespace Ringside.Animation.Pixel
         /// <summary>One side's picture: wide enough for two partners, reaching a little into the middle.</summary>
         public const int CornerWidth = 150;
         public const int TapeCanvasWidth = 96;
+        /// <summary>
+        /// Extra backdrop around the 320x180 poster, so that wide and tall windows show venue instead of bars: enough
+        /// for any shape from about 6:5 to 8:3.
+        /// </summary>
+        public const int BleedX = 80, BleedTop = 34, BleedBottom = 56;
         /// <summary>The tape itself, and where it comes out from under the video screen.</summary>
         public const int TapeWidth = 28, TapeTop = ScreenTop + ScreenHeight + CaptionHeight;
 
@@ -30,27 +35,30 @@ namespace Ringside.Animation.Pixel
         static int StripLeft(int y) => 122 - y * 16 / Height;
         const int StripWidth = 84;
 
-        /// <summary>The venue in four flat inks a side, red for the left corner and blue for the right, split by a torn dark strip.</summary>
+        /// <summary>
+        /// The venue in four flat inks a side, red for the left corner and blue for the right, split by a torn dark strip.
+        /// The poster's own 320x180 starts at (<see cref="BleedX"/>, <see cref="BleedTop"/>).
+        /// </summary>
         public static PixelCanvas Backdrop(int tier, ArenaVenue venue)
         {
             var src = PixelArenaPainter.CloseRing(Math.Max(0, Math.Min(3, tier)), venue);
-            var c = new PixelCanvas(Width, Height);
+            var c = new PixelCanvas(Width + BleedX * 2, BleedTop + Height + BleedBottom);
             // Stretch each picture over the inks it has: a dark arena and a bright yard should both read.
-            const int ox = 80, oy = 34;
+            const int ox = BleedX, oy = BleedTop;
             var lumas = new List<int>(Width * StageHeight);
             for (int y = 0; y < StageHeight; y++) for (int x = 0; x < Width; x++) lumas.Add(src.Get(x + ox, y + oy).Luma);
             lumas.Sort();
             int lo = lumas[lumas.Count / 20], hi = Math.Max(lo + 1, lumas[lumas.Count * 19 / 20]);
-            for (int y = 0; y < Height; y++)
+            for (int y = -BleedTop; y < Height + BleedBottom; y++)
             {
                 int tornL = StripLeft(y) + Tear(y, 1), tornR = StripLeft(y) + StripWidth + Tear(y, 2);
-                for (int x = 0; x < Width; x++)
+                for (int x = -BleedX; x < Width + BleedX; x++)
                 {
-                    if (x >= tornL && x < tornR) { c.Set(x, y, x < tornL + 2 || x >= tornR - 2 ? Paper : Ink); continue; }
+                    if (x >= tornL && x < tornR) { c.Set(x + ox, y + oy, x < tornL + 2 || x >= tornR - 2 ? Paper : Ink); continue; }
                     var inks = x < tornL ? RedPrint : BluePrint;
                     float k = (src.Get(x + ox, Math.Min(y, StageHeight) + oy).Luma - lo) / (float)(hi - lo) * 2.6f;
                     int step = (int)Math.Floor(k + (Bayer[(y & 3) * 4 + (x & 3)] + 0.5f) / 16f);
-                    c.Set(x, y, inks[Math.Max(0, Math.Min(3, step))]);
+                    c.Set(x + ox, y + oy, inks[Math.Max(0, Math.Min(3, step))]);
                 }
             }
             return c;
@@ -173,6 +181,9 @@ namespace Ringside.Animation.Pixel
     {
         public const int StageWidth = 1920, StageHeight = 1080, Pixel = 6;
         public const int Margin = 48;
+        /// <summary>Where the backdrop reaches past the stage, and its whole size there.</summary>
+        public const int BleedX = FightPosterArt.BleedX * Pixel, BleedTop = FightPosterArt.BleedTop * Pixel,
+            BackWidth = StageWidth + BleedX * 2, BackHeight = BleedTop + StageHeight + FightPosterArt.BleedBottom * Pixel;
         /// <summary>Top of the text panel (the bottom of the picture).</summary>
         public const int PanelTop = FightPosterArt.StageHeight * Pixel;
         /// <summary>The five numbers along the tape.</summary>
