@@ -124,9 +124,10 @@ namespace Ringside.Sim
             }
         }
 
-        /// <summary>A hardcore finisher always goes through something: the table if one is standing, else a chair.</summary>
+        /// <summary>Most hardcore finishers go through something (the table if one is standing, else a chair); the rest are clean.</summary>
         void HardcoreFinisher(int atk, int def)
         {
+            if (Roll() >= Balance.HardcoreWeaponFinishChance) { _armed = -1; return; }
             bool table = TableStanding;
             _armed = -1;
             if (table) _tableBroken = true;
