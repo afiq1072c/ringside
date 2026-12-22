@@ -6,6 +6,11 @@ namespace Ringside
 {
     public static partial class Balance
     {
+        /// <summary>Tag matches: how often the partner runs in on a winning pin or hold (once a match at most), and how
+        /// often the other partner cuts him off before he gets there.</summary>
+        public const double PinSaveChance = 0.25, PinSaveCutOffChance = 0.35;
+        /// <summary>On screen: how long a hold is on before the run-in, and how long the referee argues with the intruder.</summary>
+        public const float PinSaveHoldSeconds = 1.6f, PinSaveArgueSeconds = 1.2f;
         /// <summary>Two out of three falls: each fall's length (target, earliest pin and ceiling) as a fraction of a
         /// one-fall match. A match that goes the distance runs about 1.65x as long.</summary>
         public static readonly double[] TwoFallsLength = { 0.65, 0.45, 0.85 };

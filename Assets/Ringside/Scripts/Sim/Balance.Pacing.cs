@@ -100,6 +100,8 @@ namespace Ringside
         public const double EstRopeBreakSeconds = 4.3;
         public const double EstFinisherSeconds = 1.2;
         public const double EstTagSeconds = 1.4;
+        /// <summary>The cover, the partner's run-in and the referee sending him back.</summary>
+        public const double EstPinSaveSeconds = 5.0;
         public const double EstHotTagSeconds = 2.6;
         public const double EstOutsideSpotSeconds = 1.6;
         public const double EstLocationChangeSeconds = 0.9;

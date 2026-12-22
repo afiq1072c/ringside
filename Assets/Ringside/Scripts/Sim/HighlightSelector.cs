@@ -65,6 +65,9 @@ namespace Ringside.Sim
                     case MatchEventType.Fall:
                         Offer(byTick, e, Category.Finisher, 1.5);
                         break;
+                    case MatchEventType.PinSave:
+                        if (e.Detail != MatchSimulator.PinSaveCutOff) Offer(byTick, e, Category.NearFall, 2.0);
+                        break;
                     case MatchEventType.NearFall:
                         // Finisher kickouts first, then the 2.9s, clear twos, roll-up one-counts.
                         Offer(byTick, e, Category.NearFall, e.Value >= 1 ? 2.0 : e.Detail == Balance.CountClose ? Balance.HighlightNearFallCloseWeight
