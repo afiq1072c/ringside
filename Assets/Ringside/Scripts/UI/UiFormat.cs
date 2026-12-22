@@ -157,11 +157,10 @@ namespace Ringside.UI
         public static int TrainPreview(CareerSave s, StatType st, out int cap, out bool broke, out bool diminishing)
         {
             var p = s.Player;
-            cap = Balance.TrainStatCap[Mathf.Clamp(p.Tier, 0, Balance.TrainStatCap.Length - 1)];
+            cap = CareerManager.TrainCap(s);
             int cur = p.Stat(st);
             int cost = Balance.TrainCost[Mathf.Clamp(p.Tier, 0, Balance.TrainCost.Length - 1)];
-            int gain = Balance.TrainBaseGain;
-            if (s.HallOfFame.Count > 0) gain += Balance.TrainLegendTrainerBonus;
+            int gain = CareerManager.TrainBase(s);
             broke = p.Money < cost;
             if (broke) gain -= Balance.TrainBrokeGainPenalty;
             diminishing = cur < cap && (cap - cur) < Balance.TrainDiminishGap;

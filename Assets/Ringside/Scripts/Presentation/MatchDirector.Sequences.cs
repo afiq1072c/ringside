@@ -321,7 +321,7 @@ namespace Ringside.Presentation
             CaptionMove(info.Def, info.Atk, seq.Name, MoveCaptions.Sub(true, reversal: quick, counter: !quick), quick);
             var ex = _stage.PlayExchange(info.Def.Core, info.Atk.Core, seq, Db.Moves.Sell(seq.Sell), true,
                                          move != null && move.Value >= 5 ? Balance.HitStopFramesHeavy : Balance.HitStopFramesLight);
-            var aInfo = new ImpactInfo { Atk = info.Def, Def = info.Atk, Move = move, SellName = seq.Sell, Landed = true };
+            var aInfo = new ImpactInfo { Atk = info.Def, Def = info.Atk, Move = move, SellName = seq.Sell, Landed = true, Tick = info.Tick };
             ex.Tag = aInfo;
             if (_pixel && PixelGrapplePairs.IsGrappleMove(seq)) LockGrapple(aInfo); // the waistlock switch takes hold
         }

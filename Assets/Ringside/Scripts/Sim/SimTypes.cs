@@ -280,6 +280,8 @@ namespace Ringside.Sim
         /// <summary>Actor's stats are telling: Detail "gas" (fresher late, Stamina) or "crowd" (behind and carried
         /// by the people, Charisma). Each at most once a match.</summary>
         StatEdge,
+        /// <summary>Iron man: Actor's side is behind with the clock running out and goes all out. Value = falls behind.</summary>
+        Urgency,
         /// <summary>Actor is doing what the player told him to: Detail "ahead", "hurt" or "late". Each at most once a match.</summary>
         Habit,
     }

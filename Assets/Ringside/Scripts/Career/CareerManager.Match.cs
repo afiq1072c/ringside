@@ -238,7 +238,7 @@ namespace Ringside.Career
             if (defense)
             {
                 _s.World.RefreshContenders(t);
-                string first = t.Contenders.Find(id => !Stablemate(id));
+                string first = t.Contenders.Find(id => !Stablemate(id) && !SeenEnough(id, 2)) ?? t.Contenders.Find(id => !Stablemate(id));
                 opp = first != null ? _s.World.Npc(first) : PickOpponent(rng, pd.Id);
                 // The rival in the same promotion always wants the belt.
                 var r = _s.World.Npc(_s.Rival.NpcId);
@@ -375,6 +375,7 @@ namespace Ringside.Career
             var avail = _s.World.Available(promotionId);
             string partnerId = _s.Partner.Active ? _s.Partner.NpcId : "";
             avail.RemoveAll(n => n.Id == partnerId || Stablemate(n.Id) || HeldBack(n.Id));
+            if (avail.FindAll(n => !SeenEnough(n.Id)).Count >= Balance.OpponentChoiceFloor) avail.RemoveAll(n => SeenEnough(n.Id));
             if (avail.Count == 0)
             {
                 // Never a dead end: an implied roster always has someone.
@@ -407,6 +408,16 @@ namespace Ringside.Career
             if (fresh.Count > 0) return fresh[rng.Next(fresh.Count)];
             if (avail.Count == 0) return rnpc;
             return avail[rng.Next(avail.Count)];
+        }
+
+        /// <summary>Met so often lately that somebody else should have the night (the Rival's own rules are elsewhere).</summary>
+        bool SeenEnough(string id, int limit = Balance.OpponentMeetingsLimit)
+        {
+            if (id == _s.Rival.NpcId) return false;
+            int met = 0;
+            for (int i = _s.MatchHistory.Count - 1; i >= 0 && _s.MatchHistory[i].Week >= _s.Week - Balance.OpponentMeetingsWindow; i--)
+                if (_s.MatchHistory[i].OpponentId == id) met++;
+            return met >= limit;
         }
 
         /// <summary>Opponent ids of the last <paramref name="n"/> matches, most recent first.</summary>

@@ -42,6 +42,31 @@ namespace Ringside.UI
         }
 
         /// <summary>The story: what it is waiting for, and every chapter so far to watch again.</summary>
+        /// <summary>What the money buys. Neither takes the week.</summary>
+        VisualElement SpendCard()
+        {
+            var c = UiKit.Card(UiKit.Paper, 16);
+            c.Add(UiKit.Section("Spend your money (you have " + UiFormat.Money(C.Player.Money) + ", takes no week)"));
+            void Row(string label, string about, bool can, Func<bool> buy)
+            {
+                var r = UiKit.Row(); r.style.flexWrap = Wrap.NoWrap;
+                var b = UiKit.Button(label, () => { if (!buy()) return; App.Autosave(); App.RefreshHub(); }, UiKit.Green, null, 16);
+                b.style.width = 160; b.style.flexShrink = 0;
+                UiKit.SetEnabled(b, can);
+                r.Add(b);
+                var t = UiKit.Text(about, 15);
+                t.style.flexShrink = 1; t.style.minWidth = 0; t.style.marginLeft = 10;
+                r.Add(t);
+                c.Add(r);
+            }
+            Row("Physio", UiFormat.Money(C.PhysioCost) + ": wear -" + Balance.PhysioWearRelief
+                + (C.PhysioWaitWeeks > 0 ? " (again in " + C.PhysioWaitWeeks + " weeks)" : ""), C.CanHirePhysio, C.HirePhysio);
+            Row("Private coach", C.CoachWeeksLeft > 0 ? "Hired: " + C.CoachWeeksLeft + " weeks left"
+                : UiFormat.Money(C.CoachCost) + ": for " + Balance.CoachWeeks + " weeks, training gains +" + Balance.CoachGain + " and can go " + Balance.CoachCapBonus + " past the cap",
+                C.CanHireCoach, C.HireCoach);
+            return c;
+        }
+
         VisualElement SeasonCard()
         {
             var g = C.Season;
@@ -433,7 +458,7 @@ namespace Ringside.UI
             if (header != null) page.Add(header);
 
             var tc = UiKit.Card(UiKit.Paper, 16);
-            tc.Add(UiKit.Section("Train a stat (cost " + UiFormat.Money(Balance.TrainCost[p.Tier]) + ", cap " + Balance.TrainStatCap[p.Tier] + " at this tier)"));
+            tc.Add(UiKit.Section("Train a stat (cost " + UiFormat.Money(Balance.TrainCost[p.Tier]) + ", cap " + CareerManager.TrainCap(S) + (C.CoachWeeksLeft > 0 ? " with your coach)" : " at this tier)")));
             if (C.IsInjured) tc.Add(UiKit.Text("Injured: no training until you've healed. Rest or rehab.", 16, UiKit.Red, true));
             foreach (StatType st in Enum.GetValues(typeof(StatType)))
             {
@@ -458,6 +483,7 @@ namespace Ringside.UI
                 tc.Add(r);
             }
             page.Add(tc);
+            page.Add(SpendCard());
             page.Add(ForecastCard());
             page.Add(HabitCard());
             page.Add(MovesetCard());
@@ -621,7 +647,7 @@ namespace Ringside.UI
             var ps = w.Promotion(pd.Id);
             if (ps != null && pd.Tier == 2) hr.Add(UiKit.Chip("TV rating " + ps.Rating, UiKit.Teal));
             b.Add(hr);
-            b.Add(UiKit.Text(pd.Vibe, 14, UiKit.Muted));
+            b.Add(UiKit.Text(C.VibeOf(pd), 14, UiKit.Muted));
             foreach (var td in pd.Titles)
             {
                 var t = w.Title(td.Id);

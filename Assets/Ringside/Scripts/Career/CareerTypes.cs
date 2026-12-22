@@ -633,6 +633,8 @@ namespace Ringside.Career
         public BookerState Booker = new BookerState();
         public SeasonState Season = new SeasonState();
         public int LastSentDownWeek = -1000;
+        public int CoachUntilWeek;
+        public int PhysioReadyWeek;
         /// <summary>How often each small event has come, and when (see CareerManager.Variety).</summary>
         public List<EventTally> Tallies = new List<EventTally>();
     }

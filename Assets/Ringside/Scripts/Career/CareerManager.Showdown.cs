@@ -25,6 +25,12 @@ namespace Ringside.Career
         /// <summary>After the story's ending The Rival has gone home for good.</summary>
         public bool RivalWentHome => StoryRunning && _s.ShowdownPlayed;
 
+        /// <summary>Silas Crane belongs to the first career, up to its ending: nobody sees him after that.</summary>
+        public bool CraneIsGone => _s.Generation > 0 || _s.ShowdownPlayed;
+
+        public string PromoterOf(PromotionDef pd) => CraneIsGone && pd.Promoter == PresetWrestlers.RivalManagerName ? PresetWrestlers.LaterManagerName : pd.Promoter;
+        public string VibeOf(PromotionDef pd) => CraneIsGone && pd.Promoter == PresetWrestlers.RivalManagerName ? PresetWrestlers.LaterApexVibe : pd.Vibe;
+
         bool RivalHeldBack(bool title = false)
         {
             if (!StoryRunning) return false;

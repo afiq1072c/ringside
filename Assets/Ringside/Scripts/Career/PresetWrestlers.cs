@@ -114,6 +114,9 @@ namespace Ringside.Career
             Hometown = "Greenwich", Dream = "be the youngest world champion ever", Fear = "being second to you", Taunt = "polishes an imaginary belt", Chemistry = 40,
         };
         public const string RivalManagerName = "Silas Crane";
+        /// <summary>Who has Apex, and the next rivals, once the story is over and Crane is gone from ringside for good.</summary>
+        public const string LaterManagerName = "Desmond Pike";
+        public const string LaterApexVibe = "Slick, cold and under new management. " + LaterManagerName + " kept the contracts and changed the name on them.";
 
         public static readonly PromotionDef[] Promotions =
         {

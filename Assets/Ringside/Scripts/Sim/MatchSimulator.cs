@@ -145,6 +145,7 @@ namespace Ringside.Sim
             if (_restartFor >= 0) StartNextFall();
 
             ApplyScheduledInterventions();
+            if (IronMan) CheckUrgency();
             var before = (double[])_m.Clone();
 
             if (_cfg.Tutorial && _tick == Balance.TutorialFinishTick && CanWinTick(0)) TutorialFinish();
@@ -437,6 +438,7 @@ namespace Ringside.Sim
                 if (_tactics[team] == Tactics.Aggressive && mv.IsBig) x *= 1.5;
                 if (_tactics[team] == Tactics.Defensive && mv.Kind == MoveKind.RestHold) x *= 1.8;
                 x *= Freshness(atk, mv) * ChoiceWeight(atk, team, mv) * StyleLean(atk, mv);
+                if (Desperate(team)) x *= mv.Kind == MoveKind.RestHold || mv.Kind == MoveKind.Taunt ? 0 : mv.IsBig ? Balance.IronManUrgencyBigMoves : 1; // no time to waste
                 if (HotRun(team) && !HotMove(mv)) x = 0;
                 w[i] = x; total += x;
             }
@@ -478,6 +480,7 @@ namespace Ringside.Sim
         /// </summary>
         bool TryNearFall(int atk, int def, MoveDef move)
         {
+            if (TryDesperateCover(atk, def, move)) return true;
             if (!move.IsBig || _nearFalls >= _nearFallCap) return false;
             if (_tick - _lastNearFallTick < _style.NearFallCooldownTicks) return false;
             double chance; string count;
@@ -565,15 +568,17 @@ namespace Ringside.Sim
         {
             // every near-fall is used up: the match has peaked, so go home rather than trade moves with nothing at stake
             bool spent = _teaseDone && _nearFalls >= _nearFallCap && FallTick >= _minTicks;
-            if (_m[atk] <= FinisherThreshold) return false;
-            if (_beat < MatchBeat.NearFall && FallTick <= _targetTicks) return false;
+            bool urgent = Desperate(atkTeam); // he throws it the moment he can, whatever the story was doing
+            if (_m[atk] <= FinisherThreshold - (urgent ? Balance.IronManUrgencyThreshold : 0)) return false;
+            if (_beat < MatchBeat.NearFall && FallTick <= _targetTicks && !urgent) return false;
             if (_teaseDone)
             {
-                if (_tick - _lastTurnTick[atkTeam] > Balance.FinishAfterTurnTicks) return false;
-                if (FallTick < _minTicks && !CanKickOutOfFinisher(atk, def)) return false;
+                if (_tick - _lastTurnTick[atkTeam] > Balance.FinishAfterTurnTicks && !urgent) return false;
+                if (FallTick < _minTicks && !urgent && !CanKickOutOfFinisher(atk, def)) return false;
             }
             double chance = FallTick >= FinishWindowStart ? Balance.FinisherChanceFinishWindow : Balance.FinisherChanceEarly;
             if (spent) chance = Math.Max(chance, Balance.FinisherChanceSpent);
+            if (urgent) chance = Math.Max(chance, Balance.IronManUrgencyFinisherChance);
             if (FallTick > _targetTicks) chance += (FallTick - _targetTicks) * Balance.FinisherChanceFatiguePerTick;
             if (_tick <= _callFinishUntil[atkTeam]) chance += Balance.CallFinishChanceBonus;
             if (_tick <= _braceUntil[Other(atkTeam)]) chance *= Balance.BraceFinisherChanceMultiplier;
@@ -637,6 +642,7 @@ namespace Ringside.Sim
             {
                 double edge = CapEdge(_w[def].StatAverage - _w[atk].StatAverage, _cap);
                 double pCounter = Balance.FinisherCounterBase + _edgeScale * edge * 2.0 + BreakerBias(Other(atkTeam)) + CornerCounterBias(atkTeam);
+                if (Desperate(atkTeam)) pCounter += Balance.IronManUrgencyCounter; // rushed, and seen coming
                 if (atkTeam == _heatTeam) pCounter -= Math.Min(PartCap(atkTeam, Balance.BodyPartCounterMax), _partDamage[def] * Balance.BodyPartCounterPerPoint);
                 if (Roll() < pCounter)
                 {
