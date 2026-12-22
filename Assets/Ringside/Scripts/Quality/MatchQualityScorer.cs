@@ -67,10 +67,22 @@ namespace Ringside.Quality
             r.Performance = Clamp(r.InternalLogic + r.Shape + r.CrowdInvestment + r.FinishPayoff + r.Novelty, 0, Balance.PerformanceMax);
             double plan = Balance.PlanStars[(int)cfg.PlanA]; // the player's plan trades the show for safety, or back
             if (plan != 0) notes.Add($"game plan {plan:+0.00;-0.00}");
-            r.Stars = Clamp(r.Hype.Total + r.Performance + plan, Balance.QualityMin, Balance.QualityMax);
+            double charisma = CharismaStars(cfg);
+            if (Math.Abs(charisma) >= 0.05) notes.Add($"charisma {charisma:+0.00;-0.00}");
+            r.Stars = Clamp(r.Hype.Total + r.Performance + plan + charisma, Balance.QualityMin, Balance.QualityMax);
             r.DisplayStars = RoundToHalf(r.Stars);
             r.Notes = string.Join("; ", notes);
             return r;
+        }
+
+        /// <summary>Stars the wrestlers' presence adds: their average Charisma against what is usual on this tier.</summary>
+        public static double CharismaStars(MatchConfig cfg)
+        {
+            double sum = 0; int n = 0;
+            foreach (var w in cfg.TeamA) { sum += w.Charisma; n++; }
+            foreach (var w in cfg.TeamB) { sum += w.Charisma; n++; }
+            double x = (sum / n - Balance.OpponentStatBase[cfg.Tier] - Balance.CharismaStarsUsualAbove) * Balance.CharismaStarsPerPoint;
+            return Math.Max(-Balance.CharismaStarsMax, Math.Min(Balance.CharismaStarsMax, x));
         }
 
         public static double RoundToHalf(double stars) => Math.Round(stars * 2.0, MidpointRounding.AwayFromZero) / 2.0;
