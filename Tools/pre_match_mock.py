@@ -62,7 +62,7 @@ def page(n, d, shot, still, png):
         on = p["on"]
         h.append(f'<div style="position:absolute;box-sizing:border-box;left:{M+i*(PW+PG)}px;top:{PT}px;width:{PW}px;height:{PH}px;border-radius:10px;border:3px solid {PAPER if on else "#75698a"};border-bottom-width:5px;background:{YEL if on else "#2e253d"}">' + t(p["name"].upper(), 14, 6, 250, 32, 30, INK if on else PAPER, font="D") + t(p["text"], 14, 40, PW - 34, 62, 17, INK if on else SOFT, wrap=True, extra="align-items:flex-start;") + "</div>")
     h.append(f'<div style="position:absolute;box-sizing:border-box;left:{1920-M-BW}px;top:{PT}px;width:{BW}px;height:{PH}px;border-radius:10px;border:4px solid {PAPER};border-bottom-width:6px;background:{RED}">' + t("RING THE BELL", 0, 0, BW - 8, PH - 10, 55, PAPER, "center", "D") + "</div>")
-    css = f"@font-face{{font-family:D;src:url('{fonts}/BebasNeue-Regular.ttf')}}@font-face{{font-family:O;src:url('{fonts}/Outfit-SemiBold.ttf')}}body{{margin:0;width:1920px;height:1080px;overflow:hidden;position:relative}}"
+    css = f"@font-face{{font-family:D;src:url('{fonts}/Jersey10-Regular.ttf')}}@font-face{{font-family:O;src:url('{fonts}/Outfit-SemiBold.ttf')}}body{{margin:0;width:1920px;height:1080px;overflow:hidden;position:relative}}"
     (out / (n + ".html")).write_text(f"<meta charset=utf-8><style>{css}</style>" + "".join(h))
     subprocess.run([chrome, "--headless", "--no-sandbox", "--hide-scrollbars", "--allow-file-access-from-files", "--window-size=1920,1080", f"--screenshot={png}", f"file://{out}/{n}.html"], check=True, stderr=subprocess.DEVNULL)
 

@@ -306,8 +306,6 @@ namespace Ringside.UI
                 foreach (var (text, color) in App.LastWeekDeltas)
                 {
                     var c = UiKit.Chip(text, color, UiKit.Paper);
-                    c.style.unityTextOutlineColor = UiKit.Ink;
-                    c.style.unityTextOutlineWidth = 1f;
                     chips.Add(c);
                 }
                 scroll.Add(chips);
