@@ -24,6 +24,7 @@ namespace Ringside.UI
         ManagerFraming _framing = ManagerFraming.NeverGoodEnough;
         Difficulty _difficulty;
         bool _simple;
+        bool _dojo;
         bool _initialized;
         int _storySeed = Environment.TickCount;
         string _hometown, _dream, _fear, _taunt;
@@ -171,6 +172,16 @@ namespace Ringside.UI
             archCard.Add(statsRow);
 
             right.Add(GearCard());
+
+            var pathCard = UiKit.Card(UiKit.Paper, 18);
+            right.Add(pathCard);
+            pathCard.Add(UiKit.Section("Where do they start?"));
+            var pathRow = UiKit.Row();
+            pathRow.Add(UiKit.Button("Open road", () => { _dojo = false; Refresh(); }, !_dojo ? UiKit.Blue : UiKit.PaperDim, !_dojo ? UiKit.Paper : UiKit.Ink));
+            pathRow.Add(UiKit.Button("Young Lion dojo", () => { _dojo = true; Refresh(); }, _dojo ? UiKit.Blue : UiKit.PaperDim, _dojo ? UiKit.Paper : UiKit.Ink));
+            pathCard.Add(pathRow);
+            pathCard.Add(UiKit.Text(_dojo ? "Learn the hard way: wrestle seniors who will mostly beat you. Losses cost nothing. Good matches earn the dojo's respect and a head start when you graduate."
+                                          : "Straight into the backyard scene: take offers, win, climb.", 15, UiKit.Muted));
 
             var frameCard = UiKit.Card(UiKit.Paper, 18);
             right.Add(frameCard);
@@ -323,6 +334,7 @@ namespace Ringside.UI
                 Framing = _framing,
                 Difficulty = _difficulty,
                 SimpleMode = _simple,
+                YoungLion = _dojo,
                 Hometown = _hometown, Dream = _dream, Fear = _fear, Taunt = _taunt,
             };
             App.StartNewCareer(o);

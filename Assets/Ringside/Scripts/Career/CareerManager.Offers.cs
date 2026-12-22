@@ -24,6 +24,7 @@ namespace Ringside.Career
         /// <summary>Adds an offer with a 1–2 week expiry. Enforces the max-3 cap. Returns null when full.</summary>
         Offer AddOffer(Offer o, Random rng)
         {
+            if (_s.YoungLion.Active) return null; // the dojo books its own
             if (_s.Offers.Count >= Balance.MaxConcurrentOffers) return null;
             o.Id = NextId("offer");
             o.CreatedWeek = _s.Week;

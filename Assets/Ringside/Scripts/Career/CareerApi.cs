@@ -28,6 +28,8 @@ namespace Ringside.Career
         /// <summary>Starting trait picked on the new career screen (one of <see cref="StartingTraits.For"/>);
         /// None or a trait the archetype doesn't offer = the archetype default.</summary>
         public Trait StartingTrait = Trait.None;
+        /// <summary>Start as a Young Lion (dojo phase) before the open career.</summary>
+        public bool YoungLion;
 
         /// <summary>When true, a booked match pauses the week as <see cref="PendingMatch"/> until the UI calls CompleteMatch.
         /// When false (headless / simple mode) matches resolve immediately.</summary>
@@ -107,6 +109,7 @@ namespace Ringside.Career
         internal string RivalryKey = "";
         internal bool LegendMatch;
         public bool IsDreamMatch;
+        public bool IsYoungLion;
     }
 
     [Serializable]
