@@ -71,7 +71,7 @@ namespace Ringside.Sim.Commentary
         public static readonly string[] EventKeys =
         {
             "move.big", "move.small", "counter", "reversal", "reversal.finisher", "nearfall", "kickout", "kickout.finisher",
-            "finisher", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "fall.iron.pin", "fall.iron.submission", "fall.iron.next", "weapon.chair", "weapon.table", "weapon.tablebreak", "blood", "timelimit", "overtime", "tag", "hottag", "comeback", "signature", "trait",
+            "finisher", "finisher.hold", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "fall.iron.pin", "fall.iron.submission", "fall.iron.next", "weapon.chair", "weapon.table", "weapon.tablebreak", "blood", "timelimit", "overtime", "tag", "hottag", "comeback", "signature", "trait",
             "phase.finish", "crowd.hot", "doubleteam", "intervention.PepTalk", "intervention.CallFinish", "intervention.Tactics", "intervention.Brace", "intervention.WorkPart",
             "color.control", "color.even", "color.crowd", "color.rivalry", "color.narrative", "color.late",
             "outside.rollout", "outside.dive", "outside.dive.miss", "outside.brawl", "outside.barricade", "outside.apron",
@@ -123,6 +123,17 @@ namespace Ringside.Sim.Commentary
 
         // ================================================================== match events
 
+        readonly HashSet<int> _notedHits = new HashSet<int>();
+
+        /// <summary>Counts a big move that landed, whether or not it gets a line (the loss reason reads these).</summary>
+        public void NoteHit(MatchEvent e)
+        {
+            if (e == null || e.Type != MatchEventType.Move || !e.Hit || e.Depth > 0 || e.Target < 0) return;
+            var mv = MoveCatalog.ByName(e.MoveName);
+            if (mv == null || !mv.IsBig || !_notedHits.Add(e.Index)) return;
+            _bigHitsTaken[e.Target]++; _lastBigMove[e.Target] = mv.Name;
+        }
+
         /// <summary>A line for this sim event, or "" if this event shouldn't be called (keeps the feed readable).</summary>
         public string ForEvent(MatchEvent e, MatchCommentaryContext ctx)
         {
@@ -148,7 +159,7 @@ namespace Ringside.Sim.Commentary
                     if (mv == MoveCatalog.Forearm) { if (Chance(Balance.CommentaryForearmChance)) line = Say("exchange.forearm", e, ctx); break; }
                     if (mv.IsBig)
                     {
-                        if (e.Target >= 0) { _bigHitsTaken[e.Target]++; _lastBigMove[e.Target] = mv.Name; }
+                        NoteHit(e);
                         if (Chance(Balance.CommentaryBigMoveChance)) line = Say("move.big", e, ctx);
                     }
                     else if (Chance(Balance.CommentarySmallMoveChance)) line = Say("move.small", e, ctx);
@@ -203,7 +214,7 @@ namespace Ringside.Sim.Commentary
                     break;
 
                 case MatchEventType.Finisher:
-                    line = Say("finisher", e, ctx);
+                    line = Say(ctx.WrestlerOf(e.Actor)?.FinisherType == FinishType.Submission ? "finisher.hold" : "finisher", e, ctx);
                     if (tutorial && !_saidFinisherHelp) { _saidFinisherHelp = true; line += " " + Say("tutorial.finisher", e, ctx); }
                     break;
 
@@ -244,7 +255,7 @@ namespace Ringside.Sim.Commentary
                     break;
 
                 case MatchEventType.Tag:
-                    // Held until the next event: if it turns out to be a HOT tag, the hot-tag line replaces it.
+                    // Held until the next event of the tick: if it turns out to be a HOT tag, the hot-tag line replaces it.
                     if (Chance(Balance.CommentaryTagChance)) _pendingTag = Say("tag", e, ctx);
                     return "";
 
@@ -378,6 +389,7 @@ namespace Ringside.Sim.Commentary
             {
                 char ch = chars[i];
                 if (start && char.IsLetter(ch)) { chars[i] = char.ToUpperInvariant(ch); start = false; }
+                else if (ch == '.' && ((i > 0 && chars[i - 1] == '.') || (i + 1 < chars.Length && chars[i + 1] == '.'))) start = false; // an ellipsis
                 else if (ch == '.' || ch == '!' || ch == '?') start = i + 1 < chars.Length && chars[i + 1] == ' ';
                 else if (ch != ' ' && ch != '"') start = false;
             }
@@ -424,7 +436,9 @@ namespace Ringside.Sim.Commentary
             slots["part"] = PartWord(e.BodyPart);
             slots["cutoffMove"] = CutOffMove(ctx.WrestlerOf(actor));
             slots["partLine"] = e.BodyPart != BodyPart.None ? PartLine(e.BodyPart) : "";
-            slots["sellLine"] = e.BodyPart != BodyPart.None ? $"Look at him favoring that {PartWord(e.BodyPart)}." + "|" + $"That {PartWord(e.BodyPart)} has taken a beating, and he's fighting through it." : "";
+            slots["sellLine"] = e.BodyPart != BodyPart.None ? $"Look how that {PartWord(e.BodyPart)} is being favored." + "|" + $"That {PartWord(e.BodyPart)} has taken a beating, and the fight goes on." : "";
+            // The career's "remember, a former champion" lines are about the player, who is always slot 0.
+            if (actor != 0) { slots.Remove("formerChampionLine"); slots.Remove("returningLine"); slots.Remove("beenThereLine"); }
             return _composer.Compose(key, slots);
         }
 
@@ -440,10 +454,17 @@ namespace Ringside.Sim.Commentary
             if (_bigHitsTaken[l] >= Balance.CommentaryWornDownHits)
                 return $"{slots["loser"]} absorbed {_bigHitsTaken[l]} big shots tonight and the body finally gave out";
             if (_kickouts[l] >= 2)
-                return $"{slots["loser"]} kicked out {_kickouts[l]} times, but you can only dig so deep";
+                return $"{slots["loser"]} kicked out {(_kickouts[l] == 2 ? "twice" : CountWord(_kickouts[l]) + " times")}, but you can only dig so deep";
             if (!string.IsNullOrEmpty(_lastBigMove[l]))
                 return $"that {MoveCatalog.ByName(_lastBigMove[l])?.Name.ToLowerInvariant() ?? "big move"} earlier took everything out of {slots["loser"]}";
-            return $"{slots["winner"]} simply had more left in the tank at the end";
+            switch (e.Tick % 5)
+            {
+                case 0: return "there was just nothing left to answer with";
+                case 1: return $"{slots["winner"]} had another gear tonight";
+                case 2: return "it came down to who had more left";
+                case 3: return $"{slots["winner"]} still had gas, and {slots["loser"]} did not";
+                default: return $"{slots["winner"]} simply had more left in the tank";
+            }
         }
 
         Dictionary<string, string> BaseSlots(MatchCommentaryContext ctx, double crowd)
@@ -457,15 +478,26 @@ namespace Ringside.Sim.Commentary
             slots["arena"] = ctx.Config != null && !string.IsNullOrEmpty(ctx.Config.ArenaName) ? ctx.Config.ArenaName : TierArenas[tier];
             slots["rivalryLine"] = ctx.Config != null && ctx.Config.RivalryMeter > 0 ? RivalryLines(ctx.Config.RivalryMeter) : "";
             slots["stakesLine"] = ctx.Config != null ? StakesLine(ctx.Config.Stakes) : "";
+            string arena = slots["arena"];
+            int at = arena.IndexOf(" at ", StringComparison.Ordinal);
+            if (at >= 0) slots["arena"] = arena.Substring(at + 4); // "Summer Splash at Civic Center": the building
+            bool dojo = ctx.Config != null && ctx.Config.Venue == ArenaVenue.Dojo;
+            if (dojo)
+            {
+                slots["crowdNoun"] = "young lions|seniors along the wall|other rookies";
+                slots["barricade"] = "the heavy bag|the dumbbell rack|the barbell";
+            }
             if (ctx.ExtraSlots != null)
             {
                 foreach (var kv in ctx.ExtraSlots) slots[kv.Key] = kv.Value;
+                if (dojo) slots["arena"] = "the dojo";
+                else if (ctx.ExtraSlots.ContainsKey("arena") && slots["arena"].IndexOf(" at ", StringComparison.Ordinal) is int k && k >= 0) slots["arena"] = slots["arena"].Substring(k + 4);
                 if (!ctx.ExtraSlots.ContainsKey("beenThereLine") && IsTrue(ctx.ExtraSlots, "beenThere"))
-                    slots["beenThereLine"] = "He's been here before, he knows how to climb back.|He's been at the bottom before. He knows the way up.|Veteran's resolve: he's seen worse nights than this.|You don't climb back once without learning how to do it twice.";
+                    slots["beenThereLine"] = "Been here before, and knows how to climb back.|The bottom is familiar ground. So is the way up.|Veteran's resolve: there have been worse nights than this.|You don't climb back once without learning how to do it twice.";
                 if (!ctx.ExtraSlots.ContainsKey("formerChampionLine") && ctx.ExtraSlots.TryGetValue("formerChampion", out var title) && !string.IsNullOrEmpty(title))
-                    slots["formerChampionLine"] = $"Remember, this man is a former {title}.|He's held the {title} before, and he wants it back.|Former {title}, and he's wrestling like it.";
+                    slots["formerChampionLine"] = $"Remember, that is a former {title} in there.|The {title} has been held before, and it is wanted back.|A former {title}, and wrestling like it.";
                 if (!ctx.ExtraSlots.ContainsKey("returningLine") && IsTrue(ctx.ExtraSlots, "returning"))
-                    slots["returningLine"] = "Look who's back!|The return everyone was talking about.|He's back, and he looks hungry.";
+                    slots["returningLine"] = "Look who's back!|The return everyone was talking about.|Back, and looking hungry.";
             }
             return slots;
         }
@@ -483,13 +515,13 @@ namespace Ringside.Sim.Commentary
 
         bool Chance(double p) => _rng.NextDouble() < p;
 
-        static string MoveDescription(string move)
+        public static string MoveDescription(string move)
         {
             switch (move)
             {
                 case "Punch": return "a right hand|a stiff jab|a forearm|a haymaker|a closed fist";
                 case "Kick": return "a kick to the gut|a stiff kick|a boot to the midsection|a leg kick";
-                case "Clothesline": return "a clothesline|a running lariat|a clothesline that turns him inside out|a lariat";
+                case "Clothesline": return "a clothesline|a running lariat|a clothesline that flips the whole body|a lariat";
                 case "Grapple": return "a headlock|a rest hold|a chinlock|a front facelock";
                 case "Slam": return "a big slam|a body slam|a scoop slam|a spinebuster";
                 case "Dropkick": return "a dropkick|a flying dropkick|a missile dropkick|a running dropkick";
@@ -523,7 +555,7 @@ namespace Ringside.Sim.Commentary
                 case "Lariat": return "a lariat|a short-arm lariat|a running lariat";
                 case "Gut Kick": return "a kick to the gut|a boot to the midsection";
                 case "Corner Chops": return "chops in the corner|corner chops";
-                case "Stomp": return "a stomp|a boot to the downed man";
+                case "Stomp": return "a stomp|a boot while they are down";
                 case "Corner Splash": return "a corner splash|an avalanche in the corner";
                 case "Big Boot": return "a big boot|a boot to the face";
                 case "Superkick": return "a superkick|a thrust kick";
@@ -601,14 +633,14 @@ namespace Ringside.Sim.Commentary
         }
 
         static string PartLine(BodyPart p) =>
-            $"He's going after the {PartWord(p)}.|That {PartWord(p)} is the target tonight.|Watch him work that {PartWord(p)}.|Smart: take away the {PartWord(p)}, take away the offense.";
+            $"That is a clear target: {PartWord(p)}.|That {PartWord(p)} is the target tonight.|Watch that {PartWord(p)} get worked over.|Smart: take away the {PartWord(p)}, take away the offense.";
 
         static string CutOffMove(WrestlerSnapshot w)
         {
             if (w == null) return "a cheap shot";
             switch (w.Archetype)
             {
-                case Archetype.Powerhouse: return "one big clothesline|a shoulder tackle that nearly folds him in half|a short-arm lariat";
+                case Archetype.Powerhouse: return "one big clothesline|a shoulder tackle that nearly folds a body in half|a short-arm lariat";
                 case Archetype.Technician: return "a counter out of nowhere|a knee to the gut on the way in|a drop toehold";
                 case Archetype.HighFlyer: return "a springboard counter|a superkick out of nowhere|a jumping knee";
                 default: return "a thumb to the eye|a cheap shot behind the ref's back|a rake of the eyes";
@@ -619,22 +651,22 @@ namespace Ringside.Sim.Commentary
         {
             switch (trait)
             {
-                case "ComebackKid": return "Never count out the Comeback Kid!|Down is where he does his best work!|He lives on the edge of defeat!";
-                case "GlassCannon": return "Glass Cannon: he hits like a truck, but can he take one?|All offense, no armor!|Live by the big shot, die by the big shot!";
-                case "CrowdFavorite": return "The fans are carrying him!|He feeds off this crowd!|Every cheer is fuel for him!";
-                case "IronWill": return "Iron Will! He refuses to stay down!|You cannot keep this man's shoulders on the mat!|Pure stubbornness!";
-                case "Showman": return "What a showman!|He knows exactly where the cameras are!|Pure charisma!";
-                case "Veteran": return "Veteran savvy!|Ring generalship on display!|He's seen it all before!";
+                case "ComebackKid": return "Never count out the Comeback Kid!|Down is where the best work happens!|Living on the edge of defeat!";
+                case "GlassCannon": return "Glass Cannon: hits like a truck, but can the chin take one?|All offense, no armor!|Live by the big shot, die by the big shot!";
+                case "CrowdFavorite": return "The fans are carrying him!|Feeding off this crowd!|Every cheer is fuel!";
+                case "IronWill": return "Iron Will! Refusing to stay down!|You cannot keep those shoulders on the mat!|Pure stubbornness!";
+                case "Showman": return "What a showman!|Knows exactly where the cameras are!|Pure charisma!";
+                case "Veteran": return "Veteran savvy!|Ring generalship on display!|Seen it all before!";
                 case "Mentor": return "The mentor lifts his partner!|Teacher and student, in sync!|That's years of guidance paying off!";
                 case "OldLion": return "The Old Lion still has teeth!|Never poke an old lion!|Age is just a number tonight!";
-                case "RingGeneral": return "Ring General! He saw that coming a mile away!|He's dictating every second of this!|Total ring control!";
-                case "BruteForce": return "Pure brute force!|That's raw power, nothing pretty about it!|He just ran right through him!";
-                case "Juggernaut": return "He didn't even flinch!|You can't knock a juggernaut off course!|That bounced right off him!";
-                case "SubmissionSpecialist": return "Once he locks it in, it's over!|A true submission specialist!|The ropes look a mile away!";
-                case "CounterWrestler": return "Countered! He was waiting for that!|Miss against him and you pay for it!|He reads you like a book!";
-                case "Daredevil": return "No fear whatsoever!|A daredevil if there ever was one!|He risks it all, and it pays off!";
-                case "SpringboardArtist": return "What athleticism!|He uses every inch of those ropes!|Picture perfect off the springboard!";
-                case "MicWorker": return "He's in his opponent's head!|Those words cut deeper than any chop!|The mind games are working!";
+                case "RingGeneral": return "Ring General! Saw that coming a mile away!|Dictating every second of this!|Total ring control!";
+                case "BruteForce": return "Pure brute force!|That's raw power, nothing pretty about it!|Ran right through them!";
+                case "Juggernaut": return "Not even a flinch!|You can't knock a juggernaut off course!|That bounced right off him!";
+                case "SubmissionSpecialist": return "Once it is locked in, it's over!|A true submission specialist!|The ropes look a mile away!";
+                case "CounterWrestler": return "Countered! Waiting for that all along!|Miss here and you pay for it!|Reading it like a book!";
+                case "Daredevil": return "No fear whatsoever!|A daredevil if there ever was one!|Risking it all, and it pays off!";
+                case "SpringboardArtist": return "What athleticism!|Every inch of those ropes gets used!|Picture perfect off the springboard!";
+                case "MicWorker": return "That is inside the opponent's head!|Those words cut deeper than any chop!|The mind games are working!";
                 default: return "";
             }
         }
@@ -657,8 +689,8 @@ namespace Ringside.Sim.Commentary
 
         static readonly string[] CrowdNouns =
         {
-            "neighbors|three guys on a trampoline|kids on the fence|backyard faithful|lawn-chair crowd|guy holding the garden hose",
-            "VFW hall|regulars|couple hundred fans|bingo-hall crowd|indie faithful",
+            "neighbors|three guys on a trampoline|kids on the fence|backyard faithful|lawn-chair crowd|two guys with a garden hose",
+            "VFW faithful|regulars|couple hundred fans|bingo-hall crowd|indie faithful",
             "TV crowd|fans|sold-out arena|crowd|people at home",
             "Dome|forty thousand fans|packed house|crowd|fans in the Dome",
         };
@@ -741,10 +773,16 @@ namespace Ringside.Sim.Commentary
                 "How is {a} still in this?! Kickout at two!",
                 "{a} survives the finisher! {beenThereLine}",
                 "{d} hit everything, and {a} still kicked out!",
-                "Unbelievable! {a} kicks out! {d} is beside himself!",
+                "Unbelievable! {a} kicks out! {d} is beside themselves!",
                 "NO! {a} will NOT stay down! {formerChampionLine}");
+            c.Register("finisher.hold",
+                "{a} locks in the {finisher}!",
+                "The {finisher} is on! {d} has nowhere to go!",
+                "{a} traps {d} in the {finisher}!",
+                "{a} drags {d} down into the {finisher}!",
+                "{finisher}! {a} has it cinched in!");
             c.Register("finisher",
-                "{a} HITS THE {finisher}!",
+                "{a} hits the {finisher}!",
                 "{finisher}! {a} hits it! Is this it?",
                 "Here it comes... the {finisher}! It connects! The {crowdNoun} {crowdReaction}!",
                 "{a} plants {d} with the {finisher}! {stakesLine}",
@@ -766,7 +804,7 @@ namespace Ringside.Sim.Commentary
                 "Lightning DOES strike twice! {winner} wins! {why}.");
             c.Register("fall.pin",
                 "ONE, TWO, THREE! {winner} takes the fall, but this is not over!",
-                "{winner} pins {loser}! First to two wins it, and the {crowdNoun} knows there is more to come.",
+                "{winner} pins {loser}! First to two wins it, and there is more to come.",
                 "A fall for {winner}! {loser} has to get up and find an answer.",
                 "The referee counts three, and {winner} is on the board.",
                 "First blood on the scoreboard to {winner}, but {loser} is not finished.");
@@ -805,7 +843,7 @@ namespace Ringside.Sim.Commentary
                 "It comes down to this. One more fall, {winner} against {loser}.",
                 "The deciding fall! The {crowdNoun} {crowdReaction}!",
                 "All square. Everything these two have left goes into this one.",
-                "One apiece! Nobody in the {crowdNoun} is sitting down now.");
+                "One apiece! Nobody is sitting down now.");
             c.Register("weapon.chair",
                 "{winner} has a steel chair!",
                 "Oh no. {winner} is coming with the chair!",
@@ -832,7 +870,7 @@ namespace Ringside.Sim.Commentary
                 "{winner} is wearing a crimson mask, and still fighting.");
             c.Register("timelimit",
                 "That is time! {winner} has more falls and wins it!",
-                "The clock runs out, and {winner} is the iron man!",
+                "The clock runs out, and {winner} takes the iron man match!",
                 "Time! {winner} held on, and {loser} is left looking at the clock.",
                 "It is over on time. {winner} did enough, and {loser} ran out of minutes.",
                 "The bell! {winner} takes it on falls!");
@@ -844,7 +882,7 @@ namespace Ringside.Sim.Commentary
                 "They could not be separated. Sudden death!");
             c.Register("submission",
                 "{loser} TAPS! {winner} wins by submission! {why}.",
-                "He tapped! {winner} makes {loser} quit! {why}.",
+                "The tap! {winner} makes {loser} quit! {why}.",
                 "The {finisher} is locked in... and {loser} gives up! {why}.",
                 "Submission! {winner} wins! The {crowdNoun} {crowdReaction}! {why}.",
                 "{loser} had no choice! Tap out! {winner} wins! {why}.",
@@ -874,14 +912,14 @@ namespace Ringside.Sim.Commentary
                 "That's {a}'s signature! {move}!",
                 "{a} goes to the signature move! {move}!",
                 "Here's {moveName} from {a}! Everyone in {arena} knows what's coming!",
-                "Signature offense from {a}: {moveName}! He's feeling it!",
-                "{a} hits his trademark, {moveName}!",
+                "Signature offense from {a}: {moveName}! Feeling it now!",
+                "There is the {a} trademark, {moveName}!",
                 "The signature! {a} is building toward the finish!");
             c.Register("trait",
                 "{traitLine}",
                 "{a}'s instincts take over! {traitLine}",
                 "That's who {a} is. {traitLine}",
-                "{traitLine} {a} is showing what makes him special.",
+                "{traitLine} {a} is showing what makes the difference.",
                 "You knew this would come up tonight. {traitLine}",
                 "Classic {a}! {traitLine}");
             c.Register("trait.ComebackKid", "{a} is at his best when he's at his worst!", "The Comeback Kid is stirring!", "Never count {a} out from down there!");
@@ -898,7 +936,7 @@ namespace Ringside.Sim.Commentary
             c.Register("trait.Daredevil", "{a} has no fear!", "Daredevil! {a} throws caution away!", "{a} risks it all, and it lands!");
             c.Register("trait.SpringboardArtist", "{a} uses every inch of those ropes!", "Picture perfect from {a}!", "{a} is moving like nobody else in this business!");
             c.Register("trait.MicWorker", "{a} is in his head now!", "The mind games from {a} are working!", "{a} talks trash, and it lands!");
-            c.Register("trait.Mentor", "The mentor and his student, in perfect sync!", "{a} is lifting his partner!", "Years of teaching, paying off right now!");
+            c.Register("trait.Mentor", "Mentor and student, in perfect sync!", "{a} is lifting the whole team!", "Years of teaching, paying off right now!");
             c.Register("phase.finish",
                 "We're in the closing stretch now! {stakesLine}",
                 "Both of these competitors are running on fumes. Somebody has to finish this!",
@@ -914,7 +952,7 @@ namespace Ringside.Sim.Commentary
                 "Everybody in {arena} is on their feet! What a match!",
                 "This place is coming unglued!");
             c.Register("doubleteam",
-                "DOUBLE-TEAM! {a} and his partner combine!",
+                "DOUBLE-TEAM! {a} brings the partner in and they combine!",
                 "Both of them! A double-team finisher!",
                 "The double-team! Chemistry pays off!",
                 "{a} and partner with the combination! That's the play!",
@@ -994,7 +1032,7 @@ namespace Ringside.Sim.Commentary
                 "{hometown}'s own {leaderName}, looking sharp.");
             c.Register("color.late",
                 "We're deep into this one. Fatigue is setting in.",
-                "Both men are exhausted.",
+                "Both are exhausted.",
                 "{trailer} is running out of time to turn this around.",
                 "Somebody has to break soon.",
                 "Every second counts now. {stakesLine}",
@@ -1013,7 +1051,7 @@ namespace Ringside.Sim.Commentary
                 "OH MY! {a} with {move} to the outside!",
                 "{a} takes to the air and wipes out {d} on the floor!",
                 "Suicide dive! {a} crashes into {d}! The {crowdNoun} {crowdReaction}!",
-                "{a} throws his body over the top rope! {move}, and both men are down!",
+                "{a} dives over the top rope! {move}, and both are down!",
                 "Here comes {a}... {move}! What a dive!");
             c.Register("outside.dive.miss",
                 "{a} dives... and {d} MOVES! {a} crashes to the floor!",
@@ -1058,14 +1096,14 @@ namespace Ringside.Sim.Commentary
             c.Register("outside.return",
                 "{a} slides back in at {count}, and {d} follows.",
                 "Back in the ring at {count}: {a} first, then {d}.",
-                "{a} rolls in before the count, {d} right behind him.",
+                "{a} rolls in before the count, {d} right behind.",
                 "They're both back inside at {count}.",
-                "{a} breaks it up and heads back in. {d} follows him at {count}.");
+                "{a} breaks it up and heads back in. {d} follows at {count}.");
             c.Register("outside.beatcount",
                 "{a} and {d} beat the count at {count}! Barely!",
                 "At {count}! They both slide in at {count}! The {crowdNoun} {crowdReaction}!",
                 "That was close! Back in at {count}!",
-                "{d} dives in at {count}! He beat the count!",
+                "{d} dives in at {count}! Just beat the count!",
                 "{count}! {a} and {d} make it back just in time!",
                 "In at {count}! Nobody wants to lose like that!");
 
@@ -1086,7 +1124,7 @@ namespace Ringside.Sim.Commentary
                 "{a} takes {d} down to the mat with {move}.");
             c.Register("chain.takedown",
                 "{a} with {move}! Smooth!",
-                "{move} from {a}, and {d} is back on his feet in a flash.",
+                "{move} from {a}, and {d} is back up in a flash.",
                 "{a} answers with {move}!",
                 "Quick {move} from {a}!",
                 "{a} counters into {move}. Beautiful chain wrestling!",
@@ -1116,12 +1154,12 @@ namespace Ringside.Sim.Commentary
                 "{a} ducks it!",
                 "Under it goes {a}! Ducked!",
                 "{d} swings and misses! {a} ducks underneath!",
-                "Ducked! {a} is right behind him!",
+                "Ducked! {a} is right behind!",
                 "{a} sees it coming and ducks!",
                 "Swing and a miss! {a} ducks the shot.");
             c.Register("seq.leapfrog",
                 "Leapfrog by {a}!",
-                "{a} leaps right over him!",
+                "{a} leaps right over the top!",
                 "Over the top goes {a}! Leapfrog!",
                 "Leapfrog! {d} runs right under {a}!",
                 "{a} goes up and over! What athleticism!",
@@ -1132,7 +1170,7 @@ namespace Ringside.Sim.Commentary
                 "{a} fights out and sends {d} into the ropes!",
                 "{a} breaks the headlock with a shove into the ropes!",
                 "Off into the ropes goes {d}. Here he comes!",
-                "{a} pushes {d} off... and he's running!");
+                "{a} pushes {d} off... and here comes the run!");
             c.Register("seq.headscissors",
                 "Headscissors! {a} flips {d} over!",
                 "{a} spins out with a headscissors takedown!",
@@ -1155,9 +1193,9 @@ namespace Ringside.Sim.Commentary
                 "{d} went for the big one and ate {move}!",
                 "{move}! {a} saw it coming a mile away!");
             c.Register("seq.callback",
-                "This time {a} hits it! He learned from earlier!",
+                "This time {a} hits it! Lesson learned from earlier!",
                 "{a} goes back to {move}, and this time it lands!",
-                "He couldn't get it earlier, but {a} gets {move} now!",
+                "It didn't work earlier, but {a} gets {move} now!",
                 "Remember the counter earlier? Not this time! {move} from {a}!",
                 "Second time's the charm! {move} by {a}!",
                 "{a} finally lands {move}!");
@@ -1176,7 +1214,7 @@ namespace Ringside.Sim.Commentary
                 "Hold for hold, counter for counter!",
                 "Neither man can get the upper hand!");
             c.Register("chain.reversal",
-                "{a} reverses it! He's out and has {d} tied up now!",
+                "{a} reverses it! Out of it, and now {d} is tied up!",
                 "Counter for counter! {a} turns it around!",
                 "{a} rolls through and reverses the hold!",
                 "Nice reversal by {a}. These two know each other's game.",
@@ -1206,9 +1244,9 @@ namespace Ringside.Sim.Commentary
             c.Register("cutoff.hope",
                 "And {a} cuts him right off!",
                 "Not so fast! {a} shuts down the rally.",
-                "{a} stops {d} in his tracks!",
+                "{a} stops {d} dead!",
                 "Cut off! {d} was so close to turning it around.",
-                "{a} won't let him build any momentum!",
+                "{a} won't let {d} build any momentum!",
                 "Right back in control: {a} cuts off the comeback attempt.");
             c.Register("cutoff.comeback",
                 "{a} stops the comeback cold!",
@@ -1221,15 +1259,15 @@ namespace Ringside.Sim.Commentary
                 "{a} fires back from the knees! The {crowdNoun} {crowdReaction}!",
                 "There's a spark from {a}!",
                 "{a} fights out of it! Can he keep it going?",
-                "{a} with a flurry! The {crowdNoun} are trying to lift him!",
+                "{a} with a flurry! The {crowdNoun} are trying to lift the roof!",
                 "{a} sees an opening... a sliver of hope!",
                 "Out of nowhere, {a} fires off some offense!");
             c.Register("fireup",
                 "{a} is FIRED UP! The {crowdNoun} {crowdReaction}!",
                 "{a} shrugs it off! Here comes the comeback! {sellLine}",
-                "{a} is on his feet, slapping his chest, and {d} looks worried!",
+                "{a} is on his feet, slapping the mat, and {d} looks worried!",
                 "The fire is lit! {a} is coming back! {beenThereLine}",
-                "{a} won't stay down! He's firing up! {sellLine}",
+                "{a} won't stay down! Here comes the fire! {sellLine}",
                 "Listen to {arena}! {a} feeds off the crowd and fires back!");
             c.Register("finisher.tease",
                 "{a} goes for the {finisher}... NO! {d} escapes!",
@@ -1279,7 +1317,7 @@ namespace Ringside.Sim.Commentary
                 "One, and {a} powers out!",
                 "{a} isn't going anywhere: kickout at one.",
                 "That's just a one-count. {a} is fine.",
-                "One! {a} shoves him off.");
+                "One! {a} shoves out.");
             c.Register("kickout.close",
                 "TWO AND NINE-TENTHS! {a} kicked out at the last possible moment!",
                 "{a} KICKS OUT! The {crowdNoun} {crowdReaction}! That was SO close!",
@@ -1300,7 +1338,7 @@ namespace Ringside.Sim.Commentary
             c.Register("tutorial.finisher",
                 "That's a finisher: only possible with high momentum. If the opponent's momentum is low, it ends the match.",
                 "Finishers need a full momentum bar. Land one on a worn-down opponent and it's over.",
-                "A finisher! If the other guy still has momentum left, he can kick out.");
+                "A finisher! If the other guy still has momentum left, a kickout is possible.");
             c.Register("tutorial.peptalk",
                 "Your wrestler is struggling. Give the pep talk: shout FIRE UP! from the corner now!",
                 "Momentum is slipping. Try the pep talk, FIRE UP!: a quick boost and a short rally (two uses per match).",
@@ -1323,7 +1361,7 @@ namespace Ringside.Sim.Commentary
                 "{wrestler} climbs the mountain: {title}. {beenThereLine}",
                 "Gold around the waist of {wrestler}! {opponent} couldn't hold on to the {title}.",
                 "The {title} has a new home: {wrestler}. {returningLine}",
-                "{wrestler} wins the {title}! Everyone who doubted him is quiet tonight.");
+                "{wrestler} wins the {title}! Every doubter is quiet tonight.");
             c.Register("career.title_loss",
                 "{wrestler}'s reign ends at the hands of {opponent}. The {title} changes hands.",
                 "{opponent} dethrones {wrestler}! The {title} has a new owner.",
@@ -1333,16 +1371,16 @@ namespace Ringside.Sim.Commentary
                 "End of an era: {wrestler} is no longer {title}.");
             c.Register("career.fall",
                 "{wrestler} is hurting. This is where legends are made.",
-                "Hard times for {wrestler}. The question isn't whether he falls, it's how he gets back up.",
-                "{wrestler} is facing the toughest chapter of his career.",
+                "Hard times for {wrestler}. The question isn't the fall. It's how you get back up.",
+                "{wrestler} is facing the toughest chapter of the career so far.",
                 "The body is talking, and {wrestler} has to listen.",
-                "Every great career has a valley. {wrestler} has reached his.",
+                "Every great career has a valley. {wrestler} has reached theirs.",
                 "{wrestler} is down. Not out. Down.");
             c.Register("career.comeback",
-                "{wrestler} is back, and he's not the same man. {beenThereLine}",
+                "{wrestler} is back, and not the same competitor. {beenThereLine}",
                 "The comeback is real: {wrestler} returns to {tier}. {returningLine}",
-                "{wrestler} has climbed this mountain before. He knows the path. {beenThereLine}",
-                "They wrote him off. {wrestler} is writing the next chapter. {formerChampionLine}",
+                "{wrestler} has climbed this mountain before. The path is familiar. {beenThereLine}",
+                "They wrote this one off. {wrestler} is writing the next chapter. {formerChampionLine}",
                 "Veteran's Resolve: {wrestler} is climbing again, faster this time.",
                 "{wrestler} returns. The world remembers. {formerChampionLine}");
             c.Register("career.rivalry",
@@ -1363,7 +1401,7 @@ namespace Ringside.Sim.Commentary
                 "{promotion} has released {wrestler}. A step back, not the end.",
                 "{wrestler} is a free agent after {promotion} lets him go.",
                 "Contract not renewed: {wrestler} leaves {promotion}.",
-                "{wrestler} is cut loose by {promotion}. He's been knocked down before.",
+                "{wrestler} is cut loose by {promotion}. Being knocked down is nothing new.",
                 "Released. {wrestler} heads back down the ladder with something to prove.",
                 "{promotion} and {wrestler} part ways. The road goes on.");
             c.Register("career.debut",
@@ -1371,7 +1409,7 @@ namespace Ringside.Sim.Commentary
                 "A new face in {tier}: {wrestler} has arrived.",
                 "{wrestler} steps into {tier} for the first time. The real test starts now.",
                 "Welcome to {tier}, {wrestler}. {beenThereLine}",
-                "{wrestler} makes his {tier} debut tonight. Everyone's watching.",
+                "{wrestler} makes a {tier} debut tonight. Everyone's watching.",
                 "Bigger crowds, brighter lights: {wrestler} debuts in {tier}. {formerChampionLine}");
         }
     }
