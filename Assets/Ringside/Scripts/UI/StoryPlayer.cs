@@ -204,6 +204,13 @@ namespace Ringside.UI
                         press = ShowdownCutscene.Press.None;
                         pick(aim);
                     }
+                    // The arrows too, rather than trust the panel to have heard them. There are two answers, so a side is a place
+                    // to be, not a step to take: when the panel does move the outline, this changes nothing.
+                    if (asking && kb != null)
+                    {
+                        if (kb.rightArrowKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame) Aim(choice, true);
+                        else if (kb.leftArrowKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame) Aim(choice, false);
+                    }
                     float h = asking ? 0f : Mathf.Clamp01((hintUntil - now) / 0.6f);
                     hint.style.opacity = h; skip.style.opacity = h;
 
@@ -276,6 +283,15 @@ namespace Ringside.UI
                 });
             });
             app.Router.PushModal(root, true);
+        }
+
+        /// <summary>Puts the outline on the last answer that can be given, or on the first.</summary>
+        static void Aim(VisualElement row, bool last)
+        {
+            var can = row.Query<Button>().Where(b => b.enabledSelf).ToList();
+            if (can.Count == 0) return;
+            UiKit.KeyboardNav = true;
+            can[last ? can.Count - 1 : 0].Focus();
         }
 
         static void Ask(VisualElement row, Question ask, Action<int> pick, Action<int> aim)
