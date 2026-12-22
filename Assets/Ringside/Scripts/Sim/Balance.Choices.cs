@@ -25,5 +25,10 @@ namespace Ringside
         /// <summary>The moveset picker: how many moves can be favored, and how much more often they come up.</summary>
         public const int FavoriteMoveCount = 3;
         public const double FavoriteMoveBoost = 2.5;
+
+        /// <summary>The training forecast: how many weeks ahead it projects, and its simulations (batches of batch size).</summary>
+        public const int ForecastWeeks = 4;
+        public const int ForecastBatchSize = 100;
+        public const int ForecastBatches = 8;
     }
 }
