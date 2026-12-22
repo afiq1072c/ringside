@@ -421,6 +421,7 @@ namespace Ringside.Sim
                 if (_debt > Balance.DebtRestHoldTrigger && mv.Kind == MoveKind.RestHold) x *= Balance.DebtRestHoldWeightMultiplier; // sell the damage
                 if (_tactics[team] == Tactics.Aggressive && mv.IsBig) x *= 1.5;
                 if (_tactics[team] == Tactics.Defensive && mv.Kind == MoveKind.RestHold) x *= 1.8;
+                x *= Freshness(atk, mv);
                 w[i] = x; total += x;
             }
             if (combo) _comboLeft--;
@@ -1071,6 +1072,7 @@ namespace Ringside.Sim
             e.TargetLocation = e.Target >= 0 && e.Target < 4 ? _loc[e.Target] : RingLocation.InRing;
             e.RefCount = _count;
             SeqStamp(e);
+            if (e.Type == MatchEventType.Move && e.Actor >= 0 && e.Actor < 4) RememberMove(e.Actor, e.MoveName);
             _result.Events.Add(e);
             OnEvent?.Invoke(e);
             switch (e.Type)
