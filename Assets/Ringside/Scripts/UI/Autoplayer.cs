@@ -15,7 +15,7 @@ namespace Ringside.UI
     /// (every screen's text and buttons, every warning/error/exception) plus screenshots to Temp/ringside-autoplay/.
     /// Never ships behaviour: it only runs when that flag is set.
     /// </summary>
-    public sealed class Autoplayer : MonoBehaviour
+    public sealed partial class Autoplayer : MonoBehaviour
     {
         public const string FlagKey = "Ringside.Autoplay";
         public const string StepsKey = "Ringside.AutoplaySteps";
@@ -64,7 +64,7 @@ namespace Ringside.UI
             _dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Temp", "ringside-autoplay"));
             try
             {
-                if (Directory.Exists(_dir)) foreach (var f in Directory.GetFiles(_dir)) File.Delete(f);
+                if (Directory.Exists(_dir) && PlayerPrefs.GetInt("Ringside.AutoplayRemote", 0) != 1) foreach (var f in Directory.GetFiles(_dir)) File.Delete(f);
                 Directory.CreateDirectory(_dir);
             }
             catch (Exception e) { Debug.LogWarning("[Autoplay] " + e.Message); }
@@ -104,6 +104,9 @@ namespace Ringside.UI
             _watch = PlayerPrefs.GetInt(WatchKey, 0) == 1;
             if (_watch) Write("WATCH MODE: matches play through at 3x");
             yield return new WaitForSecondsRealtime(1.5f);
+#if UNITY_EDITOR
+            if (PlayerPrefs.GetInt(RemoteKey, 0) == 1) { yield return Remote(); yield break; }
+#endif
             for (int step = 0; step < steps; step++)
             {
                 Time.timeScale = 3f; // matches play 3x so a run covers several weeks

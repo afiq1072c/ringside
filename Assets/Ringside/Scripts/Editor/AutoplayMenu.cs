@@ -60,6 +60,18 @@ namespace Ringside.EditorTools
             apply?.Invoke(null, null);
         }
 
+        /// <summary>Copies the career saves beside the project before a playtest starts new careers.</summary>
+        static void BackupSaves()
+        {
+            string from = System.IO.Path.Combine(Application.persistentDataPath, "Ringside", "saves");
+            string to = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "..", "ringside-save-backup", System.DateTime.Now.ToString("yyyyMMdd-HHmmss")));
+            if (!System.IO.Directory.Exists(from)) { Debug.Log("[Ringside] no saves to back up at " + from); return; }
+            System.IO.Directory.CreateDirectory(to);
+            int n = 0;
+            foreach (var f in System.IO.Directory.GetFiles(from)) { System.IO.File.Copy(f, System.IO.Path.Combine(to, System.IO.Path.GetFileName(f)), true); n++; }
+            Debug.Log("[Ringside] backed up " + n + " save files to " + to);
+        }
+
         static void StartPlaying()
         {
             SessionState.SetBool(StartingKey, false);
@@ -81,8 +93,10 @@ namespace Ringside.EditorTools
             {
                 case "refresh": Refresh(); UnityEditor.Compilation.CompilationPipeline.RequestScriptCompilation(); break;
                 case "stop": Stop(); break;
-                case "autoplay": PlayerPrefs.SetInt(Ringside.UI.Autoplayer.WatchKey, 0); Run(parts.Length > 1 && int.TryParse(parts[1], out var n) ? n : 90); break;
-                case "autoplay-watch": PlayerPrefs.SetInt(Ringside.UI.Autoplayer.WatchKey, 1); Run(parts.Length > 1 && int.TryParse(parts[1], out var w) ? w : 120); break;
+                case "remote": PlayerPrefs.SetInt(Ringside.UI.Autoplayer.RemoteKey, 1); Run(10); break;
+                case "backup-saves": BackupSaves(); break;
+                case "autoplay": PlayerPrefs.SetInt(Ringside.UI.Autoplayer.RemoteKey, 0); PlayerPrefs.SetInt(Ringside.UI.Autoplayer.WatchKey, 0); Run(parts.Length > 1 && int.TryParse(parts[1], out var n) ? n : 90); break;
+                case "autoplay-watch": PlayerPrefs.SetInt(Ringside.UI.Autoplayer.RemoteKey, 0); PlayerPrefs.SetInt(Ringside.UI.Autoplayer.WatchKey, 1); Run(parts.Length > 1 && int.TryParse(parts[1], out var w) ? w : 120); break;
                 case "play": PlayGame(); break;
             }
         }
@@ -103,6 +117,7 @@ namespace Ringside.EditorTools
         public static void PlayGame()
         {
             if (EditorApplication.isPlaying || EditorApplication.isCompiling) return;
+            PlayerPrefs.SetInt(Ringside.UI.Autoplayer.RemoteKey, 0);
             OpenGameScene();
             SetPlayMaximized();
             SessionState.SetBool(StartingKey, true);
