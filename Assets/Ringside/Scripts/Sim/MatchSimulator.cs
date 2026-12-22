@@ -653,6 +653,8 @@ namespace Ringside.Sim
 
             if (subSpecialist && !forced)
                 FireTrait(atk, Trait.SubmissionSpecialist, mattered: pins && !tooEarly && _m[def] >= baseThreshold - (_w[def].Has(Trait.IronWill) ? Balance.IronWillPinThresholdReduction : 0) && canKickOut);
+            // no save on a double-team finish: both of the other side's men are already busy
+            if (pins && !forced && !scripted && pinBonus == 0 && TryPinSave(atkTeam, atk, def, ftype, name)) return;
             if (pins)
             {
                 if (_fallsWon[atkTeam] + 1 < FallsToWin)
@@ -674,6 +676,31 @@ namespace Ringside.Sim
             Turn(Other(atkTeam));
             RecordTickWinner(Other(atkTeam));
         }
+
+        bool _saveTried;
+        public const string PinSaveCutOff = "cutoff";
+
+        /// <summary>A finish that would have ended a tag match (or a fall of it): once a match the partner may run in.
+        /// True = he broke it up and the match goes on. Only tag matches roll, so singles replay as before.</summary>
+        bool TryPinSave(int atkTeam, int atk, int def, FinishType ft, string finishName)
+        {
+            if (!_cfg.IsTag || _saveTried || Roll() >= Balance.PinSaveChance) return false;
+            _saveTried = true;
+            int saver = PartnerOf(def), stopper = PartnerOf(atk);
+            bool stopped = Roll() < Balance.PinSaveCutOffChance;
+            Emit(new MatchEvent { Type = MatchEventType.PinSave, Actor = saver, Target = atk, Value = stopper, MoveName = finishName,
+                                  Detail = stopped ? PinSaveCutOff : ft == FinishType.Submission ? "submission" : "pin" });
+            Pop(Balance.CrowdNearFallLevelClose);
+            if (stopped) return false;
+            _lastNearFallTick = _tick; _nearFallWindow = Balance.NearFallWindowTicks;
+            Shift(def, Balance.KickoutMomentumGain);
+            Shift(atk, -Balance.KickoutAttackerDrop);
+            // the tick is still the attacker's (their finisher landed); the pinned man has to earn the next turn himself
+            RecordTickWinner(atkTeam);
+            return true;
+        }
+
+        static int PartnerOf(int slot) => slot ^ 1; // 0<->1, 2<->3
 
         /// <summary>The finisher's Move event becomes a whiff; the defender surges.</summary>
         void SpoilFinisher(int atkTeam, int atk, int def)
