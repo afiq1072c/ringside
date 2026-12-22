@@ -56,8 +56,8 @@ namespace Ringside.UI
                 {
                     int then = Mathf.RoundToInt((float)_forecastOdds[i + 1] * 100f);
                     string stat = UiFormat.StatName(ForecastStats[i]);
-                    rows[i].text = gains[i] <= 0 ? stat + ": at the tier cap."
-                        : Balance.ForecastWeeks + " weeks of " + stat + " (+" + gains[i] + "): " + now + "% → " + then + "%";
+                    rows[i].text = gains[i] <= 0 ? stat + ": at your cap."
+                        : Balance.ForecastWeeks + " weeks of " + stat + " (+" + gains[i] + "): " + (then >= now + 2 ? now + "% → " + then + "%" : "about the same odds"); // smaller moves are simulation noise
                     rows[i].text += "\n" + StatUse(ForecastStats[i]);
                     rows[i].style.color = then >= now + 3 ? UiKit.Green : UiKit.Ink;
                 }

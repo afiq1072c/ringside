@@ -76,7 +76,7 @@ namespace Ringside.Career
             y.Respect += stars;
             var p = _s.Player;
             foreach (StatType st in Enum.GetValues(typeof(StatType)))
-                p.SetStat(st, Math.Max(p.Stat(st), Math.Min(Balance.TrainStatCap[0], p.Stat(st) + Balance.YoungLionStatGrowth)));
+                p.SetStat(st, Math.Max(p.Stat(st), Math.Min(Balance.ArchetypeCap(0, (int)p.Archetype, (int)st), p.Stat(st) + Balance.YoungLionStatGrowth)));
             if (won && pm.OpponentId == y.ClassmateId) y.ClassmateWins++;
             // Out on a win over the classmate; a loss there means one more try, until the dojo calls time.
             if (y.Matches >= Balance.YoungLionMatches && (won || y.Matches >= Balance.YoungLionMatches + 2)) Graduate();

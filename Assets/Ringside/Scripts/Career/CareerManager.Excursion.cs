@@ -81,7 +81,7 @@ namespace Ringside.Career
         void Learn(StatType st, int gain)
         {
             var p = _s.Player;
-            int cap = Balance.TrainStatCap[Math.Min(Balance.MaxTier, p.Tier + 1)];
+            int cap = Balance.ArchetypeCap(Math.Min(Balance.MaxTier, p.Tier + 1), (int)p.Archetype, (int)st);
             p.SetStat(st, Math.Max(p.Stat(st), Math.Min(cap, p.Stat(st) + gain)));
         }
 

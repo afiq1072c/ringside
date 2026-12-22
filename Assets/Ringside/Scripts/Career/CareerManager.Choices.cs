@@ -77,7 +77,7 @@ namespace Ringside.Career
         public int ProjectTraining(StatType stat, int weeks)
         {
             var p = _s.Player;
-            int cap = TrainCap(_s), cost = Balance.TrainCost[p.Tier], money = p.Money, start = p.Stat(stat), cur = start;
+            int cap = TrainCap(_s, stat), cost = Balance.TrainCost[p.Tier], money = p.Money, start = p.Stat(stat), cur = start;
             for (int i = 0; i < weeks && cur < cap; i++)
             {
                 int gain = TrainBase(_s);

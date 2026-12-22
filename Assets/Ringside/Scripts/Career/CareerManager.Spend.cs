@@ -46,6 +46,13 @@ namespace Ringside.Career
             return s.Week < s.CoachUntilWeek ? Math.Min(Balance.StatMax, cap + Balance.CoachCapBonus) : cap;
         }
 
+        /// <summary>The cap for one stat: the level's, less what this wrestler's type gives up.</summary>
+        public static int TrainCap(CareerSave s, StatType st)
+        {
+            int tier = Math.Max(0, Math.Min(Balance.MaxTier, s.Player.Tier));
+            return TrainCap(s) - (Balance.TrainStatCap[tier] - Balance.ArchetypeCap(tier, (int)s.Player.Archetype, (int)st));
+        }
+
         /// <summary>What a session is worth before diminishing returns and the gym fee.</summary>
         public static int TrainBase(CareerSave s) =>
             Balance.TrainBaseGain + (s.HallOfFame.Count > 0 ? Balance.TrainLegendTrainerBonus : 0) + (s.Week < s.CoachUntilWeek ? Balance.CoachGain : 0);
