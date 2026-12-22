@@ -80,18 +80,32 @@ namespace Ringside.Animation.Pixel
             },
             ["story_chair"] = (s, k) =>
             {
-                // His boots in the ring, over the top of my empty chair. Then they are not standing any more.
+                // His boots in the ring over the heads of a front row on its feet, and one seat in it nobody is in front of.
                 s.SetName = "grey:ringside";
                 var a = Memory(s.Add(Theo(k))); a.NoShadow = true; a.Face = PixelFace.Hurt;
-                a.At(0f, 150f, StoryArt.RingFeet, "idle").At(1f, 150f, StoryArt.RingFeet, "walk").At(3.6f, 330f, StoryArt.RingFeet, "stagger").At(5.6f, 330f, StoryArt.RingFeet, "stagger");
-                s.Front = (c, t) => { StoryArt.NearRopes(c, true); StoryArt.Chair(c, 240, 250, false, true); };
+                a.At(0f, 120f, StoryArt.RingFeet, "idle").At(1f, 120f, StoryArt.RingFeet, "walk").At(3.6f, 236f, StoryArt.RingFeet, "stagger").At(5.6f, 236f, StoryArt.RingFeet, "stagger");
+                s.Front = (c, t) =>
+                {
+                    StoryArt.NearRopes(c, true); StoryCrowd.Rail(c, true);
+                    StoryCrowd.Row(c, "chair", Packed, (int)(t * 3.2f) % 2, i => FanMood.Cheer, true);
+                    StoryArt.Chair(c, 240, StoryCrowd.RowY, false, true); StoryCrowd.ReservedCard(c, 240, StoryCrowd.RowY, true);
+                    StoryCrowd.Behind(c, t, true, 34, 128, 356, 452);
+                };
             },
             ["story_chair_after"] = (s, k) =>
             {
+                // Nobody moves. Then, one after another, the hands go up to the faces.
                 s.SetName = "grey:ringside";
                 var a = Memory(s.Add(Theo(k))); a.NoShadow = true; a.Face = PixelFace.Hurt;
-                a.At(0f, 200f, StoryArt.RingFeet, "down");
-                s.Front = (c, t) => { StoryArt.NearRopes(c, true); StoryArt.Chair(c, 240, 250, false, true); };
+                a.At(0f, 232f, StoryArt.RingFeet, "down");
+                s.Front = (c, t) =>
+                {
+                    StoryArt.NearRopes(c, true); StoryCrowd.Rail(c, true);
+                    int n = Math.Max(0, Math.Min(Packed.Length, (int)((t - 1.5f) / 0.36f)));
+                    StoryCrowd.Row(c, "after", Packed, n, i => i * 5 % Packed.Length < n && i % 4 != 1 ? FanMood.Covered : FanMood.Frozen, true);
+                    StoryArt.Chair(c, 240, StoryCrowd.RowY, false, true); StoryCrowd.ReservedCard(c, 240, StoryCrowd.RowY, true);
+                    StoryCrowd.Behind(c, t, false, 34, 128, 356, 452);
+                };
             },
             ["story_string"] = (s, k) =>
             {
@@ -130,6 +144,17 @@ namespace Ringside.Animation.Pixel
                 s.Front = (c, t) => { StoryArt.Boots(c, 284, 180); Lightning(c, t - 6.2f); }; // held by the laces
             },
 
+            // Me, that night: only the edge of a face, beside a telephone that does not ring.
+            ["story_never_rang"] = (s, k) =>
+            {
+                s.SetName = "close:grey:kitchen";
+                s.Front = (c, t) =>
+                {
+                    StoryCloseUp.Prop(c, "phone", () => { var p = new PixelCanvas(90, 110); StoryArt.Phone(p, 48, 46, false, 0f); StoryArt.Recolour(p, StoryArt.Grey); return p; }, 262, 6);
+                    StoryCloseUp.Draw(c, "me", shut => { var p = PixelLargePainter.Paint(new PixelLook { Body = PixelBody.Heavy }, "idle", 0, PixelFace.Neutral, PixelOutfit.Suit); if (p != null) StoryArt.Recolour(p, StoryArt.Silhouette); return p; }, 128, 40, false, Rgba.Hex(0x9AA0B4), Rgba.Hex(0x0A0812), t, -1f, 0f);
+                };
+            },
+
             // A chapter's name on black, with the kite small above it.
             ["story_card"] = (s, k) => { s.SetName = "black"; s.Front = (c, t) => StoryArt.Kite(c, 240 + 3 * Sin(t * 1.3f), 74 + 2 * Sin(t * 1.9f), 13, 0.24f + 0.08f * Sin(t * 1.1f), t, false); },
 
@@ -145,8 +170,8 @@ namespace Ringside.Animation.Pixel
                 s.SetName = "Backyard"; // the first ring, before anybody comes
                 s.Add(k.Player).At(0f, 240f, 256f, "idle.up");
             },
-            ["story_first_chair"] = (s, k) => ChairShot(s, "ringside_yard", true, true),
-
+            ["story_first_chair"] = (s, k) => FrontRow(s, "ringside_yard", "yard", Yard, i => i == 1 ? FanMood.Cheer : i == 3 ? FanMood.Stand : FanMood.Sit, c =>
+            { StoryArt.SeatedBack(c, 240, StoryCrowd.RowY, MyCoat, MyHair); StoryArt.Boots(c, 304, StoryCrowd.RowY + 1); }, true),
             // ---------------------------------------------------------------- 2 learn to fall
             ["story_won"] = (s, k) => { s.SetName = "Backyard"; s.Add(k.Player).At(0f, 240f, F, PixelCutsceneArt.ActKneel); },
             ["story_lost"] = (s, k) => { s.SetName = "Backyard"; s.Add(k.Player).At(0f, 240f, F, "down").At(2.6f, 240f, F, PixelCutsceneArt.ActKneel); },
@@ -190,14 +215,14 @@ namespace Ringside.Animation.Pixel
                 s.Add(k.Player).At(0f, 170f, F, "idle");
                 Suit(s.Add(Crane), false).At(0f, 460f, F, "walk", true).At(2f, 300f, F, "idle", true).At(3.4f, 300f, F, PixelCutsceneArt.ActPoint, true);
             },
+            ["story_thank"] = (s, k) => Face(s, "close:LockerRoom", "thank", k.Player, PixelOutfit.Gear, 250, true, Rgba.Hex(0xBFD8E8), 2.2f),
             ["story_whose"] = (s, k) =>
             {
                 s.SetName = "LockerRoom"; s.Bench = (246, (int)F);
                 var p = s.Add(k.Player); p.Face = PixelFace.Hurt; p.At(0f, 260f, F, PixelCutsceneArt.ActSit);
                 Older(s).At(0f, 92f, 254f, "idle");
             },
-            ["story_turned"] = (s, k) => { s.SetName = "dark:ringside_empty"; s.Front = (c, t) => { StoryArt.NearRopes(c, false); StoryArt.Chair(c, 240, 250, true); }; },
-
+            ["story_turned"] = (s, k) => EmptyHouse(s, "dark:ringside_empty", Packed, true, c => StoryArt.Chair(c, 240, StoryCrowd.RowY, true)),
             // ---------------------------------------------------------------- 5 one more match
             ["story_hurt"] = (s, k) =>
             {
@@ -218,8 +243,7 @@ namespace Ringside.Animation.Pixel
                 Suit(s.Add(Crane), false).At(0f, 366f, F, "idle", true);
                 Older(s).At(0f, 150f, 254f, "walk").At(1.6f, 250f, 254f, "idle");
             },
-            ["story_turned_back"] = (s, k) => ChairShot(s, "ringside_empty", false, true),
-
+            ["story_turned_back"] = (s, k) => EmptyHouse(s, "ringside_empty", WithBoots, false, c => { StoryArt.Chair(c, 240, StoryCrowd.RowY); StoryArt.Boots(c, 304, StoryCrowd.RowY + 1); }),
             // ---------------------------------------------------------------- 6 the boy from Greenwich
             ["story_grant_tunnel"] = (s, k) => Tunnel(s, k.Rival, false, 10f),
             ["story_grant_walk"] = (s, k) =>
@@ -236,24 +260,21 @@ namespace Ringside.Animation.Pixel
                 var g = s.Add(k.Rival); g.Outfit = PixelOutfit.Tracksuit; g.Face = PixelFace.Hurt; g.At(0f, 440f, F, "walk", true).At(2.6f, 304f, F, "idle", true);
                 Older(s).At(0f, 150f, F, "idle");
             },
+            ["story_asked_close"] = (s, k) => { Face(s, "close:Road", "asked", k.Player, PixelOutfit.Tracksuit, 250, true, Rgba.Hex(0xFFE9A8), 1.8f); s.Fx = CineFx.Rain; },
             ["story_he_asked"] = (s, k) =>
             {
                 s.SetName = "Road"; s.Fx = CineFx.Rain;
                 var p = s.Add(k.Player); p.Outfit = PixelOutfit.Tracksuit; p.Face = PixelFace.Hurt; p.At(0f, 300f, F, "idle", true);
-                Older(s).At(0f, 186f, F, "idle").At(4.5f, 186f, F, StoryFigures.Kneel);
+                Older(s).At(0f, 186f, F, "idle").At(1.5f, 186f, F, StoryFigures.Kneel);
             },
-
             // ---------------------------------------------------------------- the last night
             ["story_grant_ready"] = (s, k) =>
             {
                 s.SetName = "Curtain"; s.Fx = CineFx.Spotlight;
                 var g = s.Add(k.Rival); g.Face = PixelFace.Hurt; g.At(0f, 240f, F, "idle.down").At(2.4f, 240f, F, "stagger");
             },
-            ["story_two_chairs"] = (s, k) =>
-            {
-                s.SetName = "ringside";
-                s.Front = (c, t) => { StoryArt.NearRopes(c, false); StoryArt.SeatedBack(c, 176, 252, MyCoat, MyHair); StoryArt.Chair(c, 304, 250); StoryArt.Boots(c, 240, 250); };
-            },
+            ["story_two_chairs"] = (s, k) => FrontRow(s, "ringside", "two", Pair, i => i % 3 == 1 ? FanMood.Stand : FanMood.Sit, c =>
+            { StoryArt.SeatedBack(c, 176, StoryCrowd.RowY, MyCoat, MyHair); StoryArt.Chair(c, 304, StoryCrowd.RowY); StoryCrowd.ReservedCard(c, 304, StoryCrowd.RowY, false); StoryArt.Boots(c, 240, StoryCrowd.RowY); }),
             ["story_end_won"] = (s, k) =>
             {
                 s.SetName = "BigArena"; s.Fx = CineFx.Flashes;
@@ -272,16 +293,9 @@ namespace Ringside.Animation.Pixel
                 var g = s.Add(k.Rival); g.Face = PixelFace.Hurt; g.At(0f, 200f, F, PixelCutsceneArt.ActKneel);
                 Suit(s.Add(Crane), false).At(0f, 460f, F, "walk", true).At(1.6f, 330f, F, "idle", true).At(2.6f, 330f, F, StoryFigures.Watch, true);
             },
-            ["story_father"] = (s, k) =>
-            {
-                s.SetName = "ringside";
-                s.Front = (c, t) =>
-                {
-                    StoryArt.NearRopes(c, false);
-                    StoryArt.SeatedBack(c, 176, 252, MyCoat, MyHair); StoryArt.SeatedBack(c, 304, 252, Rgba.Hex(0x5A4634), Rgba.Hex(0xB0A898));
-                    StoryArt.Boots(c, 240, 250);
-                };
-            },
+            ["story_father"] = (s, k) => FrontRow(s, "ringside", "father", Pair, i => FanMood.Sit, c =>
+            { StoryArt.SeatedBack(c, 176, StoryCrowd.RowY, MyCoat, MyHair); StoryArt.SeatedBack(c, 304, StoryCrowd.RowY, Rgba.Hex(0x5A4634), Rgba.Hex(0xB0A898)); StoryArt.Boots(c, 240, StoryCrowd.RowY); }),
+            ["story_grant_close"] = (s, k) => Face(s, "close:BigArena", "grant", k.Rival, PixelOutfit.Gear, 214, false, Rgba.Hex(0xFFE2B0), 2.6f),
             ["story_no"] = (s, k) =>
             {
                 s.SetName = "BigArena";
@@ -292,25 +306,30 @@ namespace Ringside.Animation.Pixel
             ["story_crane_alone"] = (s, k) =>
             {
                 s.SetName = "ringside_empty";
-                Suit(s.Add(Crane), false).At(0f, 240f, 252f, StoryFigures.Call);
+                s.Behind = (c, t) => { StoryArt.NearRopes(c, false); StoryCrowd.Rail(c, false); StoryCrowd.EmptyRow(c, Packed, false); StoryArt.Chair(c, 240, StoryCrowd.RowY); };
+                Suit(s.Add(Crane), false).At(0f, 240f, 268f, StoryFigures.Call);
                 s.Front = (c, t) =>
                 {
-                    int off = Math.Min(4, (int)(t / 1.4f)); // the lights go out one bank at a time
+                    int off = Math.Min(2, (int)(t / 1.4f)); // the lights go out one bank at a time
                     for (int i = 0; i < off; i++) c.FillRect(i % 2 == 0 ? i / 2 * 120 : 480 - (i / 2 + 1) * 120, 0, 120, 270, new Rgba(4, 3, 10, 205), true);
+                };
+            },
+            ["story_crane_nobody"] = (s, k) =>
+            {
+                s.SetName = "close:ringside_empty";
+                s.Front = (c, t) =>
+                {
+                    StoryCloseUp.Draw(c, "crane", shut => StoryFigures.Crane(Crane, shut ? StoryFigures.CallFrontShut : StoryFigures.CallFront, 0), 240, 34, false, Rgba.Hex(0xA8D8F0), Rgba.Hex(0x0A0812), t, -1f, 4.3f);
+                    float dark = Math.Max(0f, Math.Min(1f, (t - 3.6f) / 0.25f)); // and the last bank, over him
+                    if (dark > 0f) c.FillRect(0, 0, c.Width, c.Height, new Rgba(4, 3, 10, (byte)(178 * dark)), true);
                 };
             },
             ["story_stayed"] = (s, k) =>
             {
-                s.SetName = "ringside_empty";
-                var gear = k.Player.Trunks;
-                s.Front = (c, t) =>
-                {
-                    StoryArt.NearRopes(c, false);
-                    StoryArt.SeatedBack(c, 184, 252, MyCoat, MyHair); StoryArt.SeatedBack(c, 296, 252, gear, k.Player.Head == PixelHead.Bald ? k.Player.Skin : k.Player.Head == PixelHead.Mask ? k.Player.Boots : k.Player.Hair);
-                    StoryArt.Boots(c, 240, 250);
-                };
+                var gear = k.Player.Trunks; var hair = HairFromBehind(k.Player);
+                EmptyHouse(s, "ringside_empty", Pair, false, c =>
+                { StoryArt.SeatedBack(c, 176, StoryCrowd.RowY, MyCoat, MyHair); StoryArt.SeatedBack(c, 304, StoryCrowd.RowY, gear, hair); StoryArt.Boots(c, 240, StoryCrowd.RowY); });
             },
-
             // ---------------------------------------------------------------- 10 the boots, again
             ["story_last_boots"] = (s, k) =>
             {
@@ -327,14 +346,10 @@ namespace Ringside.Animation.Pixel
             },
             ["story_new_chair"] = (s, k) =>
             {
-                s.SetName = "ringside_yard";
-                var kid = s.Add(new PixelLook { Trunks = Rgba.Hex(0x3C78B8), Boots = Rgba.Hex(0xF0F0F0), Hair = Rgba.Hex(0x5A3A1E), Skin = Rgba.Hex(0xD8A070) }); kid.NoShadow = true; kid.At(0f, 120f, StoryArt.RingFeet, "walk").At(3f, 300f, StoryArt.RingFeet, "idle");
-                s.Front = (c, t) =>
-                {
-                    StoryArt.NearRopes(c, false);
-                    StoryArt.SeatedBack(c, 240, 252, k.Player.Trunks, k.Player.Head == PixelHead.Bald ? k.Player.Skin : k.Player.Head == PixelHead.Mask ? k.Player.Boots : k.Player.Hair);
-                    StoryArt.Boots(c, 316, 252);
-                };
+                var kid = s.Add(new PixelLook { Trunks = Rgba.Hex(0x3C78B8), Boots = Rgba.Hex(0xF0F0F0), Hair = Rgba.Hex(0x5A3A1E), Skin = Rgba.Hex(0xD8A070) }); kid.NoShadow = true; kid.At(0f, 120f, StoryArt.RingFeet, "walk").At(3f, 270f, StoryArt.RingFeet, "idle");
+                var gear = k.Player.Trunks; var hair = HairFromBehind(k.Player);
+                FrontRow(s, "ringside_yard", "yard2", Yard, i => i % 2 == 1 ? FanMood.Cheer : FanMood.Sit, c =>
+                { StoryArt.SeatedBack(c, 240, StoryCrowd.RowY, gear, hair); StoryArt.Boots(c, 304, StoryCrowd.RowY + 1); }, true);
             },
         };
 
@@ -351,6 +366,50 @@ namespace Ringside.Animation.Pixel
         }
 
         // ------------------------------------------------------------------ shared stagings
+
+        /// <summary>Where the others in the front row stand: round one chair in the middle, round one with the boots beside it,
+        /// round two with the boots between them, and the few who come to a back yard.</summary>
+        static readonly int[] Packed = { -16, 48, 112, 176, 304, 368, 432, 496 }, WithBoots = { -16, 48, 112, 176, 368, 432, 496 }, Pair = { -16, 48, 112, 368, 432, 496 }, Yard = { 34, 112, 392, 456 };
+
+        /// <summary>A chair of the story in a front row with people in it.</summary>
+        static void FrontRow(CineScene s, string set, string name, int[] others, Func<int, FanMood> mood, Action<PixelCanvas> middle, bool garden = false)
+        {
+            s.SetName = set;
+            s.Front = (c, t) =>
+            {
+                StoryArt.NearRopes(c, false); if (!garden) StoryCrowd.Rail(c, false);
+                StoryCrowd.Row(c, name, others, (int)(t * 2.6f) % 2, mood, false, garden);
+                middle(c);
+                if (!garden) StoryCrowd.Behind(c, t, false, 20, 404, 470);
+            };
+        }
+
+        /// <summary>The same row when everybody has gone home.</summary>
+        static void EmptyHouse(CineScene s, string set, int[] others, bool dark, Action<PixelCanvas> middle)
+        {
+            s.SetName = set;
+            PixelCanvas row = null;
+            s.Front = (c, t) =>
+            {
+                if (row == null)
+                {
+                    row = new PixelCanvas(c.Width, c.Height); StoryArt.NearRopes(row, false); StoryCrowd.Rail(row, false); StoryCrowd.EmptyRow(row, others, false);
+                    StoryArt.Recolour(row, k => k.Shade(0.62f)); // the light is on the one that matters
+                    if (dark) StoryArt.Recolour(row, StoryArt.Dark);
+                    middle(row);
+                }
+                c.Draw(row, 0, 0);
+            };
+        }
+
+        static Rgba HairFromBehind(PixelLook l) => l.Head == PixelHead.Bald ? l.Skin : l.Head == PixelHead.Mask ? l.Boots : l.Hair;
+
+        /// <summary>One face, close, hurting quietly.</summary>
+        static void Face(CineScene s, string set, string name, PixelLook look, PixelOutfit outfit, int x, bool flip, Rgba light, float tearAt)
+        {
+            s.SetName = set;
+            s.Front = (c, t) => StoryCloseUp.Draw(c, name + look.Key, shut => PixelLargePainter.Paint(look, "idle", 0, shut ? PixelFace.SadShut : PixelFace.Sad, outfit), x, 34, flip, light, Rgba.Hex(0x120E1E), t, look.Head == PixelHead.Mask ? -1f : tearAt);
+        }
 
         static float Sin(float x) => (float)Math.Sin(x);
 
@@ -402,17 +461,6 @@ namespace Ringside.Animation.Pixel
             var a = s.Add(hurt); a.Face = PixelFace.Hurt; if (memory) Memory(a);
             a.At(0f, 196f, F, PixelCutsceneArt.ActKneel);
             Suit(s.Add(Crane), memory).At(0f, 316f, F, "idle", true).At(watchAt, 316f, F, StoryFigures.Watch, true);
-        }
-
-        static void ChairShot(CineScene s, string set, bool me, bool boots)
-        {
-            s.SetName = set;
-            s.Front = (c, t) =>
-            {
-                StoryArt.NearRopes(c, false);
-                if (me) StoryArt.SeatedBack(c, 240, 252, MyCoat, MyHair); else StoryArt.Chair(c, 240, 250);
-                if (boots) StoryArt.Boots(c, 316, 252);
-            };
         }
 
         /// <summary>Two quick flickers, then gone.</summary>

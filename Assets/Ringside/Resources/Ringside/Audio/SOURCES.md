@@ -18,4 +18,4 @@ commercial licence. Same filenames and similar lengths and levels as before, so 
 Seeded RNG, so re-running the script reproduces the same sounds.
 
 The story's sounds, made in code by Tools/AudioGen/synth_story.py (seeded too): story_phone.ogg (four rings of a wall phone),
-story_fall.ogg (a body on the mat, then one bell), story_snap.ogg (a kite string), story_wind.ogg and story_rain.ogg (loops).
+story_fall.ogg (a body on the mat, then one bell), story_snap.ogg (a kite string), story_wind.ogg, story_rain.ogg, story_room.ogg (an empty room) and story_clock.ogg (a kitchen at night) (loops).

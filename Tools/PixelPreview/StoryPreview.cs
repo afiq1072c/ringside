@@ -46,7 +46,7 @@ namespace PixelPreview
                 PixelArenaPainter.PaintRopes(L, null);
                 c.Draw(L.Background, mx, my); c.Draw(L.Crowd[0], mx, my);
                 var corner = new StoryCorner { Kites = new[] { 0, 3, 7, 10 }[tier], Boots = tier != 2, Retired = tier == 3 }; var kites = StoryRingside.Kites(corner, tier, L.Width, L.Height); if (kites != null) c.Draw(kites, mx, my);
-                c.Draw(L.RingBack, mx, my); c.Draw(L.RopesBack, PixelRopes.OriginX, PixelRopes.OriginY); c.Draw(L.RopesFront, PixelRopes.OriginX, PixelRopes.OriginY); c.Draw(L.RingFront, mx, my); c.Draw(StoryRingside.Seat(corner, L.Width, L.Height), mx, my);
+                c.Draw(StoryRingside.Seat(corner, tier, L.Width, L.Height), mx, my); c.Draw(L.RingBack, mx, my); c.Draw(L.RopesBack, PixelRopes.OriginX, PixelRopes.OriginY); c.Draw(L.RopesFront, PixelRopes.OriginX, PixelRopes.OriginY); c.Draw(L.RingFront, mx, my);
                 c.Draw(L.Lights, mx, my); if (L.Barricade != null) c.Draw(L.Barricade, mx, my);
                 sheet.Draw(c, tier % 2 * 484, tier / 2 * 274);
             }
