@@ -52,6 +52,8 @@ namespace Ringside.Presentation
         public string[] EntranceTaglines = new string[4];
         /// <summary>THE SHOWDOWN: the cutscene's song keeps playing through the entrances instead of each wrestler's theme.</summary>
         public bool KeepMusicThroughEntrances;
+        /// <summary>The team The Rival walks out for (-1 = none): they get their own song, a cut of afiq's "Before It Has Begun".</summary>
+        public int RivalTeam = -1;
 
         public bool ResolveIsTitle(MatchConfig cfg) => IsTitle ?? cfg.Stakes == Stakes.Title;
 

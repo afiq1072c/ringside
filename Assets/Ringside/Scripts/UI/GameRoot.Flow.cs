@@ -209,6 +209,12 @@ namespace Ringside.UI
             return s;
         }
 
+        bool OpponentIsRival(PendingMatch pm)
+        {
+            try { return Career?.World?.Npc(pm.OpponentId)?.IsRival == true; }
+            catch (Exception) { return false; }
+        }
+
         void StartMatch(PendingMatch pm, WrestlerLook[] looks, WeekKind kind)
         {
             Toasts?.Clear();
@@ -225,6 +231,7 @@ namespace Ringside.UI
                 ArenaName = pm.ArenaName ?? "",
                 MatchTitle = MatchTitle(pm),
                 KeepMusicThroughEntrances = pm.IsShowdown && _showdownMusic,
+                RivalTeam = !pm.IsTag && OpponentIsRival(pm) ? 1 : -1,
             };
             try
             {

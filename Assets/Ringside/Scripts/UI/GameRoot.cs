@@ -146,6 +146,7 @@ namespace Ringside.UI
         {
             if (Career == null) { ShowTitle(); return; }
             Router.SetVisible(true);
+            Ringside.Presentation.Music.HubTier = Career.Player.Tier;
             if (tab == HubTab.Training) Ringside.Presentation.Music.PlayTraining(); else Ringside.Presentation.Music.PlayHub();
             Hub = Router.Show(new HubScreen(tab));
         }
