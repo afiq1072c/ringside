@@ -104,7 +104,7 @@ namespace Ringside.UI
             try
             {
                 var s = new JsonSaveSerializer().Deserialize(File.ReadAllText(path));
-                if (s == null || s.Player == null) { sum.Error = "Empty or unreadable file"; return sum; }
+                if (!SaveStore.IsUsable(s)) { sum.Error = "Empty or unreadable file"; return sum; }
                 sum.Ok = true;
                 sum.Name = s.Player.Name;
                 sum.Week = s.Week;
@@ -128,7 +128,7 @@ namespace Ringside.UI
             try
             {
                 var s = Store.Load(slot);
-                if (s != null && s.Player != null) return s;
+                if (SaveStore.IsUsable(s)) return s;
                 note = "The main save was empty.";
             }
             catch (Exception e) { note = "The main save was damaged (" + e.Message + ")."; Debug.LogWarning("[Ringside] " + note); }
@@ -137,7 +137,7 @@ namespace Ringside.UI
                 try
                 {
                     var b = Store.LoadBackup(slot, n);
-                    if (b != null && b.Player != null)
+                    if (SaveStore.IsUsable(b))
                     {
                         note += " Restored from backup " + n + ".";
                         return b;
