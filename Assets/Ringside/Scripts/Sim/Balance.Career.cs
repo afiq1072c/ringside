@@ -141,7 +141,7 @@ namespace Ringside
         // ADVANCEMENT
         // =====================================================================
         /// <summary>Popularity needed at tier T to get offers from tier T+1 (index = current tier).</summary>
-        public static readonly int[] AdvancePopularity = { 62, 68, 72, 100 };
+        public static readonly int[] AdvancePopularity = { 40, 68, 72, 100 };
         /// <summary>Global prestige needed for offers from tier T (index = target tier).</summary>
         public static readonly double[] AdvancePrestige = { 0, 15, 55, 120 };
         /// <summary>Tier 3 requires a title or tournament win at tier 2.</summary>
@@ -175,7 +175,7 @@ namespace Ringside
         public const double TitleShotOfferRate = 0.06;
         public const int TitleShotCooldownWeeks = 10;
         /// <summary>Popularity at a tier that makes you the #1 contender.</summary>
-        public static readonly int[] ContenderPopularity = { 30, 40, 45, 50 };
+        public static readonly int[] ContenderPopularity = { 18, 40, 45, 50 };
         public const double TagTitleShotOfferRate = 0.25;
         public const double OldRivalOfferRate = 0.18;
         public const double ProveItOfferRate = 0.14;
