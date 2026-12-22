@@ -21,6 +21,7 @@ namespace Ringside.Presentation
         int _active = -1;             // index of the source holding the current track (-1 = silence)
         float[] _gain;                // each source's fade gain 0..1 (moves toward 1 for the active one, 0 for the rest)
         float[] _rate;                // gain change per second for each source
+        readonly float[] _trim = { 1f, 1f, 1f }; // per-track loudness trim (Balance.MusicTrackTrim)
         float[] _lvl;                 // the level each source was last playing at, kept while it fades out
         string _current;
         float _level = 1f;            // current track's level (bed under the match is quieter)
@@ -161,7 +162,8 @@ namespace Ringside.Presentation
             if (Resumable(track) && _resume.TryGetValue(track, out var pos) && pos > 0f && pos < clip.length - 2f) t = pos;
             a.time = t;
             a.Play();
-            _gain[pick] = 0f; _rate[pick] = 1f / seconds; _lvl[pick] = level;
+            _gain[pick] = 0f; _rate[pick] = 1f / seconds;
+            _trim[pick] = Balance.MusicTrackTrim(track); _lvl[pick] = level;
             _active = pick;
         }
 
@@ -195,7 +197,7 @@ namespace Ringside.Presentation
                 float goal = k == _active ? 1f : 0f;
                 _gain[k] = Mathf.MoveTowards(_gain[k], goal, _rate[k] * Time.unscaledDeltaTime);
                 if (k == _active) _lvl[k] = _level;
-                a.volume = _volume * _lvl[k] * _gain[k];
+                a.volume = _volume * _lvl[k] * _gain[k] * _trim[k];
                 if (k != _active && _gain[k] <= 0f) a.Stop();
             }
         }

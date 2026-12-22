@@ -122,7 +122,9 @@ namespace Ringside.Presentation
         /// <summary>The impact of a weapon move: the table gives way.</summary>
         void WeaponImpact(ImpactInfo info)
         {
+            if (info.Move == MoveCatalog.ChairShot && info.Landed) _audio.Chair();
             if (!_tableBreaking || info.Move != MoveCatalog.TableSlam || !info.Landed) return;
+            _audio.Table();
             _tableBreaking = false;
             ShowTable(true, info.Def.Anim.FeetX);
             _cam.Shake(Balance.ShakeMedium * Juice());
