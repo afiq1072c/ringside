@@ -386,6 +386,8 @@ namespace Ringside.Career
 
             // World ticks on the same clock as the player.
             var wrng = CareerRng.For(_s.Seed, _s.Week, CareerRng.StreamWorld);
+            SendRivalHome(); // saves from before he did
+            _s.World.RivalWaits = RivalHeldBack();
             using (new TextSeed(this, _s.Week))
             {
                 _ctx.World = _s.World.Tick(wrng, _s.Week, WorldInput(), _s.Rival, News);

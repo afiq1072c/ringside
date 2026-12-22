@@ -107,9 +107,10 @@ namespace Ringside.Career
 
             if (_s.FinalRun.Active && _s.FinalRun.WeeksRemaining <= 0) return PlanFinalMatch(rng, pd);
 
-            if (_s.Tournament.Active && _s.Tournament.PromotionId == pd.Id) return PlanTournamentMatch(rng, pd);
-
+            // The last night of the story does not wait for a tournament: that goes on the week after.
             if (ShowdownDue()) { var sd = PlanShowdown(rng, pd); if (sd != null) return sd; }
+
+            if (_s.Tournament.Active && _s.Tournament.PromotionId == pd.Id) return PlanTournamentMatch(rng, pd);
 
             if (!string.IsNullOrEmpty(_s.CurrentTitleId))
             {
@@ -120,7 +121,7 @@ namespace Ringside.Career
             if (_ctx.RoadToTitle && IsContender())
             {
                 var t = _s.World.TopTitle(pd.Id);
-                if (t != null && !t.ChampionIsPlayer && !Stablemate(t.ChampionId)) return PlanTitleMatch(t, rng, false, "Road to the Title");
+                if (t != null && !t.ChampionIsPlayer && !Stablemate(t.ChampionId) && !HeldBack(t.ChampionId, true)) return PlanTitleMatch(t, rng, false, "Road to the Title");
             }
             var booked = PlanBooker(rng, pd);
             if (booked != null) return booked;
@@ -209,7 +210,7 @@ namespace Ringside.Career
         {
             NpcWrestler opp = null;
             var rnpc = _s.World.Npc(_s.Rival.NpcId);
-            if (rnpc != null && rnpc.Tier == _s.Player.Tier) opp = rnpc;
+            if (rnpc != null && !rnpc.Retired && rnpc.Tier == _s.Player.Tier) opp = rnpc;
             var t = _s.World.TopTitle(pd.Id);
             PendingMatch pm;
             if (t != null && !t.ChampionIsPlayer && opp == null) pm = PlanTitleMatch(t, rng, false, "The Final Match");
@@ -241,7 +242,7 @@ namespace Ringside.Career
                 opp = first != null ? _s.World.Npc(first) : PickOpponent(rng, pd.Id);
                 // The rival in the same promotion always wants the belt.
                 var r = _s.World.Npc(_s.Rival.NpcId);
-                if (r != null && r.PromotionId == pd.Id && r.InjuredWeeks <= 0 && rng.NextDouble() < Balance.RivalTitleChallengeChance) opp = r;
+                if (r != null && !RivalHeldBack() && r.PromotionId == pd.Id && r.InjuredWeeks <= 0 && rng.NextDouble() < Balance.RivalTitleChallengeChance) opp = r;
             }
             else
             {
@@ -373,7 +374,7 @@ namespace Ringside.Career
         {
             var avail = _s.World.Available(promotionId);
             string partnerId = _s.Partner.Active ? _s.Partner.NpcId : "";
-            avail.RemoveAll(n => n.Id == partnerId || Stablemate(n.Id));
+            avail.RemoveAll(n => n.Id == partnerId || Stablemate(n.Id) || HeldBack(n.Id));
             if (avail.FindAll(n => !SeenEnough(n.Id)).Count >= Balance.OpponentChoiceFloor) avail.RemoveAll(n => SeenEnough(n.Id));
             if (avail.Count == 0)
             {

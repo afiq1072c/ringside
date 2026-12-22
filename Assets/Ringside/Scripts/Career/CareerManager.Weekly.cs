@@ -26,7 +26,7 @@ namespace Ringside.Career
             if (top != null && string.IsNullOrEmpty(_s.CurrentTitleId))
             {
                 // Close to the top: a match for the next shot.
-                if (last != Balance.LabelContender && !HasEarnedShot() && p.TierPopularity[p.Tier] >= Balance.ContenderPopularity[p.Tier] - Balance.WeeklyContenderPopularityMargin
+                if (last != Balance.LabelContender && !HeldBack(top.ChampionId, true) && !HasEarnedShot() && p.TierPopularity[p.Tier] >= Balance.ContenderPopularity[p.Tier] - Balance.WeeklyContenderPopularityMargin
                     && rng.NextDouble() < Balance.WeeklyContenderChance + (Chasing("champion") ? Balance.GoalContenderBonus : 0))
                 {
                     _s.World.RefreshContenders(top);
@@ -39,7 +39,7 @@ namespace Ringside.Career
                 }
                 // The champion takes a challenger on, belt at home.
                 var champ = _s.World.Npc(top.ChampionId);
-                if (champ != null && last != Balance.LabelChallenge && !champ.Retired && champ.InjuredWeeks <= 0 && champ.Id != partnerId && !Stablemate(champ.Id)
+                if (champ != null && last != Balance.LabelChallenge && !champ.Retired && champ.InjuredWeeks <= 0 && champ.Id != partnerId && !Stablemate(champ.Id) && !HeldBack(champ.Id)
                     && !recent.Contains(champ.Id) && !SeenEnough(champ.Id) && rng.NextDouble() < Balance.WeeklyChallengeChance)
                     return PlanSingles(rng, pd, champ, Stakes.Standard, MatchKind.Singles, Balance.LabelChallenge);
             }

@@ -103,6 +103,7 @@ namespace Ringside.Career
             [StoryChapter.OneMoreMatch] = new[] { "The red boots are back by the chair.", "{player} looked for that chair before the bell. Just a glance.", "Silas Crane is watching from the tunnel, and he isn't smiling." },
             [StoryChapter.Greenwich] = new[] { "More red kites in the crowd every week.", "This is the building where the Red Kite fell. {player} knows it.", "Silas Crane is by the curtain. He's looking at his watch." },
             [StoryChapter.PhoneCall] = new[] { "Red kites all over this crowd tonight.", "Same chair, same boots, every single night.", "Grant Sterling is watching this one from the tunnel. Silas Crane is watching him." },
+            [StoryChapter.LastNight] = new[] { "This is the building where the Red Kite fell.", "{player}'s manager hasn't looked away once.", "Silas Crane is at ringside. He's looking at his watch.", "Red kites, all the way up to the roof." },
             [StoryChapter.Ringside] = new[] { "Look at the kites up there. More than ever.", "Nobody in the tunnel with a watch tonight.", "The manager's in the chair. Of course." },
             [StoryChapter.BootsAgain] = new[] { "Look who's in the chair at ringside.", "The red boots are still there. Different hands minding them.", "Red kites in the crowd. Some things get handed on." },
         };
@@ -116,6 +117,9 @@ namespace Ringside.Career
             if (Weeks.TryGetValue(c, out var notes)) foreach (var n in notes) l.Add(new StoryNote(Fill(n.From, player), Fill(n.Text, player)));
             return l;
         }
+
+        /// <summary>The Showdown has its own: both of them are in the ring.</summary>
+        public static List<string> BoothLastNight(string player) => BoothAfter(StoryChapter.LastNight, player);
 
         public static List<string> BoothAfter(StoryChapter c, string player)
         {
