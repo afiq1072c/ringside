@@ -353,6 +353,10 @@ namespace Ringside.Sim
         public int WinnerSlot;         // wrestler who scored the fall
         public int LoserSlot;
         public FinishType FinishType;
+        /// <summary>What won it: the finisher's or the hold's name, or the big move of a surprise pin.</summary>
+        public string FinishName = "";
+        /// <summary>Won with a big move instead of the finisher.</summary>
+        public bool SurpriseFinish;
         public int Ticks;
         /// <summary>Falls won by team A and team B. A one-fall match ends 1-0. Iron man can be any score.</summary>
         public int[] Falls = new int[2];
