@@ -98,6 +98,7 @@ namespace Ringside.Career
             cm.Log("CAREER_START", s.Player.Name + " (" + s.Player.Archetype + ") from " + s.Player.Hometown + ".");
             if (o.YoungLion) cm.Log("DOJO", s.Player.Name + " starts as a Young Lion. Losses are expected; match quality is what counts.");
             cm.GenerateOffers(CareerRng.For(o.Seed, 0, CareerRng.StreamOffers));
+            cm.StartSeason();
             return cm;
         }
 
@@ -465,6 +466,8 @@ namespace Ringside.Career
             GenerateEvents(rng);
             StableWeek();
             GoalWeek();
+            FormWeek();
+            SeasonWeek();
             FallClock(CareerRng.For(_s.Seed, week, CareerRng.StreamFall));
 
             _s.Week++;

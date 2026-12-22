@@ -134,6 +134,8 @@ namespace Ringside
         /// <summary>Opponent stat reduction per loss past the threshold (stacks).</summary>
         public const int CareerStreakBreakerStatDrop = 8;
         public const int CareerStreakBreakerMaxDrop = 40;
+        /// <summary>The same above the backyard: the booker helps less once it is a living.</summary>
+        public const int CareerStreakBreakerMaxDropPro = 16;
         /// <summary>Losing streaks stop costing confidence/popularity after this many.</summary>
         public const int LosingStreakPenaltyCap = 3;
         /// <summary>Career-RNG breaker: after this many weeks with a bad roll (injury) the next roll is forced good.</summary>

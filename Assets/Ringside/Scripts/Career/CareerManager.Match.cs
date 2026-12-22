@@ -444,7 +444,7 @@ namespace Ringside.Career
         public WrestlerSnapshot PlayerSnapshot()
         {
             var p = _s.Player;
-            int mod = (int)Math.Round((p.Confidence - 50) / 10.0 * Balance.ConfidenceStatPer10) - p.Injury.StatPenalty;
+            int mod = (int)Math.Round((p.Confidence - 50) / 10.0 * Balance.ConfidenceStatPer10) - p.Injury.StatPenalty - WornPenalty;
             int S(int v) => Math.Max(Balance.StatMin, Math.Min(Balance.StatMax, v + mod));
             return new WrestlerSnapshot
             {
@@ -469,7 +469,7 @@ namespace Ringside.Career
             }
             int streak = _s.Player.LosingStreak;
             if (streak >= Balance.CareerStreakBreakerAt)
-                shift -= Math.Min(Balance.CareerStreakBreakerMaxDrop, (streak - Balance.CareerStreakBreakerAt + 1) * Balance.CareerStreakBreakerStatDrop);
+                shift -= Math.Min(_s.Player.Tier == 0 ? Balance.CareerStreakBreakerMaxDrop : Balance.CareerStreakBreakerMaxDropPro, (streak - Balance.CareerStreakBreakerAt + 1) * Balance.CareerStreakBreakerStatDrop);
             if (shift != 0)
             {
                 int Adj(int v) => Math.Max(Balance.StatMin, Math.Min(Balance.StatMax, v + shift));
@@ -597,7 +597,8 @@ namespace Ringside.Career
                 if (_s.BadRollStreak >= Balance.CareerRngBadRollBreaker) { _s.BadRollStreak = 0; return; } // career streak-breaker
                 _s.BadRollStreak++;
                 int weeks = rng.Next(Balance.InjuryWeeksMin, Balance.InjuryWeeksMax + 1);
-                Injure(weeks, Balance.InjuryStatPenalty, "Injured in the ring");
+                if (p.Wear >= Balance.WornInjuryFrom) Injure(weeks + Balance.WornInjuryExtraWeeks, Balance.InjuryStatPenalty, "A worn-out body gave way");
+                else Injure(weeks, Balance.InjuryStatPenalty, "Injured in the ring");
             }
             else _s.BadRollStreak = 0;
         }

@@ -263,7 +263,7 @@ namespace Ringside.UI
             open.name = PadNav.DefaultFocusName;
             open.tooltip = "Straight into the backyard scene: take offers, win, climb.";
             var dojo = UiKit.Button("START AS A YOUNG LION", () => { _dojo = true; StartCareer(); }, UiKit.PaperDim, UiKit.Ink, 24);
-            dojo.tooltip = "The dojo: seniors will mostly beat you, losses cost nothing, and good matches earn a head start.";
+            dojo.tooltip = "The dojo: seniors will mostly beat you, losses cost nothing, and beating your classmate gets you out.";
             start.Add(open); start.Add(dojo);
             middle.Add(start);
 
