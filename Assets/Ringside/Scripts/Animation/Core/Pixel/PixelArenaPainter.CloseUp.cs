@@ -6,6 +6,8 @@ namespace Ringside.Animation.Pixel
     /// <summary>"In the ring" backdrop for the large cutscene wrestlers, in each venue's own colours.</summary>
     public static partial class PixelArenaPainter
     {
+        internal static Rgba CrowdShirt(int i) => Shirts[i % Shirts.Length];
+
         /// <summary>
         /// A close shot inside the ring (480x270, opaque): the crowd and the venue behind, the far turnbuckles and
         /// ropes to scale, and the mat from <see cref="PixelLargeScenery.FloorY"/> down. Nobody in the ring is painted
@@ -20,20 +22,26 @@ namespace Ringside.Animation.Pixel
             var rng = new Random(seed * 31 + tier * 5 + (int)venue);
 
             for (int y = 0; y < floor; y++) c.FillRect(0, y, w, 1, st.WallTop.Mix(st.WallBottom, y / (float)floor));
-            if (venue == ArenaVenue.Dojo)
+            bool dressed = venue == ArenaVenue.ByTier;
+            if (dressed) PixelCineDressing.Venue(c, tier, rng);
+            else if (venue == ArenaVenue.Dojo)
                 for (int x = 14; x < w; x += 96) // paper windows
                 {
                     c.FillRect(x, 8, 72, 76, Ink); c.FillRect(x + 3, 11, 66, 70, Rgba.Hex(0xF4EEDC));
                     for (int i = x + 19; i < x + 66; i += 16) c.FillRect(i, 11, 2, 70, Rgba.Hex(0x7A5230));
                     for (int y = 28; y < 80; y += 18) c.FillRect(x + 3, y, 66, 2, Rgba.Hex(0x7A5230));
                 }
-            else if (tier == 0)
-                for (int x = 0; x < w; x += 22) { c.FillRect(x, 70, 18, floor - 70, st.Curtain); c.FillRect(x + 13, 70, 5, floor - 70, st.CurtainShade); }
             else
                 foreach (int lx in new[] { 60, 180, 300, 420 })
                 {
                     c.FillRect(lx - 16, 0, 32, 9, Ink); c.FillRect(lx - 11, 6, 22, 4, Rgba.Hex(0xFFF2C0));
                     c.FillPolygon(new[] { lx - 11f, lx + 11f, lx + 54f, lx - 54f }, new[] { 10f, 10f, 150f, 150f }, new Rgba(255, 240, 200, 16), true);
+                }
+            if (dressed && tier == 1)
+                foreach (int lx in new[] { 60, 240, 420 }) // hanging lamps
+                {
+                    c.FillRect(lx - 1, 28, 2, 10, Ink); c.FillEllipse(lx, 42, 14, 7, Ink); c.FillRect(lx - 9, 44, 18, 4, Rgba.Hex(0xFFD884));
+                    c.FillPolygon(new[] { lx - 10f, lx + 10f, lx + 56f, lx - 56f }, new[] { 48f, 48f, 150f, 150f }, new Rgba(255, 216, 132, 22), true);
                 }
 
             // The crowd, seated in rows behind the guard rail, darker the bigger the room.
@@ -53,6 +61,7 @@ namespace Ringside.Animation.Pixel
                     c.FillEllipse(px, py - 6, 10, 6, hair);
                 }
             }
+            if (dressed) PixelCineDressing.Foreground(c, tier);
             c.FillRect(0, 150, w, 9, Ink); c.FillRect(0, 152, w, 5, st.Rail);
             c.FillRect(0, 159, w, floor - 159, st.Skirt.Shade(0.55f));
 

@@ -145,7 +145,7 @@ namespace Ringside.Animation.Pixel
             {
                 case CinePlace.Dojo: c = PixelArenaPainter.CloseRing(1, ArenaVenue.Dojo); break;
                 case CinePlace.Overseas: c = PixelArenaPainter.CloseRing(1, ArenaVenue.Overseas); break;
-                case CinePlace.Curtain: c = PixelLargeScenery.Backdrop(CutsceneSet.Curtain); break;
+                case CinePlace.Curtain: c = PixelCineDressing.Entrance(); break;
                 case CinePlace.Corridor: c = PixelLargeScenery.Corridor(); break;
                 case CinePlace.LockerRoom: c = PixelLargeScenery.Backdrop(CutsceneSet.LockerRoom); break;
                 case CinePlace.Gym: c = PixelLargeScenery.Backdrop(CutsceneSet.Gym); break;
@@ -346,11 +346,12 @@ namespace Ringside.Animation.Pixel
                 {
                     int edge = PixelLargePainter.Ready ? 34 : 92; // clear of the life-size wrestlers
                     int bx = side == 0 ? edge : Width - edge;
-                    for (int i = 0; i < 90; i++)
+                    c.FillEllipse(bx, 156, 26f, 68f, new Rgba(255, 170, 60, 34), true);
+                    for (int i = 0; i < 170; i++)
                     {
                         float life = (t * 1.6f + (Hash(i, side) % 1000) / 1000f) % 1f;
                         int x = bx + (int)((Hash(i, 7) % 29 - 14) * (0.3f + life));
-                        int y = 214 - (int)(life * (90 + Hash(i, 3) % 50));
+                        int y = 208 - (int)(life * (110 + Hash(i, 3) % 70));
                         var col = life < 0.35f ? Rgba.Hex(0xFFF2B0) : life < 0.7f ? Rgba.Hex(0xF8A030) : new Rgba(200, 70, 40, 180);
                         c.FillRect(x, y, life < 0.5f ? 3 : 2, life < 0.5f ? 4 : 2, col, true);
                     }
