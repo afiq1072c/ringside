@@ -88,6 +88,7 @@ namespace Ringside.Sim.Commentary
         public static readonly string[] EventKeys =
         {
             "move.shot",
+            "pin.surprise",
             "move.big", "move.small", "counter", "reversal", "reversal.finisher", "nearfall", "kickout", "kickout.finisher",
             "finisher", "finisher.hold", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "fall.iron.pin", "fall.iron.submission", "fall.iron.next", "weapon.chair", "weapon.table", "weapon.tablebreak", "weapon.fetch", "weapon.disarm", "weapon.ontochair", "weapon.finishchair", "weapon.finishtable", "neartag", "neartag.apron", "neartag.referee", "neartag.hold", "blood", "pinsave", "pinsave.cutoff", "timelimit", "overtime", "tag", "hottag", "comeback", "signature", "trait",
             "phase.finish", "crowd.hot", "doubleteam", "intervention.PepTalk", "intervention.CallFinish", "intervention.Tactics", "intervention.Brace", "intervention.WorkPart",
@@ -273,7 +274,8 @@ namespace Ringside.Sim.Commentary
                     break;
 
                 case MatchEventType.Finisher:
-                    line = Say(ctx.WrestlerOf(e.Actor)?.FinisherType == FinishType.Submission ? "finisher.hold" : "finisher", e, ctx);
+                    var fw = ctx.WrestlerOf(e.Actor); // any finish that isn't his own is a hold on the part he has worked
+                    line = Say(fw != null && (fw.FinisherType == FinishType.Submission || e.MoveName != fw.FinisherName) ? "finisher.hold" : "finisher", e, ctx);
                     if (tutorial && !_saidFinisherHelp) { _saidFinisherHelp = true; line += " " + Say("tutorial.finisher", e, ctx); }
                     break;
 
@@ -282,7 +284,7 @@ namespace Ringside.Sim.Commentary
                 {
                     bool callback = e.Detail == "callback" || _finisherKickouts.Contains(e.Actor * 10L + e.Target);
                     _matchOver = true;
-                    string key = e.Type == MatchEventType.Submission ? "submission" : callback ? "pin.callback" : "pin";
+                    string key = e.Type == MatchEventType.Submission ? "submission" : e.Detail == MatchSimulator.SurprisePin ? "pin.surprise" : callback ? "pin.callback" : "pin";
                     line = Say(key, e, ctx);
                     if (tutorial) line += " " + Say("tutorial.finish", e, ctx);
                     break;
@@ -482,7 +484,7 @@ namespace Ringside.Sim.Commentary
             {
                 slots["winner"] = ctx.NameOf(actor);
                 slots["loser"] = ctx.NameOf(target);
-                slots["why"] = Capitalize(LossReason(e, ctx, slots, skipCallback: key == "pin.callback"));
+                slots["why"] = Capitalize(LossReason(e, ctx, slots, skipCallback: key == "pin.callback" || key == "pin.surprise"));
             }
             if (e.Type == MatchEventType.Fall || e.Type == MatchEventType.FallStart || e.Type == MatchEventType.Weapon || e.Type == MatchEventType.Blood || e.Type == MatchEventType.TimeLimit || e.Type == MatchEventType.NearTag)
             {
@@ -875,6 +877,13 @@ namespace Ringside.Sim.Commentary
                 "{winner} went back to the well, and the well delivered! Three count! {why}.",
                 "Second {finisher}, three count! {winner} wins! {why}. {rivalryLine}",
                 "Lightning DOES strike twice! {winner} wins! {why}.");
+            c.Register("pin.surprise",
+                "Cover after {move}... ONE, TWO, THREE! He got him! {winner} wins it out of nowhere!",
+                "{winner} hooks the leg... THREE! {move} was enough! Nobody saw that coming!",
+                "Wait, that was three! {winner} beats {loser} with {move}!",
+                "ONE, TWO... he didn't get the shoulder up! {winner} steals it!",
+                "No finisher, no warning! {move}, a quick cover, and {winner} has won it!",
+                "{loser} got caught! {move}, three count, and it's all over!");
             c.Register("fall.pin",
                 "ONE, TWO, THREE! {winner} takes the fall, but this is not over!",
                 "{winner} pins {loser}! First to two wins it, and there is more to come.",

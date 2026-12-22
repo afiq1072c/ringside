@@ -198,6 +198,8 @@ namespace Ringside.Quality
             double v = 0;
             if (log.FinishedWithFinisher) { v += Balance.FinishFinisherBonus; notes.Add($"finisher +{Balance.FinishFinisherBonus:0.0}"); }
 
+            else if (log.SurprisePin) { v += Balance.FinishSurpriseBonus; notes.Add($"out of nowhere +{Balance.FinishSurpriseBonus:0.0}"); }
+
             bool exchange = false;
             foreach (var t in log.NearFallTicks)
                 if (t < log.FinishTick && t >= log.FinishTick - Balance.FinishNearFallLookback) exchange = true;
@@ -247,7 +249,7 @@ namespace Ringside.Quality
             public readonly List<int> NearFallTicks = new List<int>();
             public int FinishTick = -1, WinnerSlot = -1, LoserSlot = -1, WinningTeam;
             public int NearFallsBeforeFinish;
-            public bool FinishedWithFinisher, CallbackFinisher, OnTime;
+            public bool SurprisePin, FinishedWithFinisher, CallbackFinisher, OnTime;
             int _lastTick;
             int _openingEnd = -1, _finishStart = -1;
             /// <summary>[slot][tick] momentum at the end of each tick (tick 0 = start).</summary>
@@ -271,6 +273,7 @@ namespace Ringside.Quality
                     {
                         if (FinishTick < 0)
                         {
+                            SurprisePin = e.Detail == MatchSimulator.SurprisePin;
                             OnTime = e.Type == MatchEventType.TimeLimit;
                             FinishTick = e.Tick; WinnerSlot = e.Actor; LoserSlot = e.Target; WinningTeam = MatchSimulator.TeamOf(e.Actor);
                             CallbackFinisher = finisherKickouts.Contains(e.Actor * 10L + e.Target) || e.Detail == "callback";
