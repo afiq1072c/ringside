@@ -16,7 +16,7 @@ namespace Ringside.Presentation
     /// </summary>
     public sealed partial class MatchDirector
     {
-        bool _pixel, _inEntrance, _skipEntrance, _bellRung;
+        bool _pixel, _inEntrance, _skipEntrance, _bellRung, _comebackMusic;
         PixelArenaView _pixArena;
         PixelFx _pfx;
         float _entranceCrowd = 50f;

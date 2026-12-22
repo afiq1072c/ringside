@@ -187,7 +187,7 @@ namespace Ringside.Presentation
             _opts = opts;
             _skipRequested = false;
             _scripted = false;
-            _bellRung = false; _skipEntrance = false; _inEntrance = false; _lock = null;
+            _bellRung = false; _comebackMusic = false; _skipEntrance = false; _inEntrance = false; _lock = null;
             _frameAccum = 0;
             _paceScale = MatchPacing.ScaleFor(_opts.ResolveIsBig(_cfg), _cfg); _clockScale = MatchPacing.ClockScaleFor(_opts.ResolveIsBig(_cfg), _cfg); MatchPacing.CurrentScale = _clockScale; _pacer = new MatchPacer(_paceScale); _signatureAnim = null; _signatureActor = -1;
 
@@ -382,7 +382,11 @@ namespace Ringside.Presentation
                 _arena?.SetIntensity((float)crowd);
                 _audio?.SetCrowd(crowd);
                 if (_bellRung && _running && !_highlightMode && !_inEntrance)
+                {
                     Music.SetMatchShape(MatchMusicMix.Level(crowd, _sim.CurrentBeat, _watched1x, !_opts.KeepMusicThroughEntrances));
+                    // the turn: once per match the bed gives way to the comeback song (the Showdown keeps its own song)
+                    if (!_comebackMusic && _sim.CurrentBeat >= MatchBeat.Comeback && !_opts.KeepMusicThroughEntrances) { _comebackMusic = true; Music.PlayComeback(); }
+                }
                 if (_hud != null)
                 {
                     _hud.SetCrowd(crowd);
@@ -555,7 +559,7 @@ namespace Ringside.Presentation
         {
             if (!_highlightMode) Debug.Log("[Ringside] MATCH LENGTH " + Mathf.RoundToInt(_watched1x) + " s at 1x (big=" + _opts.ResolveIsBig(_cfg) + ", clock " + MatchPacing.FormatClock(MatchPacing.ClockSeconds(_sim.CurrentTick, _clockScale)) + ")");
             // Win sting for the player's win; a loss just lets the music drop away.
-            if (_sim.Result != null && _sim.Result.WinningTeam == _opts.PlayerTeam) Music.PlaySting(); else Music.Stop(1.2f);
+            if (_sim.Result != null && _sim.Result.WinningTeam == _opts.PlayerTeam) Music.PlaySting(); else Music.PlayDefeat();
             _running = false;
             _skipRequested = false;
             var result = _sim.Result;
