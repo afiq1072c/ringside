@@ -66,7 +66,7 @@ namespace Ringside.UI
         void AddSceneSteps(List<Action<Action>> steps, WeekReport report)
         {
             if (_weekBefore == null) return;
-            try { CareerScenes.AddSteps(this, steps, _weekLog, report?.Match); }
+            try { CareerScenes.AddSteps(this, steps, _weekLog, report?.Match, _weekBefore); }
             catch (Exception e) { Debug.LogException(e); }
         }
 

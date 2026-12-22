@@ -69,6 +69,18 @@ namespace Ringside.UI
             }, simple ? UiKit.Green : UiKit.PaperDim));
             sc.Add(UiKit.Text("Auto-resolves every week. Matches show only the result, the stars and a highlights button. Falls still wait for your choice.", 15, UiKit.Muted));
 
+            // Cutscenes
+            var cc = UiKit.Card(UiKit.Paper, 18);
+            col.Add(cc);
+            cc.Add(UiKit.Section("Career cutscenes"));
+            cc.Add(UiKit.Button("Repeat scenes: " + (s.RepeatCutscenes ? "ON" : "OFF"), () =>
+            {
+                s.RepeatCutscenes = !s.RepeatCutscenes;
+                App.SaveSettings();
+                Refresh();
+            }, s.RepeatCutscenes ? UiKit.Green : UiKit.PaperDim));
+            cc.Add(UiKit.Text("Off: each cutscene plays only the first time in a career. Click, Space or Enter skips any scene.", 15, UiKit.Muted));
+
             // Match speed
             var mc = UiKit.Card(UiKit.Paper, 18);
             col.Add(mc);

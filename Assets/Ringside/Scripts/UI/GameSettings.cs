@@ -33,6 +33,10 @@ namespace Ringside.UI
         public bool UiSounds = true;
         /// <summary>Boot intro before the title (once per launch).</summary>
         public bool PlayIntro = true;
+        /// <summary>Career cutscenes play every time; off: each scene plays once per career.</summary>
+        public bool RepeatCutscenes = true;
+        /// <summary>"slot:scene" for every career cutscene already watched.</summary>
+        public System.Collections.Generic.List<string> SeenCutscenes = new System.Collections.Generic.List<string>();
         /// <summary>Blood in hardcore matches.</summary>
         public bool Blood = true;
 
