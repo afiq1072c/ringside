@@ -38,20 +38,28 @@ namespace PixelPreview
     {
         static readonly float Ring = Balance.PixelFeetY;
 
-        /// <summary>Load the baked Blender frames (the game's default look) if the assets are there.</summary>
+        /// <summary>
+        /// Load the baked Blender frames (what the game shows for walk, strikes, lock-up, slams and get-ups). Throws
+        /// when they can't be loaded: a preview drawn with the stand-ins looks plausible and is wrong.
+        /// </summary>
         public static void UseMotionAssets()
         {
+            if (PixelMotionLibrary.Active != null) return;
+            const string rel = "Assets/Ringside/Resources/Ringside/PixelSprites";
             string dir = null;
-            for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
-                if (Directory.Exists(Path.Combine(d.FullName, "Assets/Ringside/Resources/Ringside/PixelSprites"))) { dir = Path.Combine(d.FullName, "Assets/Ringside/Resources/Ringside/PixelSprites"); break; }
-            if (dir == null) return;
+            foreach (var start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
+                for (var d = new DirectoryInfo(start); d != null && dir == null; d = d.Parent)
+                    if (Directory.Exists(Path.Combine(d.FullName, rel))) dir = Path.Combine(d.FullName, rel);
+            if (dir == null) throw new DirectoryNotFoundException("No " + rel + " above the program or the current folder; run the preview inside the repository.");
+            var errors = new List<string>();
             PixelMotionLibrary.Active = PixelMotionLibrary.Load(File.ReadAllText(Path.Combine(dir, "pixel_motion.json")), name =>
             {
                 string p = Path.Combine(dir, name + ".png");
                 if (!File.Exists(p)) return null;
                 var rgba = Png.Load(p, out int w, out int h);
                 return new PixelMotionAtlas { Width = w, Height = h, Rgba = rgba };
-            });
+            }, errors);
+            if (PixelMotionLibrary.Active == null) throw new InvalidDataException("Baked sprites in " + dir + " did not load: " + string.Join("; ", errors));
         }
 
         public static void SaveGif(List<PixelCanvas> frames, string dir, string gifPath, int fps = 30)

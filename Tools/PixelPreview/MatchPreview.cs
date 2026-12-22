@@ -213,6 +213,7 @@ namespace PixelPreview
 
         public MatchPreview()
         {
+            MovesPreview.UseMotionAssets();
             Stage.OnImpact += ex =>
             {
                 var (atk, def, seq) = ((W, W, MoveSequence))ex.Tag;
