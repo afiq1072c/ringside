@@ -58,6 +58,7 @@ namespace Ringside.UI
                     string stat = UiFormat.StatName(ForecastStats[i]);
                     rows[i].text = gains[i] <= 0 ? stat + ": at the tier cap."
                         : Balance.ForecastWeeks + " weeks of " + stat + " (+" + gains[i] + "): " + now + "% → " + then + "%";
+                    rows[i].text += "\n" + StatUse(ForecastStats[i]);
                     rows[i].style.color = then >= now + 3 ? UiKit.Green : UiKit.Ink;
                 }
             }
@@ -74,6 +75,19 @@ namespace Ringside.UI
                 Fill();
             }).Every(1).Until(() => done >= total);
             return card;
+        }
+
+        /// <summary>What a stat buys, in the words the player sees it happen.</summary>
+        static string StatUse(StatType s)
+        {
+            switch (s)
+            {
+                case StatType.Power: return "Your power moves land.";
+                case StatType.Speed: return "You strike first more often, and fast moves land.";
+                case StatType.Toughness: return "Their moves miss you, and you win forearm exchanges.";
+                case StatType.Charisma: return "The crowd lifts you when you're losing. More stars, pay and fans.";
+                default: return "You're stronger late in a match, and harder to hold.";
+            }
         }
 
         static string StatKey(WrestlerSnapshot w) =>

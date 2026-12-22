@@ -52,7 +52,7 @@ namespace Ringside.Career
         /// <summary>How far along its move the camera is, 0 to 1: never quite stops, never jerks.</summary>
         public static float Travel(StoryShot s, float local)
         {
-            float p = s.Seconds <= 0f ? 1f : Clamp01(local / s.Seconds);
+            float over = s.Move > 0f ? s.Move : s.Seconds, p = over <= 0f ? 1f : Clamp01(local / over);
             return (p + Smooth(p)) * 0.5f;
         }
 

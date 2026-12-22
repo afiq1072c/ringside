@@ -109,6 +109,8 @@ namespace Ringside.Career
             o.Seed = save.Seed; o.Difficulty = save.Difficulty; o.SimpleMode = save.SimpleMode; o.Framing = save.Framing;
             FillMissingSignatures(save);
             BringUpToStory(save);
+            // Older saves may hold "decisions" with one button; those are only news now.
+            save.Events.RemoveAll(e => e.Kind == CareerEventKind.Flavor || e.Kind == CareerEventKind.PromoterDinner || e.Kind == CareerEventKind.PartnerBetrayal);
             return new CareerManager(save, o);
         }
 
@@ -469,6 +471,7 @@ namespace Ringside.Career
             FormWeek();
             SeasonWeek();
             FallClock(CareerRng.For(_s.Seed, week, CareerRng.StreamFall));
+            if (PendingFall == null) SafetyNet(CareerRng.For(_s.Seed, week, CareerRng.StreamOffers));
 
             _s.Week++;
             _s.World.Week = _s.Week;

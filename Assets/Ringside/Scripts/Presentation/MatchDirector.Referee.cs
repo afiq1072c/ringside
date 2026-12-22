@@ -104,7 +104,7 @@ namespace Ringside.Presentation
         {
             if (_ref == null || !_ref.WantsFraming) return focus;
             float fx = focus.x, fy = focus.y;
-            _ref.KeepInView(ref fx, ref fy);
+            _ref.KeepInView(ref fx, ref fy, _cam.View.ViewWidth, _cam.View.ViewHeight);
             return new Vector2(fx, fy);
         }
 

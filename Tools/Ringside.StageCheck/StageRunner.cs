@@ -73,6 +73,9 @@ namespace Ringside.StageCheck
             return c;
         }
 
+        /// <summary>Called after every screen frame with the director and the frame number (ClipTests films with it).</summary>
+        public static Action<MatchDirector, int> OnFrame;
+
         public const float MaxStepPx = 8f, MaxBodyPx = 16f;
 
         static readonly Dictionary<string, (float x, float y)> Middles = new Dictionary<string, (float x, float y)>();
@@ -89,15 +92,22 @@ namespace Ringside.StageCheck
             return Middles[sprite] = n == 0 ? (0f, 0f) : ((float)(sx / n - c.OriginX), (float)(c.OriginY - sy / n));
         }
 
-        public static List<Jump> Play(int seed, bool entrances, List<string> errors, out int frames, int traceFrom = -1, int traceTo = -1)
+        /// <summary>Seconds from the bell to the end of the last match played, at 1x.</summary>
+        public static float WatchedSeconds;
+
+        public static List<Jump> Play(int seed, bool entrances, List<string> errors, out int frames, int traceFrom = -1, int traceTo = -1) =>
+            Play(Config(seed), entrances, errors, out frames, traceFrom, traceTo);
+
+        public static List<Jump> Play(MatchConfig cfg, bool entrances, List<string> errors, out int frames, int traceFrom = -1, int traceTo = -1)
         {
+            int seed = cfg.Seed;
             var jumps = new List<Jump>();
             UnityEngine.Debug.Errors.Clear();
             Time.time = 0f; Time.frameCount = 0;
             var director = new GameObject("d").AddComponent<MatchDirector>();
             typeof(MatchDirector).GetProperty("Instance").SetValue(null, director);
             bool done = false;
-            MatchDirector.Play(Config(seed), new MatchPresentationOptions { Entrances = entrances, ShowResultsPanel = false, Speed = 1f }, r => done = true);
+            MatchDirector.Play(cfg, new MatchPresentationOptions { Entrances = entrances, ShowResultsPanel = false, Speed = 1f }, r => done = true);
             var update = typeof(MatchDirector).GetMethod("Update", Any);
             var last = new (float x, float y, float ax, float ay, int lift, bool on, string what)[5];
             for (frames = 0; !done && frames < 200000; frames++)
@@ -105,6 +115,10 @@ namespace Ringside.StageCheck
                 Time.frameCount++; Time.time += Time.deltaTime;
                 update.Invoke(director, null);
                 director.RunCoroutines();
+                var rig = (CameraRig)Get(director, "_cam");
+                var focus = rig.FocusPx ?? new Vector2(Balance.PixelRingCenterX, Balance.PixelFeetY - Balance.PixelCameraFeetBias);
+                rig.View.Update(focus.x, focus.y, rig.SpanPx.x, rig.SpanPx.y, Time.deltaTime, Screen.width, Screen.height); // CameraRig.LateUpdate
+                OnFrame?.Invoke(director, frames);
                 var views = (IEnumerable)Get(director, "_views");
                 var sim = (MatchSimulator)Get(director, "_sim");
                 int slot = -1;
@@ -133,6 +147,7 @@ namespace Ringside.StageCheck
                     for (int k = 0; k < 5; k++) if (last[k].what != null) NUnit.Framework.TestContext.Progress.WriteLine($"f{frames} s{k} {last[k].what}");
                 if (UnityEngine.Debug.Errors.Count > 0) { int at = frames; errors.AddRange(UnityEngine.Debug.Errors.Select(e => $"seed {seed} frame {at}: {e}")); UnityEngine.Debug.Errors.Clear(); }
             }
+            WatchedSeconds = (float)Get(director, "_watched1x");
             if (!done) errors.Add($"seed {seed}: the match never finished");
             return jumps;
         }

@@ -111,12 +111,12 @@ namespace Ringside.World
                 "Gold for the Golden Boy: {rival} takes the {title}.",
                 "{manager} raises {rival}'s hand: {belt} champion.",
                 "{rival} wins the {title} and calls out {player} on the mic.");
-            c.Register("news.rival_taunt",
-                "{manager} on {player}: \"A nice little story. Stories end.\"",
-                "{manager} says {player} is not in the same class as {rival}.",
-                "{rival} mocks {player}'s {hometown} roots in a backstage promo.",
-                "{manager} offers {player} a job carrying {rival}'s bags.",
-                "{rival} tells the press {player} is \"still a backyard act at heart.\"");
+            c.Register("news.rival_taunt", // Silas Crane never jokes: he does something, or he says very little
+                "{manager} watched {player}'s last match from the back row. He left before the end.",
+                "{manager} buys another small promotion. Everybody who worked there is let go.",
+                "Asked about {player}, {manager} looks at his watch. \"There is time.\"",
+                "{rival} works a third night in a row. {manager}: \"He asked for it.\"",
+                "{manager} is seen in {hometown}, asking old neighbours about {player}.");
             c.Register("news.player_title",
                 "{player} wins the {title}! {formerChampionLine}",
                 "{player} is the new {belt} champion. {returningLine}",

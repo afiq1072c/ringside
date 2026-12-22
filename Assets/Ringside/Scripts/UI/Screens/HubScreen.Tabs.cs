@@ -74,6 +74,12 @@ namespace Ringside.UI
                 c.Add(said);
             }
             c.Add(UiKit.Text(next.HasValue ? StoryScript.GoalOf(next.Value) : "\u201C" + StoryScript.KiteLine + "\u201D", note.HasValue ? 17 : 21, note.HasValue ? UiKit.Yellow : UiKit.Paper, true));
+            if (C.StoryRunning && C.StorySeen(StoryChapter.LearnToFall))
+            {
+                var bond = UiKit.Text("You and " + C.Player.Name + ": " + C.StoryBondName.ToLowerInvariant(), 16, UiKit.Paper, true);
+                bond.tooltip = "How the two of you get on. Your answers in the story move it. When you are close, a lost match costs less confidence.";
+                bond.style.marginTop = 6; c.Add(bond);
+            }
             var row = UiKit.Row(); row.style.marginTop = 8; row.style.flexWrap = Wrap.Wrap;
             foreach (var ch in StoryScript.Order)
             {
@@ -93,6 +99,8 @@ namespace Ringside.UI
             var tp = C.GetTierProgress();
             var pd = PresetWrestlers.Promotion(S.HomePromotionId);
 
+
+            page.Add(StoryCard()); // first: it is what the player is here for
 
             // ---- header: portrait + identity
             var head = UiKit.Card(UiKit.Paper, 16);
@@ -125,8 +133,6 @@ namespace Ringside.UI
             page.Add(C.IsYoungLion ? YoungLionCard() : C.IsOnExcursion ? ExcursionCard() : ProgressCard(tp));
 
             if (!S.Goal.Active && C.Season.Active) page.Add(SeasonCard());
-            page.Add(StoryCard());
-
             // ---- career health
             var (healthText, healthColor) = UiFormat.CareerHealth(p);
             var hc = UiKit.Card(UiKit.Paper, 14);

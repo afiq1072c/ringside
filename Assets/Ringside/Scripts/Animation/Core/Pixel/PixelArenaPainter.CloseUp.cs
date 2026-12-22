@@ -13,7 +13,7 @@ namespace Ringside.Animation.Pixel
         /// ropes to scale, and the mat from <see cref="PixelLargeScenery.FloorY"/> down. Nobody in the ring is painted
         /// in. Same colours as <see cref="Paint"/> gives this tier or venue. Deterministic per (tier, venue, seed).
         /// </summary>
-        public static PixelCanvas CloseRing(int tier, ArenaVenue venue = ArenaVenue.ByTier, int seed = 1)
+        public static PixelCanvas CloseRing(int tier, ArenaVenue venue = ArenaVenue.ByTier, int seed = 1, bool empty = false)
         {
             if (venue != ArenaVenue.ByTier) tier = 1;
             var st = venue == ArenaVenue.ByTier ? StyleFor(tier) : VenueStyle(venue);
@@ -48,7 +48,7 @@ namespace Ringside.Animation.Pixel
 
             // The crowd in rows behind the guard rail: each row back is smaller and dimmer, and some up front are on
             // their feet with their arms up.
-            int rows = venue == ArenaVenue.Dojo ? 1 : Math.Min(3, Math.Max(2, st.CrowdRows / 2));
+            int rows = empty ? 0 : venue == ArenaVenue.Dojo ? 1 : Math.Min(3, Math.Max(2, st.CrowdRows / 2));
             for (int r = rows - 1; r >= 0; r--)
             {
                 float size = 1f - r * 0.22f;

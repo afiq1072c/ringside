@@ -30,7 +30,7 @@ namespace Ringside
 
         // near-tag: how far short of the corner the man in peril is caught, and how he is dragged back
         public const float PixelNearTagShortPx = 14f, PixelNearTagDragPx = 70f, NearTagReachSeconds = 0.7f;
-        public const int PixelNearTagDragFrames = 26;
+        public const int PixelNearTagDragFrames = 26, PixelNearTagKnockedPx = 10;
         // hardcore: a fetched chair, carried (screen px from the feet)
         public const float PixelCarriedChairDx = 9f, PixelCarriedChairDy = 8f;
     }

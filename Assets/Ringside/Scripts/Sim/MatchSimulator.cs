@@ -769,7 +769,7 @@ namespace Ringside.Sim
             {
                 int team = k == 0 ? first : Other(first);
                 int legal = _legal[team];
-                if (_tick - _lastTagTick[team] < Balance.MinTicksBetweenTags || _beat == MatchBeat.FeelingOut || _exchangeOn || !CanWinTick(team)) continue;
+                if (_tick - _lastTagTick[team] < Balance.MinTicksBetweenTags || _beat == MatchBeat.FeelingOut || _exchangeOn || !CanWinTick(team) || Isolated(team)) continue;
                 // The heat cuts the wrestler in peril off from his corner: the only way out is the hot tag (TagStoryTick).
                 if (_beat == MatchBeat.Heat && team != _heatTeam) continue;
                 double seek = _cfg.Strategy[team] == TagStrategy.SaveHotTag ? Balance.SaveHotTagSeekMomentum : Balance.TagSeekMomentum;
@@ -803,49 +803,89 @@ namespace Ringside.Sim
             SetLocation(partner, RingLocation.InRing, "tag");
             if (hot)
             {
-                _hotTeam = team; _hotRun = Balance.HotTagRunMoves;
-                Shift(partner, Balance.HotTagSurge);
+                _hotDone = true; _hotTeam = team; _hotRun = _hotFails ? 0 : Balance.HotTagRunMoves;
+                if (!_hotFails) Shift(partner, Balance.HotTagSurge);
                 Pop(1.0);
-                Emit(new MatchEvent { Type = MatchEventType.HotTag, Actor = partner, Target = legal, Value = Balance.HotTagSurge });
+                Emit(new MatchEvent { Type = MatchEventType.HotTag, Actor = partner, Target = legal, Value = Balance.HotTagSurge, Detail = _hotFails ? HotTagStopped : "" });
                 if (_w[partner].Has(Trait.Mentor) || _w[legal].Has(Trait.Mentor)) FireTrait(_w[partner].Has(Trait.Mentor) ? partner : legal, Trait.Mentor);
-                FireUp(team); // the tag-team comeback: the hot tag IS the fire-up
+                if (_hotFails)
+                {
+                    // Now and then they are ready for him: the fresh man is cut off too, and the fire-up has to be earned.
+                    _hotFailTick = _tick;
+                    CutOff(Other(team), "hot tag");
+                }
+                else
+                {
+                    FireUp(team); // the tag-team comeback: the hot tag IS the fire-up
+                    if (_secondSpell) { _isoTeam = Other(team); _isoStart = _tick; }
+                }
             }
             RecordTickWinner(team);
         }
 
-        // The tag story: the side that shone is cut off from its corner, gets close twice and is dragged back, then
-        // the hot tag comes. Scripted on the clock so every tag match has the shape; finishes stay up to the rolls.
-        readonly bool[] _teamTagged = new bool[2];
-        int _heatStart, _nearTags;
+        // The tag story: the side that shone is cut off from its corner, is stopped short of the tag one to three
+        // times, then makes the hot tag. How it goes is rolled at the cut-off, so no two matches read the same: the
+        // hot tag may come late or be snuffed out, and sometimes the other side gets cut off in turn.
+        /// <summary>HotTag event Detail when the fresh man is cut off before he can turn the match.</summary>
+        public const string HotTagStopped = "stopped";
+        static readonly string[] TagCutReasons = { "drag", "apron", "referee", "hold" };
 
-        /// <summary>When the hot tag comes: the comeback window, and never before the heat has had its time.</summary>
-        double HotTagAt => Math.Max(_targetTicks * Balance.ComebackStartFraction, _heatStart + _targetTicks * Balance.TagMinHeatFraction);
+        readonly bool[] _teamTagged = new bool[2];
+        int _heatStart, _nearTags, _nearTagPlan, _reasonsUsed, _hotFailTick, _isoTeam = -1, _isoStart;
+        bool _hotDone, _hotLate, _hotFails, _secondSpell, _isoCut;
+
+        void PlanTagStory()
+        {
+            double r = Roll();
+            _nearTagPlan = r < Balance.TagOneNearTagChance ? 1 : r < 1 - Balance.TagThreeNearTagChance ? 2 : 3;
+            _hotLate = Roll() < Balance.TagHotLateChance;
+            _hotFails = Roll() < Balance.TagHotFailChance;
+            _secondSpell = Roll() < Balance.TagSecondSpellChance;
+            _nearTags = 0; _hotDone = false; _isoTeam = -1; _isoCut = false;
+        }
+
+        /// <summary>When the hot tag comes: the comeback window (or later), and never before the heat has had its time.</summary>
+        double HotTagAt => Math.Max(_targetTicks * (_hotLate ? Balance.TagLateHotFraction : Balance.ComebackStartFraction),
+                                    _heatStart + _targetTicks * Balance.TagMinHeatFraction);
 
         /// <summary>A point <paramref name="f"/> of the way from the cut-off to the hot tag, in fall ticks.</summary>
         double HeatMark(double f) => _heatStart + (HotTagAt - _heatStart) * f;
 
+        /// <summary>The other side's isolation spell after the hot tag: no tags for them while it runs.</summary>
+        bool Isolated(int team) => team == _isoTeam && _tick - _isoStart < Balance.TagSecondSpellTicks;
+
         bool TagStoryTick()
         {
-            if (_beat != MatchBeat.Heat || _exchangeOn) return false;
-            int heel = _heatTeam, face = Other(heel);
-            if (_nearTags < Balance.TagNearTagsAt.Length && FallTick >= HeatMark(Balance.TagNearTagsAt[_nearTags]) && CanWinTick(heel))
+            if (_exchangeOn) return false;
+            if (_isoTeam >= 0 && Isolated(_isoTeam) && !_isoCut && _tick - _isoStart >= Balance.TagSecondSpellTicks / 2 && CanWinTick(Other(_isoTeam)))
             {
-                NearTag(face, heel);
+                _isoCut = true;
+                NearTag(_isoTeam, Other(_isoTeam), 1);
+                return true;
+            }
+            if (_beat != MatchBeat.Heat || _hotDone) return false;
+            int heel = _heatTeam, face = Other(heel);
+            if (_nearTags < _nearTagPlan && FallTick >= HeatMark(Balance.TagNearTagsAt[_nearTagPlan - 1][_nearTags]) && CanWinTick(heel))
+            {
+                NearTag(face, heel, ++_nearTags);
                 return true;
             }
             if (FallTick >= HotTagAt && CanWinTick(face)) { DoTag(face, hot: true); return true; }
             return false;
         }
 
-        /// <summary>The man in peril crawls for his corner, the partner reaching, and is dragged back at the last moment.</summary>
-        void NearTag(int face, int heel)
+        /// <summary>The man in peril goes for his corner and is stopped: how, is in Detail (never the same way twice running).</summary>
+        void NearTag(int face, int heel, int number)
         {
             int victim = _legal[face], by = _legal[heel];
-            _nearTags++;
+            if (_reasonsUsed == (1 << TagCutReasons.Length) - 1) _reasonsUsed = 0;
+            int pick = _rng.Next(TagCutReasons.Length);
+            while ((_reasonsUsed & (1 << pick)) != 0) pick = (pick + 1) % TagCutReasons.Length;
+            _reasonsUsed |= 1 << pick;
             if (_hopeActive) { _hopeActive = false; _lastHopeEnd = _tick; }
             _pos = RingPosition.Neutral; _posCtrl = -1; _exOpen = false;
             Shift(by, Balance.TagNearTagShift); Shift(victim, -Balance.TagNearTagShift);
-            Emit(new MatchEvent { Type = MatchEventType.NearTag, Actor = victim, Target = by, Value = _nearTags });
+            Emit(new MatchEvent { Type = MatchEventType.NearTag, Actor = victim, Target = by, Value = number, Detail = TagCutReasons[pick] });
             Pop(Balance.CrowdPopNearTag);
             Turn(heel);
             RecordTickWinner(heel);

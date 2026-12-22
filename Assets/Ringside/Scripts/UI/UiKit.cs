@@ -520,6 +520,12 @@ namespace Ringside.UI
         {
             var row = Row();
             row.style.flexWrap = Wrap.NoWrap;
+            // A dark strip behind them: yellow stars on a yellow card (a won match) looked empty.
+            row.style.backgroundColor = Ink;
+            row.style.alignSelf = Align.FlexStart;
+            row.style.paddingLeft = size * 0.2f; row.style.paddingRight = size * 0.2f;
+            row.style.paddingTop = size * 0.28f; row.style.paddingBottom = size * 0.28f;
+            Radius(row, 6);
             for (int i = 0; i < 5; i++)
             {
                 double f = Math.Max(0, Math.Min(1, stars - i));

@@ -107,14 +107,41 @@ namespace PixelPreview
                 }
         }
 
+        /// <summary>Every short scene, two moments of each: dotnet run -- outDir storybeats [id].</summary>
+        public static void Beats(string outDir, string which)
+        {
+            MovesPreview.UseMotionAssets();
+            var ids = StoryScript.Beats.Select(b => b.Id).Distinct().Where(b => which == "all" || b == which).ToList();
+            const int W = 480, H = 270, Per = 8; var rgb = new byte[W * H * 3];
+            for (int part = 0; part * Per < ids.Count; part++)
+            {
+                var some = ids.Skip(part * Per).Take(Per).ToList();
+                var sheet = new PixelCanvas(W * 4 + 12, 210 * ((some.Count + 1) / 2)); sheet.Clear(Rgba.White);
+                for (int i = 0; i < some.Count; i++)
+                {
+                    var q = StoryScript.BuildBeat(StoryScript.Beat(some[i]), "Jon Raze", "Benny Marsh"); var sc = ScenesOf(q);
+                    for (int k = 0; k < 2; k++)
+                    {
+                        Frame(q, sc, k == 0 ? 2.2f : q.Seconds - 1f, W, H, rgb);
+                        for (int y = 14; y < 220; y++) for (int x = 0; x < W; x++) { int o = (y * W + x) * 3; sheet.Set((i % 2 * 2 + k) * (W + 4) + x, i / 2 * 210 + y - 14, new Rgba(rgb[o], rgb[o + 1], rgb[o + 2])); }
+                    }
+                    Console.WriteLine(some[i] + " " + q.Seconds.ToString("0.0", CultureInfo.InvariantCulture) + " s");
+                }
+                Png.Save(sheet, Path.Combine(outDir, "beats_" + (which == "all" ? part.ToString() : which) + ".png"));
+            }
+        }
+
         static string Ts(float s) => TimeSpan.FromSeconds(Math.Max(0, s)).ToString(@"h\:mm\:ss\.ff", CultureInfo.InvariantCulture);
 
         /// <summary>One chapter as a film with its words and sound, the way the game plays it (needs ffmpeg).</summary>
         public static void Film(string outDir, string which, bool won)
         {
             MovesPreview.UseMotionAssets();
-            var ch = Enum.Parse<StoryChapter>(which);
-            var q = StoryScript.Build(ch, "Jon Raze", won); var sc = ScenesOf(q);
+            // A short scene by its id (with its first answer, or the second when "lost"), else a chapter.
+            var beat = StoryScript.Beat(which);
+            var q = beat != null ? StoryScript.BuildBeat(beat, "Jon Raze", "Benny Marsh") : StoryScript.Build(Enum.Parse<StoryChapter>(which), "Jon Raze", won);
+            if (beat != null && beat.Answers.Length > 0) StoryScript.Reply(q, beat.Answers[won ? 0 : 1], "Jon Raze", "Benny Marsh");
+            var sc = ScenesOf(q);
             const int W = 1280, H = 720, Fps = 24; float total = q.Seconds + 1.2f;
             var ass = new StringBuilder("[Script Info]\nPlayResX: 1280\nPlayResY: 720\nWrapStyle: 0\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Italic, Spacing, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV\n"
                 + "Style: Line,Outfit,37,&H00FFFFFF,&H00000000,&H00000000,0,0,0.3,1,0,0,8,60,60,624\nStyle: Who,Outfit SemiBold,21,&H006C6CFF,&H00000000,&H00000000,0,0,3,1,0,0,8,90,90,598\nStyle: Card,Jersey 10,70,&H00FFFFFF,&H00000000,&H00000000,0,0,9,1,0,0,2,40,40,316\nStyle: Cap,Jersey 10,44,&H00FFFFFF,&H00000000,&H00000000,0,0,8,1,0,1,1,70,90,160\n"

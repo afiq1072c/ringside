@@ -29,6 +29,8 @@ namespace Ringside.Career
         /// <summary>Seconds of the cut or fade in.</summary>
         public float FadeIn = 0.8f;
         public float Seconds;
+        /// <summary>Seconds the camera takes for its move; 0 = the whole shot. (A shot that waits for an answer goes on after it.)</summary>
+        public float Move;
         public float Zoom0 = 1f, U0 = 0.5f, V0 = 0.5f, Zoom1 = 1.08f, U1 = 0.5f, V1 = 0.5f;
         /// <summary>Small title at the start of the shot ("FIFTEEN YEARS LATER").</summary>
         public string Caption = "";
@@ -55,7 +57,7 @@ namespace Ringside.Career
     /// them, so no "he" or "she"), the manager is never shown, and the line about the kite is said twice only, at the two ends.
     /// Pure C#; the pictures are Animation/Core/Cinematic/StoryScenes, the player is UI/StoryPlayer.
     /// </summary>
-    public static class StoryScript
+    public static partial class StoryScript
     {
         public const string KiteTheme = "story_kite", CraneTheme = "story_crane";
         public const string KiteLine = "A kite only flies because somebody stays on the ground.";

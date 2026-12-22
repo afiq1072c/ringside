@@ -8,7 +8,7 @@ namespace Ringside.Presentation
 {
     /// <summary>
     /// In-match HUD (UI Toolkit, code-built): per-team momentum bars, match clock, crowd meter,
-    /// scrolling commentary feed, banner for big moments, impact flash and speed controls + Skip.
+    /// one or two lines of commentary under the action, banner for big moments, impact flash and speed controls + Skip.
     /// </summary>
     public sealed class MatchHud
     {
@@ -155,13 +155,12 @@ namespace Ringside.Presentation
             _root.Add(_caption);
 
             // ---- commentary feed
-            _feed = UiKit.Box(new Color(0.05f, 0.04f, 0.08f, 0.78f), 10, 10);
+            // one or two lines at the bottom of the picture, each on its own strip, gone again after a few seconds
+            _feed = UiKit.Column(Align.Center);
             _feed.style.position = Position.Absolute;
-            _feed.style.bottom = 12; _feed.style.left = 460; _feed.style.right = 460;
-            _feed.style.minHeight = 128; _feed.style.maxHeight = 150;
-            _feed.style.overflow = Overflow.Hidden;
+            _feed.style.bottom = 28; _feed.style.left = 220; _feed.style.right = 220;
             _feed.style.justifyContent = Justify.FlexEnd;
-            UiKit.Border(_feed, 3, UiKit.Ink);
+            _feed.pickingMode = PickingMode.Ignore;
             _root.Add(_feed);
 
             _submission = new SubmissionCue(_root);
@@ -275,16 +274,23 @@ namespace Ringside.Presentation
             foreach (var b in _speedButtons.Values) b.style.display = speed ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
+        float _feedUntil;
+
         public void AddCommentary(string line, Color? color = null)
         {
             if (string.IsNullOrEmpty(line)) return;
-            var l = UiKit.Label(line, 22, color ?? Color.white, false);
-            l.style.marginTop = 2;
+            var l = UiKit.Label(line, 28, color ?? Color.white, true);
+            l.style.unityTextAlign = TextAnchor.MiddleCenter;
+            l.style.backgroundColor = new Color(0.05f, 0.04f, 0.08f, 0.82f);
+            l.style.marginTop = 4;
+            l.style.paddingLeft = 16; l.style.paddingRight = 16; l.style.paddingTop = 4; l.style.paddingBottom = 6;
+            l.pickingMode = PickingMode.Ignore;
             _feed.Add(l);
             _lines.Add(l);
+            _feedUntil = Time.unscaledTime + Balance.CommentaryLineSeconds;
             while (_lines.Count > Balance.CommentaryFeedLines) { _feed.Remove(_lines[0]); _lines.RemoveAt(0); }
             for (int i = 0; i < _lines.Count; i++)
-                _lines[i].style.opacity = Mathf.Lerp(0.35f, 1f, (i + 1f) / _lines.Count);
+                _lines[i].style.opacity = i == _lines.Count - 1 ? 1f : 0.55f;
             UiKit.Pop(l, 0.18f);
         }
 
@@ -361,6 +367,7 @@ namespace Ringside.Presentation
                 _bannerUntil = 0;
                 UiKit.FadeOut(_banner, 0.25f);
             }
+            if (_feedUntil > 0f && Time.unscaledTime > _feedUntil) { _feedUntil = 0f; ClearCommentary(); }
             if (_captionUntil > 0 && Time.unscaledTime > _captionUntil)
             {
                 _captionUntil = 0;
