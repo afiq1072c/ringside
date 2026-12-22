@@ -82,11 +82,22 @@ namespace Ringside.UI
             _root.Add(topBar);
             _root.Add(botBar);
 
-            var col = UiKit.Column();
-            col.style.maxWidth = 980; col.style.width = Length.Percent(86);
-            _root.Add(col);
+            // Between the letterbox bars (the key hints sit in the lower one). Nothing is squeezed to fit: the choices
+            // stand side by side, and a window too small even for that scrolls.
+            var page = UiKit.Scroll();
+            page.style.position = Position.Absolute;
+            page.style.left = 0; page.style.right = 0; page.style.top = Length.Percent(7); page.style.bottom = Length.Percent(7);
+            page.contentContainer.style.minHeight = Length.Percent(100);
+            page.contentContainer.style.justifyContent = Justify.Center;
+            page.contentContainer.style.alignItems = Align.Center;
+            _root.Add(page);
 
-            var title = UiKit.Headline(_model.Title, 96, UiKit.Yellow);
+            var col = UiKit.Column();
+            col.style.maxWidth = 1180; col.style.width = Length.Percent(90);
+            col.style.flexShrink = 0;
+            page.Add(col);
+
+            var title = UiKit.Headline(_model.Title, 80, UiKit.Yellow);
             title.style.unityTextAlign = TextAnchor.MiddleCenter;
             title.style.unityTextOutlineColor = new Color(0.35f, 0.02f, 0.08f);
             col.Add(title);
@@ -106,6 +117,11 @@ namespace Ringside.UI
                 reveal.Add(ex);
             }
 
+            var choices = UiKit.Row();
+            choices.style.flexWrap = Wrap.NoWrap;
+            choices.style.alignItems = Align.Stretch;
+            choices.style.flexShrink = 0;
+            col.Add(choices);
             for (int i = 0; i < _model.Options.Count; i++)
             {
                 int idx = i;
@@ -114,7 +130,9 @@ namespace Ringside.UI
                 var b = UiKit.Button(label, () => BuildConfirm(idx), i == 0 ? UiKit.Yellow : UiKit.Paper, null, 22);
                 card.Add(b);
                 card.Add(UiKit.Text(preview, 17, UiKit.Muted));
-                col.Add(card);
+                card.style.flexGrow = 1; card.style.flexShrink = 1; card.style.flexBasis = 0; // equal widths
+                card.style.marginRight = 8; card.style.marginLeft = 8;
+                choices.Add(card);
                 reveal.Add(card);
             }
 
