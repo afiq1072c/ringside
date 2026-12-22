@@ -68,15 +68,15 @@ namespace Ringside.UI
             var film = StoryScript.BuildBeat(beat, name, friend);
             if (beat.Answers.Length == 0) { Told(-1); Run(app, new List<StorySequence> { film }, 0f, 0f, next, friend); return; }
             var ask = new Question();
-            foreach (var a in beat.Answers) ask.Answers.Add((StoryScript.AnswerLabel(a, name, friend), career.AnswerEffects(a), career.CanAnswer(a)));
+            foreach (var a in beat.Answers) ask.Answers.Add((StoryScript.AnswerLabel(a, name, friend), career.AnswerEffects(a), career.AnswerPrice(a), career.CanAnswer(a)));
             ask.Pick = i => { Told(i); StoryScript.Reply(film, beat.Answers[i], name, friend); };
             Run(app, new List<StorySequence> { film }, 0f, 0f, next, friend, ask);
         }
 
-        /// <summary>The question at the end of a scene: what can be answered, what each answer does, and whether it can be paid for.</summary>
+        /// <summary>The question at the end of a scene: what can be answered, what each answer does (shown only once it is given), its price if it has one, and whether that can be paid.</summary>
         sealed class Question
         {
-            public readonly List<(string label, string effects, bool can)> Answers = new List<(string, string, bool)>();
+            public readonly List<(string label, string effects, string price, bool can)> Answers = new List<(string, string, string, bool)>();
             public Action<int> Pick;
         }
 
@@ -273,9 +273,9 @@ namespace Ringside.UI
                 b.style.flexDirection = FlexDirection.Column; b.style.alignItems = Align.Center; b.style.justifyContent = Justify.Center;
                 UiKit.SetButtonBorder(b, UiKit.Paper, 2);
                 var say = UiKit.Text(a.label, 23, UiKit.Paper, true); say.style.whiteSpace = WhiteSpace.Normal; say.style.unityTextAlign = TextAnchor.MiddleCenter;
-                var does = UiKit.Text(a.effects, 16, UiKit.Yellow); does.style.whiteSpace = WhiteSpace.Normal; does.style.unityTextAlign = TextAnchor.MiddleCenter;
+                var does = UiKit.Text(a.price, 16, UiKit.Yellow); does.style.whiteSpace = WhiteSpace.Normal; does.style.unityTextAlign = TextAnchor.MiddleCenter;
                 say.pickingMode = does.pickingMode = PickingMode.Ignore;
-                b.Add(say); b.Add(does);
+                b.Add(say); if (a.price.Length > 0) b.Add(does);
                 b.SetEnabled(a.can);
                 row.Add(b);
                 if (first == null && a.can) first = b;
