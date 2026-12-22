@@ -37,7 +37,7 @@ namespace Ringside.UI
             Section(col, "Sound effects",
                 "Bell, impacts, crowd and finisher sting: made in code for Ringside. No third-party samples.");
             Section(col, "Fonts",
-                "Bebas Neue, \u00A9 2010 Dharma Type. SIL Open Font License 1.1.",
+                "Jersey 10, \u00A9 2023 The Soft Type Project Authors. SIL Open Font License 1.1.",
                 "Outfit, \u00A9 2021 The Outfit Project Authors. SIL Open Font License 1.1.");
             Section(col, "Art and animation",
                 "Wrestlers: drawn in code and rendered with Blender for Ringside.",

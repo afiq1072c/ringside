@@ -26,6 +26,9 @@ namespace Ringside.Presentation
             var hold = name != null ? Db.Moves.Move(name) : null;
             if (hold == null || hold.Sell != ExtraMoves.SellHold)
             {
+                // A leg lock with no animation of its own uses the leg hold, not the style's neck hold.
+                if ((winner.W?.FinisherName ?? "").IndexOf("Ankle", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    return Db.Moves.Move("Sharpshooter");
                 switch (winner.W != null ? winner.W.Archetype : Archetype.Showman)
                 {
                     case Archetype.Technician: name = "Crossface"; break;

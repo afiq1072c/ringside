@@ -117,7 +117,7 @@ namespace PixelPreview
             var q = StoryScript.Build(ch, "Jon Raze", won); var sc = ScenesOf(q);
             const int W = 1280, H = 720, Fps = 24; float total = q.Seconds + 1.2f;
             var ass = new StringBuilder("[Script Info]\nPlayResX: 1280\nPlayResY: 720\nWrapStyle: 0\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Italic, Spacing, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV\n"
-                + "Style: Line,Outfit,37,&H00FFFFFF,&H00000000,&H00000000,0,0,0.3,1,0,0,8,60,60,624\nStyle: Who,Outfit SemiBold,21,&H006C6CFF,&H00000000,&H00000000,0,0,3,1,0,0,8,90,90,598\nStyle: Card,Bebas Neue,70,&H00FFFFFF,&H00000000,&H00000000,0,0,9,1,0,0,2,40,40,316\nStyle: Cap,Bebas Neue,44,&H00FFFFFF,&H00000000,&H00000000,0,0,8,1,0,1,1,70,90,160\n"
+                + "Style: Line,Outfit,37,&H00FFFFFF,&H00000000,&H00000000,0,0,0.3,1,0,0,8,60,60,624\nStyle: Who,Outfit SemiBold,21,&H006C6CFF,&H00000000,&H00000000,0,0,3,1,0,0,8,90,90,598\nStyle: Card,Jersey 10,70,&H00FFFFFF,&H00000000,&H00000000,0,0,9,1,0,0,2,40,40,316\nStyle: Cap,Jersey 10,44,&H00FFFFFF,&H00000000,&H00000000,0,0,8,1,0,1,1,70,90,160\n"
                 + "[Events]\nFormat: Layer, Start, End, Style, Text\n");
             var ins = new StringBuilder(); var fx = new StringBuilder(); var mix = new StringBuilder(); int n = 1;
             string res = Path.GetFullPath(Path.Combine(outDir, ".")); string root = AppContext.BaseDirectory; while (!Directory.Exists(Path.Combine(root, "Assets"))) root = Path.GetDirectoryName(root);

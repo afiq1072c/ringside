@@ -331,7 +331,9 @@ namespace Ringside.UI
                     Router.PushModal(ShowdownCutscene.Ending(this, end, next));
                 });
             }
-            if (report != null && report.Match != null && !matchWasPresented)
+            // A week with more to report folds an unwatched result into that one card.
+            bool oneCard = !matchWasPresented && report?.Match != null && kind != WeekKind.Normal && Career.MissedEvents.Count > 0;
+            if (report != null && report.Match != null && !matchWasPresented && !oneCard)
             {
                 var rec = report.Match;
                 steps.Add(next => ShowMatchResultCard(rec, next));
@@ -341,7 +343,7 @@ namespace Ringside.UI
                 var missed = new List<MissedEvent>(Career.MissedEvents);
                 Career.ClearMissedEvents();
                 var r = report;
-                steps.Add(next => Router.PushModal(Interstitials.WhatDidIMiss(this, missed, r, kind, next)));
+                steps.Add(next => Router.PushModal(Interstitials.WhatDidIMiss(this, missed, r, kind, next, oneCard)));
             }
             else if (kind != WeekKind.Normal) Career.ClearMissedEvents();
 

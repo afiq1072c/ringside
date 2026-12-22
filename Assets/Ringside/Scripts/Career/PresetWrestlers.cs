@@ -255,11 +255,18 @@ namespace Ringside.Career
             "slaps the mat three times", "cups an ear to the crowd", "tears at his shirt", "mimes a phone call", "points to his wrist",
             "throws up the horns", "salutes the hard camera",
         };
-        public static readonly string[] Finishers =
+        // A random finisher must end the way its name says: holds win by submission, everything else by three count.
+        public static readonly string[] PinFinishers =
         {
-            "Lights Out Lariat", "Final Word", "Sunset Flip Bomb", "Brainbuster", "Ankle Lock", "Spinebuster", "Shooting Star",
-            "Last Call", "Crossface", "Powerbomb", "Diving Elbow", "Rolling Cutter",
+            "Lights Out Lariat", "Final Word", "Sunset Flip Bomb", "Brainbuster", "Spinebuster", "Shooting Star",
+            "Last Call", "Powerbomb", "Diving Elbow", "Rolling Cutter",
         };
+        public static readonly string[] HoldFinishers = { "Ankle Lock", "Crossface", "Boston Crab", "Sharpshooter", "Cross Armbreaker" };
+        public static string[] FinishersFor(FinishType type) => type == FinishType.Submission ? HoldFinishers : PinFinishers;
+
+        /// <summary>The finish a listed name needs; any other name keeps what it had.</summary>
+        public static FinishType TypeFor(string name, FinishType had) =>
+            Array.IndexOf(HoldFinishers, name) >= 0 ? FinishType.Submission : Array.IndexOf(PinFinishers, name) >= 0 ? FinishType.Pinfall : had;
 
         /// <summary>Generated opponent for an implied roster. Same stat philosophy: tier base ± spread.</summary>
         public static WrestlerTemplate Generate(Random rng, int tier, double varianceMultiplier = 1.0)
@@ -274,13 +281,19 @@ namespace Ringside.Career
             var pool = new[] { Trait.ComebackKid, Trait.GlassCannon, Trait.CrowdFavorite, Trait.IronWill, Trait.Showman, Trait.Veteran };
             var t1 = pool[rng.Next(pool.Length)];
             var t2 = pool[rng.Next(pool.Length)];
+            int power = S(), speed = S(), toughness = S(), charisma = S(), stamina = S();
+            int age = 21 + rng.Next(18);
+            int finisherRoll = rng.Next(1 << 30);
+            var finishType = rng.Next(4) == 0 ? FinishType.Submission : FinishType.Pinfall;
+            var finishers = FinishersFor(finishType);
+            string finisher = finishers[finisherRoll % finishers.Length];
             return new WrestlerTemplate
             {
                 Id = "", Name = first + " \"" + nick + "\" " + last, Archetype = arch,
-                Power = S(), Speed = S(), Toughness = S(), Charisma = S(), Stamina = S(),
-                Age = 21 + rng.Next(18),
+                Power = power, Speed = speed, Toughness = toughness, Charisma = charisma, Stamina = stamina,
+                Age = age,
                 Traits = t1 == t2 ? new[] { t1 } : new[] { t1, t2 },
-                Finisher = Finishers[rng.Next(Finishers.Length)], FinisherType = rng.Next(4) == 0 ? FinishType.Submission : FinishType.Pinfall,
+                Finisher = finisher, FinisherType = finishType,
                 Hometown = Hometowns[rng.Next(Hometowns.Length)], Dream = Dreams[rng.Next(Dreams.Length)],
                 Fear = Fears[rng.Next(Fears.Length)], Taunt = Taunts[rng.Next(Taunts.Length)], Chemistry = 30 + rng.Next(50),
             };
