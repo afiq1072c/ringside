@@ -73,7 +73,7 @@ namespace Ringside.Career
                     case CalendarKind.BigShow: _ctx.BigShow = true; _ctx.BigShowName = e.Name; break;
                     case CalendarKind.RoadToTitle: _ctx.RoadToTitle = true; break;
                     default:
-                        if (!_s.YoungLion.Active && !_s.Tournament.Active && (p.TierPopularity[p.Tier] >= Balance.ContenderPopularity[p.Tier] || _s.TournamentInvite == pd.Id) && !IsInjured)
+                        if (!_s.YoungLion.Active && !_s.Excursion.Active && !_s.Tournament.Active && (p.TierPopularity[p.Tier] >= Balance.ContenderPopularity[p.Tier] || _s.TournamentInvite == pd.Id) && !IsInjured)
                         {
                             _s.Tournament = new TournamentState { Active = true, Name = e.Name, PromotionId = pd.Id, Tier = pd.Tier, RoundRobin = e.Kind == CalendarKind.RoundRobinTournament };
                             _s.TournamentInvite = "";
@@ -88,6 +88,7 @@ namespace Ringside.Career
             if (!_s.TutorialDone && Balance.TutorialFirstMatch) return PlanTutorial(rng, pd);
             CountShowdownWeek();
             if (_s.YoungLion.Active) return PlanYoungLion(rng, pd);
+            if (_s.Excursion.Active) return PlanExcursion(rng, pd);
 
             var b = _ctx.Booking;
             if (b != null && b.Kind == OfferKind.Booking && b.Booking != BookingKind.TournamentSlot) return PlanBooking(b, rng);
@@ -486,7 +487,8 @@ namespace Ringside.Career
             p.Matches++;
             if (won) { p.Wins++; p.WinStreak++; p.LosingStreak = 0; p.TierWinStreak++; if (_s.Contract.Active) _s.Contract.WinsUnderContract++; }
             else { p.Losses++; p.LosingStreak++; p.WinStreak = 0; p.TierWinStreak = 0; }
-            if (pm.IsYoungLion) p.LosingStreak = 0; // a Young Lion's losses are expected: no slump, no streak-breaker
+            bool learning = pm.IsYoungLion || pm.IsExcursion; // losses are expected: they cost nothing
+            if (learning) p.LosingStreak = 0; // no slump, no streak-breaker
             if (stars > p.BestStars) p.BestStars = stars;
             var opp = _s.World.Npc(pm.OpponentId);
             if (opp != null && !pm.IsTag)
@@ -502,7 +504,7 @@ namespace Ringside.Career
             bool streakCapped = p.LosingStreak > Balance.LosingStreakPenaltyCap;
             if (won) pop = Balance.PopWin + starBonus;
             else pop = Balance.PopLoss + Math.Max(0, starBonus) - (streakCapped ? 0 : Balance.PopLossPenalty[p.Tier] + (ComebackUnlocked ? Balance.VeteranExpectationLossPenalty : 0));
-            if (pm.IsYoungLion && !won) pop = Math.Max(0, starBonus);
+            if (learning && !won) pop = Math.Max(0, starBonus);
             if (p.Tier == 2)
             {
                 // Tier 2: sponsors and scrutiny: TV ratings matter.
@@ -513,10 +515,10 @@ namespace Ringside.Career
             if (won && _s.Partner.CarryArc && !pm.IsTag) pop += Balance.CarryArcPopularityBonus;
             AddPopularity(pop > 0 ? pop * mult : pop);
             double prest = (won ? Balance.PrestigeWin[pm.Tier] : Balance.PrestigeLoss[pm.Tier]) + Math.Max(0, stars - Balance.StarsPivot) * Balance.PrestigePerStar;
-            if (pm.IsYoungLion && !won) prest = Math.Max(0, stars - Balance.StarsPivot) * Balance.PrestigePerStar;
+            if (learning && !won) prest = Math.Max(0, stars - Balance.StarsPivot) * Balance.PrestigePerStar;
             AddPrestige(prest * mult);
             if (won) AddConfidence(Balance.ConfidenceWin);
-            else if (!streakCapped && !pm.IsYoungLion) AddConfidence(-Balance.ConfidenceLoss);
+            else if (!streakCapped && !learning) AddConfidence(-Balance.ConfidenceLoss);
             int pay = Balance.TierPay[pm.Tier];
             if (ComebackUnlocked && _s.NotableHistory.Count > 0) pay = (int)(pay * Balance.VeteranPayMultiplier);
             p.Money += pay;
@@ -524,7 +526,7 @@ namespace Ringside.Career
             Log("MATCH", (won ? "W" : "L") + " vs " + pm.OpponentName + (pm.IsTag ? " (tag w/ " + pm.PartnerName + ")" : "") + " | " + pm.Label + " | " + StarText(stars)
                 + (string.IsNullOrEmpty(pm.CareerMomentLabel) ? "" : " | moment: " + pm.CareerMomentLabel) + (pm.IsMarkedManMatch ? " | marked man" : ""));
 
-            if (!pm.IsTag && opp != null && !pm.IsYoungLion) UpdateRivalry(opp, pm, rec, won, stars);
+            if (!pm.IsTag && opp != null && !learning) UpdateRivalry(opp, pm, rec, won, stars);
             if (pm.IsTitleMatch) ResolveTitle(pm, rec, won, stars);
             if (won && pm.Label == Balance.LabelContender) EarnTitleShot(pm);
             WearAndInjury(pm);
@@ -536,6 +538,7 @@ namespace Ringside.Career
             if (pm.IsShowdown) AfterShowdown(pm, won);
             if (pm.IsDreamMatch) AfterDreamMatch(pm, won);
             if (pm.IsYoungLion) AfterYoungLionMatch(won, stars);
+            if (pm.IsExcursion) AfterExcursionMatch(won, stars);
             _milestones.OnMatch(rec, p.Matches);
             if (won && pm.Kind == MatchKind.Grudge) { /* resolution handled in UpdateRivalry */ }
         }
