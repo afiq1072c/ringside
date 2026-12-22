@@ -149,6 +149,9 @@ namespace Ringside.Sim
         {
             var l = SequenceCatalog.Link(m, from) ?? SequenceCatalog.Link(m, RingPosition.Neutral);
             if (l != null) return l.Leaves;
+            // standalone chain moves still end where the move itself puts them: a throw on the mat, a wristlock held on
+            if (m == MoveCatalog.ArmDrag || m == MoveCatalog.HipToss || m == MoveCatalog.ShoulderBlock) return RingPosition.Down;
+            if (m == MoveCatalog.Wristlock) return RingPosition.Wristlock;
             return m.IsBig || m.Kind == MoveKind.Slam || m.Kind == MoveKind.Aerial || m.Kind == MoveKind.Finisher ? RingPosition.Down : RingPosition.Neutral;
         }
 
