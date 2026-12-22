@@ -141,5 +141,63 @@ namespace Ringside.Tests.Career
             Assert.AreEqual(0, done.StoryAfterWeek().Count);
             Assert.AreEqual(StoryChapter.BootsAgain, done.StoryNext());
         }
+
+        [Test]
+        public void Chapters_OpenWithTheirNameOnACard()
+        {
+            foreach (var q in All())
+            {
+                bool card = q.Chapter != StoryChapter.Prologue && q.Chapter != StoryChapter.LastNight && q.Chapter != StoryChapter.Ringside;
+                Assert.AreEqual(card, q.Shots[0].Scene == StoryScript.CardScene, q.Title);
+                if (card) Assert.Greater(StoryTimeline.CaptionAlpha(q.Shots[0], StoryScript.CardSeconds / 2f), 0.99f);
+            }
+        }
+
+        [Test]
+        public void Notes_FillTheWeeksBetweenChapters()
+        {
+            var cm = CareerManager.NewCareer(CareerTestUtil.Options(21));
+            Assert.IsNull(cm.StoryNoteNow(out _), "nothing before the first match");
+            foreach (var c in StoryScript.Order)
+            {
+                cm.MarkStory(c);
+                if (c == StoryChapter.Prologue || c == StoryChapter.Boots || c == StoryChapter.LastNight || c == StoryChapter.BootsAgain) continue;
+                Assert.IsNull(cm.StoryNoteNow(out _), "the chapter gets its own week");
+                int start = cm.Save.Week, fresh = 0; var said = new HashSet<string>();
+                for (int w = 1; w <= 30; w++)
+                {
+                    cm.Save.Week = start + w;
+                    var n = cm.StoryNoteNow(out bool isNew);
+                    Assert.IsTrue(n.HasValue, c.ToString());
+                    if (isNew) fresh++;
+                    said.Add(n.Value.Text);
+                    Assert.IsFalse((n.Value.From + n.Value.Text).Contains("{")); Assert.IsFalse(n.Value.Text.Contains("\u2014"));
+                    Assert.LessOrEqual(n.Value.Text.Length, 110);
+                }
+                Assert.AreEqual(said.Count, fresh, "each line arrives once: " + c);
+                Assert.GreaterOrEqual(fresh, 3);
+                Assert.GreaterOrEqual(StoryNotes.BoothAfter(c, "Jo").Count, Balance.StoryBoothLines);
+            }
+        }
+
+        [Test]
+        public void Ringside_LosesTheBoots_OnlyWhileTheyAreNotSpeaking()
+        {
+            var cm = CareerManager.NewCareer(CareerTestUtil.Options(5));
+            var pm = new PendingMatch { Config = new MatchConfig() };
+            Assert.IsNull(cm.StoryCornerFor(pm));
+            int kites = 0;
+            foreach (var c in StoryScript.Order)
+            {
+                if (c == StoryChapter.Prologue) continue;
+                cm.MarkStory(c);
+                if (c == StoryChapter.LastNight) continue;
+                var k = cm.StoryCornerFor(pm);
+                Assert.AreEqual(c != StoryChapter.EmptyChair, k.Boots, c.ToString());
+                Assert.GreaterOrEqual(k.Kites, kites); kites = k.Kites;
+            }
+            pm.Config.Venue = ArenaVenue.Dojo;
+            Assert.IsNull(cm.StoryCornerFor(pm));
+        }
     }
 }

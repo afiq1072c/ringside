@@ -102,6 +102,17 @@ namespace Ringside.Presentation
             SetTitantron(new Color(0.6f, 0.1f, 0.12f));
         }
 
+        /// <summary>The story at ringside: the chair and the boots in front of the ring, kites over the crowd.</summary>
+        public void SetStory(Ringside.Career.StoryCorner story)
+        {
+            if (story == null || _layers == null) return;
+            var pivot = new Vector2((Balance.PixelArenaMarginX + Balance.PixelRefWidth / 2f) / _layers.Width,
+                                    1f - (Balance.PixelArenaMarginY + Balance.PixelRefHeight / 2f) / _layers.Height);
+            Layer("StorySeat", StoryRingside.Seat(story, _layers.Width, _layers.Height), pivot, RingFrontOrder + 5);
+            var kites = StoryRingside.Kites(story, Tier, _layers.Width, _layers.Height);
+            if (kites != null) Layer("StoryKites", kites, pivot, CrowdOrder + 5);
+        }
+
         SpriteRenderer Layer(string name, PixelCanvas c, Vector2 pivot, int order)
         {
             var go = new GameObject(name);

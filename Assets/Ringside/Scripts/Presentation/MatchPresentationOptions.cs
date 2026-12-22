@@ -55,6 +55,10 @@ namespace Ringside.Presentation
         /// <summary>The team The Rival walks out for (-1 = none): they get their own song, a cut of afiq's "Before It Has Begun".</summary>
         public int RivalTeam = -1;
 
+        /// <summary>The story at ringside (the chair, the boots, kites in the crowd) and what the booth may say about it. Null = none.</summary>
+        public Ringside.Career.StoryCorner StoryCorner;
+        public List<string> StoryLines = new List<string>();
+
         public bool ResolveIsTitle(MatchConfig cfg) => IsTitle ?? cfg.Stakes == Stakes.Title;
 
         /// <summary>A big match: title, grudge or tournament (about 5:00 to watch instead of 3:00).</summary>

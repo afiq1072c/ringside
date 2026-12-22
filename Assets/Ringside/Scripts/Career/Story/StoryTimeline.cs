@@ -75,9 +75,14 @@ namespace Ringside.Career
             alpha = 0f; return null;
         }
 
-        /// <summary>The small title of a shot fades in and out over its first seconds.</summary>
-        public static float CaptionAlpha(StoryShot s, float local) =>
-            string.IsNullOrEmpty(s.Caption) ? 0f : Math.Min(Clamp01((local - 0.8f) / 0.8f), Clamp01((4.4f - local) / 0.8f));
+        /// <summary>The small title of a shot fades in and out over its first seconds; a chapter's name sits on its card.</summary>
+        public static float CaptionAlpha(StoryShot s, float local)
+        {
+            if (string.IsNullOrEmpty(s.Caption)) return 0f;
+            return s.Scene == StoryScript.CardScene
+                ? Math.Min(Clamp01((local - 0.3f) / 0.6f), Clamp01((s.Seconds - 0.2f - local) / 0.6f))
+                : Math.Min(Clamp01((local - 0.8f) / 0.8f), Clamp01((4.4f - local) / 0.8f));
+        }
 
         /// <summary>Where "next" goes: the next line of this shot, else the next shot, else the end.</summary>
         public static float NextBeat(StorySequence q, float t)

@@ -199,7 +199,7 @@ namespace Ringside.Presentation
             _cam.FocusPx = null;
             _cam.SnapTo(0f);
             EnsureLight();
-            if (_pixel) { _pixArena = PixelArenaView.Build(_world, cfg.Tier, cfg.Seed, cfg.Venue); _arena = _pixArena; }
+            if (_pixel) { _pixArena = PixelArenaView.Build(_world, cfg.Tier, cfg.Seed, cfg.Venue); _pixArena.SetStory(opts.StoryCorner); _arena = _pixArena; }
             else { _pixArena = null; _arena = ArenaView.Build(_world, cfg.Tier, cfg.Seed); }
             _cam.SetBackground(_arena.SkyColor);
             _audio = MatchAudio.Ensure(transform);
@@ -941,7 +941,7 @@ namespace Ringside.Presentation
         {
             ResultsPanel.Hide();
             var opts = new MatchPresentationOptions { ShowResultsPanel = false, Speed = Balance.HighlightPlaybackSpeed, Entrances = false };
-            if (_opts != null && _cfg == cfg) { opts.CommentarySlots = _opts.CommentarySlots; opts.Looks = _opts.Looks; opts.ArenaName = _opts.ArenaName; opts.PixelArt = _opts.PixelArt; }
+            if (_opts != null && _cfg == cfg) { opts.CommentarySlots = _opts.CommentarySlots; opts.Looks = _opts.Looks; opts.ArenaName = _opts.ArenaName; opts.PixelArt = _opts.PixelArt; opts.StoryCorner = _opts.StoryCorner; }
             if (looks != null) opts.Looks = looks;
             BuildStage(cfg, opts);
             if (interventions != null) foreach (var iv in interventions) _sim.ScheduleIntervention(iv.Tick, iv.Team, iv.Kind, iv.Arg);

@@ -27,12 +27,30 @@ namespace PixelPreview
                 sheet.Draw(c, i % 2 * 484, i / 2 * 274); i++;
             }
             Png.Save(sheet, Path.Combine(outDir, "story_sets.png"));
-            var p = new PixelCanvas(960, 270); p.Clear(Rgba.Hex(0x707888));
-            var crane = StoryScenes.Crane; string[] poses = { "idle", "idle.down", "act-point", "act-stare", "walk", "idle.up" };
-            for (int k = 0; k < poses.Length; k++) { var s = PixelLargePainter.Paint(crane, poses[k], 0, PixelFace.Neutral, PixelOutfit.Suit); p.Draw(s, 80 + k * 110 - s.OriginX, 250 - s.OriginY); }
-            var kid = StoryArt.Shrink(PixelLargePainter.Paint(new PixelLook(), "idle", 0, PixelFace.Happy, PixelOutfit.Tracksuit), 0.6f); p.Draw(kid, 740, 250 - kid.OriginY);
-            var kid2 = StoryArt.Shrink(PixelLargePainter.Paint(new PixelLook(), "idle.up", 0, PixelFace.Happy, PixelOutfit.Tracksuit), 0.6f); p.Draw(kid2, 840, 250 - kid2.OriginY);
+            var p = new PixelCanvas(1600, 270); p.Clear(Rgba.Hex(0x707888));
+            var crane = StoryScenes.Crane; string[] poses = { "idle", "idle.down", "watch", "act-point", "offer", "walk", "idle.up", "call", "me:idle", "me:walk", "me:kneel" };
+            for (int k = 0; k < poses.Length; k++) { var s = poses[k].StartsWith("me:") ? StoryFigures.Manager(new PixelLook(), poses[k].Substring(3), 0) : StoryFigures.Crane(crane, poses[k], 100); p.Draw(s, 80 + k * 110 - s.OriginX, 250 - s.OriginY); }
+            var kid = StoryArt.Shrink(PixelLargePainter.Paint(new PixelLook(), "idle", 0, PixelFace.Happy, PixelOutfit.Tracksuit), 0.6f); p.Draw(kid, 1350, 250 - kid.OriginY);
+            var kid2 = StoryArt.Shrink(PixelLargePainter.Paint(new PixelLook(), "idle.up", 0, PixelFace.Happy, PixelOutfit.Tracksuit), 0.6f); p.Draw(kid2, 1450, 250 - kid2.OriginY);
             Png.Save(p, Path.Combine(outDir, "story_people.png"));
+        }
+
+        /// <summary>The match arenas with the story in them: dotnet run -- outDir storyarena.</summary>
+        public static void Arenas(string outDir)
+        {
+            var sheet = new PixelCanvas(484 * 2, 274 * 2);
+            for (int tier = 0; tier < 4; tier++)
+            {
+                var L = PixelArenaPainter.Paint(tier, 7); var c = new PixelCanvas(480, 270);
+                int mx = -Ringside.Balance.PixelArenaMarginX, my = -Ringside.Balance.PixelArenaMarginY;
+                PixelArenaPainter.PaintRopes(L, null);
+                c.Draw(L.Background, mx, my); c.Draw(L.Crowd[0], mx, my);
+                var corner = new StoryCorner { Kites = new[] { 0, 3, 7, 10 }[tier], Boots = tier != 2, Retired = tier == 3 }; var kites = StoryRingside.Kites(corner, tier, L.Width, L.Height); if (kites != null) c.Draw(kites, mx, my);
+                c.Draw(L.RingBack, mx, my); c.Draw(L.RopesBack, PixelRopes.OriginX, PixelRopes.OriginY); c.Draw(L.RopesFront, PixelRopes.OriginX, PixelRopes.OriginY); c.Draw(L.RingFront, mx, my); c.Draw(StoryRingside.Seat(corner, L.Width, L.Height), mx, my);
+                c.Draw(L.Lights, mx, my); if (L.Barricade != null) c.Draw(L.Barricade, mx, my);
+                sheet.Draw(c, tier % 2 * 484, tier / 2 * 274);
+            }
+            Png.Save(sheet, Path.Combine(outDir, "story_arenas.png"));
         }
 
         static void Frame(StorySequence q, CineScene[] scenes, float t, int W, int H, byte[] rgb)
@@ -99,7 +117,7 @@ namespace PixelPreview
             var q = StoryScript.Build(ch, "Jon Raze", won); var sc = ScenesOf(q);
             const int W = 1280, H = 720, Fps = 24; float total = q.Seconds + 1.2f;
             var ass = new StringBuilder("[Script Info]\nPlayResX: 1280\nPlayResY: 720\nWrapStyle: 0\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Italic, Spacing, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV\n"
-                + "Style: Line,Outfit,37,&H00FFFFFF,&H00000000,&H00000000,0,0,0.3,1,0,0,8,60,60,624\nStyle: Who,Outfit SemiBold,21,&H006C6CFF,&H00000000,&H00000000,0,0,3,1,0,0,8,90,90,598\nStyle: Cap,Jersey 10,44,&H00FFFFFF,&H00000000,&H00000000,0,0,8,1,0,1,1,70,90,160\n"
+                + "Style: Line,Outfit,37,&H00FFFFFF,&H00000000,&H00000000,0,0,0.3,1,0,0,8,60,60,624\nStyle: Who,Outfit SemiBold,21,&H006C6CFF,&H00000000,&H00000000,0,0,3,1,0,0,8,90,90,598\nStyle: Card,Jersey 10,70,&H00FFFFFF,&H00000000,&H00000000,0,0,9,1,0,0,2,40,40,316\nStyle: Cap,Jersey 10,44,&H00FFFFFF,&H00000000,&H00000000,0,0,8,1,0,1,1,70,90,160\n"
                 + "[Events]\nFormat: Layer, Start, End, Style, Text\n");
             var ins = new StringBuilder(); var fx = new StringBuilder(); var mix = new StringBuilder(); int n = 1;
             string res = Path.GetFullPath(Path.Combine(outDir, ".")); string root = AppContext.BaseDirectory; while (!Directory.Exists(Path.Combine(root, "Assets"))) root = Path.GetDirectoryName(root);
@@ -124,7 +142,8 @@ namespace PixelPreview
                     ass.Append("Dialogue: 0," + Ts(at + l.At) + "," + Ts(at + l.At + l.Hold + 0.35f) + ",Line," + fade + (l.Speaker == "" ? "{\\i1}" : "") + l.Text + "\n");
                     if (l.Speaker != "") ass.Append("Dialogue: 0," + Ts(at + l.At) + "," + Ts(at + l.At + l.Hold + 0.35f) + ",Who," + fade + l.Speaker + "\n");
                 }
-                if (s.Caption != "") ass.Append("Dialogue: 0," + Ts(at + 0.8f) + "," + Ts(at + 4.4f) + ",Cap,{\\fad(800,800)}" + s.Caption + "\n");
+                if (s.Scene == StoryScript.CardScene) ass.Append("Dialogue: 0," + Ts(at + 0.3f) + "," + Ts(at + s.Seconds - 0.2f) + ",Card,{\\fad(600,600)}" + s.Caption + "\n");
+                else if (s.Caption != "") ass.Append("Dialogue: 0," + Ts(at + 0.8f) + "," + Ts(at + 4.4f) + ",Cap,{\\fad(800,800)}" + s.Caption + "\n");
             }
             if (!string.IsNullOrEmpty(music)) Sound(root + "/Music/" + music + ".ogg", mAt, q.Seconds - 1f, 0.8f, true, 2f);
             if (!string.IsNullOrEmpty(bed)) Sound(Bed(root, bed), bAt, q.Seconds - 1f, 1f, true, 2f);

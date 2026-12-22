@@ -87,6 +87,48 @@ namespace Ringside.Career
             return list;
         }
 
+        /// <summary>The last chapter told, or null before the first match.</summary>
+        StoryChapter? StoryLast()
+        {
+            StoryChapter? last = null;
+            foreach (var c in StoryScript.Order) if (c != StoryChapter.Prologue && c != StoryChapter.LastNight && StorySeen(c)) last = c;
+            return last;
+        }
+
+        /// <summary>This week's line between two chapters, for the hub's story card, or null. <paramref name="isNew"/>: it came this week.</summary>
+        public StoryNote? StoryNoteNow(out bool isNew)
+        {
+            isNew = false;
+            var last = StoryLast();
+            if (!StoryRunning || last == null || IsOnExcursion || IsYoungLion) return null;
+            int since = _s.Week - _s.Story.LastWeek - Balance.StoryNoteFirstWeek;
+            if (since < 0) return null;
+            var notes = StoryNotes.After(last.Value, _s.Player.Name);
+            if (notes.Count == 0) return null;
+            int i = since / Balance.StoryNoteEveryWeeks;
+            isNew = since % Balance.StoryNoteEveryWeeks == 0 && i < notes.Count;
+            return notes[System.Math.Min(i, notes.Count - 1)];
+        }
+
+        /// <summary>What the story puts at ringside in this match, or null (abroad, in the dojo, before the first chapter).</summary>
+        public StoryCorner StoryCornerFor(PendingMatch pm)
+        {
+            var last = StoryLast();
+            if (last == null || pm?.Config == null || pm.Config.Venue != Ringside.Sim.ArenaVenue.ByTier) return null;
+            if (_s.Generation > 0 && !StorySeen(StoryChapter.BootsAgain)) return null;
+            int told = System.Array.IndexOf(StoryScript.Order, last.Value) - System.Array.IndexOf(StoryScript.Order, StoryChapter.GoodSuit) + 1;
+            return new StoryCorner
+            {
+                Boots = last.Value != StoryChapter.EmptyChair,
+                Retired = _s.Generation > 0,
+                Kites = told <= 0 ? 0 : last.Value == StoryChapter.EmptyChair ? 1 : System.Math.Min(10, told * told / 4 + 1),
+            };
+        }
+
+        /// <summary>What the booth may say about it in this match (empty when it has nothing to see).</summary>
+        public List<string> StoryBoothLines(PendingMatch pm) =>
+            StoryCornerFor(pm) == null || pm.IsTutorialMatch ? new List<string>() : StoryNotes.BoothAfter(StoryLast().Value, _s.Player.Name);
+
         /// <summary>The next chapter this career is heading for, or null when the story has been told.</summary>
         public StoryChapter? StoryNext()
         {
