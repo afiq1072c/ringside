@@ -42,6 +42,23 @@ namespace Ringside.UI
         }
 
         /// <summary>The story: what it is waiting for, and every chapter so far to watch again.</summary>
+        VisualElement SeasonCard()
+        {
+            var g = C.Season;
+            var c = UiKit.Card(UiKit.Paper, 14);
+            c.Add(UiKit.Section("Season " + g.Number, UiKit.Red));
+            c.Add(UiKit.Text(C.SeasonTask(), 19, null, true));
+            int left = C.SeasonWeeksLeft;
+            c.Add(UiKit.Bar("Goal", Mathf.Clamp01(g.Progress / (float)Mathf.Max(1, g.Target)), UiKit.Red, 320, Mathf.Min(g.Progress, g.Target) + " / " + g.Target));
+            c.Add(UiKit.Text(left <= 1 ? "Deadline: this week" : "Deadline: " + left + " weeks", 15, left <= 3 ? UiKit.Red : UiKit.Muted, left <= 3));
+            C.Form(out int wins, out int matches);
+            if (C.Player.Tier > 0 && !C.IsYoungLion && matches > 0)
+                c.Add(UiKit.Text("Form: " + wins + " wins in the last " + matches + (C.InForm ? "" : ". No bigger company will call until you win more."), 15, C.InForm ? UiKit.Muted : UiKit.Red, !C.InForm));
+            if (C.WornPenalty > 0)
+                c.Add(UiKit.Text("Worn down: -" + C.WornPenalty + " to every stat until you rest.", 15, UiKit.Red, true));
+            return c;
+        }
+
         VisualElement StoryCard()
         {
             var c = UiKit.Card(UiKit.Ink, 16);
@@ -104,6 +121,7 @@ namespace Ringside.UI
             // ---- progress to next tier (visibly SHORTER on a second climb)
             page.Add(C.IsYoungLion ? YoungLionCard() : C.IsOnExcursion ? ExcursionCard() : ProgressCard(tp));
 
+            if (!S.Goal.Active && C.Season.Active) page.Add(SeasonCard());
             page.Add(StoryCard());
 
             // ---- career health

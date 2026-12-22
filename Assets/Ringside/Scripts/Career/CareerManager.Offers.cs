@@ -82,7 +82,7 @@ namespace Ringside.Career
             var prog = GetTierProgress();
 
             // Next-tier contracts (higher tiers send offers when you qualify).
-            if (prog.Qualified && !prog.AtTop && !ReignJustStarted())
+            if (prog.Qualified && !prog.AtTop && InForm && !ReignJustStarted())
             {
                 foreach (var pd in PresetWrestlers.PromotionsAt(p.Tier + 1))
                 {
