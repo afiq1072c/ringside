@@ -129,6 +129,10 @@ namespace Ringside.UI
                             Add(45, "tag_formed", "A NEW TEAM", friend: d.Substring("Teaming with ".Length));
                         break;
                     case "MENTOR": if (d.StartsWith("Took ", StringComparison.Ordinal)) Add(42, "mentor", "THE STUDENT ARRIVES", friend: career.Save.Protege.Name); break;
+                    case "STABLE_JOIN": Add(63, "tag_formed", "STRENGTH IN NUMBERS", friend: career.WrestlerName(career.Save.Stable.LeaderId)); break;
+                    case "STABLE_LEAD": Add(68, "marked", "YOUR STABLE NOW"); break;
+                    case "STABLE_OUT": Add(78, "tag_split", "OUT IN THE COLD", friend: career.Save.Stable.LastTurnName); break;
+                    case "STABLE_WAR": Add(52, "rival_ambush", "AFTER THE BELL"); break;
                     case "RECOVERED": Add(40, "cleared", "CLEARED TO WRESTLE"); break;
                     case "MARKED_MAN": if (d.Contains("straight wins")) Add(38, "marked", "A MARKED MAN"); break;
                     case "RIVALRY": if (!d.StartsWith("You shook hands", StringComparison.Ordinal)) Rival("THIS ISN'T OVER", Between(d, "You called out ", " on the mic")); break;

@@ -165,6 +165,29 @@ namespace Ringside.UI
             if (S.Protege.Active) st2.Add(UiKit.KeyValue("Protégé", S.Protege.Name + " (" + UiFormat.ArchetypeName(S.Protege.Archetype) + ")"));
             if (S.FinalRun.Active) st2.Add(UiKit.KeyValue("Farewell run", S.FinalRun.WeeksRemaining + " weeks left", UiKit.Red));
             page.Add(st2);
+            if (S.Stable.Active) page.Add(StableCard());
+        }
+
+        VisualElement StableCard()
+        {
+            var st = S.Stable;
+            var c = UiKit.Card(UiKit.Paper, 14);
+            c.Add(UiKit.Section(st.Name));
+            c.Add(UiKit.KeyValue("Leader", st.PlayerLeads ? "You" : C.WrestlerName(st.LeaderId)));
+            var members = new List<string>();
+            foreach (var id in st.MemberIds) if (st.PlayerLeads || id != st.LeaderId) members.Add(C.WrestlerName(id));
+            c.Add(UiKit.KeyValue("With you", string.Join(", ", members)));
+            c.Add(UiKit.KeyValue("Standing", st.Standing + " of 100" + (st.Standing <= Balance.StableKickAt + 15 ? " · on thin ice" : ""), st.Standing <= Balance.StableKickAt + 15 ? UiKit.Red : (Color?)null));
+            var foes = new List<string>();
+            foreach (var id in st.RivalIds) foes.Add(C.WrestlerName(id));
+            c.Add(UiKit.KeyValue("Feud", st.RivalName + " (" + string.Join(", ", foes) + ")"));
+            c.Add(UiKit.Button("Leave " + st.Name, () => App.Router.Confirm("Walk out on " + st.Name + "?", "You lose your stablemates, and they will take it personally.", "Walk out", () =>
+            {
+                C.LeaveStable();
+                App.Saves.TrySave(App.Slot, S, out _);
+                Refresh();
+            }), UiKit.PaperDim));
+            return c;
         }
 
         /// <summary>A short "how a week works" card for the first matches, so a new player knows what to click next.</summary>

@@ -40,13 +40,13 @@ namespace Ringside.Career
             string partner = _s.Partner.Active ? _s.Partner.NpcId : "";
             foreach (var h in _s.HallOfFame)
             {
-                if (h.NpcId == partner) continue;
+                if (h.NpcId == partner || Stablemate(h.NpcId)) continue;
                 var n = _s.World.Npc(h.NpcId);
                 if (n != null && n.InjuredWeeks <= 0) pool.Add(n);
             }
             if (pool.Count > 0 && rng.NextDouble() < 0.6) return pool[rng.Next(pool.Count)];
             var top = new List<NpcWrestler>();
-            foreach (var n in _s.World.Available(home.Id)) if (!n.Retired && n.InjuredWeeks <= 0 && n.Id != _s.Rival.NpcId && n.Id != partner) top.Add(n);
+            foreach (var n in _s.World.Available(home.Id)) if (!n.Retired && n.InjuredWeeks <= 0 && n.Id != _s.Rival.NpcId && n.Id != partner && !Stablemate(n.Id)) top.Add(n);
             top.Sort((a, b) => b.Popularity.CompareTo(a.Popularity));
             if (top.Count > 3) top.RemoveRange(3, top.Count - 3);
             if (top.Count > 0) return top[rng.Next(top.Count)];

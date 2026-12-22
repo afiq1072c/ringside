@@ -41,6 +41,7 @@ namespace Ringside.Career
     public enum CareerEventKind
     {
         Flavor, RivalHandshake, VeteranTrait, Sponsor, Media, RivalManagerTaunt, PartnerBetrayal, FinalMatchDecision, PromoterDinner, ExcursionOffer, ExcursionReturn,
+        StableInvite, StableChallenge,
     }
 
     public enum MilestoneType { FirstTitle, HundredthMatch, FirstFiveStar, FirstGrudgeMatch, ComebackFromRetirement, Comeback }
@@ -373,6 +374,31 @@ namespace Ringside.Career
         public int SharedWins, SharedLosses;
     }
 
+    /// <summary>The player's faction. All defaults = none, so older saves load unchanged.
+    /// While Active is false, a filled member list is an invitation not yet answered.</summary>
+    [Serializable]
+    public sealed class StableState
+    {
+        public bool Active;
+        public string Name = "";
+        /// <summary>"" when the player leads.</summary>
+        public string LeaderId = "";
+        public bool PlayerLeads;
+        /// <summary>The player's stablemates (the player is not listed).</summary>
+        public List<string> MemberIds = new List<string>();
+        public string RivalName = "";
+        public List<string> RivalIds = new List<string>();
+        /// <summary>0..100: how much the group still wants you.</summary>
+        public int Standing;
+        public int JoinedWeek;
+        /// <summary>Week the last stable ended.</summary>
+        public int LastWeek = -1000;
+        public int Betrayals;
+        public int LastAttackWeek = -1000;
+        /// <summary>Who turned on you, walked out, or was walked out on, last.</summary>
+        public string LastTurnName = "";
+    }
+
     [Serializable]
     public sealed class ProtegeState
     {
@@ -515,6 +541,7 @@ namespace Ringside.Career
         public int LastTagTitleShotWeek = -1000;
         public MarkedManState MarkedMan = new MarkedManState();
         public TagPartnerState Partner = new TagPartnerState();
+        public StableState Stable = new StableState();
         public ProtegeState Protege = new ProtegeState();
         public List<HallOfFameEntry> HallOfFame = new List<HallOfFameEntry>();
         public List<CareerEvent> Events = new List<CareerEvent>();
