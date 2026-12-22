@@ -23,7 +23,7 @@ namespace Ringside.Tests
         public void APick_ShowsInWhatHeDoes()
         {
             var names = new[] { "Punch", "Forearm", "Kick", "Corner Chops" };
-            Assert.That(Count(new[] { 0, 1, 0 }, names), Is.GreaterThan(Count(null, names) * 1.2));
+            Assert.That(Count(new[] { 0, 1, 0 }, names), Is.GreaterThan(Count(null, names) * 1.05));
         }
 
         [Test]

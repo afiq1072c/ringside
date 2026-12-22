@@ -64,7 +64,7 @@ namespace Ringside.UI
                         while (!found && Time.realtimeSinceStartup < end)
                         {
                             var b = new List<Button>(); var t = new List<string>(); Collect(b, t);
-                            found = t.Concat(b.Select(x => x.text)).Any(x => x.IndexOf(p[0], StringComparison.OrdinalIgnoreCase) >= 0);
+                            found = t.Concat(b.Select(x => Label(x))).Any(x => x.IndexOf(p[0], StringComparison.OrdinalIgnoreCase) >= 0);
                             if (!found) yield return new WaitForSecondsRealtime(0.5f);
                         }
                         Write(found ? "found " + p[0] : "TIMEOUT " + p[0]);
@@ -85,7 +85,7 @@ namespace Ringside.UI
             var buttons = new List<Button>(); var texts = new List<string>();
             Collect(buttons, texts);
             Write("TEXT: " + Trim(string.Join(" / ", texts.Distinct()), 2500));
-            Write("BUTTONS: " + string.Join(" | ", buttons.Select(b => "[" + b.text + "]")));
+            Write("BUTTONS: " + string.Join(" | ", buttons.Select(b => "[" + Label(b) + "]")));
             foreach (var a in FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
                 if (a.isPlaying && a.clip != null && a.volume > 0.005f)
                     Write("AUDIO: " + a.clip.name + " at " + a.time.ToString("0.0") + "/" + a.clip.length.ToString("0.0") + " vol " + a.volume.ToString("0.00") + (a.loop ? " loop" : ""));
@@ -97,9 +97,9 @@ namespace Ringside.UI
             if (hash > 0 && int.TryParse(arg.Substring(hash + 1), out var k)) { nth = k; arg = arg.Substring(0, hash).Trim(); }
             var buttons = new List<Button>(); var texts = new List<string>();
             Collect(buttons, texts);
-            var hits = buttons.Where(b => string.Equals(b.text.Trim(), arg, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (hits.Count == 0) hits = buttons.Where(b => b.text.IndexOf(arg, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
-            if (nth >= hits.Count) { Write("NO BUTTON " + arg + " in: " + string.Join(" | ", buttons.Select(b => b.text))); return; }
+            var hits = buttons.Where(b => string.Equals(Label(b).Trim(), arg, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (hits.Count == 0) hits = buttons.Where(b => Label(b).IndexOf(arg, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+            if (nth >= hits.Count) { Write("NO BUTTON " + arg + " in: " + string.Join(" | ", buttons.Select(b => Label(b)))); return; }
             Click(hits[nth]);
         }
 

@@ -48,6 +48,14 @@ namespace Ringside.UI
             Run(app, films, 0f, 0f, next);
         }
 
+        /// <summary>After the ending: what became of everybody, and the credits. Its own film, so skipping the ending does not lose it.</summary>
+        public static void Epilogue(GameRoot app, Action next)
+        {
+            if (Off) { next?.Invoke(); return; }
+            app.TipsQuiet = true;
+            Run(app, new List<StorySequence> { StoryScript.Epilogue(app.Career.Player.Name) }, 0f, 0f, next);
+        }
+
         /// <summary>A short scene between two chapters. When it asks something, the answer is applied as it is given; either way it is marked as told.</summary>
         public static void Beat(GameRoot app, StoryBeat beat, Action next)
         {
@@ -77,7 +85,9 @@ namespace Ringside.UI
         {
             var career = app.Career;
             bool won = c == StoryChapter.Ringside ? career.Save.ShowdownResult >= 0 : career.Story.FirstMatchWon;
-            Run(app, new List<StorySequence> { StoryScript.Build(c, career.StoryName(c), won) }, 0.8f, 0.2f, Music.PlayHub);
+            var films = new List<StorySequence> { StoryScript.Build(c, career.StoryName(c), won) };
+            if (c == StoryChapter.Ringside) films.Add(StoryScript.Epilogue(career.StoryName(c)));
+            Run(app, films, 0.8f, 0.2f, Music.PlayHub);
         }
 
         // ------------------------------------------------------------------ the film

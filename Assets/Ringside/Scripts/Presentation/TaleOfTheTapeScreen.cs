@@ -95,7 +95,7 @@ namespace Ringside.Presentation
             var nameB = Name(stage, cfg.TeamB, true);
             Info(stage, cfg.TeamA, L.Margin, false);
             Info(stage, cfg.TeamB, L.StageWidth - L.Margin - L.NameWidth, true);
-            Between(stage, cfg, hype, rivalryLine);
+            var story = Between(stage, cfg, hype, rivalryLine);
             var setOdds = OddsBar(stage);
 
             // The odds are for the two wrestlers as they are. No number per plan: picking one is a judgement.
@@ -105,6 +105,8 @@ namespace Ringside.Presentation
             try { odds = MonteCarloOdds.WinRateA(plain, Balance.OddsSimulations); }
             catch (Exception e) { Debug.LogException(e); }
             setOdds((float)odds, true);
+            story.text = story.text.Replace("{expect}", odds < 0.4 ? "Nobody expects you to win."
+                : odds <= 0.6 ? "It could go either way." : "You are the favorite tonight.");
 
             // One quick, skippable pick. The tutorial is scripted, so it has none.
             bool plans = Balance.GamePlanEnabled && !cfg.Tutorial;
@@ -314,7 +316,7 @@ namespace Ringside.Presentation
         }
 
         /// <summary>What there is between them, and how much the crowd wants it.</summary>
-        static void Between(VisualElement stage, MatchConfig cfg, HypeReport hype, string rivalryLine)
+        static Label Between(VisualElement stage, MatchConfig cfg, HypeReport hype, string rivalryLine)
         {
             const int x = 700, w = 520;
             string line = !string.IsNullOrEmpty(rivalryLine) ? rivalryLine : cfg.RivalryMeter > 0 ? "Heat is building." : "First meeting. No history.";
@@ -323,6 +325,7 @@ namespace Ringside.Presentation
             stage.Add(l);
             stage.Add(Line($"The hype adds {hype.Total:0.0} stars ({Balance.HypeMax:0.0} at most)", x, L.InfoTop + 48, w, 26, 20, Kit.Yellow, TextAnchor.MiddleCenter));
             stage.Add(Line($"Chance to win before any plan, from {Balance.OddsSimulations} simulated matches", x, L.OddsTop - 28, w, 26, 18, Soft, TextAnchor.MiddleCenter));
+            return l;
         }
 
         /// <summary>The odds as one bar the two sides push against. Returns the setter (odds of the left side, first time).</summary>

@@ -224,8 +224,8 @@ namespace Ringside.Sim
             RingPosition leaves = DefaultLeaves(move, from);
             bool callback = move.IsBig && _countered[atk] == move.Name;
             double edge = CapEdge(Stat(_w[atk], move.Stat) - _w[def].Toughness, _cap);
-            double pHit = 0.62 + _edgeScale * edge * 2.0 + BreakerBias(atkTeam) + TutorialBias(atkTeam) + StructureHitBias(atkTeam) + PlanHitBias(atkTeam)
-                          + StatHitBias(atkTeam, atk, def) + _styles[atk].Edge - _styles[def].Edge;
+            double pHit = 0.62 + _edgeScale * edge * 2.0 + BreakerBias(atkTeam) + TutorialBias(atkTeam) + StructureHitBias(atkTeam) + PlanHitBias(atkTeam) + StatHitBias(atkTeam, atk, def)
+                          + _styles[atk].Edge - _styles[def].Edge;
             if (_tactics[atkTeam] == Tactics.Aggressive && move.IsBig) pHit -= 0.04;
             if (move.IsBig) pHit -= _style.BotchChance;
             bool hot = HotRun(atkTeam);
