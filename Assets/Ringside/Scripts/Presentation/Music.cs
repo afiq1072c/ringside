@@ -14,11 +14,17 @@ namespace Ringside.Presentation
     {
         public const string MenuTitle = "ringside_theme", MenuHub = "hub_training_days", Training = MenuHub;
         public const string FightIntro = "fight_intro_energetic", FightBed = "match_bed_brawl", Sting = "sting_victory", Defeat = "sting_defeat";
-        public const string Comeback = "match_comeback";
+        public const string Comeback = "match_comeback", TierUp = "sting_tier_up";
+        /// <summary>The hub's song per venue tier (backyard, indie, regional, big league): same key, tempo and instruments,
+        /// bigger as the career grows. A tier without its own song uses the one below it.</summary>
+        static readonly string[] HubByTier = { "hub_training_days", "hub_tier1", "hub_tier2" };
+        /// <summary>The player's venue tier; GameRoot sets it before asking for the hub music.</summary>
+        public static int HubTier;
+        static string HubTrack => HubByTier[Mathf.Clamp(HubTier, 0, HubByTier.Length - 1)];
         /// <summary>Two beds, taken in turn, so back-to-back matches never repeat the same loop (loop fatigue).</summary>
         static readonly string[] FightBeds = { "match_bed_brawl", "match_bed_rumble" };
         static int _bedTurn;
-        static readonly string[] EntranceThemes = { "entrance_hard_rock_fireman", "entrance_heavy_hard_rock", "entrance_motivation_epic_rock" };
+        static readonly string[] EntranceThemes = { "entrance_powerhouse", "entrance_technician", "entrance_highflyer", "entrance_showman" };
 
         static Music _i;
         // Three sources so a track change that lands during a crossfade never cuts the one still fading out.
@@ -73,8 +79,10 @@ namespace Ringside.Presentation
 
         public static void PlayMenu() => Play(MenuTitle);
         // One song across the hub and every tab (afiq found the music changed too often); the theme is the title's.
-        public static void PlayHub() => Play(MenuHub);
-        public static void PlayTraining() => Play(MenuHub);
+        public static void PlayHub() => Play(HubTrack);
+        public static void PlayTraining() => Play(HubTrack);
+        /// <summary>Promotion to a new tier: the fanfare once, then the caller goes back to the hub (PlayHub).</summary>
+        public static void PlayTierUp() => Play(TierUp, 1f, 0.3f, loop: false);
         public static void PlayFightIntro() => Play(FightIntro);
 
         /// <summary>The entrance song for an archetype: every Powerhouse walks out to the same song, and so on.</summary>
@@ -82,15 +90,23 @@ namespace Ringside.Presentation
         {
             switch (a)
             {
-                case Ringside.Sim.Archetype.Powerhouse: return "entrance_heavy_hard_rock";
-                case Ringside.Sim.Archetype.Technician: return "entrance_hard_rock_fireman";
-                case Ringside.Sim.Archetype.HighFlyer: return "entrance_motivation_epic_rock";
-                default: return "menu_hiphop_sport"; // Showman: the swagger of the hip-hop track
+                case Ringside.Sim.Archetype.Powerhouse: return "entrance_powerhouse";
+                case Ringside.Sim.Archetype.Technician: return "entrance_technician";
+                case Ringside.Sim.Archetype.HighFlyer: return "entrance_highflyer";
+                default: return "entrance_showman";
             }
         }
 
         public static void PlayEntrance(Ringside.Sim.Archetype archetype) =>
             Play(EntranceThemeFor(archetype), 1f, Balance.MusicCrossfadeSeconds * 0.5f);
+
+        /// <summary>The Rival's entrance: the climax of afiq's "Before It Has Begun" (the Showdown song), so the final cutscene pays it off.</summary>
+        public static void PlayRivalEntrance()
+        {
+            string track = Resources.Load<AudioClip>("Ringside/Music/" + RivalEntrance) != null ? RivalEntrance : EntranceThemes[0];
+            Play(track, 1f, Balance.MusicCrossfadeSeconds * 0.5f);
+        }
+        public const string RivalEntrance = "entrance_rival";
 
         /// <summary>Older call: a song picked by name (kept for callers without an archetype).</summary>
         public static void PlayEntrance(string wrestlerName)
@@ -174,7 +190,7 @@ namespace Ringside.Presentation
 
         public static void Stop(float fade = -1f) { if (_i != null) _i.FadeTo(null, fade < 0 ? Balance.MusicCrossfadeSeconds : fade, 1f, true); }
 
-        static bool Resumable(string track) => track == MenuTitle || track == MenuHub || track == Training;
+        static bool Resumable(string track) => track == MenuTitle || System.Array.IndexOf(HubByTier, track) >= 0;
 
         public static void Play(string track, float level = 1f, float fade = -1f, bool loop = true)
         {
