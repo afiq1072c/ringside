@@ -65,7 +65,7 @@ namespace Ringside.UI
             if (still.HasImage)
             {
                 _root.Add(still);
-                _root.Add(new PixelParticles(ParticleKind.Rain, new Rect(0, 0, 1, 1)));
+                if (!still.Staged) _root.Add(new PixelParticles(ParticleKind.Rain, new Rect(0, 0, 1, 1)));
                 still.Play(Balance.UiFallStillPushSeconds * 1000f, Motion.Linear);
             }
 
