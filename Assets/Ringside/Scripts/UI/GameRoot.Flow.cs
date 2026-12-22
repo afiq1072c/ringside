@@ -209,6 +209,7 @@ namespace Ringside.UI
         string RivalryLine(PendingMatch pm)
         {
             if (pm.IsYoungLion) return "A senior across the ring. Losing is expected: give them a match to remember.";
+            if (pm.IsExcursion) return "Far from home. Nobody here knows the name yet.";
             var r = Career.Rivalry(pm.OpponentId);
             if (r == null || r.Meetings == 0) return pm.IsTutorialMatch ? "First match. Nobody knows your name yet." :
                 Balance.ContenderWinEarnsShot && pm.Label == Balance.LabelContender ? "First meeting · WIN AND THE TITLE SHOT IS YOURS" : "First meeting.";

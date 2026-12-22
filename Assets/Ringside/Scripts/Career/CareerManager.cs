@@ -434,6 +434,7 @@ namespace Ringside.Career
             var rng = CareerRng.For(_s.Seed, week, CareerRng.StreamEvents);
             WeeklyClocks(rng);
             YoungLionClock();
+            ExcursionClock();
             ContractTick();
             ExpireOffers();
             GenerateOffers(CareerRng.For(_s.Seed, week, CareerRng.StreamOffers));

@@ -40,7 +40,7 @@ namespace Ringside.Career
 
     public enum CareerEventKind
     {
-        Flavor, RivalHandshake, VeteranTrait, Sponsor, Media, RivalManagerTaunt, PartnerBetrayal, FinalMatchDecision, PromoterDinner,
+        Flavor, RivalHandshake, VeteranTrait, Sponsor, Media, RivalManagerTaunt, PartnerBetrayal, FinalMatchDecision, PromoterDinner, ExcursionOffer, ExcursionReturn,
     }
 
     public enum MilestoneType { FirstTitle, HundredthMatch, FirstFiveStar, FirstGrudgeMatch, ComebackFromRetirement, Comeback }
@@ -466,6 +466,17 @@ namespace Ringside.Career
         public double TotalStars;
     }
 
+    [Serializable]
+    public sealed class ExcursionState
+    {
+        public bool Active;
+        public bool Done;
+        public int EndWeek;
+        public int Matches;
+        public int Wins;
+        public double TotalStars;
+    }
+
     /// <summary>One save slot. Everything mutable about a career.</summary>
     [Serializable]
     public sealed class CareerSave
@@ -508,6 +519,7 @@ namespace Ringside.Career
         public FinalRunState FinalRun = new FinalRunState();
         public DreamMatchState Dream = new DreamMatchState();
         public YoungLionState YoungLion = new YoungLionState();
+        public ExcursionState Excursion = new ExcursionState();
         public int BadRollStreak;
         public int VeteranTraitOffered;
         public bool ComebackPending;
