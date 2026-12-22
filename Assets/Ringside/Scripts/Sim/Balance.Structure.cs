@@ -200,6 +200,11 @@ namespace Ringside
         // =====================================================================
         /// <summary>The winning finisher lands within this many ticks of its team's reversal, cut-off or counter.</summary>
         public const int FinishAfterTurnTicks = 2;
+        /// <summary>Once every near-fall is used up, the next proper finisher opening is taken.</summary>
+        public const double FinisherChanceSpent = 0.8;
+        /// <summary>Moves the man off a hot tag gets to himself, and how much surer they are to land.</summary>
+        public const int HotTagRunMoves = 3;
+        public const double HotTagRunHitBonus = 0.25;
         /// <summary>No tease yet this late: a forced tease (somebody has to have tried it before the ceiling finish).</summary>
         public const int ForcedTeaseTicksBeforeCeiling = 1;
 

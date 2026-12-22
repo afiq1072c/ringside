@@ -182,7 +182,7 @@ namespace Ringside.Sim
             int a = _legal[0], b = _legal[1];
             bool forced = _streakLen >= Balance.MaxConsecutiveTicks;
             SeqSync();
-            if (_brashPending < 0 && RecipeTick(forced)) return;
+            if (_brashPending < 0 && _hotRun == 0 && RecipeTick(forced)) return;
             int atkTeam;
             MoveDef move = null;
             if (forced) atkTeam = Other(_streakSide);
@@ -192,6 +192,7 @@ namespace Ringside.Sim
                 atkTeam = TeamOf(_brashPending);
                 move = _w[_brashPending].Archetype == Archetype.Showman ? MoveCatalog.Taunt : MoveCatalog.Punch;
             }
+            else if (_hotRun > 0 && CanWinTick(_hotTeam)) atkTeam = _hotTeam; // the hot man clears house
             else if (SeqTransit(out int transitTeam)) atkTeam = transitTeam; // he meets the runner coming off the ropes
             else
             {
@@ -220,6 +221,8 @@ namespace Ringside.Sim
             double pHit = 0.62 + _edgeScale * edge * 2.0 + BreakerBias(atkTeam) + TutorialBias(atkTeam) + StructureHitBias(atkTeam);
             if (_tactics[atkTeam] == Tactics.Aggressive && move.IsBig) pHit -= 0.04;
             if (move.IsBig) pHit -= _style.BotchChance;
+            bool hot = HotRun(atkTeam);
+            if (hot) { pHit += Balance.HotTagRunHitBonus; _hotRun--; }
             if (callback) pHit += Balance.SeqCallbackBonus;
             bool springboard = move.Stat == MoveStat.Speed && _w[atk].Has(Trait.SpringboardArtist);
             if (springboard) pHit += Balance.SpringboardArtistHitBonus;
@@ -422,6 +425,7 @@ namespace Ringside.Sim
                 if (_tactics[team] == Tactics.Aggressive && mv.IsBig) x *= 1.5;
                 if (_tactics[team] == Tactics.Defensive && mv.Kind == MoveKind.RestHold) x *= 1.8;
                 x *= Freshness(atk, mv);
+                if (HotRun(team) && !HotMove(mv)) x = 0;
                 w[i] = x; total += x;
             }
             if (combo) _comboLeft--;
@@ -530,6 +534,8 @@ namespace Ringside.Sim
         /// </summary>
         bool TryFinisher(int atkTeam, int atk, int def)
         {
+            // every near-fall is used up: the match has peaked, so go home rather than trade moves with nothing at stake
+            bool spent = _teaseDone && _nearFalls >= _nearFallCap && FallTick >= _minTicks;
             if (_m[atk] <= FinisherThreshold) return false;
             if (_beat < MatchBeat.NearFall && FallTick <= _targetTicks) return false;
             if (_teaseDone)
@@ -538,6 +544,7 @@ namespace Ringside.Sim
                 if (FallTick < _minTicks && !CanKickOutOfFinisher(atk, def)) return false;
             }
             double chance = FallTick >= FinishWindowStart ? Balance.FinisherChanceFinishWindow : Balance.FinisherChanceEarly;
+            if (spent) chance = Math.Max(chance, Balance.FinisherChanceSpent);
             if (FallTick > _targetTicks) chance += (FallTick - _targetTicks) * Balance.FinisherChanceFatiguePerTick;
             if (_tick <= _callFinishUntil[atkTeam]) chance += Balance.CallFinishChanceBonus;
             if (_tick <= _braceUntil[Other(atkTeam)]) chance *= Balance.BraceFinisherChanceMultiplier;
@@ -711,6 +718,14 @@ namespace Ringside.Sim
 
         // ------------------------------------------------------------------ tags
 
+        int _hotTeam = -1, _hotRun;
+
+        /// <summary>The man off a hot tag gets his run: the next few moves are his, and they are not holds.</summary>
+        bool HotRun(int team) => _hotRun > 0 && team == _hotTeam;
+
+        static bool HotMove(MoveDef m) => m.Kind != MoveKind.RestHold && m.Kind != MoveKind.Taunt
+            && m != MoveCatalog.SideHeadlock && m != MoveCatalog.Wristlock && m != MoveCatalog.Waistlock;
+
         bool TryTag()
         {
             int first = Roll() < 0.5 ? 0 : 1;
@@ -741,6 +756,7 @@ namespace Ringside.Sim
                 SetLocation(partner, RingLocation.InRing, "tag");
                 if (hot)
                 {
+                    _hotTeam = team; _hotRun = Balance.HotTagRunMoves;
                     Shift(partner, Balance.HotTagSurge);
                     Pop(1.0);
                     Emit(new MatchEvent { Type = MatchEventType.HotTag, Actor = partner, Target = legal, Value = Balance.HotTagSurge });

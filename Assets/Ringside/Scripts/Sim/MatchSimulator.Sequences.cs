@@ -180,6 +180,7 @@ namespace Ringside.Sim
             {
                 var l = list[i]; var mv = l.Move;
                 if (l.MinBeat > _beat) continue;
+                if (HotRun(team) && !HotMove(mv)) continue;
                 if (opener && (l.Leaves == RingPosition.Neutral || l.Leaves == RingPosition.Down)) continue;
                 // a strike flurry can't finish a hold, so it doesn't set one up (the corner has punches)
                 if (opener && (combo || StrikeOnly(team)) && l.Leaves != RingPosition.Corner) continue;
