@@ -44,6 +44,30 @@ namespace Ringside.Tests.Animation
         }
 
         [Test]
+        public void DrawnHeads_DifferByExpressionAndView()
+        {
+            var look = new PixelLook();
+            var seen = new HashSet<string>();
+            foreach (var face in new[] { PixelFace.Neutral, PixelFace.Angry, PixelFace.Hurt, PixelFace.Happy })
+                foreach (var front in new[] { false, true })
+                {
+                    var art = PixelLargeHeads.Draw(look, face, front, false);
+                    var key = new System.Text.StringBuilder().Append(art.GetLength(0)).Append('x');
+                    foreach (var c in art) key.Append(c.R).Append(c.A);
+                    Assert.That(seen.Add(key.ToString()), Is.True, face + (front ? " front" : " side"));
+                }
+        }
+
+        [Test]
+        public void PosesPickAnExpression()
+        {
+            Assert.That(PixelLargePainter.FaceFor("hit-react"), Is.EqualTo(PixelFace.Hurt));
+            Assert.That(PixelLargePainter.FaceFor("act-stare"), Is.EqualTo(PixelFace.Angry));
+            Assert.That(PixelLargePainter.FaceFor("celebrate-b"), Is.EqualTo(PixelFace.Happy));
+            Assert.That(PixelLargePainter.FaceFor("idle.down"), Is.EqualTo(PixelFace.Neutral));
+        }
+
+        [Test]
         public void PoseAliases_ResolveToDrawnNames()
         {
             var was = PixelLargePainter.Library;

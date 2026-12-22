@@ -28,6 +28,12 @@ namespace Ringside.Animation.Pixel
     public sealed class PixelMotionLibrary
     {
         public const byte FlagHead = 1, FlagLeg = 2, FlagEyePatch = 4, FlagTorso = 8, FlagKneePad = 16;
+        /// <summary>Large frames only: arm skin a sleeve covers, the boot shaft trousers cover, and the pixel where the
+        /// face is drawn.</summary>
+        public const byte FlagSleeve = 32, FlagShaft = 64, FlagEye = 128; // arm + shaft bit = a bare hand
+        /// <summary>Large frames only, on the body: a drawn detail (muscle line, trim, lace) that flat cloth hides.
+        /// The same bit as <see cref="FlagEyePatch"/>, which only counts on the head.</summary>
+        public const byte FlagDetail = 4;
         public const string DefenderSuffix = "@d", SubFrameMark = "~";
 
         /// <summary>The library the pixel renderer uses (null = procedural sprites only).</summary>
@@ -184,7 +190,10 @@ namespace Ringside.Animation.Pixel
         }
 
         /// <summary>Paint a shown sprite for one look (null when not covered). Same palette as the procedural painter.</summary>
-        public PixelCanvas Paint(PixelLook look, string shownName)
+        public PixelCanvas Paint(PixelLook look, string shownName) => Paint(look, shownName, PixelOutfit.Gear);
+
+        /// <summary><see cref="Paint(PixelLook, string)"/> in street clothes (large frames only).</summary>
+        public PixelCanvas Paint(PixelLook look, string shownName, PixelOutfit outfit)
         {
             if (shownName == null || !_shown.TryGetValue(shownName, out var id)) return null;
             look = look ?? new PixelLook();
@@ -205,9 +214,32 @@ namespace Ringside.Animation.Pixel
                     if (i == 0 || i >= pal.Length) continue;
                     i = Restyle(i, fl, look, Idx(x, y - _detail));
                     if (look.Referee && _detail > 1) i = Stripes(i, fl, x, _detail);
+                    else if (outfit == PixelOutfit.Tracksuit) i = Tracksuit(i, atlas.Rgba[o], fl);
+                    // Large singlets cover the whole body, also the back a bent wrestler shows above his chin.
+                    if (_detail > 1 && look.Singlet && !look.Referee && (fl & (FlagHead | FlagSleeve | FlagLeg | FlagKneePad)) == 0)
+                        i = i == Skin ? Trunk : i == SkinShade ? TrunkShade : i == SkinLight ? TrunkLight : i;
                     c.Pixels[y * f.W + x] = pal[i];
                 }
             return c;
+        }
+
+        /// <summary>The G-channel flags of a shown frame, the same size and layout as <see cref="Paint(PixelLook, string)"/>'s
+        /// canvas (0 where the frame is empty); null when not covered.</summary>
+        public byte[] Flags(PixelLook look, string shownName)
+        {
+            if (shownName == null || !_shown.TryGetValue(shownName, out var id)) return null;
+            look = look ?? new PixelLook();
+            if (_arch.Count > 0 && _arch.TryGetValue(look.Archetype.ToString(), out var byName) && byName.TryGetValue(shownName, out var archId)) id = archId;
+            if (!_frames.TryGetValue(id, out var f)) return null;
+            var atlas = AtlasFor(look);
+            var flags = new byte[f.W * f.H];
+            for (int y = 0; y < f.H; y++)
+                for (int x = 0; x < f.W; x++)
+                {
+                    int o = ((f.Y + y) * atlas.Width + f.X + x) * 4;
+                    if (atlas.Rgba[o + 3] != 0) flags[y * f.W + x] = atlas.Rgba[o + 1];
+                }
+            return flags;
         }
 
         /// <summary>
@@ -249,6 +281,31 @@ namespace Ringside.Animation.Pixel
             }
             if (a != null && a.Width == _short.Width && a.Height == _short.Height) return a;
             return lng ? _long : _short;
+        }
+
+        /// <summary>A jacket in the gear colour, dark trousers and white trainers. <paramref name="baked"/> is the
+        /// frame's own index, before head and gear restyling.</summary>
+        static byte Tracksuit(byte i, byte baked, byte flags)
+        {
+            if ((flags & FlagHead) != 0) return i;
+            bool shade = baked == SkinShade || baked == TrunkShade || baked == BootShade || baked == HairShade;
+            bool light = baked == SkinLight || baked == TrunkLight || baked == Pad;
+            if ((flags & FlagDetail) != 0)
+            {
+                shade = light = false;
+                if (baked == 1 || baked == White) baked = (flags & (FlagTorso | FlagSleeve | FlagLeg | FlagShaft)) != 0 ? Skin : Boot;
+            }
+            byte jacket = shade ? TrunkShade : Trunk; // flat cloth: highlights would read as rolls
+            byte trousers = shade ? (byte)1 : (byte)16;
+            byte trainer = shade ? (byte)15 : White;
+            if (baked == 1) return i; // ink
+            if ((flags & FlagSleeve) != 0) return (flags & FlagShaft) != 0 ? i : jacket;
+            if ((flags & (FlagLeg | FlagKneePad)) != 0) return trousers;
+            // Any other skin is the body: chest, shoulders, or the back of a bent wrestler.
+            if ((flags & FlagTorso) != 0 || baked == Skin || baked == SkinShade || baked == SkinLight) return jacket;
+            if (baked == Trunk || baked == TrunkShade || baked == TrunkLight) return trousers;
+            if (baked == Boot || baked == BootShade || baked == Pad) return (flags & FlagShaft) != 0 ? trousers : trainer;
+            return i;
         }
 
         /// <summary>Large referee only (the match referee is painted by hand): vertical stripes on the shirt, trousers
