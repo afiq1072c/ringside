@@ -125,7 +125,7 @@ namespace Ringside.Presentation
             // ---- banner
             _banner = UiKit.Column(Align.Center);
             _banner.style.position = Position.Absolute;
-            _banner.style.left = 0; _banner.style.right = 0; _banner.style.top = 205; // below the clock and the speed bar
+            _banner.style.left = 0; _banner.style.right = 0; _banner.style.top = 232; // below the clock, falls score and speed bar
             _bannerText = UiKit.Label("", 84, Color.white, true);
             _bannerText.style.unityTextAlign = TextAnchor.MiddleCenter;
             _bannerText.style.unityTextOutlineColor = UiKit.Ink;
