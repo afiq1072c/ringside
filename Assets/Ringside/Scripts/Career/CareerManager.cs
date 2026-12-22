@@ -440,6 +440,7 @@ namespace Ringside.Career
             GenerateOffers(CareerRng.For(_s.Seed, week, CareerRng.StreamOffers));
             GenerateEvents(rng);
             StableWeek();
+            GoalWeek();
             FallClock(CareerRng.For(_s.Seed, week, CareerRng.StreamFall));
 
             _s.Week++;
@@ -491,7 +492,7 @@ namespace Ringside.Career
             finally { _collectMissed = prev; }
         }
 
-        static bool IsPersonalChoice(CareerEventKind k) => k == CareerEventKind.ExcursionOffer || k == CareerEventKind.ExcursionReturn;
+        static bool IsPersonalChoice(CareerEventKind k) => k == CareerEventKind.ExcursionOffer || k == CareerEventKind.ExcursionReturn || k == CareerEventKind.YearGoal;
 
         CareerAction ChooseQuickAction()
         {

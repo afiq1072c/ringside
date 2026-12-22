@@ -59,6 +59,7 @@ namespace Ringside.Career
             if (pm != null) MarkShowdown(pm);
             // The Showdown and the Final Match are scripted around one fall.
             if (pm != null && (pm.IsShowdown || pm.IsFinalMatch)) SetStipulation(pm, MatchStipulation.Standard);
+            if (pm != null) LeanRules(pm);
             return pm;
         }
 
@@ -126,7 +127,7 @@ namespace Ringside.Career
                 if (t != null && !t.ChampionIsPlayer) return PlanTitleMatch(t, rng, false, "Road to the Title");
             }
 
-            if (p.Tier >= 1 && rng.NextDouble() < Balance.TagMatchChance[p.Tier] + (_s.Stable.Active ? Balance.StableTagBonus : 0))
+            if (p.Tier >= 1 && rng.NextDouble() < Balance.TagMatchChance[p.Tier] + (_s.Stable.Active ? Balance.StableTagBonus : 0) + (Chasing("tag") ? Balance.GoalTagBonus : 0))
             {
                 var tag = PlanTagMatch(rng, pd, null);
                 if (tag != null) return tag;
@@ -383,12 +384,12 @@ namespace Ringside.Career
             string lastId = recent.Count > 0 ? recent[0] : "";
             var fresh = avail.FindAll(n => !recent.Contains(n.Id));
             var rnpc = _s.World.Npc(_s.Rival.NpcId);
-            if (rnpc != null && avail.Contains(rnpc) && rnpc.Id != lastId && rng.NextDouble() < Balance.RivalMeetChance) return rnpc;
+            if (rnpc != null && avail.Contains(rnpc) && rnpc.Id != lastId && rng.NextDouble() < Balance.RivalMeetChance + (Chasing("feud") ? Balance.GoalRivalMeetBonus : 0)) return rnpc;
             // The feud between the factions: their members keep ending up across the ring.
             var foes = EnemiesIn(avail);
             foes.RemoveAll(n => n.Id == lastId);
-            if (foes.Count > 0 && rng.NextDouble() < Balance.StableFeudMeetChance) return foes[rng.Next(foes.Count)];
-            if (rng.NextDouble() < Balance.RivalryOpponentBias)
+            if (foes.Count > 0 && rng.NextDouble() < Balance.StableFeudMeetChance + (Chasing("stable") ? Balance.GoalStableFeudBonus : 0)) return foes[rng.Next(foes.Count)];
+            if (rng.NextDouble() < Balance.RivalryOpponentBias + (Chasing("feud") || Chasing("classics") ? Balance.GoalRivalryBias : 0))
             {
                 var hot = new List<NpcWrestler>();
                 foreach (var r in _s.Rivalries)
@@ -481,6 +482,9 @@ namespace Ringside.Career
             var q = _o.QualityOverride != null ? _o.QualityOverride(pm.Config, result) : MatchQualityScorer.Score(pm.Config, result, pm.AvgPopularity);
             q = q ?? new QualityReport { Stars = Balance.StarsPivot, DisplayStars = Balance.StarsPivot };
             double stars = q.Stars;
+            // Read before this match adds to the history between them.
+            var past = Rivalry(pm.OpponentId);
+            bool badBlood = pm.OpponentId == _s.Rival.NpcId || (past != null && (past.Meter > 0 || past.FromBetrayal));
             var rec = new MatchRecord
             {
                 Index = _s.MatchHistory.Count, Week = _s.Week, Tier = pm.Tier, PromotionId = pm.PromotionId, OpponentName = pm.OpponentName, OpponentId = pm.OpponentId,
@@ -549,6 +553,7 @@ namespace Ringside.Career
             WearAndInjury(pm);
             if (pm.IsTournament) ResolveTournament(pm, won);
             StableAfterMatch(pm, won);
+            GoalAfterMatch(pm, won, stars, badBlood);
             if (pm.IsTag) ResolvePartner(pm, result, won);
             MarkedManAfterMatch(pm, won);
             if (pm.LegendMatch) _milestones.TryAward(MilestoneType.ComebackFromRetirement, pm.OpponentName + " came out of retirement to face " + p.Name);

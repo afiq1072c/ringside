@@ -228,7 +228,7 @@ namespace Ringside.Presentation
             var tl = EntranceTimeline.Build(_opts.PlayerTeam, _cfg.IsTag);
             _inEntrance = true; _skipEntrance = false;
             _hud.SetEntranceMode(true);
-            _hud.ShowControls(true, false);
+            _hud.ShowControls(true);
             var announced = new bool[2];
             float frame = 0f;
             for (int i = 0; i < 4; i++) if (_views[i] != null) { _views[i].Anim.Visible = false; _views[i].Anim.WalkTarget = null; }
@@ -305,7 +305,7 @@ namespace Ringside.Presentation
             }
             _hud.HideEntranceCard();
             _hud.SetEntranceMode(false);
-            _hud.ShowControls(true, _opts.AllowInterventions);
+            _hud.ShowControls(true);
             if (!_bellRung) { _bellRung = true; _audio.RingBell(); }
             _inEntrance = false;
             PlaceReferee();

@@ -125,7 +125,7 @@ namespace Ringside.Sim.Commentary
 
         public static readonly string[] TutorialKeys =
         {
-            "tutorial.momentum", "tutorial.nearfall", "tutorial.finisher", "tutorial.peptalk", "tutorial.comeback", "tutorial.finish",
+            "tutorial.momentum", "tutorial.nearfall", "tutorial.finisher", "tutorial.comeback", "tutorial.finish",
         };
 
         public static readonly string[] CareerKeys =
@@ -159,7 +159,6 @@ namespace Ringside.Sim.Commentary
             {
                 case MatchEventType.Tick:
                     if (tutorial && e.Tick == Balance.TutorialMomentumHintTick) line = Say("tutorial.momentum", e, ctx);
-                    else if (tutorial && e.Tick == Balance.TutorialPepTalkHintTick) line = Say("tutorial.peptalk", e, ctx);
                     break;
 
                 case MatchEventType.Move:
@@ -1394,10 +1393,6 @@ namespace Ringside.Sim.Commentary
                 "That's a finisher: only possible with high momentum. If the opponent's momentum is low, it ends the match.",
                 "Finishers need a full momentum bar. Land one on a worn-down opponent and it's over.",
                 "A finisher! If the other guy still has momentum left, a kickout is possible.");
-            c.Register("tutorial.peptalk",
-                "Your wrestler is struggling. Give the pep talk: shout FIRE UP! from the corner now!",
-                "Momentum is slipping. Try the pep talk, FIRE UP!: a quick boost and a short rally (two uses per match).",
-                "This is the moment for a pep talk from the corner. Hit FIRE UP!");
             c.Register("tutorial.comeback",
                 "See that? A comeback. Matches swing; nobody stays down forever.",
                 "That's a comeback! Momentum shifts back and forth all match long.",

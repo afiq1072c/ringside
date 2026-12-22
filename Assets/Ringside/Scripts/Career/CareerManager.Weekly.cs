@@ -27,7 +27,7 @@ namespace Ringside.Career
             {
                 // Close to the top: a match for the next shot.
                 if (last != Balance.LabelContender && !HasEarnedShot() && p.TierPopularity[p.Tier] >= Balance.ContenderPopularity[p.Tier] - Balance.WeeklyContenderPopularityMargin
-                    && rng.NextDouble() < Balance.WeeklyContenderChance)
+                    && rng.NextDouble() < Balance.WeeklyContenderChance + (Chasing("champion") ? Balance.GoalContenderBonus : 0))
                 {
                     _s.World.RefreshContenders(top);
                     foreach (var id in top.Contenders)

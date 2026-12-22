@@ -41,7 +41,7 @@ namespace Ringside.Career
     public enum CareerEventKind
     {
         Flavor, RivalHandshake, VeteranTrait, Sponsor, Media, RivalManagerTaunt, PartnerBetrayal, FinalMatchDecision, PromoterDinner, ExcursionOffer, ExcursionReturn,
-        StableInvite, StableChallenge,
+        StableInvite, StableChallenge, YearGoal,
     }
 
     public enum MilestoneType { FirstTitle, HundredthMatch, FirstFiveStar, FirstGrudgeMatch, ComebackFromRetirement, Comeback }
@@ -401,6 +401,18 @@ namespace Ringside.Career
         public string LastTurnName = "";
     }
 
+    /// <summary>This year's goal at the top tier. All defaults = none, so older saves load unchanged.</summary>
+    [Serializable]
+    public sealed class GoalState
+    {
+        public bool Active;
+        public string Kind = "";
+        public int Progress, Target;
+        public int EndWeek;
+        public int NextOfferWeek;
+        public int Completed;
+    }
+
     [Serializable]
     public sealed class ProtegeState
     {
@@ -544,6 +556,7 @@ namespace Ringside.Career
         public MarkedManState MarkedMan = new MarkedManState();
         public TagPartnerState Partner = new TagPartnerState();
         public StableState Stable = new StableState();
+        public GoalState Goal = new GoalState();
         public ProtegeState Protege = new ProtegeState();
         public List<HallOfFameEntry> HallOfFame = new List<HallOfFameEntry>();
         public List<CareerEvent> Events = new List<CareerEvent>();
