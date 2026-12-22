@@ -498,6 +498,8 @@ namespace Ringside.Presentation
                 double crowd = _inEntrance ? _entranceCrowd : _sim.CurrentCrowd;
                 _arena?.SetIntensity((float)crowd);
                 _audio?.SetCrowd(crowd);
+                if (_bellRung && _running && !_highlightMode && !_inEntrance)
+                    Music.SetMatchShape(MatchMusicMix.Level(crowd, _sim.CurrentBeat, _watched1x, !_opts.KeepMusicThroughEntrances));
                 if (_hud != null)
                 {
                     _hud.SetCrowd(crowd);
@@ -607,6 +609,7 @@ namespace Ringside.Presentation
             _watched1x = 0f;
             if (_opts.KeepMusicThroughEntrances) Music.PlayShowdown(0.45f); // the Showdown song carries on under the final match
             else Music.PlayFightBed();
+            if (!_highlightMode) Music.BeginMatchShaping(!_opts.KeepMusicThroughEntrances); // crowd first, then the bed follows the match
             if (_opts.ResolveIsTitle(_cfg)) _audio.Fanfare();
             _hud.AddCommentary(OpeningLine(), UiKit.Gold);
             yield return WaitScaled(1.4f);
@@ -943,6 +946,7 @@ namespace Ringside.Presentation
             if (kickout != null && kickout.Detail == "ropes") { yield return SubmissionScene(atk, def, false); yield break; } // a submission finisher: struggle, then the rope break
             yield return CoverSequence(atk, def);
             _audio.Gasp();
+            if (!_highlightMode) Music.DropOut(); // hold its breath for the count
             _arena.Pop(0.5f);
             float step = Balance.PinCountStepSeconds;
             _arena.HandsUp(step * 4f + 1f); // hands up through the count
@@ -951,6 +955,7 @@ namespace Ringside.Presentation
             bool finisherKickout = nf.Value >= 1;
             string sub = finisherKickout ? "OUT OF THE FINISHER!" : end == PinCountEnd.KickoutAtTwoNine ? "AT 2.9!" : def.W.Name;
             _hud.Banner("KICKOUT!", sub, new Color(1f, 0.45f, 0.3f), Real(1.1f));
+            Music.SlamBack(); // and land on the kick-out
             _cam.Shake(Balance.ShakeMedium * Juice());
             _arena.SettleCrowd();
             _arena.Pop(1f);
@@ -978,6 +983,7 @@ namespace Ringside.Presentation
             {
                 yield return CoverSequence(winner, loser);
                 _audio.Gasp();
+                if (!_highlightMode) Music.DropOut(); // silence through the three; Finish() then plays the sting or lets it go
                 yield return RefereeCount(PinCountEnd.Three);
             }
             _ref?.CallForBell();
