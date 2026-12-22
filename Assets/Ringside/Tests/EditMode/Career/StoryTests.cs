@@ -14,6 +14,7 @@ namespace Ringside.Tests.Career
         static IEnumerable<StorySequence> All()
         {
             foreach (var c in StoryScript.Order) { yield return StoryScript.Build(c, "Alexandria Montgomery", true); yield return StoryScript.Build(c, "Jo", false); }
+            yield return StoryScript.Epilogue("Alexandria Montgomery");
             foreach (var b in StoryScript.Beats)
                 for (int i = Math.Min(0, b.Answers.Length - 1); i < b.Answers.Length; i++)
                 {
@@ -130,6 +131,68 @@ namespace Ringside.Tests.Career
                     CollectionAssert.Contains(order, c, "seed " + seed);
                 CollectionAssert.AreEqual(order.OrderBy(c => (int)c).ToList(), order, "in order");
             }
+        }
+
+        /// <summary>The climax is not one more match: The Rival is kept back, the last night comes on time, and he goes home after it.</summary>
+        [Test]
+        public void TheLastNight_ComesOnTime_AndIsNotOneMoreMatch()
+        {
+            foreach (int seed in new[] { 11, 2024, 515, 77, 4001, 9, 31, 640, 7, 88 })
+            {
+                var o = CareerTestUtil.Options(seed);
+                o.InteractiveMatches = true;
+                CareerManager cm = null; int n = 0, phone = -1, last = -1, met = 0, metAtDome = 0, after = 0, down = 0;
+                o.SimOverride = cfg => CareerTestUtil.Result(cfg, ++n % 5 != 0);
+                cm = CareerManager.NewCareer(o);
+                for (int w = 0; w < 1500 && (last < 0 || cm.Week < last + 60); w++)
+                {
+                    var pm = cm.PendingMatch;
+                    if (pm != null)
+                    {
+                        foreach (var c in cm.StoryBeforeMatch(pm)) cm.MarkStory(c);
+                        if (pm.OpponentId == cm.Rival.NpcId && !pm.IsTag)
+                        {
+                            Assert.IsFalse(cm.StoryBoothLines(pm).Any(l => l.Contains(cm.Rival.Name)), "he is in the ring, not in the tunnel");
+                            if (last >= 0) after++;
+                            else if (!pm.IsShowdown) { met++; if (cm.Player.Tier >= 3) metAtDome++; }
+                        }
+                        if (pm.IsShowdown) { last = cm.Week; Assert.GreaterOrEqual(phone, 0, "the phone call first"); Assert.IsTrue(cm.StoryBoothLines(pm).Any(l => l.Contains("Red Kite fell"))); }
+                    }
+                    bool show = pm != null && pm.IsShowdown;
+                    if (phone >= 0 && last < 0 && cm.Player.Tier < 3) down++;
+                    cm.QuickWeek();
+                    if (show) cm.MarkStory(StoryChapter.Ringside);
+                    if (cm.PendingMatch != null || cm.Save.Generation > 0) { if (cm.Save.Generation > 0) break; continue; }
+                    foreach (var c in cm.StoryAfterWeek()) { cm.MarkStory(c); if (c == StoryChapter.PhoneCall) phone = cm.Week; }
+                }
+                TestContext.WriteLine($"{seed}: phone call week {phone}, last night {last}, met {met} times before ({metAtDome} at the Dome), {down} weeks below the Dome in between");
+                Assert.Greater(last, 0);
+                Assert.That(last - phone - down, Is.InRange(Balance.StoryLastNightWeeks, Balance.StoryLastNightWeeks + 4), "seed " + seed);
+                Assert.AreEqual(0, metAtDome); Assert.LessOrEqual(met, Balance.StoryRivalMeetings + 2, "two, and a title match or two on the way up");
+                Assert.AreEqual(0, after, "he went home");
+                Assert.IsTrue(cm.World.Npc(cm.Rival.NpcId) == null || cm.Save.Generation > 0 || cm.World.Npc(cm.Rival.NpcId).Retired);
+                Assert.IsFalse(cm.Save.Generation == 0 && cm.World.Titles.Any(t => t.ChampionId == cm.Rival.NpcId), "and left the belt");
+            }
+        }
+
+        [Test]
+        public void TheGoal_KeepsUpWithTheCareer()
+        {
+            var cm = CareerManager.NewCareer(CareerTestUtil.Options(5));
+            var p = cm.Save.Player;
+            foreach (var c in new[] { StoryChapter.Boots, StoryChapter.LearnToFall }) cm.MarkStory(c);
+            string yard = cm.StoryGoalNow(); p.Tier = 1;
+            Assert.AreNotEqual(yard, cm.StoryGoalNow(), "already out of the back yards");
+            cm.MarkStory(StoryChapter.GoodSuit); string tv = cm.StoryGoalNow(); p.Tier = 2;
+            Assert.AreNotEqual(tv, cm.StoryGoalNow(), "already on television");
+            cm.MarkStory(StoryChapter.EmptyChair); cm.MarkStory(StoryChapter.OneMoreMatch); string dome = cm.StoryGoalNow(); p.Tier = 3;
+            Assert.AreNotEqual(dome, cm.StoryGoalNow(), "already at the Dome");
+            cm.MarkStory(StoryChapter.Greenwich); cm.MarkStory(StoryChapter.PhoneCall);
+            StringAssert.StartsWith(Balance.StoryLastNightWeeks + " weeks", cm.StoryGoalNow());
+            cm.Save.Week += Balance.StoryLastNightWeeks - 1; StringAssert.StartsWith("One week", cm.StoryGoalNow());
+            cm.Save.Week++; StringAssert.StartsWith("The last night", cm.StoryGoalNow());
+            p.Tier = 2; StringAssert.StartsWith("Get back", cm.StoryGoalNow());
+            cm.MarkStory(StoryChapter.Ringside); Assert.IsFalse(cm.StoryGoalNow().Contains("last night"));
         }
 
         [Test]

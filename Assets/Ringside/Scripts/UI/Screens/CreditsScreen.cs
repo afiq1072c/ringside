@@ -35,14 +35,15 @@ namespace Ringside.UI
                 "Pixabay Content License (commercial use allowed, credit not required):",
                 "Fight intro: audioera, \"Sport Rock Energetic Intro\"");
             Section(col, "Sound effects",
-                "Bell, impacts, crowd and finisher sting: made in code for Ringside. No third-party samples.");
+                "Bell, impacts, crowd and finisher sting: made in code for Ringside. No third-party samples.",
+                "The story's score, wind, rain, phone and van: made in code for Ringside.");
             Section(col, "Fonts",
                 "Jersey 10, \u00A9 2023 The Soft Type Project Authors. SIL Open Font License 1.1.",
                 "Outfit, \u00A9 2021 The Outfit Project Authors. SIL Open Font License 1.1.");
             Section(col, "Art and animation",
                 "Wrestlers: drawn in code and rendered with Blender for Ringside.",
                 "Some motion comes from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), which allows use in commercial products. The database was created with funding from NSF EIA-0196217.",
-                "Scene stills: made with Google Flow. LICENCE NOT CONFIRMED for commercial use.");
+                "The story's pictures and every scene still: drawn in code for Ringside.");
             Section(col, "Tools",
                 "Made with Unity. Unity\u00AE is a trademark of Unity Technologies.",
                 "Blender (sprite rendering). Python, NumPy, SciPy and FFmpeg (sound synthesis). These are tools; they don't ship with the game.");
