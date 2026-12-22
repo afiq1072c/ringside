@@ -267,7 +267,7 @@ namespace Ringside.Animation.Pixel
             var b = r ? PixelBuild.Referee : PixelBuild.For(look.Archetype);
             var s = pose.Scale(b.Scale);
             var dst = new byte[N * N];
-            if (s.View != PixelView.Side) { PaintFacing(dst, look, s, b); if (r) Stripes(dst); return dst; }
+            if (s.View != PixelView.Side) { PaintFacing(dst, look, s, b); if (r) { Stripes(dst); Uniform(dst); } return dst; }
 
             // Back arm, back leg (shaded: depth), body + head, front leg, front arm.
             bool tights = look.Tights || r;
@@ -278,8 +278,23 @@ namespace Ringside.Animation.Pixel
             var lf = new Layer(); Leg(lf, s.HipF, s.KnF, s.AnF, b, tights, s.ToesDown, r); Composite(dst, lf, false);
             var af = new Layer(); Arm(af, s.ShF, s.ElF, s.HaF, b, r, s.FingersF); Composite(dst, af, false);
             Face(dst, s, b, look);
-            if (r) Stripes(dst);
+            if (r) { Stripes(dst); Uniform(dst); }
             return dst;
+        }
+
+        /// <summary>A black collar and belt, and trousers without the tights' highlight.</summary>
+        static void Uniform(byte[] dst)
+        {
+            for (int y = N - 1; y > 0; y--)
+                for (int x = 0; x < N; x++)
+                {
+                    int i = y * N + x;
+                    byte c = dst[i], above = dst[i - N];
+                    bool shirt = c == White || c == WhiteShade || c == Stripe;
+                    if (c == TrunkLight) c = dst[i] = Trunk;
+                    if (shirt && y > 1 && (above == Skin || above == SkinShade) && dst[i - 2 * N] != White) dst[i] = Stripe;
+                    else if ((c == Trunk || c == TrunkShade) && (above == White || above == WhiteShade || above == Stripe)) dst[i] = BootShade;
+                }
         }
 
         /// <summary>The referee's shirt: every Balance.PixelRefStripePeriod-th column of white cloth becomes a dark stripe.</summary>

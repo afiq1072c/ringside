@@ -30,7 +30,7 @@ namespace Ringside.Animation.Pixel
         public const byte FlagHead = 1, FlagLeg = 2, FlagEyePatch = 4, FlagTorso = 8, FlagKneePad = 16;
         /// <summary>Large frames only: arm skin a sleeve covers, the boot shaft trousers cover, and the pixel where the
         /// face is drawn.</summary>
-        public const byte FlagSleeve = 32, FlagShaft = 64, FlagEye = 128; // arm + shaft bit = a bare hand
+        public const byte FlagSleeve = 32, FlagShaft = 64, FlagUpperArm = 128; // arm + shaft bit = a bare hand
         /// <summary>Large frames only, on the body: a drawn detail (muscle line, trim, lace) that flat cloth hides.
         /// The same bit as <see cref="FlagEyePatch"/>, which only counts on the head.</summary>
         public const byte FlagDetail = 4;
@@ -214,13 +214,14 @@ namespace Ringside.Animation.Pixel
                     byte i = atlas.Rgba[o], fl = atlas.Rgba[o + 1];
                     if (i == 0 || i >= pal.Length) continue;
                     i = Restyle(i, fl, look, Idx(x, y - _detail));
-                    if (look.Referee && _detail > 1) i = Stripes(i, fl, x, _detail);
+                    if (look.Referee && _detail > 1) i = RefereeKit(i, atlas.Rgba[o], fl, x);
                     else if (outfit == PixelOutfit.Tracksuit) i = Tracksuit(i, atlas.Rgba[o], fl);
                     // Large singlets cover the whole body, also the back a bent wrestler shows above his chin.
                     if (_detail > 1 && look.Singlet && !look.Referee && (fl & (FlagHead | FlagSleeve | FlagLeg | FlagKneePad)) == 0)
                         i = i == Skin ? Trunk : i == SkinShade ? TrunkShade : i == SkinLight ? TrunkLight : i;
                     idx[y * f.W + x] = i;
                 }
+            if (look.Referee && _detail > 1) RefereeTrim(idx, Flags(look, shownName), f.W, f.H);
             if (!look.Referee && _detail == 1) PixelWrestlerPainter.GearTrim(idx, f.W, f.H);
             for (int k = 0; k < idx.Length; k++) if (idx[k] != 0) c.Pixels[k] = pal[idx[k]];
             return c;
@@ -311,19 +312,61 @@ namespace Ringside.Animation.Pixel
             return i;
         }
 
-        /// <summary>Large referee only (the match referee is painted by hand): vertical stripes on the shirt, trousers
-        /// over the knee pads.</summary>
-        static byte Stripes(byte i, byte flags, int x, int detail)
+        /// <summary>
+        /// Large referee only (the match referee is painted by hand): a short-sleeved shirt with broad vertical
+        /// stripes, matte black trousers over the whole leg and plain black shoes. <paramref name="baked"/> is the
+        /// frame's own index, before head and gear restyling.
+        /// </summary>
+        static byte RefereeKit(byte i, byte baked, byte flags, int x)
         {
-            if ((flags & FlagKneePad) != 0) return i == PadColShade || i == BootShade ? (byte)6 : i == PadCol || i == Pad ? Trunk : i;
-            if ((flags & FlagTorso) == 0 || (i != Trunk && i != TrunkShade && i != TrunkLight)) return i;
-            bool dark = x / (detail + 1) % 2 == 0;
-            return dark ? (byte)16 : i == TrunkShade ? (byte)15 : White;
+            if ((flags & FlagHead) != 0) return i;
+            // The wrestlers' stripes, laces and seams go: the kit is plain.
+            if ((flags & FlagDetail) != 0 && (baked == Outline || baked == White))
+                baked = (flags & (FlagTorso | FlagSleeve)) != 0 ? Skin : (flags & (FlagLeg | FlagShaft)) != 0 ? Trunk : Boot;
+            if (baked == Outline) return Outline;
+            // White below the shirt is lacing or boot trim.
+            if ((baked == White || baked == WhiteShade) && (flags & (FlagTorso | FlagSleeve)) == 0) return (flags & (FlagLeg | FlagShaft)) != 0 ? Trunk : Boot;
+            bool shade = (flags & FlagDetail) == 0 && (baked == SkinShade || baked == TrunkShade || baked == BootShade || baked == HairShade);
+            byte shirt = x / RefStripe % 2 == 0 ? Stripe : shade ? WhiteShade : White;
+            byte trousers = shade ? TrunkShade : Trunk; // no highlights: cloth, not tights
+            if ((flags & FlagSleeve) != 0)
+                return (flags & FlagShaft) == 0 && (flags & FlagUpperArm) != 0 ? shirt : i;
+            bool leg = (flags & (FlagLeg | FlagKneePad)) != 0;
+            bool boot = baked == Boot || baked == BootShade || baked == Pad;
+            if (boot && (flags & (FlagShaft | FlagKneePad)) == 0) return shade ? BootShade : Boot;
+            if (leg || boot || baked == Trunk || baked == TrunkShade || baked == TrunkLight) return (flags & FlagTorso) != 0 && !leg ? shirt : trousers;
+            return shirt;
+        }
+
+        /// <summary>The black collar, sleeve cuffs and belt that make the kit read as a uniform.</summary>
+        static void RefereeTrim(byte[] idx, byte[] flags, int w, int h)
+        {
+            bool Shirt(byte i) => i == White || i == WhiteShade || i == Stripe;
+            var trim = new List<(int at, byte to)>();
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int at = y * w + x;
+                    if (Shirt(idx[at]))
+                    {
+                        bool collar = false, cuff = false;
+                        for (int k = 1; k <= 4 && y - k >= 0; k++) collar |= (flags[at - k * w] & FlagHead) != 0;
+                        if ((flags[at] & FlagSleeve) != 0)
+                            foreach (int n in new[] { at - 2, at + 2, at - 2 * w, at + 2 * w })
+                                cuff |= n >= 0 && n < idx.Length && (flags[n] & FlagSleeve) != 0 && (idx[n] == Skin || idx[n] == SkinShade || idx[n] == SkinLight);
+                        if (collar || cuff) trim.Add((at, Stripe));
+                    }
+                    else if ((idx[at] == Trunk || idx[at] == TrunkShade) && (flags[at] & FlagSleeve) == 0)
+                        for (int k = 1; k <= 4 && y - k >= 0; k++)
+                            if (Shirt(idx[at - k * w]) && (flags[at - k * w] & FlagSleeve) == 0) { trim.Add((at, Outline)); break; }
+                }
+            foreach (var (at, to) in trim) idx[at] = to;
         }
 
         // Palette indices (PixelWrestlerPainter).
         const byte Outline = 1, Skin = 2, SkinShade = 3, SkinLight = 4, Trunk = 5, TrunkShade = 6, Boot = 7, BootShade = 8,
-            Hair = 9, HairShade = 10, White = 11, Pad = 13, TrunkLight = 14, PadCol = 17, PadColShade = 18;
+            Hair = 9, HairShade = 10, White = 11, Pad = 13, TrunkLight = 14, WhiteShade = 15, Stripe = 16, PadCol = 17, PadColShade = 18;
+        const int RefStripe = 6;
 
         /// <summary>Head style and tights on top of the baked short/long-hair frame.</summary>
         static byte Restyle(byte i, byte flags, PixelLook look, byte above)
