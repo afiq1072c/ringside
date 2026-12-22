@@ -167,6 +167,14 @@ namespace Ringside.Career
                     if (idx == 0) StartExcursion();
                     else Log("EXCURSION", "Stayed home.");
                     break;
+                case CareerEventKind.StableInvite:
+                    if (idx == 0) JoinStable();
+                    else { _s.Stable.LastWeek = _s.Week; _s.Stable.MemberIds.Clear(); _s.Stable.RivalIds.Clear(); }
+                    break;
+                case CareerEventKind.StableChallenge:
+                    if (idx == 0) TakeStableLead(e);
+                    else _s.Stable.Standing = Math.Min(100, _s.Stable.Standing + Balance.StableLoyalStanding);
+                    break;
                 case CareerEventKind.ExcursionReturn:
                     TakeNewIdentity(e, idx);
                     break;
@@ -478,6 +486,7 @@ namespace Ringside.Career
             _s.YoungLion = new YoungLionState();
             _s.Excursion = new ExcursionState();
             _s.Partner = new TagPartnerState();
+            _s.Stable = new StableState();
             _s.Protege = new ProtegeState();
             _s.Rivalries.Clear();
             _s.NotableHistory.Clear();

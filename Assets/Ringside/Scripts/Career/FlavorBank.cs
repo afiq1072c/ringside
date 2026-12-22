@@ -49,6 +49,54 @@ namespace Ringside.Career
                 "A letter in crayon: a ring, a referee, and {name} about ten feet tall.",
                 "\"My dad and I stopped talking for a year,\" a letter says. \"We started again over your match.\"",
                 "A fan warns {name} that the next opponent looks sneaky. It does not say which one.");
+            c.Register("stable.invite",
+                "{leader} waits by your bag after the show. \"We've got room in {stable}. One room. Don't make me ask twice.\"",
+                "{leader} and {member} sit down across from you uninvited. \"{rivalStable} have been sizing you up. You want them alone, or with us?\"",
+                "A {stable} shirt is folded on your chair, your size. {leader} pretends not to know anything about it.",
+                "\"You keep losing friends and winning matches,\" says {leader}. \"{stable} can fix one of those.\"",
+                "{leader} buys the first round. \"Say yes and you never walk to that ring alone.\"");
+            c.Register("stable.join",
+                "You throw up the {stable} sign beside {leader}. Half the building boos, which is the point.",
+                "{name} is {stable} now. {member} hands you the shirt and says it has to be washed separately.",
+                "{leader} raises your hand in the middle of the ring. {stable} has a new name on the door.",
+                "First night in {stable}: {member} takes your seat in the car and {leader} takes your phone charger.",
+                "{name} joins {stable}. Somewhere, {rivalStable} stop laughing.");
+            c.Register("stable.challenge",
+                "The others have started looking at you before they answer {leader}. Everyone has noticed, including {leader}.",
+                "{member} catches you alone. \"We all know who's carrying {stable}. Say the word.\"",
+                "{leader} misses another meeting. {stable} waits to see what you'll do about it.",
+                "The crowd chants your name over {leader}'s entrance. That kind of thing doesn't go away.",
+                "\"If you want it, take it to my face,\" says {leader}, who does not look as sure as that sounds.");
+            c.Register("stable.lead",
+                "{name} takes the front of the {stable} walk. {leader} moves half a step back.",
+                "{stable} is yours. {member} asks what time practice is, and you realize you have to know.",
+                "You hold the microphone for {stable} now. {leader} never once let go of it that easily.",
+                "{name} leads {stable}. The first order of business is {rivalStable}.");
+            c.Register("stable.walkout",
+                "{leader} leaves the shirt on the floor and doesn't look back. That one will cost you.",
+                "{leader} won't carry your bags. They're gone before the main event, and they'll be back.",
+                "\"I built this,\" says {leader}, and walks out of {stable} meaning to knock it down.");
+            c.Register("stable.save",
+                "{rivalStable} jump you after the bell. {leader} comes down the aisle swinging and clears the ring.",
+                "{attacker} has you pinned to the ropes for a beating until {member} slides in with a chair.",
+                "After the match {rivalStable} circle the ring. Then {stable} arrive, and it becomes a very short meeting.");
+            c.Register("stable.nosave",
+                "{rivalStable} jump you after the bell. {stable} watch from the curtain and don't move.",
+                "{attacker} and friends put the boots in. Your stable is suddenly very busy somewhere else.",
+                "You take the beating alone. {leader} says afterwards the door was locked. It wasn't.");
+            c.Register("stable.kicked",
+                "The lights come up and {stable} are standing around you. {leader} swings first.",
+                "{leader} raises your hand, then doesn't let go. {stable} do the rest. You're out.",
+                "You find your {stable} shirt cut in half in your locker. {leader} wants to hear no questions.",
+                "\"Nothing personal,\" says {leader}, and makes it very personal with a chair to your back.");
+            c.Register("stable.overthrown",
+                "{leader} calls a meeting you weren't invited to. By the time you arrive, {stable} has a new leader.",
+                "Your own people put you down in the middle of the ring. {leader} keeps the {stable} name.",
+                "\"You stopped winning for us,\" says {leader}. {stable} walk out without you.");
+            c.Register("stable.leave",
+                "{name} hands {leader} the shirt and walks. {stable} will not be sending a card.",
+                "You leave {stable} on your own two feet. {leader} says you'll regret it, and writes it down.",
+                "{name} is done with {stable}. {leader} doesn't argue, which is worse.");
             c.Register("flavor.promoter_dinner",
                 "{promoter} buys dinner and talks about the old days for two hours. You learn three things and forget two.",
                 "{promoter} wants to hear the dream over dinner. \"{dream},\" {name} says. A lot of nodding follows.",

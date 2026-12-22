@@ -439,6 +439,7 @@ namespace Ringside.Career
             ExpireOffers();
             GenerateOffers(CareerRng.For(_s.Seed, week, CareerRng.StreamOffers));
             GenerateEvents(rng);
+            StableWeek();
             FallClock(CareerRng.For(_s.Seed, week, CareerRng.StreamFall));
 
             _s.Week++;

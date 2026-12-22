@@ -33,13 +33,13 @@ namespace Ringside.Career
                     foreach (var id in top.Contenders)
                     {
                         var n = _s.World.Npc(id);
-                        if (n == null || n.Retired || n.InjuredWeeks > 0 || n.Id == partnerId || n.Id == _s.Rival.NpcId || recent.Contains(n.Id)) continue;
+                        if (n == null || n.Retired || n.InjuredWeeks > 0 || n.Id == partnerId || Stablemate(n.Id) || n.Id == _s.Rival.NpcId || recent.Contains(n.Id)) continue;
                         return PlanSingles(rng, pd, n, Stakes.Standard, MatchKind.Singles, Balance.LabelContender);
                     }
                 }
                 // The champion takes a challenger on, belt at home.
                 var champ = _s.World.Npc(top.ChampionId);
-                if (champ != null && last != Balance.LabelChallenge && !champ.Retired && champ.InjuredWeeks <= 0 && champ.Id != partnerId
+                if (champ != null && last != Balance.LabelChallenge && !champ.Retired && champ.InjuredWeeks <= 0 && champ.Id != partnerId && !Stablemate(champ.Id)
                     && !recent.Contains(champ.Id) && rng.NextDouble() < Balance.WeeklyChallengeChance)
                     return PlanSingles(rng, pd, champ, Stakes.Standard, MatchKind.Singles, Balance.LabelChallenge);
             }
