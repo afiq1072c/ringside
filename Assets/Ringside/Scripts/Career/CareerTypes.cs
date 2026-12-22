@@ -498,6 +498,8 @@ namespace Ringside.Career
         public List<MatchRecord> MatchHistory = new List<MatchRecord>();
         public List<string> NotableHistory = new List<string>();
         public List<MilestoneRecord> Milestones = new List<MilestoneRecord>();
+        /// <summary>News and event lines used lately (TemplateComposer.History).</summary>
+        public List<string> RecentText = new List<string>();
         public List<bool> TierIntroShown = new List<bool> { false, false, false, false };
         public int FallCycleCount;
         public FallState Fall = new FallState();

@@ -205,7 +205,7 @@ namespace Ringside.World
         }
 
         /// <summary>Crown the top contender (or a given NPC). Vacated titles start lower for the next champion.</summary>
-        public void CrownNpc(TitleState t, int week, string npcId = null)
+        public void CrownNpc(TitleState t, int week, string npcId = null, string partnerId = null)
         {
             if (npcId == null)
             {
@@ -217,9 +217,11 @@ namespace Ringside.World
             t.ChampionId = npcId;
             t.ChampionIsPlayer = false;
             t.ChampionName = n != null ? n.Name : npcId;
+            t.PartnerId = "";
             if (t.IsTag)
             {
-                var partner = TagPartnerFor(t.PromotionId, npcId);
+                var partner = Npc(partnerId) ?? TagPartnerFor(t.PromotionId, npcId);
+                t.PartnerId = partner?.Id ?? "";
                 if (partner != null) t.ChampionName = t.ChampionName + " & " + partner.Name;
             }
             t.Vacant = false;
@@ -230,11 +232,11 @@ namespace Ringside.World
             t.LastTitleMatchWeek = week;
         }
 
-        NpcWrestler TagPartnerFor(string promotionId, string npcId)
+        NpcWrestler TagPartnerFor(string promotionId, string npcId, string not1 = null, string not2 = null)
         {
             NpcWrestler best = null;
             foreach (var n in RosterOf(promotionId))
-                if (n.Id != npcId && (best == null || n.Chemistry > best.Chemistry)) best = n;
+                if (n.Id != npcId && n.Id != not1 && n.Id != not2 && (best == null || n.Chemistry > best.Chemistry)) best = n;
             return best;
         }
 
@@ -287,7 +289,7 @@ namespace Ringside.World
                     CrownNpc(t, week);
                     if (!t.Vacant)
                     {
-                        var ni = new NewsItem { Week = week, Tier = t.Tier, Kind = "title_change", Headline = news.Compose("news.title_change", NewsBank.Slots("winner", t.ChampionName, "loser", "the vacancy", "title", t.Name, "promotion", pd.Name)) };
+                        var ni = new NewsItem { Week = week, Tier = t.Tier, Kind = "title_change", Headline = news.Compose(t.IsTag ? "news.title_filled.tag" : "news.title_filled", NewsBank.Slots("winner", t.ChampionName, "title", t.Name, "promotion", pd.Name)) };
                         o.News.Add(ni); titleChange = titleChange ?? ni;
                     }
                     continue;
@@ -296,7 +298,19 @@ namespace Ringside.World
                 RefreshContenders(t);
                 var champ = Npc(t.ChampionId);
                 if (champ == null || t.Contenders.Count == 0) continue;
-                var chal = Npc(t.Contenders[0]);
+                // A tag champion's partner cannot also be on the challenging team.
+                var champMate = t.IsTag ? Npc(t.PartnerId) ?? TagPartnerFor(t.PromotionId, champ.Id) : null;
+                NpcWrestler chal = null, chalMate = null;
+                foreach (var id in t.Contenders)
+                {
+                    var c = Npc(id);
+                    if (c == null || c == champMate) continue;
+                    if (t.IsTag) chalMate = TagPartnerFor(t.PromotionId, c.Id, champ.Id, champMate?.Id);
+                    chal = c;
+                    break;
+                }
+                if (chal == null) continue;
+                string chalName = chalMate != null ? chal.Name + " & " + chalMate.Name : chal.Name;
                 t.LastTitleMatchWeek = week;
                 bool champWins = rng.NextDouble() < MatchSimulator.FormulaWinProb(champ.StatAverage(), chal.StatAverage(), t.Tier);
                 if (champWins)
@@ -304,15 +318,15 @@ namespace Ringside.World
                     ApplyNpcResult(champ, chal);
                     t.Defenses++;
                     t.Prestige = Math.Min(Balance.TitlePrestigeMax, t.Prestige + Balance.TitleDefenseGain);
-                    o.News.Add(new NewsItem { Week = week, Tier = t.Tier, Kind = "title_defense", Headline = news.Compose("news.title_defense", NewsBank.Slots("winner", champ.Name, "loser", chal.Name, "title", t.Name, "promotion", pd.Name)) });
+                    o.News.Add(new NewsItem { Week = week, Tier = t.Tier, Kind = "title_defense", Headline = news.Compose(t.IsTag ? "news.title_defense.tag" : "news.title_defense", NewsBank.Slots("winner", t.ChampionName, "loser", chalName, "title", t.Name, "promotion", pd.Name)) });
                 }
                 else
                 {
                     ApplyNpcResult(chal, champ);
                     string old = t.ChampionName;
                     t.Vacated = true;
-                    CrownNpc(t, week, chal.Id);
-                    var ni = new NewsItem { Week = week, Tier = t.Tier, Kind = "title_change", Headline = news.Compose("news.title_change", NewsBank.Slots("winner", t.ChampionName, "loser", old, "title", t.Name, "promotion", pd.Name)) };
+                    CrownNpc(t, week, chal.Id, chalMate?.Id);
+                    var ni = new NewsItem { Week = week, Tier = t.Tier, Kind = "title_change", Headline = news.Compose(t.IsTag ? "news.title_change.tag" : "news.title_change", NewsBank.Slots("winner", t.ChampionName, "loser", old, "title", t.Name, "promotion", pd.Name)) };
                     o.News.Add(ni); titleChange = titleChange ?? ni;
                     if (rival.CurrentTitleId == t.Id) rival.CurrentTitleId = "";
                 }

@@ -22,6 +22,10 @@ namespace Ringside.Sim.Commentary
         readonly Dictionary<string, int> _lastVariant = new Dictionary<string, int>();
         readonly Random _rng;
 
+        /// <summary>Optional no-repeat memory that outlives this composer ("key#index", oldest first). The career keeps it
+        /// in the save: its text banks are rebuilt every week, so their own memory would be lost.</summary>
+        public List<string> History;
+
         public TemplateComposer(int seed = 12345) { _rng = new Random(seed); }
 
         public void Register(string key, params string[] templates)
@@ -40,6 +44,7 @@ namespace Ringside.Sim.Commentary
         public string Compose(string key, IDictionary<string, string> slots = null)
         {
             if (!_templates.TryGetValue(key, out var list) || list.Count == 0) return "";
+            if (History != null) return Fill(list[PickFromHistory(key, list.Count)], slots);
             if (!_recent.TryGetValue(key, out var recent)) _recent[key] = recent = new List<int>();
             int window = Math.Min(Balance.CommentaryNoRepeatWindow, list.Count - 1);
             var candidates = new List<int>();
@@ -49,6 +54,22 @@ namespace Ringside.Sim.Commentary
             recent.Add(pick);
             while (recent.Count > window) recent.RemoveAt(0);
             return Fill(list[pick], slots);
+        }
+
+        /// <summary>Skips the lines of this key used most recently (two thirds of the pool).</summary>
+        int PickFromHistory(string key, int count)
+        {
+            string prefix = key + "#";
+            var used = new List<int>();
+            int window = count * 2 / 3;
+            for (int i = History.Count - 1; i >= 0 && used.Count < window; i--)
+                if (History[i].StartsWith(prefix, StringComparison.Ordinal) && int.TryParse(History[i].Substring(prefix.Length), out int n)) used.Add(n);
+            var candidates = new List<int>();
+            for (int i = 0; i < count; i++) if (!used.Contains(i)) candidates.Add(i);
+            int pick = candidates[_rng.Next(candidates.Count)];
+            History.Add(prefix + pick);
+            if (History.Count > Balance.TextHistorySize) History.RemoveRange(0, History.Count - Balance.TextHistorySize);
+            return pick;
         }
 
         public string Fill(string template, IDictionary<string, string> slots)
@@ -79,6 +100,13 @@ namespace Ringside.Sim.Commentary
         {
             if (slots != null && slots.TryGetValue(name, out var v) && v != null)
                 return v.IndexOf('|') >= 0 ? PickVariant(name, v.Split('|')) : v;
+            // {belt}: the title's name without its noun, so "{belt} champion" never reads "Championship champion".
+            if (name == "belt" && slots != null && slots.TryGetValue("title", out var t) && t != null)
+            {
+                foreach (var tail in new[] { " Championships", " Championship", " Titles", " Title", " Belt" })
+                    if (t.EndsWith(tail, StringComparison.Ordinal)) return t.Substring(0, t.Length - tail.Length);
+                return t;
+            }
             if (_variants.TryGetValue(name, out var arr) && arr.Length > 0) return PickVariant(name, arr);
             return "";
         }

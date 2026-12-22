@@ -74,6 +74,8 @@ namespace Ringside
         /// <summary>Chance per week of a downtime flavor event.</summary>
         public const double FlavorEventChance = 0.18;
         public const int MaxNewsItems = 80;
+        /// <summary>How many used news and event lines the save remembers so they do not come round again soon.</summary>
+        public const int TextHistorySize = 600;
         /// <summary>Tier 2 sponsor events and tier 3 media events (added on top of the flavor roll).</summary>
         public const double SponsorEventChance = 0.06;
         public const int SponsorMoney = 500;
