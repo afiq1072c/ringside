@@ -212,6 +212,21 @@ namespace Ringside.Tests
         // ------------------------------------------------------------------ distribution over real sims
 
         [Test]
+        public void SellingCounts_InRealMatches_AndABigTitleMatchCanReachFourAndAHalf()
+        {
+            var logic = new List<double>(); var stars = new List<double>();
+            for (int i = 0; i < 300; i++)
+            {
+                var cfg = Cfg(3, Stakes.Title, rivalry: 100, history: true, moment: true); cfg.Seed = 81000 + i;
+                var q = MatchQualityScorer.Score(cfg, new MatchSimulator(cfg).RunToEnd(), 90);
+                logic.Add(q.InternalLogic); stars.Add(q.DisplayStars);
+            }
+            TestContext.WriteLine($"logic {logic.Average():0.00}, scoring nothing {logic.Count(x => x <= 0)}/300, 4.5 and up {stars.Count(s => s >= 4.5)}");
+            Assert.That(logic.Average(), Is.GreaterThan(0.08), "the selling part of the rating is not dead weight");
+            Assert.That(stars.Count(s => s >= 4.5), Is.InRange(6, 120), "the best nights stand out");
+        }
+
+        [Test]
         public void Distribution_OverRealSims_FiveStarsIsRare_MedianSensible()
         {
             var rng = new Random(2024);

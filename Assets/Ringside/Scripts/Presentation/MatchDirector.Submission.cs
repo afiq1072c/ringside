@@ -118,7 +118,7 @@ namespace Ringside.Presentation
                     : nearEscape && p < Balance.SubmissionDraggedBy ? "Dragged back!" : p < 0.78f ? "The referee asks: do you quit?" : tap ? t + " is fading..." : "A hand on the rope!";
                 if (bitten || p > 0.1f)
                 {
-                    // the cue takes the banner's place once the hold is on: never the two on top of each other
+                    // once the hold is on, the move banner and label go: the cue tells the story from here
                     if (!_hud.Submission.Visible) { _hud.HideBanner(); _hud.HideCaption(); }
                     _hud.Submission.Set(tension, pulse, line);
                 }

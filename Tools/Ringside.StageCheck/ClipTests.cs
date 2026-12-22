@@ -131,12 +131,12 @@ namespace Ringside.StageCheck
             sb.AppendLine($"[Script Info]\nPlayResX: {w}\nPlayResY: {h}\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV");
             sb.AppendLine($"Style: move,DejaVu Sans,{h / 22},&H00FFFFFF,&H00140E1C,&H80140E1C,1,1,3,0,8,10,10,{h / 9}");
             sb.AppendLine($"Style: banner,DejaVu Sans,{h / 14},&H0030C2F2,&H00140E1C,&H80140E1C,1,1,4,0,8,10,10,{h / 5}");
-            sb.AppendLine($"Style: hold,DejaVu Sans,{h / 24},&H005A73FF,&H38140E1C,&H38140E1C,1,3,8,0,8,10,10,{h / 5}");
+            sb.AppendLine($"Style: hold,DejaVu Sans,{h / 34},&H005A73FF,&H38140E1C,&H1A140E1C,1,3,8,0,2,10,10,{h / 9}");
             sb.AppendLine($"Style: say,DejaVu Sans,{h / 30},&H00FFFFFF,&HB0140E1C,&HB0140E1C,0,3,6,0,2,60,60,{h / 24}");
             sb.AppendLine("[Events]\nFormat: Layer, Start, End, Style, Text");
             var holds = StageLog.Lines.Where(l => l.Kind == "hold").ToList();
             for (int i = 0; i + 1 < holds.Count; i++)
-                if (holds[i].Text != "" && holds[i + 1].At > from && holds[i].At < to) sb.AppendLine($"Dialogue: 0,{T(holds[i].At - from)},{T(holds[i + 1].At - from)},hold,SUBMISSION\\N{holds[i].Text}");
+                if (holds[i].Text != "" && holds[i + 1].At > from && holds[i].At < to) sb.AppendLine($"Dialogue: 0,{T(holds[i].At - from)},{T(holds[i + 1].At - from)},hold,SUBMISSION\\N{{\\c&HFFFFFF&}}{holds[i].Text}");
             foreach (var kind in new[] { "move", "banner" })
             {
                 var ls = StageLog.Lines.Where(l => l.Kind == kind).ToList();

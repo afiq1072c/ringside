@@ -158,9 +158,9 @@ namespace Ringside.Tests.Career
         [Test]
         public void ReClimbIsUsuallyFasterThanTheFirstClimb()
         {
-            // Any one career can have a bad run on the way back, so this is judged over many of them.
+            // Any one career can have a bad run on the way back, so this is judged over many of them (about 86 in 100; 20 careers swing by several).
             int careers = 0, faster = 0, firstWeeks = 0, reWeeks = 0;
-            for (int seed = 1; seed <= 20; seed++)
+            for (int seed = 1; seed <= 100; seed++)
             {
                 var cm = CareerManager.NewCareer(CareerTestUtil.Options(seed));
                 CareerTestUtil.RunUntil(cm, c => c.PendingFall != null, 600);
@@ -176,7 +176,7 @@ namespace Ringside.Tests.Career
                 careers++; firstWeeks += first; reWeeks += re;
                 if (re < first) faster++;
             }
-            Assert.That(careers, Is.GreaterThanOrEqualTo(10));
+            Assert.That(careers, Is.GreaterThanOrEqualTo(50));
             Assert.That(faster, Is.GreaterThanOrEqualTo(careers * 3 / 4), "most careers climb back faster");
             Assert.That(reWeeks, Is.LessThan(firstWeeks));
         }
