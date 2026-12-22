@@ -201,6 +201,13 @@ namespace Ringside.Animation.Pixel
             Array.Copy(set.Pixels, c.Pixels, c.Pixels.Length);
         }
 
+        static PixelCanvas _greyBench;
+        static PixelCanvas GreyBench()
+        {
+            if (_greyBench == null) { _greyBench = PixelLargeScenery.Bench(); StoryArt.Recolour(_greyBench, StoryArt.Grey); }
+            return _greyBench;
+        }
+
         /// <summary>One frame with life-size wrestlers, drawn 1:1 (scene keys are already in large coordinates).</summary>
         static void RenderLarge(PixelCanvas c, CineScene s, float t)
         {
@@ -208,7 +215,7 @@ namespace Ringside.Animation.Pixel
             Array.Copy(set.Pixels, c.Pixels, c.Pixels.Length);
             s.Behind?.Invoke(c, t);
             if ((s.Fx & CineFx.Spotlight) != 0) Spotlight(c, s, t);
-            if (s.Bench.HasValue) Prop(c, _bigBench ?? (_bigBench = PixelLargeScenery.Bench()), s.Bench.Value.x, s.Bench.Value.y);
+            if (s.Bench.HasValue) Prop(c, s.SetName != null && s.SetName.StartsWith("grey:", StringComparison.Ordinal) ? GreyBench() : _bigBench ?? (_bigBench = PixelLargeScenery.Bench()), s.Bench.Value.x, s.Bench.Value.y);
             var order = new List<(float y, int i)>();
             for (int i = 0; i < s.Actors.Count; i++)
             {

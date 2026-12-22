@@ -18,8 +18,19 @@ namespace Ringside.Animation
         public WrestlerRig Rig { get; private set; }
         /// <summary>Pixel sprite view (null in box-rig mode).</summary>
         public PixelWrestlerView Pixel { get; private set; }
-        /// <summary>+1 faces right, -1 faces left.</summary>
-        public int Facing = 1;
+        int _facing = 1;
+        /// <summary>+1 faces right, -1 faces left. Turning round keeps the feet where they are: a lunge already
+        /// travelled is not mirrored to the other side of the home position.</summary>
+        public int Facing
+        {
+            get => _facing;
+            set
+            {
+                if (value == _facing) return;
+                if (Core != null) HomeX += Core.RootX * (_facing - value) * Scale;
+                _facing = value;
+            }
+        }
         /// <summary>Rig units -> world units for lunges/shake (and the transform scale of the box rig).</summary>
         public float Scale = 1f;
         /// <summary>World x of the feet before lunge offset.</summary>
@@ -92,10 +103,15 @@ namespace Ringside.Animation
         /// <summary>Fold the lunge offset into the home position (no visual jump) before starting a new move.</summary>
         public void Rebase()
         {
+            float before = HomeX;
             HomeX += Core.RootX * Facing * Scale;
-            Core.RootX = 0f;
-            HomeX = Mathf.Clamp(HomeX, MinX, MaxX);
+            Core.HoldRoot();
+            HomeX = KeepInBounds(before, HomeX);
         }
+
+        /// <summary>The bounds stop a body going further out; one that is already outside them (a run into the
+        /// ropes, the tag corner) is never yanked back in. <see cref="FrameTick"/> walks it back.</summary>
+        float KeepInBounds(float from, float to) => Mathf.Clamp(to, Mathf.Min(MinX, from), Mathf.Max(MaxX, from));
 
         /// <summary>Slide <paramref name="worldDx"/> units (sign = direction) over Balance.KnockbackFrames with ease-out.</summary>
         public void Knockback(float worldDx)
@@ -110,6 +126,7 @@ namespace Ringside.Animation
         public void FrameTick()
         {
             bool walked = false;
+            float start = HomeX;
             if (_knockFramesLeft > 0)
             {
                 float step = _knockLeft * (2f / (_knockFramesLeft + 1)); // ease-out: big first, small last
@@ -122,7 +139,12 @@ namespace Ringside.Animation
                 HomeX = Mathf.MoveTowards(HomeX, WalkTarget.Value, WalkSpeedPerFrame);
                 walked = Mathf.Abs(HomeX - before) > 1e-4f;
             }
-            HomeX = Mathf.Clamp(HomeX, MinX, MaxX);
+            HomeX = KeepInBounds(start, HomeX);
+            if ((HomeX < MinX || HomeX > MaxX) && !Core.IsPlaying)
+            {
+                HomeX = Mathf.MoveTowards(HomeX, Mathf.Clamp(HomeX, MinX, MaxX), Balance.PixelWalkPxPerFrame / Balance.PixelPPU);
+                walked = true;
+            }
             _walking = walked;
             if (walked) _walkFrames++;
             _heldFrames++;

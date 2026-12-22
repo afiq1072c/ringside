@@ -13,6 +13,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MatchLogHarness", "MatchLog
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CareerBalanceHarness", "CareerBalanceHarness\CareerBalanceHarness.csproj", "{4D344B08-3E72-454E-9F66-9952EF9C62E4}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ringside.StageCheck", "Ringside.StageCheck\Ringside.StageCheck.csproj", "{660313A5-3768-4EE5-9D20-A80F5FAD1F26}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -42,5 +44,9 @@ Global
 		{4D344B08-3E72-454E-9F66-9952EF9C62E4}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{4D344B08-3E72-454E-9F66-9952EF9C62E4}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{4D344B08-3E72-454E-9F66-9952EF9C62E4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{660313A5-3768-4EE5-9D20-A80F5FAD1F26}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{660313A5-3768-4EE5-9D20-A80F5FAD1F26}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{660313A5-3768-4EE5-9D20-A80F5FAD1F26}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{660313A5-3768-4EE5-9D20-A80F5FAD1F26}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

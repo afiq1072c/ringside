@@ -206,7 +206,7 @@ namespace Ringside.Presentation
             if (atk.Path != null || def.Path != null) yield return WaitPaths(atk, def);
             float ax = Sx(atk.Anim), ay = Sy(atk.Anim), dx = Sx(def.Anim);
             int dir = dx >= ax ? 1 : -1;
-            var plan = MoveChoreo.CornerSend(ax, ay, dx, dir);
+            var plan = MoveChoreo.CornerSend(ax, ay, dx, dir, Sy(def.Anim));
             Begin(atk, def);
             CaptionMove(atk, def, MoveCatalog.CornerWhip.Name, null, false);
             _scripted = true;
@@ -247,7 +247,7 @@ namespace Ringside.Presentation
             var atk = View(first.Actor); var def = View(first.Target);
             if (!CanStage(atk, def)) yield break;
             ReleaseLazy(atk); ReleaseLazy(def);
-            if (atk.Path != null || def.Path != null) yield break;
+            if (atk.Path != null || def.Path != null) yield return WaitPaths(atk, def); // or he charges from across the ring
             float vx = Sx(def.Anim), vy = Sy(def.Anim);
             if (!MoveChoreo.InCorner(vx, vy, out int corner))
             {

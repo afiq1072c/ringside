@@ -51,6 +51,8 @@ namespace Ringside.Tests.Animation
         public void EverythingFitsTheStage()
         {
             Assert.LessOrEqual(FightPosterLayout.RowTop + 5 * FightPosterLayout.RowHeight, FightPosterLayout.PanelTop);
+            Assert.LessOrEqual(FightPosterLayout.CaptionY + FightPosterLayout.CaptionH, FightPosterLayout.RowTop, "the video screen ends above the numbers");
+            Assert.GreaterOrEqual(FightPosterLayout.ScreenY, 138, "and starts under the header");
             Assert.LessOrEqual(FightPosterLayout.PlanTop + FightPosterLayout.PlanHeight, FightPosterLayout.StageHeight - 40, "room for the controller hints");
             int plans = GamePlans.All.Length * (FightPosterLayout.PlanWidth + FightPosterLayout.PlanGap);
             Assert.LessOrEqual(2 * FightPosterLayout.Margin + plans + FightPosterLayout.BellWidth, FightPosterLayout.StageWidth);

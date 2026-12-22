@@ -363,7 +363,7 @@ namespace Ringside.Animation.Pixel
         {
             if ((flags & FlagHead) != 0 || baked == Outline) return i;
             bool shade = baked == SkinShade || baked == TrunkShade || baked == BootShade || baked == HairShade;
-            if ((flags & FlagSleeve) != 0) return (flags & FlagShaft) != 0 ? i : shade ? TrunkShade : Trunk;
+            if ((flags & FlagSleeve) != 0) return (flags & FlagShaft) != 0 ? (shade ? BootShade : TrunkShade) : shade ? TrunkShade : Trunk; // dark gloves
             bool shoe = (baked == Boot || baked == BootShade || baked == Pad) && (flags & (FlagShaft | FlagKneePad | FlagLeg | FlagTorso)) == 0;
             return shoe ? BootShade : shade && (flags & FlagDetail) == 0 ? TrunkShade : Trunk;
         }

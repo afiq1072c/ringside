@@ -36,6 +36,10 @@ namespace Ringside.Animation.Pixel
         static int WalkFrames(float fx, float fy, float tx, float ty) =>
             Math.Max(4, (int)Math.Round(Math.Sqrt((tx - fx) * (tx - fx) + (ty - fy) * (ty - fy)) / Balance.PixelWalkPxPerFrame));
 
+        /// <summary>Frames for the whipped man to reach the grab at (gx, ay) without covering it in one hop.</summary>
+        static int GrabFrames(float fx, float fy, float gx, float ay) =>
+            Math.Max(4, (int)Math.Ceiling(Math.Sqrt((gx - fx) * (gx - fx) + (ay - fy) * (ay - fy)) / Balance.PixelGrapplePullPxPerFrame));
+
         static RopeSide SideOf(int dir) => dir > 0 ? RopeSide.Right : RopeSide.Left;
 
         /// <summary>Frames from the start of <paramref name="seq"/> to its first locked grapple frame, or to the hit.</summary>
@@ -107,13 +111,13 @@ namespace Ringside.Animation.Pixel
             int dir = dx >= ax ? 1 : -1;
             switch (setup)
             {
-                case MoveSetup.IrishWhip: return IrishWhip(seq, ax, ay, dx, dir);
-                case MoveSetup.CornerWhip: return CornerWhip(seq, ax, ay, dx, dir);
+                case MoveSetup.IrishWhip: return IrishWhip(seq, ax, ay, dx, dir, dy);
+                case MoveSetup.CornerWhip: return CornerWhip(seq, ax, ay, dx, dir, dy);
                 case MoveSetup.TopRope: return TopRope(seq, ax, ay, dx, dy, landed, targetDown);
                 case MoveSetup.Springboard: return Springboard(seq, ax, ay, dx, dy, dir, landed);
                 case MoveSetup.RopeRun: return RopeRun(seq, ax, ay, dx, dy, dir);
                 case MoveSetup.Grounded: return Grounded(seq, ax, ay, dx, dy, dir);
-                case MoveSetup.CornerSend: return CornerSend(ax, ay, dx, dir);
+                case MoveSetup.CornerSend: return CornerSend(ax, ay, dx, dir, dy);
                 case MoveSetup.Superplex: return Superplex(seq, ax, ay, dx, dy, landed);
                 default: return new MovePlan { Setup = MoveSetup.None, Facing = dir };
             }
@@ -123,7 +127,7 @@ namespace Ringside.Animation.Pixel
         /// Irish whip: the attacker grabs the wrist (locked arm's length), whips the victim to the far ropes, the ropes
         /// give as he rebounds, and he runs back into the follow-up, arriving on its contact frame.
         /// </summary>
-        public static MovePlan IrishWhip(MoveSequence seq, float ax, float ay, float dx, int dir)
+        public static MovePlan IrishWhip(MoveSequence seq, float ax, float ay, float dx, int dir, float? dy = null)
         {
             float gx = ax + dir * Balance.PixelWhipGrabDx;
             float rx = PixelRopes.SideRopeX(dir, ay) - dir * Balance.PixelReboundInsetPx;
@@ -131,15 +135,16 @@ namespace Ringside.Animation.Pixel
             float meet = ax + dir * (LungePx(seq, contact) + (contact < seq.HitFrame ? 10 : 15));
             int grab = Balance.PixelWhipHoldFrames, thr = Balance.PixelWhipThrowFrames;
 
-            var def = new PixelPath(dx, ay)
-                .To(gx, ay, 4, PixelPosesExtra.WhipHeld).Face(-dir)
-                .Hold(grab - 4, PixelPosesExtra.WhipHeld)
+            int reach = GrabFrames(dx, dy ?? ay, gx, ay);
+            var def = new PixelPath(dx, dy ?? ay)
+                .To(gx, ay, reach, PixelPosesExtra.WhipHeld).Face(-dir)
+                .Hold(grab - reach, PixelPosesExtra.WhipHeld)
                 .To(gx + dir * 8, ay, thr, PixelPosesExtra.WhipSent).Face(dir)
                 .To(rx, ay, RunFrames(gx + dir * 8, rx), PixelPosesExtra.RunToken).Face(dir)
                 .Hold(Balance.PixelReboundFrames, PixelPosesExtra.Rebound).Ropes(RopeTouch.Rebound(SideOf(dir)))
                 .To(meet, ay, RunFrames(rx, meet), PixelPosesExtra.RunToken).Face(-dir);
             var atk = new PixelPath(ax, ay)
-                .Hold(grab, PixelPosesExtra.WhipGrab).Face(dir)
+                .Hold(Math.Max(grab, reach), PixelPosesExtra.WhipGrab).Face(dir)
                 .Hold(thr, PixelPosesExtra.WhipThrow)
                 .Hold(2, PoseNames.Ready);
             return new MovePlan
@@ -191,7 +196,7 @@ namespace Ringside.Animation.Pixel
         /// to the nearest corner in the whip's direction, runs in, hits the turnbuckle (the ropes shake) and slumps against it; he stays
         /// pinned there, upright and dazed, until the next link takes over (or staggers out if none comes).
         /// </summary>
-        public static MovePlan CornerSend(float ax, float ay, float dx, int dir)
+        public static MovePlan CornerSend(float ax, float ay, float dx, int dir, float? dy = null)
         {
             int corner = dir > 0 ? 1 : 0;
             CornerSpot(corner, out float cx, out float cy);
@@ -199,9 +204,10 @@ namespace Ringside.Animation.Pixel
             int grab = Balance.PixelWhipHoldFrames, thr = Balance.PixelWhipThrowFrames;
             int run = Math.Max(RunFrames(gx, cx), RunFrames(ay, cy));
             int hit = Balance.PixelCornerHitFrames;
-            var def = new PixelPath(dx, ay)
-                .To(gx, ay, 4, PixelPosesExtra.WhipHeld).Face(-dir)
-                .Hold(grab - 4, PixelPosesExtra.WhipHeld)
+            int reach = GrabFrames(dx, dy ?? ay, gx, ay);
+            var def = new PixelPath(dx, dy ?? ay)
+                .To(gx, ay, reach, PixelPosesExtra.WhipHeld).Face(-dir)
+                .Hold(grab - reach, PixelPosesExtra.WhipHeld)
                 .To(gx + dir * 6, ay, thr, PixelPosesExtra.WhipSent).Face(dir)
                 .To(cx, cy, run, PixelPosesExtra.RunToken).Face(dir)
                 .Hold(hit, PixelPosesExtra.CornerHit).Ropes(RopeTouch.CornerHit(corner)).Face(InwardOf(corner));
@@ -211,9 +217,9 @@ namespace Ringside.Animation.Pixel
             def.Hold(Balance.PixelCornerHoldFrames, PixelPosesExtra.CornerHit);
             AppendStaggerOut(def, corner, cx, cy);
             var atk = new PixelPath(ax, ay)
-                .Hold(grab, PixelPosesExtra.WhipGrab).Face(dir)
+                .Hold(Math.Max(grab, reach), PixelPosesExtra.WhipGrab).Face(dir)
                 .Hold(thr, PixelPosesExtra.WhipThrow)
-                .Hold(Math.Max(1, holdAt - grab - thr), PoseNames.Ready);
+                .Hold(Math.Max(1, holdAt - Math.Max(grab, reach) - thr), PoseNames.Ready);
             return new MovePlan
             {
                 Setup = MoveSetup.CornerSend, AtkSetup = atk, DefSetup = def, Facing = dir, DefPose = PixelPosesExtra.CornerHit,
@@ -346,25 +352,26 @@ namespace Ringside.Animation.Pixel
         }
 
         /// <summary>Whip into the corner: the victim hits the turnbuckle (ropes shake), then the attacker charges in.</summary>
-        public static MovePlan CornerWhip(MoveSequence seq, float ax, float ay, float dx, int dir)
+        public static MovePlan CornerWhip(MoveSequence seq, float ax, float ay, float dx, int dir, float? dy = null)
         {
             int corner = dir > 0 ? 1 : 0;
             CornerSpot(corner, out float cx, out float cy);
             float gx = ax + dir * Balance.PixelWhipGrabDx;
             int grab = Balance.PixelWhipHoldFrames, thr = Balance.PixelWhipThrowFrames;
             int run = Math.Max(RunFrames(gx, cx), RunFrames(ay, cy));
-            var def = new PixelPath(dx, ay)
-                .To(gx, ay, 4, PixelPosesExtra.WhipHeld).Face(-dir)
-                .Hold(grab - 4, PixelPosesExtra.WhipHeld)
+            int reach = GrabFrames(dx, dy ?? ay, gx, ay);
+            var def = new PixelPath(dx, dy ?? ay)
+                .To(gx, ay, reach, PixelPosesExtra.WhipHeld).Face(-dir)
+                .Hold(grab - reach, PixelPosesExtra.WhipHeld)
                 .To(gx + dir * 6, ay, thr, PixelPosesExtra.WhipSent).Face(dir)
                 .To(cx, cy, run, PixelPosesExtra.RunToken).Face(dir)
                 .Hold(Balance.PixelCornerHitFrames, PixelPosesExtra.CornerHit).Ropes(RopeTouch.CornerHit(corner)).Face(-dir);
             var atk = new PixelPath(ax, ay)
-                .Hold(grab, PixelPosesExtra.WhipGrab).Face(dir)
+                .Hold(Math.Max(grab, reach), PixelPosesExtra.WhipGrab).Face(dir)
                 .Hold(thr, PixelPosesExtra.WhipThrow)
-                .Hold(Math.Max(1, def.TotalFrames - grab - thr - Balance.PixelCornerHitFrames / 2), PoseNames.Ready);
-            // The charge: the sequence's running keys, carried to the corner on a path that lands on the hit frame.
-            var during = new PixelPath(ax, ay).To(cx - dir * 12, cy + 1, Math.Max(1, seq.HitFrame)).Face(dir);
+                .Hold(Math.Max(1, def.TotalFrames - Math.Max(grab, reach) - thr - Balance.PixelCornerHitFrames / 2), PoseNames.Ready);
+            // The charge: run at a runner's pace; the last stretch is under the sequence's running keys and lands on the hit frame.
+            var during = Charge(atk, ax, ay, cx - dir * 12, cy + 1, Math.Max(1, seq.HitFrame), dir);
             return new MovePlan
             {
                 Setup = MoveSetup.CornerWhip, AtkSetup = atk, DefSetup = def, AtkDuring = during, Facing = dir,
@@ -449,6 +456,23 @@ namespace Ringside.Animation.Pixel
             return new MovePlan { Setup = MoveSetup.Springboard, AtkSetup = atk, AtkDuring = during, DefDuring = defDuring, Facing = dir, ExchangeAt = at };
         }
 
+        /// <summary>
+        /// A run from (x, y) to (tx, ty) that ends <paramref name="hit"/> frames into the move: whatever is too far to run in that
+        /// time is added to <paramref name="setup"/> (run before the move starts). Returns the part that runs with the move.
+        /// </summary>
+        static PixelPath Charge(PixelPath setup, float x, float y, float tx, float ty, int hit, int face)
+        {
+            int total = RunFrames(x, tx);
+            if (total > hit)
+            {
+                float t = (total - hit) / (float)total;
+                float mx = x + (tx - x) * t, my = y + (ty - y) * t;
+                setup.To(mx, my, total - hit, PixelPosesExtra.RunToken).Face(face);
+                x = mx; y = my;
+            }
+            return new PixelPath(x, y).To(tx, ty, hit, total > hit ? PixelPosesExtra.RunToken : null).Face(face);
+        }
+
         /// <summary>Running start: bounce off the ropes behind, then the charge lands on the hit frame.</summary>
         public static MovePlan RopeRun(MoveSequence seq, float ax, float ay, float dx, float dy, int dir)
         {
@@ -456,7 +480,7 @@ namespace Ringside.Animation.Pixel
             var atk = new PixelPath(ax, ay)
                 .To(rx, ay, RunFrames(ax, rx), PixelPosesExtra.RunToken).Face(-dir)
                 .Hold(Balance.PixelReboundFrames, PixelPosesExtra.Rebound).Ropes(RopeTouch.Rebound(SideOf(-dir))).Face(-dir);
-            var during = new PixelPath(rx, ay).To(dx - dir * 14, dy, Math.Max(4, seq.HitFrame)).Face(dir);
+            var during = Charge(atk, rx, ay, dx - dir * 14, dy, Math.Max(4, seq.HitFrame), dir);
             return new MovePlan { Setup = MoveSetup.RopeRun, AtkSetup = atk, AtkDuring = during, Facing = dir, ExchangeAt = atk.TotalFrames };
         }
 

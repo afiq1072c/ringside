@@ -29,6 +29,8 @@ namespace Ringside.Presentation
             public float Strain;
             /// <summary>Do not let go before this sequence frame (a hold whose set-up passes through unpaired poses).</summary>
             public int KeepUntilFrame;
+            /// <summary>The animation frame the man in the hold was last placed on.</summary>
+            public long At;
         }
         GrappleLock _lock;
 
@@ -100,7 +102,7 @@ namespace Ringside.Presentation
         void LockGrapple(ImpactInfo info)
         {
             ReleaseGrapple();
-            _lock = new GrappleLock { Info = info };
+            _lock = new GrappleLock { Info = info, At = _tagFrame };
         }
 
         void ReleaseGrapple()
@@ -137,25 +139,61 @@ namespace Ringside.Presentation
                 if (atk.Core.IsPlaying && atk.Core.SequenceFrame < _lock.KeepUntilFrame)
                 {
                     def.SpriteOverride = null; def.LiftPx = 0; def.ShowShadow = true;
+                    _lock.At = _tagFrame;
                     return;
                 }
                 if (_lock.Engaged || !atk.Core.IsPlaying) ReleaseGrapple();
+                else StepIntoGrapple();
                 return;
             }
             _lock.Engaged = true;
             float atkPx = PixelLayout.ScreenX(PixelLayout.Snap(atk.FeetX));
             PixelGrapplePairs.Place(pair, atkPx, atk.Facing, out float defPx, out int defFacing);
+            defPx = PullToward(defPx, Balance.PixelGrapplePullPxPerFrame);
             if (_lock.Strain > 0.01f && ((_stage.Frame / Balance.SubmissionShakeFrames) & 1) == 0) defPx += atk.Facing; // pained: one pixel, never more
             def.CancelKnockback();
             def.WalkTarget = null;
             def.HomeX = Mathf.Clamp(PixelLayout.WorldX(defPx), -RingHalf - 1f, RingHalf + 1f);
-            def.Core.RootX = 0f;
+            def.Core.HoldRoot();
             def.Facing = defFacing;
             def.SpriteOverride = pair.Defender;
             def.LiftPx = pair.Lift + atk.LiftPx; // a carried body rides with the man carrying him (a superplex falls from the top)
             def.ShowShadow = pair.Lift <= 0 && !pair.Carried; // a carried body shares the carrier's shadow
             def.SetSortingBase(SortFor(def, pair.DefenderInFront ? 200 : 100));
             atk.SetSortingBase(SortFor(atk, pair.DefenderInFront ? 150 : 160));
+        }
+
+        /// <summary>The man in the hold closes on <paramref name="targetPx"/> at no more than <paramref name="maxPerFrame"/>
+        /// px for every animation frame since he was last placed (none during hit-stop).</summary>
+        float PullToward(float targetPx, float maxPerFrame)
+        {
+            long frames = _tagFrame - _lock.At;
+            _lock.At = _tagFrame;
+            // from where he really is: a path may have carried him since (the same frames never move him twice)
+            return Mathf.MoveTowards(Sx(_lock.Info.Def.Anim), targetPx, maxPerFrame * frames);
+        }
+
+        /// <summary>Before the attacker's first paired frame: the defender steps to where the hold will take him,
+        /// timed to arrive on that frame.</summary>
+        void StepIntoGrapple()
+        {
+            var atk = _lock.Info.Atk.Anim; var def = _lock.Info.Def.Anim;
+            var seq = atk.Core.Current;
+            if (seq == null || _lock.Info.Def.Path != null) { _lock.At = _tagFrame; return; }
+            int f = 0;
+            foreach (var k in seq.Keys)
+            {
+                if (PixelGrapplePairs.TryGet(PixelPoseMap.SpriteFor(k.PoseName), out var first))
+                {
+                    PixelGrapplePairs.Place(first, Sx(atk), atk.Facing, out float target, out _);
+                    int left = Mathf.Max(1, f - atk.Core.SequenceFrame);
+                    float speed = Mathf.Min(Balance.PixelGrapplePullPxPerFrame, Mathf.Abs(target - Sx(def)) / left);
+                    def.HomeX = PixelLayout.WorldX(PullToward(target, speed));
+                    def.Core.HoldRoot();
+                    return;
+                }
+                f += k.Frames;
+            }
         }
 
         // ------------------------------------------------------------------ entrances
@@ -314,7 +352,8 @@ namespace Ringside.Presentation
             _hud.ShowControls(true);
             if (!_bellRung) { _bellRung = true; _audio.RingBell(); }
             _inEntrance = false;
-            PlaceReferee();
+            // Skipped, everything is put where the bell finds it; watched to the end, he walks there himself.
+            if (_skipEntrance || _skipRequested) PlaceReferee();
             _skipEntrance = false;
         }
     }

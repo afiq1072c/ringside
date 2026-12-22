@@ -39,6 +39,11 @@ namespace Ringside.Animation.Pixel
                 s.SetName = "grey:sky";
                 s.Front = (c, t) => StoryArt.Kite(c, 250 + 16 * Sin(t * 0.7f), 116 + 9 * Sin(t * 1.1f), 40, 0.22f + 0.12f * Sin(t * 0.9f), t, true, 60, 290);
             },
+            ["story_kite_color"] = (s, k) =>
+            {
+                s.SetName = "sky";
+                s.Front = (c, t) => StoryArt.Kite(c, 250 + 16 * Sin(t * 0.7f), 116 + 9 * Sin(t * 1.1f), 40, 0.22f + 0.12f * Sin(t * 0.9f), t, true, 60, 290);
+            },
             ["story_tag"] = (s, k) =>
             {
                 s.SetName = "grey:IndieHall";
@@ -142,6 +147,7 @@ namespace Ringside.Animation.Pixel
                 s.SetName = "Corridor";
                 s.Add(k.Player).At(0f, 160f, F, PixelCutsceneArt.ActCarry).At(2f, 160f, F, "idle");
                 Suit(s.Add(Crane), false).At(0f, 470f, F, "walk", true).At(2.6f, 300f, F, "idle", true);
+                s.Front = (c, t) => StoryArt.Boots(c, 116, 252);
             },
             ["story_grant"] = (s, k) =>
             {
@@ -218,7 +224,11 @@ namespace Ringside.Animation.Pixel
                 s.SetName = "Curtain"; s.Fx = CineFx.Spotlight;
                 var g = s.Add(k.Rival); g.Face = PixelFace.Hurt; g.At(0f, 240f, F, "idle.down").At(2.4f, 240f, F, "stagger");
             },
-            ["story_two_chairs"] = (s, k) => ChairShot(s, "ringside", true, true),
+            ["story_two_chairs"] = (s, k) =>
+            {
+                s.SetName = "ringside";
+                s.Front = (c, t) => { StoryArt.NearRopes(c, false); StoryArt.SeatedBack(c, 176, 252, MyCoat, MyHair); StoryArt.Chair(c, 304, 250); StoryArt.Boots(c, 240, 250); };
+            },
             ["story_end_won"] = (s, k) =>
             {
                 s.SetName = "BigArena"; s.Fx = CineFx.Flashes;
@@ -260,7 +270,6 @@ namespace Ringside.Animation.Pixel
                 Suit(s.Add(Crane), false).At(0f, 240f, 252f, "idle.up");
                 s.Front = (c, t) =>
                 {
-                    StoryArt.Phone(c, 450, 330, false, t);
                     int off = Math.Min(4, (int)(t / 1.4f)); // the lights go out one bank at a time
                     for (int i = 0; i < off; i++) c.FillRect(i % 2 == 0 ? i / 2 * 120 : 480 - (i / 2 + 1) * 120, 0, 120, 270, new Rgba(4, 3, 10, 205), true);
                 };

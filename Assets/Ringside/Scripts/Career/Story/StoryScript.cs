@@ -52,7 +52,7 @@ namespace Ringside.Career
     /// The one story of Ringside: every word of it, shot by shot. Theo Vance, the Red Kite, died in front of an empty
     /// chair that was kept for his partner, the manager. The player's wrestler is Theo's child; Silas Crane is the man
     /// who said "one more match". The telling keeps a few rules: the wrestler is always called by name (the player made
-    /// them, so no "he" or "she"), the manager is never shown, and the line about the kite is said three times only.
+    /// them, so no "he" or "she"), the manager is never shown, and the line about the kite is said twice only, at the two ends.
     /// Pure C#; the pictures are Animation/Core/Cinematic/StoryScenes, the player is UI/StoryPlayer.
     /// </summary>
     public static class StoryScript
@@ -173,7 +173,7 @@ namespace Ringside.Career
         static void Prologue(B b)
         {
             b.Shot("story_kite", StoryCut.Black, 3.2f, 5.2f, KiteTheme, "wind").Cam(1.35f, 0.55f, 0.42f, 1.1f, 0.5f, 0.5f);
-            b.Shot("story_hill", StoryCut.Dissolve, 1.4f, 1.6f).Cam(1f, 0.5f, 0.5f, 1.12f, 0.42f, 0.62f)
+            b.Shot("story_hill", StoryCut.Dissolve, 1.4f, 1.6f).Cam(1f, 0.5f, 0.55f, 1.1f, 0.5f, 0.46f)
                 .Say(TheoName, "You know what keeps it up there?").Say("LITTLE KID", "The wind.")
                 .Say(TheoName, "The wind only pushes. " + KiteLine, 1f);
             b.Shot("story_tag", bed: "").Cam(1.1f, 0.5f, 0.55f, 1.25f, 0.56f, 0.5f)
@@ -184,11 +184,11 @@ namespace Ringside.Career
                 .Tell("Then a man called Silas Crane came to watch us work.").Say(CraneName, "I only need the one who flies.");
             b.Shot("story_phone_ring", StoryCut.Black, 0.7f, 1.4f, "", sfx: "story_phone", sfxAt: 0f).Cam(1f, 0.5f, 0.5f, 1.7f, 0.545f, 0.36f)
                 .Tell("Theo rang every Sunday. I was proud of him. I was jealous of him, too.").Tell("So I let it ring.", 2.6f);
-            b.Shot("story_onemore", StoryCut.Cut, lead: 1.4f, music: CraneTheme).Cam(1.2f, 0.52f, 0.6f, 1.5f, 0.56f, 0.48f)
+            b.Shot("story_onemore", StoryCut.Cut, lead: 1.4f, music: CraneTheme).Cam(1.1f, 0.5f, 0.62f, 1.3f, 0.54f, 0.58f)
                 .Say(CraneName, "One more match, Theo.", 1f);
             b.Shot("story_dome", StoryCut.Cut, lead: 1f, music: "", bed: "crowd").Cam(1f, 0.5f, 0.5f, 1.3f, 0.5f, 0.62f)
                 .Tell("The Grand Dome. Forty thousand people.");
-            b.Shot("story_chair", StoryCut.Cut, lead: 0.7f).Cam(1f, 0.5f, 0.5f, 1.12f, 0.5f, 0.6f)
+            b.Shot("story_chair", StoryCut.Cut, lead: 0.7f).Cam(1f, 0.5f, 0.58f, 1.08f, 0.5f, 0.62f)
                 .Tell("And one empty chair, with my name on it.", 1.2f);
             // The blow lands off screen: a cut to black, the bell, and then what is left.
             b.Shot("story_black", StoryCut.Cut, lead: 1.5f, bed: "", sfx: "story_fall", sfxAt: 0f);
@@ -203,10 +203,10 @@ namespace Ringside.Career
 
         static void Boots(B b)
         {
-            b.Shot("story_boots", StoryCut.Black, 1.2f, 1.6f, KiteTheme).Cam(1.6f, 0.66f, 0.95f, 1.2f, 0.52f, 0.66f)
+            b.Shot("story_boots", StoryCut.Black, 1.2f, 1.6f, KiteTheme).Cam(1.6f, 0.62f, 0.95f, 1.15f, 0.52f, 0.62f)
                 .Say(Kid, "They were his. They're two sizes too big for me.").Say(Me, "Then leave them with me. I'll mind them.");
-            b.Shot("story_curtain").Cam(1f, 0.5f, 0.5f, 1.15f, 0.5f, 0.55f).Say(Kid, "Where will you be?").Say(Me, "In the chair.");
-            b.Shot("story_first_chair", StoryCut.Dissolve, 1.2f, 1.4f, bed: "crowd").Cam(1.3f, 0.55f, 0.8f, 1f, 0.5f, 0.5f)
+            b.Shot("story_curtain").Cam(1f, 0.5f, 0.58f, 1.12f, 0.5f, 0.58f).Say(Kid, "Where will you be?").Say(Me, "In the chair.");
+            b.Shot("story_first_chair", StoryCut.Dissolve, 1.2f, 1.4f, bed: "crowd").Cam(1.3f, 0.55f, 0.8f, 1f, 0.5f, 0.62f)
                 .Tell("I hadn't sat down at ringside in fifteen years.").Tell("I put his boots where I could see them.", 1f);
         }
 
@@ -224,7 +224,7 @@ namespace Ringside.Career
 
         static void GoodSuit(B b)
         {
-            b.Shot("story_crane_arrives", StoryCut.Black, 1f, 2.8f, CraneTheme).Cam(1f, 0.5f, 0.5f, 1.15f, 0.52f, 0.52f)
+            b.Shot("story_crane_arrives", StoryCut.Black, 1f, 2.8f, CraneTheme).Cam(1f, 0.5f, 0.6f, 1.12f, 0.48f, 0.6f)
                 .Say(CraneName, "Red boots. I paid for a pair like that once.").Say(CraneName, "Silas Crane. I was very fond of your father.");
             b.Shot("story_grant", lead: 2f).Cam(1.05f, 0.5f, 0.52f, 1.2f, 0.58f, 0.52f)
                 .Say(CraneName, "This is Grant Sterling. He is going to be the next one.").Say(GrantName, "Nice boots. Do they make them in a winner's size?");
@@ -235,11 +235,11 @@ namespace Ringside.Career
 
         static void EmptyChair(B b)
         {
-            b.Shot("story_studio", StoryCut.Black, 1f, 2.4f, CraneTheme).Cam(1f, 0.5f, 0.5f, 1.2f, 0.5f, 0.52f)
+            b.Shot("story_studio", StoryCut.Black, 1f, 2.4f, CraneTheme).Cam(1f, 0.5f, 0.58f, 1.15f, 0.5f, 0.56f)
                 .Say(CraneName, "Has nobody told you about the chair?").Say(CraneName, "They kept one free at the Grand Dome, the night your father died. Ask your manager whose it was.");
-            b.Shot("story_whose", StoryCut.Black, 1.2f, 2f, "").Cam(1f, 0.5f, 0.5f, 1.4f, 0.55f, 0.62f)
+            b.Shot("story_whose", StoryCut.Black, 1.2f, 2f, "").Cam(1f, 0.5f, 0.6f, 1.3f, 0.5f, 0.62f)
                 .Say(Kid, "Was it yours?", 1.6f).Say(Me, "Yes.", 1.6f).Say(Kid, "You let me thank you.", 1.2f);
-            b.Shot("story_turned", StoryCut.Black, 1.4f, 2f, KiteTheme).Cam(1f, 0.5f, 0.5f, 1.35f, 0.5f, 0.8f)
+            b.Shot("story_turned", StoryCut.Black, 1.4f, 2f, KiteTheme).Cam(1f, 0.5f, 0.6f, 1.35f, 0.5f, 0.8f)
                 .Tell("The next night, somebody had turned my chair to face the wall.").Tell("The boots were gone. I sat down anyway.", 1.4f);
         }
 
@@ -247,12 +247,12 @@ namespace Ringside.Career
         {
             b.Shot("story_hurt", StoryCut.Cut, lead: 1.8f, music: "", sfx: "story_fall", sfxAt: 0f).Cam(1.1f, 0.5f, 0.6f, 1.4f, 0.46f, 0.76f)
                 .Say(Kid, "It's fine. It's nothing.");
-            b.Shot("story_say_no", StoryCut.Black, 1f, 2.2f, CraneTheme).Cam(1f, 0.5f, 0.5f, 1.15f, 0.5f, 0.55f)
+            b.Shot("story_say_no", StoryCut.Black, 1f, 2.2f, CraneTheme).Cam(1f, 0.5f, 0.58f, 1.12f, 0.5f, 0.58f)
                 .Say(CraneName, "They have already paid. One more match, and then you can rest.")
                 .Tell("I knew those words. I had just never been in the room for them.");
-            b.Shot("story_between", StoryCut.Cut, lead: 1.8f, music: "").Cam(1.1f, 0.5f, 0.52f, 1.3f, 0.6f, 0.48f)
+            b.Shot("story_between", StoryCut.Cut, lead: 1.8f, music: "").Cam(1.05f, 0.5f, 0.58f, 1.2f, 0.56f, 0.55f)
                 .Say(Me, "No.", 0.8f).Say(CraneName, "You don't get a say. You weren't even there.").Say(Me, "I'm here now.", 1f);
-            b.Shot("story_turned_back", StoryCut.Black, 1.4f, 2f, KiteTheme).Cam(1.35f, 0.55f, 0.85f, 1.05f, 0.5f, 0.55f)
+            b.Shot("story_turned_back", StoryCut.Black, 1.4f, 2f, KiteTheme).Cam(1.35f, 0.55f, 0.85f, 1.05f, 0.5f, 0.62f)
                 .Tell("In the morning, my chair was facing the ring again.").Tell("So were the boots.", 1.4f);
         }
 
@@ -261,7 +261,7 @@ namespace Ringside.Career
             b.Shot("story_grant_tunnel", StoryCut.Black, 1f, 1.8f, CraneTheme).Cam(1.1f, 0.5f, 0.55f, 1.35f, 0.5f, 0.55f)
                 .Say(GrantName, "Did you ring my dad? Is he coming tonight?").Say(CraneName, "I rang him, Grant. He said no.", 1f)
                 .Say(CraneName, "One more match.", 0.8f);
-            b.Shot("story_grant_walk", lead: 1.6f).Cam(1f, 0.5f, 0.5f, 1.15f, 0.5f, 0.55f)
+            b.Shot("story_grant_walk", lead: 1.6f).Cam(1f, 0.5f, 0.58f, 1.12f, 0.5f, 0.58f)
                 .Say(Kid, "He can hardly stand up.").Say(Me, "I know.").Tell("I had heard the story of Theo's last night a hundred times. I had never heard that part.", 0.8f);
         }
 
@@ -270,7 +270,7 @@ namespace Ringside.Career
             b.Shot("story_rain", StoryCut.Black, 1.2f, 3f, "", "rain").Cam(1f, 0.5f, 0.5f, 1.25f, 0.58f, 0.52f)
                 .Say(GrantName, "I rang my dad myself. Nobody had called him. He'd been sitting by the phone.", 0.8f)
                 .Say(GrantName, "Crane tells it like a joke. He says he used the same line on the Red Kite.");
-            b.Shot("story_onemore", StoryCut.Cut, lead: 1.2f, music: CraneTheme, bed: "").Cam(1.2f, 0.45f, 0.66f, 1.4f, 0.5f, 0.56f)
+            b.Shot("story_onemore", StoryCut.Cut, lead: 1.2f, music: CraneTheme, bed: "").Cam(1.15f, 0.48f, 0.62f, 1.3f, 0.52f, 0.58f)
                 .Say(TheoName, "Did you ring? There's a chair out there.").Say(CraneName, "I rang. The answer was no.", 0.9f).Say(CraneName, "One more match, Theo.");
             b.Shot("story_phone_quiet", StoryCut.Black, 1.4f, 2.6f, "").Cam(1.25f, 0.5f, 0.4f, 1.9f, 0.545f, 0.36f)
                 .Tell("I was home that night. I'd made up my mind that if it rang, I would answer.", 1.8f).Tell("It never rang.", 2.4f);
@@ -281,38 +281,38 @@ namespace Ringside.Career
         /// <summary>Before the Showdown (the words around it are ShowdownScript's).</summary>
         static void LastNight(B b)
         {
-            b.Shot("story_two_chairs", StoryCut.Black, 1.2f, 1.6f).Cam(1.3f, 0.5f, 0.7f, 1f, 0.5f, 0.5f)
+            b.Shot("story_two_chairs", StoryCut.Black, 1.2f, 1.6f).Cam(1.3f, 0.5f, 0.7f, 1f, 0.5f, 0.62f)
                 .Tell("I put out two chairs that night.", 0.8f);
         }
 
         static void Ringside(B b, bool won)
         {
-            b.Shot(won ? "story_end_won" : "story_end_lost", StoryCut.Black, 1.2f, won ? 1.8f : 3f, "", "crowd").Cam(1f, 0.5f, 0.5f, 1.15f, 0.5f, 0.6f);
+            b.Shot(won ? "story_end_won" : "story_end_lost", StoryCut.Black, 1.2f, won ? 1.8f : 3f, "", "crowd").Cam(1f, 0.5f, 0.6f, 1.12f, 0.5f, 0.62f);
             if (won) b.Tell("{player} won. Forty thousand people on their feet.");
             else b.Tell("{player} lost. Nobody in the building cared who won.");
             b.Tell("I was watching the other one.");
-            b.Shot("story_get_up", StoryCut.Cut, lead: 2.8f, music: CraneTheme, bed: "").Cam(1f, 0.5f, 0.5f, 1.3f, 0.58f, 0.5f)
+            b.Shot("story_get_up", StoryCut.Cut, lead: 2.8f, music: CraneTheme, bed: "").Cam(1f, 0.5f, 0.6f, 1.2f, 0.56f, 0.58f)
                 .Say(CraneName, "Get up, Grant. They're still in their seats. One more match.", 0.6f);
-            b.Shot("story_father", StoryCut.Dissolve, 1.2f, 1.6f, "").Cam(1.35f, 0.62f, 0.75f, 1.05f, 0.5f, 0.55f)
+            b.Shot("story_father", StoryCut.Dissolve, 1.2f, 1.6f, "").Cam(1.35f, 0.62f, 0.75f, 1.05f, 0.5f, 0.62f)
                 .Tell("I had made one phone call that week. It took ninety seconds.").Say("GRANT'S FATHER", "Grant. Come home, son.", 1.2f);
-            b.Shot("story_no", StoryCut.Cut, lead: 1.6f).Cam(1.35f, 0.5f, 0.45f, 1.05f, 0.5f, 0.52f)
+            b.Shot("story_no", StoryCut.Cut, lead: 1.6f).Cam(1.25f, 0.55f, 0.58f, 1.03f, 0.5f, 0.6f)
                 .Say(GrantName, "No.", 1f).Say(CraneName, "There is always another one.").Say(Kid, "Then we'll get to them first.", 1f);
-            b.Shot("story_crane_alone", StoryCut.Black, 1.2f, 2f, sfx: "story_phone", sfxAt: 0.6f).Cam(1.15f, 0.5f, 0.55f, 1f, 0.5f, 0.5f)
+            b.Shot("story_crane_alone", StoryCut.Black, 1.2f, 2f, sfx: "story_phone", sfxAt: 0.6f).Cam(1.15f, 0.5f, 0.55f, 1f, 0.5f, 0.6f)
                 .Tell("He rang every name he had. Nobody picked up.", 2.2f);
-            b.Shot("story_stayed", StoryCut.Black, 1.6f, 2.2f, KiteTheme).Cam(1.25f, 0.5f, 0.72f, 1f, 0.5f, 0.5f)
+            b.Shot("story_stayed", StoryCut.Black, 1.6f, 2.2f, KiteTheme).Cam(1.25f, 0.5f, 0.72f, 1f, 0.5f, 0.62f)
                 .Say(Kid, "You stayed.", 1.4f).Say(Me, "I stayed.", 2.4f);
-            b.Shot("story_kite", StoryCut.Dissolve, 2f, 4.6f, bed: "wind").Cam(1.1f, 0.5f, 0.5f, 1.3f, 0.52f, 0.42f);
+            b.Shot("story_kite_color", StoryCut.Dissolve, 2f, 5f, bed: "wind").Cam(1.1f, 0.5f, 0.5f, 1.3f, 0.52f, 0.42f);
         }
 
         static void BootsAgain(B b)
         {
-            b.Shot("story_last_boots", StoryCut.Black, 1.4f, 2f, KiteTheme).Cam(1.45f, 0.54f, 0.9f, 1f, 0.5f, 0.5f)
-                .Tell("{player} asked me to mind them until it was over.").Tell("It was over. They had fitted for years.", 1f);
+            b.Shot("story_last_boots", StoryCut.Black, 1.4f, 2f, KiteTheme).Cam(1.45f, 0.54f, 0.9f, 1.05f, 0.5f, 0.62f)
+                .Tell("{player} asked me to mind them until it was over.").Tell("It was over. They would have fitted for years by now.", 1f);
             b.Shot("story_child", lead: 2f).Cam(1f, 0.5f, 0.5f, 1.25f, 0.48f, 0.66f)
                 .Say("A SMALL VOICE", "How do you do it? How do you fly like that?", 0.8f).Say(Kid, "I'll tell you a secret. " + KiteLine, 1f);
-            b.Shot("story_new_chair", StoryCut.Black, 1.4f, 2f).Cam(1.2f, 0.52f, 0.7f, 1f, 0.5f, 0.5f)
+            b.Shot("story_new_chair", StoryCut.Black, 1.4f, 2f).Cam(1.2f, 0.52f, 0.7f, 1f, 0.5f, 0.62f)
                 .Tell("The next summer there was a new name on the card.").Tell("{player} was already in the chair.", 1.4f);
-            b.Shot("story_hill_color", StoryCut.Dissolve, 2.4f, 7f, bed: "wind").Cam(1.12f, 0.42f, 0.62f, 1f, 0.5f, 0.5f);
+            b.Shot("story_hill_color", StoryCut.Dissolve, 2.4f, 7f, bed: "wind").Cam(1.12f, 0.42f, 0.55f, 1f, 0.5f, 0.5f);
         }
     }
 }
