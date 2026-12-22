@@ -56,6 +56,23 @@ namespace Ringside.Animation.Pixel
 
         public PixelPath(float x, float y, int delay = 0) { StartX = x; StartY = y; Delay = Math.Max(0, delay); }
 
+        /// <summary><see cref="StartFrom"/> has run.</summary>
+        public bool Started { get; private set; }
+
+        /// <summary>Move the start of the path to where the body really is. Leading holds (legs that go nowhere)
+        /// hold there; the first leg that travels goes on to its own target.</summary>
+        public void StartFrom(float x, float y)
+        {
+            Started = true;
+            for (int i = 0; i < Legs.Count; i++)
+            {
+                var l = Legs[i];
+                if (l.X != StartX || l.Y != StartY) break;
+                l.X = x; l.Y = y; Legs[i] = l;
+            }
+            StartX = x; StartY = y;
+        }
+
         public PixelPath To(float x, float y, int frames, string sprite = null, int arc = 0, bool easeOut = false)
         {
             Legs.Add(new PathLeg { X = x, Y = y, Frames = Math.Max(1, frames), Sprite = sprite, Arc = arc, EaseOut = easeOut });

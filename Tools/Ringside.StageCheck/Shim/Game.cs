@@ -1,0 +1,206 @@
+// Silent stand-ins for the parts of the game the director talks to but which never move a wrestler.
+using System;
+using System.Collections.Generic;
+using Ringside.Animation.Pixel;
+using Ringside.Data;
+using Ringside.Sim;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Ringside.Animation
+{
+    public static class AnimationDataLoader
+    {
+        static AnimationDatabase _db;
+        public static AnimationDatabase Database => _db ?? (_db = AnimationDatabase.Load(a => null, null, new List<string>()));
+    }
+
+    public sealed class PixelWrestlerView
+    {
+        public string CurrentSprite;
+        public int SortingBase, Facing = 1, Lift;
+        public bool Visible = true;
+        public static PixelWrestlerView Build(Transform parent, PixelLook look) => new PixelWrestlerView();
+        public void SetSortingBase(int order) => SortingBase = order;
+        public void SetBlood(int level) { }
+        public void FlashWhite(int frames) { }
+        public void FrameTick() { }
+        public void SetVisible(bool visible) => Visible = visible;
+        public void Show(string sprite, int facing, int liftPx = 0, int shakePx = 0, bool shadow = true) { CurrentSprite = PixelPoseMap.SpriteFor(sprite); Facing = facing; Lift = liftPx; }
+    }
+
+    public static class PixelSprites
+    {
+        public static PixelLook LookFrom(WrestlerLook look, Archetype a, string name) => default;
+        public static Sprite ToSprite(PixelCanvas c, string name, Vector2 pivot) => new Sprite();
+        public static Vector2 PivotOf(PixelCanvas c) => default;
+    }
+
+    public sealed class WrestlerRig
+    {
+        public static WrestlerRig Build(Transform parent, string name, WrestlerLook look, int order) => new WrestlerRig();
+        public void SetSortingBase(int order) { }
+        public void ApplyPose(Pose p) { }
+    }
+}
+
+namespace Ringside.UI
+{
+    public static class PadNav { public static int ConsumedFrame = -1; }
+    public static class UiFormat { public static string ArchetypeName(Archetype a) => a.ToString(); }
+}
+
+namespace Ringside.Presentation
+{
+    public static class UiKit
+    {
+        public static Color Gold, TeamA, TeamB;
+        public static VisualElement Root => null;
+    }
+
+    public static class MatchTime
+    {
+        public static float Speed = 1f;
+        public static float DeltaTime => Time.deltaTime * Speed;
+    }
+
+    public static class Music
+    {
+        public static void BeginMatchShaping(bool quietStart) { }
+        public static void DropOut() { }
+        public static void PlayComeback() { }
+        public static void PlayDefeat() { }
+        public static void PlayEntrance(Archetype a) { }
+        public static void PlayFightBed() { }
+        public static void PlayShowdown(float level = 1f) { }
+        public static void PlaySting() { }
+        public static void SetMatchShape(float goal) { }
+        public static void SlamBack() { }
+    }
+
+    public sealed class CameraRig
+    {
+        public readonly Transform transform = new Transform();
+        public Vector2? FocusPx;
+        public float TargetX;
+        public object Cam => null;
+        public static CameraRig Ensure() => new CameraRig();
+        public void SetPixelMode(bool on) { }
+        public void SetBackground(Color c) { }
+        public void Shake(float amplitude) { }
+        public void PunchZoom(float fraction) { }
+        public void Nudge(int px, int frames = 2) { }
+        public void SnapTo(float x) { }
+    }
+
+    public interface IArenaView
+    {
+        Color SkyColor { get; }
+        void SetIntensity(float crowd);
+        void Pop(float strength = 1f);
+        void HandsUp(float seconds);
+        void Ovation(float seconds);
+        void SettleCrowd();
+    }
+
+    public class ArenaView : IArenaView
+    {
+        public Color SkyColor => default;
+        public static ArenaView Build(Transform parent, int tier, int seed) => new ArenaView();
+        public void SetIntensity(float crowd) { }
+        public void Pop(float strength = 1f) { }
+        public void HandsUp(float seconds) { }
+        public void Ovation(float seconds) { }
+        public void SettleCrowd() { }
+    }
+
+    public sealed class PixelArenaView : ArenaView
+    {
+        public static PixelArenaView Build(Transform parent, int tier, int seed, ArenaVenue venue) => new PixelArenaView();
+        public void SetRopes(List<RopeFlex> flex) { }
+        public void SetTitantron(Color c) { }
+        public void ShakeBarricade() { }
+        public void FrameTick() { }
+    }
+
+    public sealed class PixelFx : Component
+    {
+        public void Spawn(PixelFxKind kind, Vector3 world, bool flip = false) { }
+        public void FrameTick() { }
+    }
+
+    public sealed class ImpactFx : Component { public void SpeedLines(Vector3 at, float strength, Color color) { } }
+
+    public sealed class PixelRefCount
+    {
+        public static PixelRefCount Build(Transform parent, Transform camera) => new PixelRefCount();
+        public void Show(int count) { }
+        public void Hide() { }
+        public void FrameTick() { }
+    }
+
+    public sealed class MatchAudio
+    {
+        public static MatchAudio Ensure(Transform parent) => new MatchAudio();
+        public void StartCrowd(float intensity01) { }
+        public void StopAll() { }
+        public void SetCrowd(double crowd) { }
+        public void Roar(float strength) { }
+        public void Gasp() { }
+        public void Sting() { }
+        public void Fanfare() { }
+        public void RingBell() { }
+        public void Pop(float strength = 1f) { }
+        public void Impact(bool heavy) { }
+        public void Chair() { }
+        public void Table() { }
+        public void Horn() { }
+        public void Tick() { }
+    }
+
+    public sealed class SubmissionCueStub { public void Hide() { } public void Set(float tension, float pulse, string line) { } }
+
+    public sealed class MatchHud
+    {
+        public Action<float> OnSpeed; public Action OnSkip, OnSkipEntrance;
+        public MatchPauseMenu Pause;
+        public readonly VisualElement Root = new VisualElement();
+        public readonly SubmissionCueStub Submission = new SubmissionCueStub();
+        public bool CaptionVisible => false;
+        public void AddCommentary(string line, Color? color = null) { }
+        public void Banner(string text, string sub, Color color, float realSeconds) { }
+        public void MoveCaption(string text, string sub, Color accent, bool heavy, float realSeconds) { }
+        public void PlaceCaption(Vector2 panelPos) { }
+        public void ClearCommentary() { }
+        public void Destroy() { }
+        public void Flash(float alpha, float realSeconds) { }
+        public void HideBanner() { }
+        public void HideEntranceCard() { }
+        public void ShowEntranceCard(string name, string line2, string line3, Color accent) { }
+        public void SetClock(double seconds) { }
+        public void SetCrowd(double crowd) { }
+        public void SetEntranceMode(bool on) { }
+        public void SetFalls(string score) { }
+        public void SetMode(string mode) { }
+        public void SetMomentum(double a, double b) { }
+        public void SetNames(string a, string b) { }
+        public void SetSkipLabel(string text) { }
+        public void SetSpeed(float speed) { }
+        public void SetTitle(string t) { }
+        public void ShowControls(bool speed) { }
+        public void Tick() { }
+    }
+
+    public sealed class MatchPauseMenu
+    {
+        public static bool IsOpen => false;
+        public MatchPauseMenu(Action<float> pick, Func<float> speed, Action skip) { }
+    }
+
+    public static class ResultsPanel
+    {
+        public static void Hide() { }
+        public static void Show(MatchSummary s, Action onHighlights, Action onReplay, Action onContinue) { }
+        public static VisualElement StarsCard(double stars, string title) => new VisualElement();
+    }
+}

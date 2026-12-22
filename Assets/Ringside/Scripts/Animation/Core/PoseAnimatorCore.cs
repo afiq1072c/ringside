@@ -91,6 +91,10 @@ namespace Ringside.Animation
             _keyRootStart = RootX;
         }
 
+        /// <summary>Zero the travel so far without it coming back: the playing sequence's lunge carries on from here.
+        /// (Setting <see cref="RootX"/> alone does not stick, the next frame works it out again from the keyframe.)</summary>
+        public void HoldRoot() { _keyRootStart -= RootX; RootX = 0f; }
+
         public void Stop() { if (_seq != null) HeldPoseName = DisplayPoseName; _seq = null; _from.CopyFrom(_base); }
 
         /// <summary>Torso squash punch (scale x up, y down), decaying over Balance.SquashFrames.</summary>
