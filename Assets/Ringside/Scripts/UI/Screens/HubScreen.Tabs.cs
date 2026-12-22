@@ -418,6 +418,7 @@ namespace Ringside.UI
             c.Add(UiKit.Text(o.Headline, 24, null, true));
             c.Add(UiKit.Text(o.PromotionName, 16, UiKit.Muted, true));
             if (!string.IsNullOrEmpty(o.Description)) c.Add(UiKit.Text(o.Description, 16));
+            if (o.Kind == OfferKind.Booking && o.Booking != BookingKind.TournamentSlot) c.Add(UiKit.Text(CareerManager.ChosenBookingNote, 14));
             c.Add(UiKit.Spacer(6));
             if (!contract || !string.IsNullOrEmpty(o.OpponentName))
             {

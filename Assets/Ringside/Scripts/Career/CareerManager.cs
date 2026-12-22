@@ -253,7 +253,7 @@ namespace Ringside.Career
             foreach (var o in _s.Offers)
             {
                 if (o.Kind == OfferKind.Contract || !IsInjured)
-                    l.Add(new CareerAction { Type = CareerActionType.AcceptOffer, OfferId = o.Id, Label = "Accept: " + o.Headline, Description = o.Description });
+                    l.Add(new CareerAction { Type = CareerActionType.AcceptOffer, OfferId = o.Id, Label = "Accept: " + o.Headline, Description = o.Kind == OfferKind.Booking ? o.Description + " " + ChosenBookingNote : o.Description });
             }
             if (!IsInjured)
                 foreach (StatType st in Enum.GetValues(typeof(StatType)))
@@ -397,6 +397,7 @@ namespace Ringside.Career
             var pm = PlanMatch();
             if (pm != null)
             {
+                pm.IsQuick = _quick;
                 if (_o.InteractiveMatches && !_s.SimpleMode)
                 {
                     _pending = pm;
@@ -520,9 +521,10 @@ namespace Ringside.Career
                     ApplyEventOption(e, Math.Max(0, Math.Min(e.Options.Count - 1, opt)), true);
                 }
                 QuickSpend();
+                _quick = true;
                 return Perform(ChooseQuickAction());
             }
-            finally { _collectMissed = prev; }
+            finally { _collectMissed = prev; _quick = false; }
         }
 
         static bool IsPersonalChoice(CareerEventKind k) => k == CareerEventKind.ExcursionOffer || k == CareerEventKind.ExcursionReturn || k == CareerEventKind.YearGoal;
@@ -632,6 +634,7 @@ namespace Ringside.Career
             gain = Math.Min(gain, Math.Max(0, cap - cur));
             p.SetStat(st, cur + gain);
             p.Wear = Math.Min(Balance.WearMax, p.Wear + Balance.TrainWear);
+            _s.LastTrainedWeek = _s.Week;
             if (_s.Protege.Active) GrowProtege(Balance.ProtegeTrainBonus);
         }
 

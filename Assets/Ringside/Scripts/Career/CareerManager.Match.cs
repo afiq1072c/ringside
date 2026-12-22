@@ -91,7 +91,12 @@ namespace Ringside.Career
             if (_s.Excursion.Active) return PlanExcursion(rng, pd);
 
             var b = _ctx.Booking;
-            if (b != null && b.Kind == OfferKind.Booking && b.Booking != BookingKind.TournamentSlot) return PlanBooking(b, rng);
+            if (b != null && b.Kind == OfferKind.Booking && b.Booking != BookingKind.TournamentSlot)
+            {
+                var chosen = PlanBooking(b, rng);
+                if (chosen != null) chosen.PlayerChose = !_quick;
+                return chosen;
+            }
 
             if (b == null && !_s.Tournament.Active && (!_s.FinalRun.Active || _s.FinalRun.WeeksRemaining > 0))
             {
@@ -540,6 +545,7 @@ namespace Ringside.Career
 
             // Popularity / prestige / confidence
             double mult = GainMultiplier() * (pm.IsBigShow ? Balance.BigShowMultiplier : 1.0) * (pm.IsDreamMatch ? Balance.DreamMatchGainMultiplier : 1.0);
+            double quick = pm.IsQuick ? Balance.QuickWeekGain : 1.0; // nobody was minding the details
             double starBonus = (stars - Balance.StarsPivot) * Balance.PopPerStar;
             double pop;
             bool streakCapped = p.LosingStreak > Balance.LosingStreakPenaltyCap;
@@ -555,10 +561,10 @@ namespace Ringside.Career
             }
             if (won && _s.Partner.CarryArc && !pm.IsTag) pop += Balance.CarryArcPopularityBonus;
             double draw = CharismaDraw(p.Charisma, pm.Tier);
-            AddPopularity(pop > 0 ? pop * mult * draw : pop);
+            AddPopularity(pop > 0 ? pop * mult * draw * quick : pop);
             double prest = (won ? Balance.PrestigeWin[pm.Tier] : Balance.PrestigeLoss[pm.Tier]) + Math.Max(0, stars - Balance.StarsPivot) * Balance.PrestigePerStar;
             if (learning && !won) prest = Math.Max(0, stars - Balance.StarsPivot) * Balance.PrestigePerStar;
-            AddPrestige(prest * mult);
+            AddPrestige(prest > 0 ? prest * mult * quick : prest * mult);
             if (won) AddConfidence(Balance.ConfidenceWin);
             else if (!streakCapped && !learning) AddConfidence(-Balance.ConfidenceLoss + StoryComfort);
             int pay = Balance.TierPay[pm.Tier];
@@ -572,6 +578,7 @@ namespace Ringside.Career
             if (!pm.IsTag && opp != null && !learning) UpdateRivalry(opp, pm, rec, won, stars);
             if (pm.IsTitleMatch) ResolveTitle(pm, rec, won, stars);
             if (won && pm.Label == Balance.LabelContender) EarnTitleShot(pm);
+            ChosenBookingReward(pm, result); // judged on how fresh the wrestler went in
             WearAndInjury(pm);
             if (pm.IsTournament) ResolveTournament(pm, won);
             BookerAfterMatch(pm, won);
