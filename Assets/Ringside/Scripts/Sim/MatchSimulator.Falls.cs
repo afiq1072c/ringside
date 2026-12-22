@@ -20,32 +20,43 @@ namespace Ringside.Sim
         /// <summary>Falls <paramref name="team"/> has won so far.</summary>
         public int FallsWon(int team) => _fallsWon[team];
         /// <summary>Falls needed to win this match.</summary>
-        public int FallsToWin => _cfg.Stipulation == MatchStipulation.TwoOutOfThreeFalls ? 2 : 1;
+        public int FallsToWin => _cfg.Stipulation == MatchStipulation.TwoOutOfThreeFalls ? 2 : IronMan ? (_overtime ? _overtimeTarget : int.MaxValue) : 1;
 
         /// <summary>Ticks since this fall's bell: every beat, finisher and time limit reads this, not the match clock.</summary>
         int FallTick => _tick - _fallStart;
 
-        void SetFallNearFalls() =>
-            _nearFallCap = FallsToWin == 1 ? _result.NearFallCap : Math.Min(_result.NearFallCap, Balance.TwoFallsNearFallCap[_fall - 1]);
+        /// <summary>A match that can go past one fall.</summary>
+        bool Falls => _cfg.Stipulation == MatchStipulation.TwoOutOfThreeFalls || IronMan;
+
+        void SetFallNearFalls()
+        {
+            int i = Math.Min(_fall, Balance.TwoFallsNearFallCap.Length) - 1;
+            _nearFallCap = !Falls ? _result.NearFallCap : Math.Min(_result.NearFallCap, IronMan ? Balance.IronManNearFallCap : Balance.TwoFallsNearFallCap[i]);
+        }
 
         void SetFallLength()
         {
-            double f = FallsToWin == 1 ? 1.0 : Balance.TwoFallsLength[_fall - 1];
+            // iron man falls vary (a quick pin, then a long war), so the score at the limit isn't the same every night
+            double f = !Falls ? 1.0 : IronMan ? (_fall == 1 ? Balance.IronManFirstFallLength : Balance.IronManFallLength) * (1 + Balance.IronManFallVariance * (2 * Roll() - 1))
+                     : Balance.TwoFallsLength[_fall - 1];
             _targetTicks = (int)Math.Round(_baseTargetTicks * f);
             _minTicks = (int)Math.Round(Balance.MinMatchTicks * f);
             _maxTicks = (int)Math.Round(Balance.MaxMatchTicks * f);
         }
 
-        /// <summary>Second fall only: the side a fall down digs in (positive for them, negative for the leader).</summary>
+        /// <summary>The second fall of three, or any iron man fall: the side behind digs in (positive for them, negative
+        /// for the leader).</summary>
         double SecondWindBias(int team, double bias)
         {
-            if (_fall != 2) return 0;
+            if (IronMan ? _fallsWon[0] == _fallsWon[1] : _fall != 2) return 0;
+            if (IronMan && _tick >= Balance.IronManTicks * Balance.IronManDesperation) bias *= 2; // chasing the clock
             return _fallsWon[team] < _fallsWon[Other(team)] ? bias : -bias;
         }
 
         void ScoreFall(int team, int winner, int loser, FinishType ft, string finishName, BodyPart part)
         {
             _result.Falls[team] = ++_fallsWon[team];
+            _lastScorer[team] = winner; _lastVictim[team] = loser;
             Pop(1.0);
             Emit(new MatchEvent { Type = MatchEventType.Fall, Actor = winner, Target = loser, MoveName = finishName, Value = _fall,
                                   Detail = ft == FinishType.Submission ? "submission" : "pinfall", BodyPart = part });

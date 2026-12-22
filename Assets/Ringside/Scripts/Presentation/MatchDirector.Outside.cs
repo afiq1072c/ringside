@@ -176,6 +176,7 @@ namespace Ringside.Presentation
                 {
                     case MatchEventType.RefCount:
                         _refCount?.Show((int)e.Value);
+                        if (_cfg.Stipulation == MatchStipulation.Hardcore) break; // no count-outs: nothing to count
                         _ref?.OutsideCount((int)e.Value, OutsideX());
                         if (e.Value >= Balance.PixelRefCountHotFrom) _audio.Pop(0.3f);
                         break;

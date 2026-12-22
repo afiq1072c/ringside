@@ -69,7 +69,9 @@ namespace Ringside.Presentation
             string stakes = billing != null ? billing : cfg.Stakes == Stakes.Standard ? (cfg.IsTag ? "Tag Team Match" : "Singles Match") :
                 cfg.Stakes == Stakes.Title ? "TITLE MATCH" : cfg.Stakes == Stakes.Grudge ? "GRUDGE MATCH" : "Tournament";
             string arena = string.IsNullOrEmpty(cfg.ArenaName) ? "" : " | " + cfg.ArenaName;
-            string rules = cfg.Stipulation == MatchStipulation.TwoOutOfThreeFalls ? " | 2 out of 3 falls" : "";
+            string rules = cfg.Stipulation == MatchStipulation.TwoOutOfThreeFalls ? " | 2 out of 3 falls"
+                         : cfg.Stipulation == MatchStipulation.Hardcore ? " | HARDCORE"
+                         : cfg.Stipulation == MatchStipulation.IronMan ? " | IRON MAN" : "";
             return tiers[Mathf.Clamp(cfg.Tier, 0, 3)] + " | " + stakes + rules + arena;
         }
 

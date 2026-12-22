@@ -18,7 +18,7 @@ namespace Ringside.Presentation
         void ShowFallScore(int a, int b)
         {
             _shownFallsA = a; _shownFallsB = b;
-            if (_sim != null && _sim.FallsToWin > 1) _hud.SetFalls(a + " - " + b);
+            if (_sim != null && (_sim.FallsToWin > 1 || _cfg.Stipulation == MatchStipulation.IronMan)) _hud.SetFalls(a + " - " + b);
             else _hud.SetFalls("");
         }
 
@@ -43,12 +43,42 @@ namespace Ringside.Presentation
             _arena.Pop(1f);
             _audio.Pop(1f);
             SyncFallScore();
-            string ordinal = (int)fall.Value == 1 ? "FIRST FALL" : "SECOND FALL";
+            string ordinal = _cfg.Stipulation == MatchStipulation.IronMan ? "FALL" : (int)fall.Value == 1 ? "FIRST FALL" : "SECOND FALL";
             _hud.Banner(ordinal + "!", TeamName(winner.Team) + "  |  " + _shownFallsA + " - " + _shownFallsB, UiKit.Gold, Real(Balance.FallHoldSeconds));
             loser.Core.SetPose(PoseNames.Down);
             winner.Anim.Rebase();
             winner.Core.Play(Db.Moves.Move("Taunt"));
             yield return WaitScaled(Balance.FallHoldSeconds);
+        }
+
+        /// <summary>Iron man: the clock runs out with one side ahead.</summary>
+        IEnumerator TimeLimitSequence(MatchEvent end)
+        {
+            var winner = View(end.Actor); var loser = View(end.Target);
+            SyncFallScore();
+            _refCount?.Hide();
+            _ref?.CallForBell();
+            _audio.RingBell();
+            _arena.Pop(1f);
+            _audio.Pop(1f);
+            if (winner == null) yield break;
+            _hud.Banner("TIME!", TeamName(winner.Team) + " wins  " + _shownFallsA + " - " + _shownFallsB, UiKit.Gold, Real(Balance.PinHoldSeconds));
+            _scripted = true;
+            winner.Anim.Rebase();
+            winner.Core.Play(Db.Moves.Move("Celebrate"));
+            for (int i = 0; i < 4; i++)
+                if (_views[i] != null && _views[i] != winner && _views[i].Team == winner.Team) _views[i].Core.Play(Db.Moves.Move("Celebrate"));
+            loser?.Core.SetPose(PoseNames.Down);
+            yield return WaitScaled(Balance.PinHoldSeconds);
+            _scripted = false;
+        }
+
+        void OvertimeCall()
+        {
+            _hud.Banner("SUDDEN DEATH", "the next fall wins", new Color(1f, 0.45f, 0.3f), Real(1.6f));
+            _audio.RingBell();
+            _arena.Pop(1f);
+            _audio.Pop(1f);
         }
 
         IEnumerator FallStartSequence(MatchEvent start)
@@ -59,7 +89,8 @@ namespace Ringside.Presentation
             _scripted = false;
             ReleaseAllLazy();
             PlaceAll(spread: true);
-            string title = (int)start.Value >= 3 ? "DECIDING FALL" : "SECOND FALL";
+            string title = _cfg.Stipulation == MatchStipulation.IronMan ? (_sim.InOvertime ? "SUDDEN DEATH" : "NEXT FALL")
+                         : (int)start.Value >= 3 ? "DECIDING FALL" : "SECOND FALL";
             _hud.Banner(title, _shownFallsA + " - " + _shownFallsB, Color.white, Real(Balance.FallStartSeconds));
             _audio.RingBell();
             _arena.Pop(0.6f);

@@ -34,6 +34,7 @@ namespace Ringside.Presentation
             var scorerSnap = Snap(cfg, r.WinnerSlot);
             string finish = r.FinishType == FinishType.Submission ? "by submission" : "by pinfall";
             string how = scorerSnap != null ? $"{scorer} beat {loser} {finish} with the {scorerSnap.FinisherName}" : finish;
+            if (r.FinishType == FinishType.TimeLimit) how = $"{winnerName} won on falls when time ran out";
 
             panel.Add(UiKit.Label("WINNER", 26, UiKit.Muted, true));
             var w = UiKit.Label(winnerName.ToUpperInvariant(), 64, r.WinningTeam == 0 ? UiKit.TeamA : UiKit.TeamB, true);
@@ -42,8 +43,8 @@ namespace Ringside.Presentation
             var hl = UiKit.Label(how + "  (" + MatchPacing.FormatClock(MatchPacing.ClockSeconds(r.Ticks)) + ")", 26, Color.white);
             hl.style.unityTextAlign = TextAnchor.MiddleCenter;
             panel.Add(hl);
-            if (cfg.Stipulation == MatchStipulation.TwoOutOfThreeFalls)
-                panel.Add(UiKit.Label("Two out of three falls: " + r.Falls[r.WinningTeam] + " - " + r.Falls[1 - r.WinningTeam], 26, UiKit.Gold, true));
+            if (cfg.Stipulation == MatchStipulation.TwoOutOfThreeFalls || cfg.Stipulation == MatchStipulation.IronMan)
+                panel.Add(UiKit.Label((cfg.Stipulation == MatchStipulation.IronMan ? "Iron man: " : "Two out of three falls: ") + r.Falls[r.WinningTeam] + " - " + r.Falls[1 - r.WinningTeam], 26, UiKit.Gold, true));
 
             var stars = UiKit.Stars(q.DisplayStars, 54);
             stars.style.marginTop = 22; stars.style.marginBottom = 8;
