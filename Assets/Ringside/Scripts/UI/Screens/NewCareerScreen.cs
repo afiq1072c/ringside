@@ -182,7 +182,7 @@ namespace Ringside.UI
             pathRow.Add(UiKit.Button("Open road", () => { _dojo = false; Refresh(); }, !_dojo ? UiKit.Blue : UiKit.PaperDim, !_dojo ? UiKit.Paper : UiKit.Ink));
             pathRow.Add(UiKit.Button("Young Lion dojo", () => { _dojo = true; Refresh(); }, _dojo ? UiKit.Blue : UiKit.PaperDim, _dojo ? UiKit.Paper : UiKit.Ink));
             pathCard.Add(pathRow);
-            pathCard.Add(UiKit.Text(_dojo ? "Learn the hard way: wrestle seniors who will mostly beat you. Losses cost nothing. Good matches earn the dojo's respect and a head start when you graduate."
+            pathCard.Add(UiKit.Text(_dojo ? "Learn the hard way: wrestle seniors who will mostly beat you. Losses cost nothing. You improve every week, and beating your classmate in the graduation match gets you out."
                                           : "Straight into the backyard scene: take offers, win, climb.", 15, UiKit.Muted));
 
             var diffCard = UiKit.Card(UiKit.Paper, 18);
