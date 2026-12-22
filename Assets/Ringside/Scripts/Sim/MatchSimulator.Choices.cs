@@ -32,7 +32,16 @@ namespace Ringside.Sim
         static double Lean(double fit) => fit * (fit > 0 ? Balance.PlanGoodHitBias : Balance.PlanBadHitBias);
 
         /// <summary>The attacker's plan helps or hurts the hit; a right defensive read works the other way.</summary>
-        double PlanHitBias(int atkTeam) => Lean(_planFit[atkTeam]) - Lean(_planFit[Other(atkTeam)]);
+        double PlanHitBias(int atkTeam) => Lean(_planFit[atkTeam]) - Lean(_planFit[Other(atkTeam)]) + PlanTiming(atkTeam);
+
+        /// <summary>A slow burn or a fast start: the plan's own lean on its side's offense, by how far in we are.</summary>
+        double PlanTiming(int team)
+        {
+            int p = (int)PlanOf(team);
+            if (p == 0) return 0;
+            if (FallTick < _targetTicks * Balance.PlanEarlyEnd) return Balance.PlanEarlyHitBias[p];
+            return FallTick > _targetTicks * Balance.PlanLateStart ? Balance.PlanLateHitBias[p] : 0;
+        }
 
         double ChoiceWeight(int slot, int team, MoveDef mv)
         {

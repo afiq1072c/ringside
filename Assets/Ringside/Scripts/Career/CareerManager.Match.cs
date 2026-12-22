@@ -578,9 +578,11 @@ namespace Ringside.Career
             bool hard = pm.IsTitleMatch || pm.IsGrudge || pm.IsTournament || pm.IsFinalMatch || pm.IsDreamMatch || pm.Config.Stipulation != MatchStipulation.Standard;
             double w = Balance.WearPerMatch + (hard ? Balance.WearPerHardMatch : 0);
             w *= 1 + p.StubbornLevel * Balance.StubbornWearPerLevel;
-            p.Wear = Math.Min(Balance.WearMax, p.Wear + (int)Math.Round(w));
+            int plan = (int)pm.Config.PlanA;
+            p.Wear = Math.Max(0, Math.Min(Balance.WearMax, p.Wear + (int)Math.Round(w) + Balance.PlanWear[plan]));
             var rng = CareerRng.For(_s.Seed, _s.Week, CareerRng.StreamMatch, 5);
             double chance = (Balance.InjuryBaseChance + p.Wear * Balance.InjuryPerWear) * Balance.DifficultyInjury[(int)_s.Difficulty];
+            chance *= Balance.PlanInjuryMultiplier[plan];
             if (pm.Tier == 0) chance *= Balance.InjuryLawlessMultiplier;
             if (p.SurgeryProtectWeeks > 0) chance *= Balance.FallSurgeryInjuryMultiplier;
             if (!DisableInjuries && rng.NextDouble() < chance)

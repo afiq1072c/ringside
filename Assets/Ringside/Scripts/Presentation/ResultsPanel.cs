@@ -46,6 +46,16 @@ namespace Ringside.Presentation
             if (cfg.Stipulation == MatchStipulation.TwoOutOfThreeFalls || cfg.Stipulation == MatchStipulation.IronMan)
                 panel.Add(UiKit.Label((cfg.Stipulation == MatchStipulation.IronMan ? "Iron man: " : "Two out of three falls: ") + r.Falls[r.WinningTeam] + " - " + r.Falls[1 - r.WinningTeam], 26, UiKit.Gold, true));
 
+            string debrief = GamePlans.Debrief(cfg);
+            if (debrief.Length > 0)
+            {
+                var d = UiKit.Label(debrief, 22, UiKit.Gold);
+                d.style.unityTextAlign = TextAnchor.MiddleCenter;
+                d.style.whiteSpace = WhiteSpace.Normal;
+                d.style.maxWidth = 900; d.style.marginTop = 10;
+                panel.Add(d);
+            }
+
             var stars = UiKit.Stars(q.DisplayStars, 54);
             stars.style.marginTop = 22; stars.style.marginBottom = 8;
             panel.Add(stars);

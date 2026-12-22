@@ -7,12 +7,24 @@ namespace Ringside
         public const bool GamePlanEnabled = true;
 
         /// <summary>A stat this far below (or above) the opponent's own average is a clear weakness (fit = 1).</summary>
-        public const double PlanFitStatGap = 10.0;
+        public const double PlanFitStatGap = 7.0;
         /// <summary>Go for broke: how far the opposition must out-stat you for the gamble to be fully right.</summary>
-        public const double PlanUnderdogStatGap = 8.0;
+        public const double PlanUnderdogStatGap = 6.0;
         /// <summary>Hit-roll bias at full fit. A wrong plan costs more than a right one gains, so guessing is not free.</summary>
         public const double PlanGoodHitBias = 0.045;
         public const double PlanBadHitBias = 0.055;
+        // ---- the trade each plan makes, win or lose its read. Indexed by GamePlan: none, leg, strike, wear, broke.
+        /// <summary>Hit-roll lean in the first <see cref="PlanEarlyEnd"/> of the match, and after <see cref="PlanLateStart"/>.</summary>
+        public static readonly double[] PlanEarlyHitBias = { 0, -0.07, 0.07, 0, 0 };
+        public static readonly double[] PlanLateHitBias = { 0, 0.02, 0.01, 0, 0 };
+        public const double PlanEarlyEnd = 0.35, PlanLateStart = 0.65;
+        public static readonly double[] PlanStars = { 0, 0.2, -0.25, -0.3, 0.35 };
+        /// <summary>Extra body wear from the match (negative = saved).</summary>
+        public static readonly int[] PlanWear = { 0, 0, 0, -3, 4 };
+        public static readonly double[] PlanInjuryMultiplier = { 1, 1, 1, 0.6, 1.5 };
+
+        /// <summary>A strength this pronounced (fit at or below minus this) is worth a warning in the scouting.</summary>
+        public const double PlanWarnFit = 0.6;
         /// <summary>|Fit| at which commentary says the plan is paying off or backfiring.</summary>
         public const double PlanCallFit = 0.3;
         /// <summary>...and not before this share of the match.</summary>
