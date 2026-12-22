@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace Ringside.Presentation
 {
-    /// <summary>End-of-match panel: winner, finish, Match Quality stars with the 5-Star Formula breakdown, and Watch Highlights / Replay Match / Continue.</summary>
+    /// <summary>End-of-match panel: winner, finish, Match Quality stars with one sentence on why, and Watch Highlights / Replay Match / Continue.</summary>
     public static class ResultsPanel
     {
         static VisualElement _current;
@@ -51,21 +51,11 @@ namespace Ringside.Presentation
             panel.Add(stars);
             panel.Add(UiKit.Label($"{q.DisplayStars:0.0} STARS", 34, UiKit.Gold, true));
 
-            var breakdown = UiKit.Column(Align.Stretch);
-            breakdown.style.width = 780; breakdown.style.marginTop = 14;
-            Line(breakdown, "Pre-match hype", q.Hype.Total, Balance.HypeMax, $"rivalry {q.Hype.Rivalry:0.00} | stakes {q.Hype.Stakes:0.00} | crowd {q.Hype.Crowd:0.00} | moment {q.Hype.CareerMoment:0.00}");
-            Line(breakdown, "Internal logic", q.InternalLogic, Balance.InternalLogicMax, "selling, callbacks, traits");
-            Line(breakdown, "Shape", q.Shape, Balance.ShapeMax, "build-up and near-falls");
-            Line(breakdown, "Crowd", q.CrowdInvestment, Balance.CrowdInvestmentMax, "how hot they got");
-            Line(breakdown, "Finish", q.FinishPayoff, Balance.FinishPayoffMax, "payoff of the ending");
-            Line(breakdown, "Novelty", q.Novelty, Balance.NoveltyMax, "variety and chemistry");
-            panel.Add(breakdown);
-            if (!string.IsNullOrEmpty(q.Notes))
-            {
-                var notes = UiKit.Label(q.Notes, 18, UiKit.Muted);
-                notes.style.marginTop = 8; notes.style.unityTextAlign = TextAnchor.MiddleCenter;
-                panel.Add(notes);
-            }
+            var why = UiKit.Label(QualitySentence.For(q), 24, Color.white);
+            why.style.marginTop = 14; why.style.maxWidth = 820;
+            why.style.whiteSpace = WhiteSpace.Normal;
+            why.style.unityTextAlign = TextAnchor.MiddleCenter;
+            panel.Add(why);
 
             var buttons = UiKit.Row(Justify.Center);
             buttons.style.marginTop = 26;
@@ -76,25 +66,6 @@ namespace Ringside.Presentation
             buttons.Add(next);
             panel.Add(buttons);
             UiKit.Pop(panel, 0.3f);
-        }
-
-        static void Line(VisualElement parent, string label, double value, double max, string detail)
-        {
-            var row = UiKit.Row(Justify.SpaceBetween);
-            row.style.marginTop = 4;
-            var name = UiKit.Label(label, 22, Color.white, true);
-            name.style.width = 200;
-            row.Add(name);
-            var bar = UiKit.Bar(260, 18, UiKit.Gold, out var fill);
-            UiKit.SetBar(fill, max > 0 ? (float)(value / max) : 0f);
-            row.Add(bar);
-            var v = UiKit.Label($"{value:0.00} / {max:0.0}", 20, Color.white);
-            v.style.width = 110; v.style.marginLeft = 10;
-            row.Add(v);
-            var d = UiKit.Label(detail, 16, UiKit.Muted);
-            d.style.width = 190;
-            row.Add(d);
-            parent.Add(row);
         }
 
         static WrestlerSnapshot Snap(MatchConfig cfg, int slot)

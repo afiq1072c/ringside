@@ -137,6 +137,8 @@ namespace Ringside.UI
         }
 
         public void ShowNewCareer() => Router.Show(new NewCareerScreen());
+        /// <summary>The look editor for the running career.</summary>
+        public void ShowRestyle() { if (Career != null && !Busy) Router.Show(new NewCareerScreen(true)); }
 
         /// <summary>START GAME: a slow fade to black, the story's opening, then its last question: "What do I call you?"</summary>
         public void StartGame() => StoryPlayer.FromTitle(this, () =>
