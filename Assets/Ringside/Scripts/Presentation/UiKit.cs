@@ -146,6 +146,9 @@ namespace Ringside.Presentation
             if (minWidth > 0) b.style.minWidth = minWidth;
             b.RegisterCallback<MouseEnterEvent>(_ => { if (b.enabledSelf) b.style.backgroundColor = Color.Lerp(c, Color.white, 0.2f); });
             b.RegisterCallback<MouseLeaveEvent>(_ => b.style.backgroundColor = c);
+            b.RegisterCallback<PointerDownEvent>(_ => b.style.scale = new Scale(new Vector3(Balance.UiButtonPressScaleX, Balance.UiButtonPressScaleY, 1)), TrickleDown.TrickleDown);
+            b.RegisterCallback<PointerUpEvent>(_ => b.style.scale = new Scale(Vector3.one));
+            b.RegisterCallback<PointerLeaveEvent>(_ => b.style.scale = new Scale(Vector3.one));
             return b;
         }
 
