@@ -148,10 +148,29 @@ namespace Ringside.Animation.Pixel
         public static PixelCanvas PaintSkeleton(PixelLook look, PixelSkeleton pose)
         {
             var idx = PaintIndices(look, pose);
+            if (!look.Referee) GearTrim(idx, N, N);
             var pal = Palette(look);
             var c = new PixelCanvas(N, N);
             for (int i = 0; i < idx.Length; i++) if (idx[i] != None) c.Pixels[i] = pal[idx[i]];
             return c;
+        }
+
+        /// <summary>
+        /// Gear edges a match-sized sprite can still carry, to match the life-size cutscene art: a white line round
+        /// the top of each boot and a light waistband on the trunks, wherever bare skin meets them. Colour only; the
+        /// silhouette and every pose are unchanged. <paramref name="idx"/> holds palette indices.
+        /// </summary>
+        public static void GearTrim(byte[] idx, int w, int h)
+        {
+            for (int y = h - 1; y > 0; y--) // bottom up, so a trimmed pixel never counts as skin for the one below
+                for (int x = 0; x < w; x++)
+                {
+                    int i = y * w + x;
+                    byte above = idx[i - w];
+                    if (above != Skin && above != SkinShade && above != SkinLight) continue;
+                    if (idx[i] == Boot || idx[i] == BootShade || idx[i] == Pad) idx[i] = idx[i] == BootShade ? WhiteShade : White;
+                    else if (idx[i] == Trunk) idx[i] = TrunkLight;
+                }
         }
 
         /// <summary>
