@@ -571,7 +571,7 @@ namespace Ringside.Presentation
                 Config = _cfg, Result = result, Quality = quality, HighlightIndices = highlights,
                 Interventions = new List<RecordedIntervention>(_recorded), Options = _opts,
             };
-            _hud.ShowControls(false, false);
+            _hud.ShowControls(false);
             _hud.SetSkipLabel("Match over");
             try { MatchPresented?.Invoke(LastSummary); } catch (Exception e) { Debug.LogException(e); }
 
@@ -941,7 +941,7 @@ namespace Ringside.Presentation
             if (interventions != null) foreach (var iv in interventions) _sim.ScheduleIntervention(iv.Tick, iv.Team, iv.Kind, iv.Arg);
             _highlightMode = true;
             _hud.SetMode("HIGHLIGHTS");
-            _hud.ShowControls(false, false);
+            _hud.ShowControls(false);
             _hud.SetSkipLabel("Skip highlights");
             SetSpeed(Balance.HighlightPlaybackSpeed);
             _running = true;
