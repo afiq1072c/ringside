@@ -66,6 +66,8 @@ namespace Ringside.Career
         public int Head, Gear, Body;
         public bool CustomPads;
         public int Pads;
+
+        public LookChoice Copy() => (LookChoice)MemberwiseClone();
     }
 
     /// <summary>The player's wrestler: template + all mutable career numbers.</summary>
@@ -188,6 +190,10 @@ namespace Ringside.Career
         public MatchConfig Config = new MatchConfig();
         public bool TitleChanged;
         public bool Tutorial;
+        /// <summary>What the player wore, so a replay shows the same wrestler (false in older saves).</summary>
+        public bool HasPlayerLook;
+        public LookChoice PlayerLook = new LookChoice();
+        public int PlayerLookVariant;
     }
 
     [Serializable]
@@ -541,6 +547,8 @@ namespace Ringside.Career
         /// <summary>News and event lines used lately (TemplateComposer.History).</summary>
         public List<string> RecentText = new List<string>();
         public List<bool> TierIntroShown = new List<bool> { false, false, false, false };
+        /// <summary>When each kind of cutscene last played (see <see cref="CutsceneCooldowns"/>).</summary>
+        public List<SceneStamp> Scenes = new List<SceneStamp>();
         public int FallCycleCount;
         public FallState Fall = new FallState();
         public Contract Contract = new Contract();

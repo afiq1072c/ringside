@@ -168,6 +168,19 @@ namespace Ringside.Career
         public bool VeteransResolve => _s.IsComebackClimb;
         public RivalState Rival => _s.Rival;
 
+        /// <summary>
+        /// The player's look for a replay of this match: as recorded, or (older saves) the current wrestler's when it
+        /// is the same person. False: nothing is known, so the name decides like any other wrestler.
+        /// </summary>
+        public bool TryReplayLook(MatchRecord rec, out LookChoice look, out int variant)
+        {
+            bool recorded = rec != null && rec.HasPlayerLook;
+            bool same = rec != null && rec.PlayerName == _s.Player.Name;
+            look = recorded ? rec.PlayerLook : same ? _s.Player.Look : null;
+            variant = recorded ? rec.PlayerLookVariant : same ? _s.Player.LookVariant : 0;
+            return recorded || same;
+        }
+
         public RivalryRecord Rivalry(string opponentId)
         {
             foreach (var r in _s.Rivalries) if (r.OpponentId == opponentId) return r;

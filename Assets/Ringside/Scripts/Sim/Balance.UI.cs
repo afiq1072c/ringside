@@ -6,6 +6,9 @@ namespace Ringside
 {
     public static partial class Balance
     {
+        /// <summary>Weeks before the same kind of career cutscene can play again.</summary>
+        public const int CutsceneCooldownWeeks = 20;
+
         /// <summary>afiq (20 Dec): the in-match corner (shouts + stance) is removed from the game. The sim code
         /// stays so old replays still play back, but no match offers it.</summary>
         public const bool MatchCornerEnabled = false;

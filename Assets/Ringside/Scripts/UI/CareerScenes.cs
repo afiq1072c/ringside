@@ -13,8 +13,6 @@ namespace Ringside.UI
     /// </summary>
     public static class CareerScenes
     {
-        /// <summary>At most this many moment cutscenes after one week.</summary>
-        const int MaxPerWeek = 2;
         const float Seconds = 4.5f;
 
         static (string still, Shot move, float seconds, string caption) One(string scene, string caption, float seconds = Seconds)
@@ -40,16 +38,26 @@ namespace Ringside.UI
         public static void Debut(GameRoot app, string name, Action next)
             => app.Router.PushModal(Modal(app, One("debut", (name ?? "").ToUpperInvariant() + ": THE DEBUT"), next));
 
-        /// <summary>False when repeats are off and this career has seen the scene; marks it seen otherwise.</summary>
+        /// <summary>False while the scene is cooling down, or when repeats are off and this career has seen it.</summary>
+        public static bool CanPlay(GameRoot app, string scene)
+        {
+            var career = app.Career;
+            if (career != null && !CutsceneCooldowns.Ready(career.Save.Scenes, scene, career.Week)) return false;
+            var settings = app.Settings;
+            return settings == null || settings.RepeatCutscenes || !settings.SeenCutscenes.Contains(app.Slot + ":" + scene);
+        }
+
+        /// <summary><see cref="CanPlay"/>, and if so records that it played.</summary>
         public static bool ShouldPlay(GameRoot app, string scene)
         {
+            if (!CanPlay(app, scene)) return false;
+            if (app.Career != null) CutsceneCooldowns.Note(app.Career.Save.Scenes, scene, app.Career.Week);
             var settings = app.Settings;
-            if (settings == null) return true;
-            string key = app.Slot + ":" + scene;
-            bool seen = settings.SeenCutscenes.Contains(key);
-            if (seen) return settings.RepeatCutscenes;
-            settings.SeenCutscenes.Add(key);
-            settings.Save();
+            if (settings != null && !settings.SeenCutscenes.Contains(app.Slot + ":" + scene))
+            {
+                settings.SeenCutscenes.Add(app.Slot + ":" + scene);
+                settings.Save();
+            }
             return true;
         }
 
@@ -65,13 +73,14 @@ namespace Ringside.UI
         static int Total(Sim.WrestlerSnapshot w) => w.Power + w.Speed + w.Toughness + w.Charisma + w.Stamina;
 
         /// <summary>
-        /// Queue this week's moments from the career log, the match that was just wrestled and the numbers before the
-        /// week ran. The biggest moments win when there are more than <see cref="MaxPerWeek"/>.
+        /// Queue this week's moment from the career log, the match that was just wrestled and the numbers before the
+        /// week ran: the biggest one that isn't cooling down, and none but the farewell when the week is
+        /// <paramref name="taken"/>. True when a scene was queued.
         /// </summary>
-        public static void AddSteps(GameRoot app, List<Action<Action>> steps, List<CareerLogEntry> log, MatchRecord match, WeekSnapshot before)
+        public static bool AddSteps(GameRoot app, List<Action<Action>> steps, List<CareerLogEntry> log, MatchRecord match, WeekSnapshot before, bool taken)
         {
             var career = app.Career;
-            if (career == null || log == null || before == null) return;
+            if (career == null || log == null || before == null) return false;
             var p = career.Player;
             int week = career.Week;
 
@@ -142,32 +151,36 @@ namespace Ringside.UI
             }
 
             found.Sort((a, b) => b.weight.CompareTo(a.weight));
-            int queued = 0;
-            foreach (var f in found)
+            var names = found.ConvertAll(f => f.scene);
+            int pick = CutsceneCooldowns.Pick(career.Save.Scenes, names, week, taken);
+            // With repeats off, fall through to the next moment this career hasn't seen.
+            while (pick >= 0 && !ShouldPlay(app, names[pick]))
             {
-                if (queued >= MaxPerWeek) break;
-                if (!ShouldPlay(app, f.scene)) continue;
-                queued++;
-                var shot = One(f.scene, f.caption);
-                var cast = f;
-                steps.Add(next =>
-                {
-                    // The cast is read as the scene is built, then handed back to this week's match for the cards after it.
-                    if (!string.IsNullOrEmpty(cast.foe))
-                    {
-                        Cinematics.FoeName = cast.foe;
-                        Cinematics.FoeArchetype = career.World.Roster.Find(n => n.Name == cast.foe)?.Archetype ?? Archetype.Technician;
-                    }
-                    Cinematics.FriendName = cast.friend;
-                    app.Router.PushModal(Modal(app, shot, () =>
-                    {
-                        Cinematics.FoeName = matchFoe;
-                        Cinematics.FoeArchetype = matchArch;
-                        Cinematics.FriendName = null;
-                        next?.Invoke();
-                    }));
-                });
+                found.RemoveAt(pick);
+                names.RemoveAt(pick);
+                pick = CutsceneCooldowns.Pick(career.Save.Scenes, names, week, taken);
             }
+            if (pick < 0) return false;
+            var cast = found[pick];
+            var shot = One(cast.scene, cast.caption);
+            steps.Add(next =>
+            {
+                // The cast is read as the scene is built, then handed back to this week's match for the cards after it.
+                if (!string.IsNullOrEmpty(cast.foe))
+                {
+                    Cinematics.FoeName = cast.foe;
+                    Cinematics.FoeArchetype = career.World.Roster.Find(n => n.Name == cast.foe)?.Archetype ?? Archetype.Technician;
+                }
+                Cinematics.FriendName = cast.friend;
+                app.Router.PushModal(Modal(app, shot, () =>
+                {
+                    Cinematics.FoeName = matchFoe;
+                    Cinematics.FoeArchetype = matchArch;
+                    Cinematics.FriendName = null;
+                    next?.Invoke();
+                }));
+            });
+            return true;
         }
     }
 }
