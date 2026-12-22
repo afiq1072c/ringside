@@ -42,6 +42,7 @@ namespace Ringside.UI
                 films.Add(StoryScript.Build(c, career.StoryName(c), won));
                 career.MarkStory(c, won);
             }
+            app.TipsQuiet = true; // no tip straight after a chapter
             if (career.PendingMatch == null) app.Autosave();
             if (Off) { next?.Invoke(); return; }
             Run(app, films, 0f, 0f, next);
