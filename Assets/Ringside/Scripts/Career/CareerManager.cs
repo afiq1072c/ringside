@@ -397,6 +397,7 @@ namespace Ringside.Career
             var pm = PlanMatch();
             if (pm != null)
             {
+                pm.IsQuick = _quick;
                 if (_o.InteractiveMatches && !_s.SimpleMode)
                 {
                     _pending = pm;

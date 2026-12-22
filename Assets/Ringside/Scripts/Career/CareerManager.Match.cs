@@ -545,6 +545,7 @@ namespace Ringside.Career
 
             // Popularity / prestige / confidence
             double mult = GainMultiplier() * (pm.IsBigShow ? Balance.BigShowMultiplier : 1.0) * (pm.IsDreamMatch ? Balance.DreamMatchGainMultiplier : 1.0);
+            double quick = pm.IsQuick ? Balance.QuickWeekGain : 1.0; // nobody was minding the details
             double starBonus = (stars - Balance.StarsPivot) * Balance.PopPerStar;
             double pop;
             bool streakCapped = p.LosingStreak > Balance.LosingStreakPenaltyCap;
@@ -560,10 +561,10 @@ namespace Ringside.Career
             }
             if (won && _s.Partner.CarryArc && !pm.IsTag) pop += Balance.CarryArcPopularityBonus;
             double draw = CharismaDraw(p.Charisma, pm.Tier);
-            AddPopularity(pop > 0 ? pop * mult * draw : pop);
+            AddPopularity(pop > 0 ? pop * mult * draw * quick : pop);
             double prest = (won ? Balance.PrestigeWin[pm.Tier] : Balance.PrestigeLoss[pm.Tier]) + Math.Max(0, stars - Balance.StarsPivot) * Balance.PrestigePerStar;
             if (learning && !won) prest = Math.Max(0, stars - Balance.StarsPivot) * Balance.PrestigePerStar;
-            AddPrestige(prest * mult);
+            AddPrestige(prest > 0 ? prest * mult * quick : prest * mult);
             if (won) AddConfidence(Balance.ConfidenceWin);
             else if (!streakCapped && !learning) AddConfidence(-Balance.ConfidenceLoss + StoryComfort);
             int pay = Balance.TierPay[pm.Tier];
