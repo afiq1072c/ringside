@@ -59,6 +59,7 @@ namespace Ringside.Animation.Pixel
                     break;
                 case "title_arena":
                     s.Place = CinePlace.BigArena; s.Duration = 8f; s.Crowd = 1; s.Fx = CineFx.Flashes;
+                    s.Open = s.Duration; // the whole arena all the way through: it sits behind the title
                     s.Add(me).At(0f, 160f, Mat, "walk").At(2f, Left, Mat, "ready");
                     s.Add(foe).At(0f, 320f, Mat, "walk", true).At(2f, Right, Mat, "ready", true);
                     s.Add(refLook).At(0f, Mid, 132f, PixelRefereePoses.Watch);
@@ -98,15 +99,15 @@ namespace Ringside.Animation.Pixel
                     break;
                 case "title_win_raise":
                     s.Place = CinePlace.BigArena; s.Duration = 8f; s.Crowd = 2; s.Fx = CineFx.Confetti | CineFx.Flashes;
-                    s.Add(me).Belt().At(0f, Mid, 164f, "idle.down").At(0.8f, Mid, 164f, PixelCutsceneArt.ActBeltUp);
-                    s.Add(refLook).At(0f, 276f, 160f, PixelRefereePoses.Idle, true);
-                    s.Add(foe).At(0f, 160f, 182f, "down");
+                    s.Add(me).Belt().At(0f, 262f, 170f, "idle.down").At(0.8f, 262f, 170f, PixelCutsceneArt.ActBeltUp);
+                    s.Add(refLook).At(0f, 346f, 150f, PixelRefereePoses.Idle, true);
+                    s.Add(foe).At(0f, 160f, 150f, "down");
                     break;
                 case "title_win_kneel":
                     s.Place = CinePlace.BigArena; s.Duration = 6f; s.Crowd = 2; s.Fx = CineFx.Confetti;
-                    s.Add(me).Belt(1.2f).At(0f, Mid, 166f, PixelCutsceneArt.ActKneel);
-                    s.Add(refLook).At(0f, 330f, Mat, PixelRefereePoses.Idle, true).At(1.2f, 262f, 164f, PixelRefereePoses.Idle, true);
-                    s.Add(foe).At(0f, 164f, 180f, "down");
+                    s.Add(me).Belt(1.2f).At(0f, 262f, 164f, PixelCutsceneArt.ActKneel);
+                    s.Add(refLook).At(0f, 372f, 150f, PixelRefereePoses.Idle, true).At(1.2f, 326f, 146f, PixelRefereePoses.Idle, true);
+                    s.Add(foe).At(0f, 164f, 150f, "down");
                     break;
 
                 case "debut":
@@ -367,10 +368,11 @@ namespace Ringside.Animation.Pixel
         /// <summary>Two wrestlers walk in and square off with the referee behind them.</summary>
         static void FaceUp(CineScene s, CinePlace place, PixelLook me, PixelLook foe, PixelLook referee)
         {
-            s.Place = place; s.Duration = 8f; s.Crowd = 1; s.Hero = 3f;
-            s.Add(me).At(0f, 150f, Mat, "walk").At(1.8f, Left, Mat, "ready").At(4f, Left, Mat, "ready").At(4.3f, 224f, Mat, "lockup");
-            s.Add(foe).At(0f, 330f, Mat, "walk", true).At(1.8f, Right, Mat, "ready", true).At(4f, Right, Mat, "ready", true).At(4.3f, 256f, Mat, "lockup", true);
-            s.Add(referee).At(0f, Mid, 132f, PixelRefereePoses.Watch);
+            s.Place = place; s.Open = 1.8f; s.Duration = 8f + s.Open; s.Crowd = 1; s.Hero = 3f + s.Open;
+            // Marks spread so nobody stands in front of anybody: the referee keeps to the side.
+            s.Add(me).At(0f, 135f, Mat, "walk").At(1.8f, 176f, Mat, "ready").At(4f, 176f, Mat, "ready").At(4.3f, 210f, Mat, "lockup");
+            s.Add(foe).At(0f, 320f, Mat, "walk", true).At(1.8f, 286f, Mat, "ready", true).At(4f, 286f, Mat, "ready", true).At(4.3f, 246f, Mat, "lockup", true);
+            s.Add(referee).At(0f, 348f, 132f, PixelRefereePoses.Watch, true);
         }
     }
 }

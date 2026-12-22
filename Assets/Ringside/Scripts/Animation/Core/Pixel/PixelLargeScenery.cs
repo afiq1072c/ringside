@@ -187,7 +187,8 @@ namespace Ringside.Animation.Pixel
         static void Gym(PixelCanvas c)
         {
             c.FillRect(0, 0, Width, FloorY, Rgba.Hex(0x7C746C));
-            for (int y = 8; y < FloorY; y += 22) c.FillRect(0, y, Width, 2, Rgba.Hex(0x6C655E));
+            for (int y = 8; y < FloorY; y += 11) c.FillRect(0, y, Width, 2, Rgba.Hex(0x6C655E));
+            PixelCineDressing.GymClutter(c);
             foreach (int x in new[] { 18, 180 }) // high windows
             {
                 Box(c, x, 8, 112, 60, Rgba.Hex(0xBFE0F0)); c.FillRect(x + 54, 8, 3, 60, Ink); c.FillRect(x, 37, 112, 3, Ink);
@@ -208,6 +209,7 @@ namespace Ringside.Animation.Pixel
                 Box(c, x - 24, 30, 48, 140, Rgba.Hex(0x7A2C24)); c.FillRect(x - 16, 36, 7, 128, Rgba.Hex(0x9C463A)); c.FillRect(x - 22, 66, 44, 5, Ink);
             }
             Tiles(c, Rgba.Hex(0x3C3A44), Rgba.Hex(0x34323C));
+            PixelCineDressing.GymFloor(c);
         }
 
         static void Dojo(PixelCanvas c)

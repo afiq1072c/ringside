@@ -176,6 +176,92 @@ namespace Ringside.Animation.Pixel
             c.FillRect(0, 100, W, 6, Ink); c.FillRect(0, 101, W, 2, Rgba.Hex(0x6A6488));
         }
 
+        /// <summary>Behind the training ring: beams, a heavy bag, stacked mats and a loaded bar.</summary>
+        public static void TrainingHall(PixelCanvas c)
+        {
+            var beam = Rgba.Hex(0x6A4428);
+            foreach (int x in new[] { 0, 190, 382 }) { c.FillRect(x, 0, 11, 150, Ink); c.FillRect(x + 2, 0, 7, 150, beam); }
+            c.FillRect(0, 0, W, 8, Ink); c.FillRect(0, 0, W, 6, beam);
+            c.FillRect(0, 88, W, 62, Rgba.Hex(0x8A5C38));
+            for (int x = 0; x < W; x += 20) c.FillRect(x, 90, 2, 60, Rgba.Hex(0x6E462A));
+            c.FillRect(0, 88, W, 4, Ink);
+            c.Line(158, 8, 158, 40, Ink); // the bag
+            Block(c, 143, 40, 30, 70, Rgba.Hex(0x7E2C26)); c.FillRect(145, 58, 26, 4, Ink);
+            for (int i = 0; i < 5; i++) Block(c, 26, 134 - i * 12, 84 - (i % 2) * 6, 13, i % 2 == 0 ? Rgba.Hex(0x2E4A78) : Rgba.Hex(0x3A5C90));
+            c.FillRect(392, 112, 74, 6, Ink); c.FillRect(393, 113, 72, 3, Rgba.Hex(0xC0C0CC));
+            foreach (int x in new[] { 398, 408, 450, 460 }) { c.FillEllipse(x, 115, 6, 17, Ink); c.FillEllipse(x, 115, 3, 14, Rgba.Hex(0x3C3A48)); }
+            Block(c, 214, 40, 40, 30, Rgba.Hex(0xE8E4D8)); // the week's card pinned up
+            for (int y = 48; y < 66; y += 6) c.FillRect(220, y, 28, 2, Rgba.Hex(0x6E6A78));
+        }
+
+        /// <summary>The bits that make the gym look used: brickwork, a clock, posters, a ring corner and plates.</summary>
+        public static void GymClutter(PixelCanvas c)
+        {
+            var mortar = new Rgba(20, 14, 28, 50);
+            for (int y = 8, row = 0; y < Floor; y += 11, row++)
+                for (int x = (row % 2) * 13; x < W; x += 26) c.FillRect(x, y, 2, 11, mortar, true);
+            foreach (int x in new[] { 298 })
+            {
+                Block(c, x, 18, 34, 46, Rgba.Hex(0x9A3428));
+                c.FillEllipse(x + 17, 34, 9, 10, Rgba.Hex(0xE8D8B0)); c.FillRect(x + 5, 48, 24, 4, Rgba.Hex(0xE8D8B0)); c.FillRect(x + 9, 55, 16, 2, Rgba.Hex(0xE8D8B0));
+            }
+            c.FillEllipse(166, 34, 12, 12, Ink); c.FillEllipse(166, 34, 10, 10, Rgba.Hex(0xF4F1EA)); c.Line(166, 34, 166, 27, Ink); c.Line(166, 34, 171, 37, Ink);
+            // the corner of a ring at the right edge
+            c.FillRect(422, 168, 58, 22, Ink); c.FillRect(424, 170, 56, 20, Rgba.Hex(0x24305A)); c.FillRect(424, 170, 56, 4, Rgba.Hex(0xD8D4C8));
+            Block(c, 424, 86, 11, 86, Rgba.Hex(0x9A9AA8));
+            foreach (int y in new[] { 100, 122, 144 }) { c.FillRect(434, y, 46, 5, Ink); c.FillRect(434, y + 1, 46, 3, Rgba.Hex(0xC03830)); }
+        }
+
+        /// <summary>Loose plates, kettlebells and a chalk bucket along the gym floor.</summary>
+        public static void GymFloor(PixelCanvas c)
+        {
+            foreach (var (x, y) in new[] { (38, 226), (60, 232), (452, 240) })
+            {
+                c.FillEllipse(x, y, 17, 8, Ink); c.FillEllipse(x, y, 14, 6, Rgba.Hex(0x3C3A48)); c.FillEllipse(x, y, 4, 2, Rgba.Hex(0x8A8694));
+            }
+            foreach (int x in new[] { 376, 398 })
+            {
+                c.FillEllipse(x, 206, 10, 9, Ink); c.FillEllipse(x, 206, 7.5f, 6.5f, Rgba.Hex(0x34323E));
+                c.FillRect(x - 6, 192, 12, 3, Ink); c.FillRect(x - 6, 192, 3, 9, Ink); c.FillRect(x + 3, 192, 3, 9, Ink);
+            }
+            Block(c, 100, 196, 22, 22, Rgba.Hex(0x8A8694)); c.FillRect(103, 198, 16, 4, Rgba.Hex(0xF4F1EA));
+        }
+
+        /// <summary>Dims the room around the two places the wrestlers stand and lays a cone and a pool of light on each.</summary>
+        public static void StageLight(PixelCanvas c)
+        {
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float edge = Math.Max(0f, Math.Abs(x - W / 2) - 110) / 130f;
+                    float dark = y < Floor ? 0.3f + 0.3f * edge : 0.08f + 0.42f * edge;
+                    c.Blend(x, y, new Rgba(6, 4, 18, (byte)(255 * dark)));
+                }
+            foreach (int x in new[] { 130, 350 })
+            {
+                c.FillPolygon(new[] { x - 10f, x + 10f, x + 62f, x - 62f }, new[] { 0f, 0f, 236f, 236f }, new Rgba(255, 240, 205, 22), true);
+                c.FillPolygon(new[] { x - 6f, x + 6f, x + 34f, x - 34f }, new[] { 0f, 0f, 236f, 236f }, new Rgba(255, 240, 205, 16), true);
+                c.FillEllipse(x, 248, 74, 17, new Rgba(255, 244, 214, 58), true);
+            }
+        }
+
+        /// <summary>A copy of a sprite with light caught along its top and far edges.</summary>
+        public static PixelCanvas Rim(PixelCanvas sprite, Rgba light)
+        {
+            var c = new PixelCanvas(sprite.Width, sprite.Height) { OriginX = sprite.OriginX, OriginY = sprite.OriginY };
+            Array.Copy(sprite.Pixels, c.Pixels, c.Pixels.Length);
+            bool Open(int x, int y) => x < 0 || y < 0 || x >= sprite.Width || y >= sprite.Height || sprite.Pixels[y * sprite.Width + x].A == 0;
+            for (int y = 0; y < sprite.Height; y++)
+                for (int x = 0; x < sprite.Width; x++)
+                {
+                    var p = sprite.Pixels[y * sprite.Width + x];
+                    if (p.A == 0 || p.Equals(PixelWrestlerPainter.OutlineColor)) continue;
+                    bool top = Open(x, y - 4), side = Open(x + 3, y);
+                    if (top || side) c.Pixels[y * sprite.Width + x] = p.Mix(light, top ? 0.55f : 0.35f);
+                }
+            return c;
+        }
+
         /// <summary>The studio's cameras stand in front of its crowd.</summary>
         public static void Foreground(PixelCanvas c, int tier)
         {
