@@ -631,6 +631,8 @@ namespace Ringside.Career
         public BookerState Booker = new BookerState();
         public SeasonState Season = new SeasonState();
         public int LastSentDownWeek = -1000;
+        /// <summary>The last week spent training (-1: never), for the reward for a picked booking.</summary>
+        public int LastTrainedWeek = -1;
         public int CoachUntilWeek;
         public int PhysioReadyWeek;
         /// <summary>How often each small event has come, and when (see CareerManager.Variety).</summary>

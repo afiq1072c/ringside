@@ -91,7 +91,12 @@ namespace Ringside.Career
             if (_s.Excursion.Active) return PlanExcursion(rng, pd);
 
             var b = _ctx.Booking;
-            if (b != null && b.Kind == OfferKind.Booking && b.Booking != BookingKind.TournamentSlot) return PlanBooking(b, rng);
+            if (b != null && b.Kind == OfferKind.Booking && b.Booking != BookingKind.TournamentSlot)
+            {
+                var chosen = PlanBooking(b, rng);
+                if (chosen != null) chosen.PlayerChose = !_quick;
+                return chosen;
+            }
 
             if (b == null && !_s.Tournament.Active && (!_s.FinalRun.Active || _s.FinalRun.WeeksRemaining > 0))
             {
@@ -572,6 +577,7 @@ namespace Ringside.Career
             if (!pm.IsTag && opp != null && !learning) UpdateRivalry(opp, pm, rec, won, stars);
             if (pm.IsTitleMatch) ResolveTitle(pm, rec, won, stars);
             if (won && pm.Label == Balance.LabelContender) EarnTitleShot(pm);
+            ChosenBookingReward(pm, result); // judged on how fresh the wrestler went in
             WearAndInjury(pm);
             if (pm.IsTournament) ResolveTournament(pm, won);
             BookerAfterMatch(pm, won);

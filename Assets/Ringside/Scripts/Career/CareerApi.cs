@@ -90,6 +90,8 @@ namespace Ringside.Career
         public bool IsTitleMatch;
         public bool PlayerIsChampion;
         public bool IsTag;
+        /// <summary>The player picked this booking by hand (not a quick week).</summary>
+        public bool PlayerChose;
         public bool IsGrudge;
         public bool IsTournament;
         public bool IsFinalMatch;

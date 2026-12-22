@@ -147,7 +147,7 @@ namespace Ringside
         /// <summary>Popularity needed at tier T to get offers from tier T+1 (index = current tier).</summary>
         public static readonly int[] AdvancePopularity = { 40, 68, 63, 100 };
         /// <summary>Global prestige needed for offers from tier T (index = target tier).</summary>
-        public static readonly double[] AdvancePrestige = { 0, 15, 55, 120 };
+        public static readonly double[] AdvancePrestige = { 0, 15, 55, 170 };
         /// <summary>Tier 3 requires a title or tournament win at tier 2.</summary>
         public const bool Tier3NeedsTier2Honor = true;
         /// <summary>Popularity at a tier when you debut there (first time / been there).</summary>

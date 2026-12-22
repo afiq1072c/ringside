@@ -55,7 +55,6 @@ namespace Ringside.Career
         {
             var p = _s.Player;
             if (p.Wear >= Balance.QuickWeekRestWear - 15 && p.Money >= 2 * PhysioCost) HirePhysio();
-            if (p.Money >= 2 * CoachCost) HireCoach();
         }
     }
 }
