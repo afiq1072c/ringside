@@ -653,6 +653,9 @@ namespace Ringside.Presentation
             if (HasOutside(events, 0, mainIdx)) yield return PresentOutside(events, 0, mainIdx);
 
             foreach (var e in events)
+                if (e.Type == MatchEventType.Urgency) UrgencyCall(e);
+
+            foreach (var e in events)
                 if (e.Type == MatchEventType.NearTag) yield return NearTagSequence(e);
 
             foreach (var e in events)
@@ -808,7 +811,7 @@ namespace Ringside.Presentation
             Begin(info.Def, info.Atk);
             CaptionMove(info.Def, info.Atk, seq.Name, MoveCaptions.Sub(true, reversal: reversal, counter: !reversal), reversal);
             var ex = _stage.PlayExchange(info.Def.Core, info.Atk.Core, seq, Db.Moves.Sell(seq.Sell), true, reversal ? Balance.HitStopFrames : Balance.HitStopFramesLight);
-            ex.Tag = new ImpactInfo { Atk = info.Def, Def = info.Atk, Move = counterMove, SellName = seq.Sell };
+            ex.Tag = new ImpactInfo { Atk = info.Def, Def = info.Atk, Move = counterMove, SellName = seq.Sell, Tick = info.Tick }; // belongs to the whiffed move's tick, so it cannot release the next tick's lines
         }
 
         // ================================================================== big moments

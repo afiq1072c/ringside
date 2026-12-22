@@ -50,7 +50,8 @@ namespace Ringside.Sim
         double SecondWindBias(int team, double bias)
         {
             if (IronMan ? _fallsWon[0] == _fallsWon[1] : _fall != 2) return 0;
-            if (IronMan && _tick >= Balance.IronManTicks * Balance.IronManDesperation) bias *= 2; // chasing the clock
+            if (IronMan && _tick >= Balance.IronManTicks * Balance.IronManDesperation)
+                bias *= Desperate(_fallsWon[0] < _fallsWon[1] ? 0 : 1) ? Balance.IronManUrgencyWind : 2; // chasing the clock
             return _fallsWon[team] < _fallsWon[Other(team)] ? bias : -bias;
         }
 

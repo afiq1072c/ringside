@@ -92,7 +92,7 @@ namespace Ringside.Sim.Commentary
             "move.big", "move.small", "counter", "reversal", "reversal.finisher", "nearfall", "kickout", "kickout.finisher",
             "finisher", "finisher.hold", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "fall.iron.pin", "fall.iron.submission", "fall.iron.next", "weapon.chair", "weapon.table", "weapon.tablebreak", "weapon.fetch", "weapon.disarm", "weapon.ontochair", "weapon.finishchair", "weapon.finishtable", "neartag", "neartag.apron", "neartag.referee", "neartag.hold", "blood", "pinsave", "pinsave.cutoff", "timelimit", "overtime", "tag", "hottag", "comeback", "signature", "trait",
             "phase.finish", "crowd.hot", "doubleteam", "intervention.PepTalk", "intervention.CallFinish", "intervention.Tactics", "intervention.Brace", "intervention.WorkPart",
-            "color.control", "color.even", "color.crowd", "color.rivalry", "color.narrative", "color.late",
+            "color.control", "color.even", "color.behind", "urgency", "fall.iron.next.ahead", "color.crowd", "color.rivalry", "color.narrative", "color.late",
             "outside.rollout", "outside.dive", "outside.dive.miss", "outside.brawl", "outside.barricade", "outside.apron",
             "outside.reversal", "outside.count", "outside.return", "outside.beatcount",
             "chain.lockup", "chain.hold", "chain.takedown", "chain.reversal", "chain.break", "chain.standoff",
@@ -118,6 +118,7 @@ namespace Ringside.Sim.Commentary
                 case MatchEventType.Blood: return 74;
                 case MatchEventType.Weapon: return 73;
                 case MatchEventType.NearTag: return 72;
+                case MatchEventType.Urgency: return 84;
                 case MatchEventType.FinisherTease: return 88;
                 case MatchEventType.FightingSpirit: return 78;
                 case MatchEventType.FireUp: return 76;
@@ -174,9 +175,22 @@ namespace Ringside.Sim.Commentary
 
         readonly HashSet<int> _notedHits = new HashSet<int>();
 
+        readonly Dictionary<int, int> _scored = new Dictionary<int, int>(); // tick of each fall -> who scored it
+
+        /// <summary>The team ahead on falls by <paramref name="tick"/> (-1 = level), and the score, leader's first.</summary>
+        int Ahead(int tick, out string score)
+        {
+            int a = 0, b = 0;
+            foreach (var f in _scored)
+                if (f.Key <= tick) { if (MatchSimulator.TeamOf(f.Value) == 0) a++; else b++; }
+            score = Math.Max(a, b) + "-" + Math.Min(a, b);
+            return a > b ? 0 : b > a ? 1 : -1;
+        }
+
         /// <summary>Counts a big move that landed, whether or not it gets a line (the loss reason reads these).</summary>
         public void NoteHit(MatchEvent e)
         {
+            if (e != null && e.Type == MatchEventType.Fall && e.Actor >= 0) _scored[e.Tick] = e.Actor;
             if (e == null || e.Type != MatchEventType.Move || !e.Hit || e.Depth > 0 || e.Target < 0) return;
             var mv = MoveCatalog.ByName(e.MoveName);
             if (mv == null || !mv.IsBig || !_notedHits.Add(e.Index)) return;
@@ -295,7 +309,12 @@ namespace Ringside.Sim.Commentary
                     break;
 
                 case MatchEventType.FallStart:
-                    line = Say(IsIronMan(ctx) ? "fall.iron.next" : (int)e.Value >= 3 ? "fall.decider" : "fall.second", e, ctx);
+                    if (IsIronMan(ctx) && Ahead(e.Tick, out _) >= 0) line = Say("fall.iron.next.ahead", e, ctx);
+                    else line = Say(IsIronMan(ctx) ? "fall.iron.next" : (int)e.Value >= 3 ? "fall.decider" : "fall.second", e, ctx);
+                    break;
+
+                case MatchEventType.Urgency:
+                    line = Say("urgency", e, ctx);
                     break;
 
                 case MatchEventType.TimeLimit:
@@ -433,6 +452,14 @@ namespace Ringside.Sim.Commentary
             else if ((ctx.Crowd > 0 ? ctx.Crowd : sim.CurrentCrowd) >= Balance.CrowdWarmThreshold && Chance(0.35)) key = "color.crowd";
             else if (Math.Abs(ma - mb) >= Balance.ControlLeadThreshold) key = "color.control";
             else key = "color.even";
+            // never call it even when the scoreboard says otherwise
+            if (key == "color.even" && sim.FallsWon(0) != sim.FallsWon(1))
+            {
+                int ahead = sim.FallsWon(0) > sim.FallsWon(1) ? 0 : 1;
+                slots["leader"] = ctx.NameOf(sim.LegalSlot(ahead)); slots["trailer"] = ctx.NameOf(sim.LegalSlot(1 - ahead));
+                slots["score"] = sim.FallsWon(ahead) + "-" + sim.FallsWon(1 - ahead);
+                key = "color.behind";
+            }
             string line = _composer.Compose(key, slots);
             return string.IsNullOrEmpty(line) ? "The action continues." : line;
         }
@@ -486,11 +513,16 @@ namespace Ringside.Sim.Commentary
                 slots["loser"] = ctx.NameOf(target);
                 slots["why"] = Capitalize(LossReason(e, ctx, slots, skipCallback: key == "pin.callback" || key == "pin.surprise"));
             }
-            if (e.Type == MatchEventType.Fall || e.Type == MatchEventType.FallStart || e.Type == MatchEventType.Weapon || e.Type == MatchEventType.Blood || e.Type == MatchEventType.TimeLimit || e.Type == MatchEventType.NearTag)
+            if (e.Type == MatchEventType.Fall || e.Type == MatchEventType.FallStart || e.Type == MatchEventType.Weapon || e.Type == MatchEventType.Blood || e.Type == MatchEventType.TimeLimit || e.Type == MatchEventType.NearTag || e.Type == MatchEventType.Urgency)
             {
                 slots["winner"] = ctx.NameOf(actor);
                 slots["loser"] = ctx.NameOf(target);
             }
+            int front = Ahead(e.Tick, out string score);
+            slots["score"] = score;
+            if (front >= 0)
+                foreach (var f in _scored)
+                    if (MatchSimulator.TeamOf(f.Value) == front) { slots["leader"] = ctx.NameOf(f.Value); break; }
             if (e.Type == MatchEventType.GamePlan) slots["plan"] = PlanPhrase((GamePlan)(int)e.Value);
             if (e.Type == MatchEventType.TraitFired) slots["traitLine"] = TraitLine(e.Detail, slots["a"]);
             if (e.Type == MatchEventType.Tag || e.Type == MatchEventType.HotTag) { slots["in"] = ctx.NameOf(e.Type == MatchEventType.Tag ? target : actor); slots["out"] = ctx.NameOf(e.Type == MatchEventType.Tag ? actor : target); }
@@ -1157,6 +1189,24 @@ namespace Ringside.Sim.Commentary
                 "{a} and {d} trading holds, feeling each other out.",
                 "Nobody wants to make the first mistake.",
                 "A chess match in the middle of the ring.");
+            c.Register("color.behind",
+                "It is {score} to {leader}, and {trailer} needs a fall.",
+                "{leader} leads {score}. {trailer} has ground to make up.",
+                "The scoreboard says {score}, and it does not favor {trailer}.",
+                "{trailer} is behind, {score}, and knows it.",
+                "{leader} is {score} to the good.");
+            c.Register("urgency",
+                "{winner} is running out of time and needs a fall right now!",
+                "The clock is against {winner}! No more holding back!",
+                "{winner} is throwing everything at {loser}. There is hardly any time left!",
+                "It is now or never for {winner}!",
+                "{winner} is behind, the clock is running, and look at the fight in them!");
+            c.Register("fall.iron.next.ahead",
+                "The bell again, and {leader} is up {score}.",
+                "{score} to {leader}, and the clock never stopped.",
+                "Back at it. {leader} leads {score}.",
+                "{leader} is ahead {score}, with time still to answer.",
+                "Here they go again, {score} on the board for {leader}.");
             c.Register("color.crowd",
                 "Every move draws a reaction from the {crowdNoun}.",
                 "You can hear a pin drop... then the {crowdNoun} {crowdReaction}.",
@@ -1358,7 +1408,7 @@ namespace Ringside.Sim.Commentary
                 "They're matching each other hold for hold!",
                 "Mirror image! Neither man gives an inch!",
                 "Reversal for reversal! Neither man will budge!",
-                "Same move, same answer! These two are dead even!",
+                "Same move, same answer! These two know each other too well!",
                 "Hold for hold, counter for counter!",
                 "Neither man can get the upper hand!");
             c.Register("chain.reversal",
@@ -1381,7 +1431,7 @@ namespace Ringside.Sim.Commentary
                 "Back to their feet, eye to eye. The {crowdNoun} {crowdReaction}!",
                 "A stalemate in the middle of the ring. Applause from {arena}!",
                 "They nod at each other. That was a clinic.",
-                "Standoff! {a} and {d} are dead even.");
+                "Standoff! {a} and {d} think better of it.");
             c.Register("cutoff",
                 "{a} cuts {d} off with {cutoffMove}! {partLine}",
                 "And just like that, {a} takes over with {cutoffMove}.",
