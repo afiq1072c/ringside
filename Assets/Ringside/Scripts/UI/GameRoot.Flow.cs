@@ -171,7 +171,7 @@ namespace Ringside.UI
             string rivalryLine = RivalryLine(pm);
             try
             {
-                TaleOfTheTapeScreen.Show(pm.Config, pm.AvgPopularity, rivalryLine, () => BeforeBell(pm, looks, kind), looks, pm.IsDreamMatch ? "DREAM MATCH" : null);
+                TaleOfTheTapeScreen.Show(pm.Config, pm.AvgPopularity, rivalryLine, () => { Curtain.Dip(transform); BeforeBell(pm, looks, kind); }, looks, pm.IsDreamMatch ? "DREAM MATCH" : null);
             }
             catch (Exception e)
             {

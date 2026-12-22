@@ -119,13 +119,13 @@ namespace Ringside
         public const float CrowdBobMinHz = 0.35f;
         public const float CrowdBobMaxHz = 3.2f;
         public const float CrowdBobAmplitude = 0.10f;
-        public const float CrowdVolumeMin = 0.05f;
+        public const float CrowdVolumeMin = 0.25f;
         public const float CrowdVolumeMax = 0.75f;
-        public const float CrowdPitchMin = 0.85f;
-        public const float CrowdPitchMax = 1.25f;
+        public const float CrowdPitchMin = 0.96f;
+        public const float CrowdPitchMax = 1.08f;
         public const float CrowdAudioLerpPerSecond = 2.0f;
         public const float StingVolume = 0.7f;
-        public const float ImpactVolume = 0.5f;
+        public const float ImpactVolume = 0.65f;
 
         // =====================================================================
         // HIGHLIGHTS REEL

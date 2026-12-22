@@ -355,6 +355,7 @@ namespace Ringside.UI
 
         public void SetVisible(bool visible)
         {
+            if (visible != Visible) Curtain.Dip(_app.transform); // menus <-> match is a hard cut: dip through black
             Visible = visible;
             _root.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
             if (!visible) HideTip();
@@ -386,6 +387,61 @@ namespace Ringside.UI
         public void Confirm(string title, string body, string yes, Action onYes, string no = "Go back")
         {
             Message(title, body, (yes, onYes, UiKit.Red), (no, null, UiKit.Paper));
+        }
+    }
+
+    /// <summary>
+    /// A short dip through black over everything (manager UI and match HUD), for the cuts between them. Call it as the
+    /// new picture is put up: it starts black and clears. Never takes input. Skipped with Reduce motion.
+    /// </summary>
+    public static class Curtain
+    {
+        static VisualElement _black;
+        static IVisualElementScheduledItem _fade;
+
+        public static void Dip(Transform parent)
+        {
+            if (Motion.Reduced || parent == null) return;
+            try
+            {
+                if (_black == null || _black.panel == null) _black = Make(parent);
+                if (_black == null) return;
+                var black = _black;
+                _fade?.Pause();
+                black.style.display = DisplayStyle.Flex;
+                black.style.opacity = 1f;
+                _fade = Cinematics.Loop(black, t =>
+                {
+                    float k = Mathf.Clamp01(t * 1000f / Balance.UiCurtainMs);
+                    black.style.opacity = 1f - k * k; // holds dark a beat, then clears
+                    if (k < 1f) return true;
+                    black.style.display = DisplayStyle.None;
+                    return false;
+                });
+            }
+            catch (Exception e) { Debug.LogWarning("[Ringside] curtain: " + e.Message); }
+        }
+
+        static VisualElement Make(Transform parent)
+        {
+            var settings = ScriptableObject.CreateInstance<PanelSettings>();
+            settings.name = "RingsideCurtainPanel";
+            settings.sortingOrder = 200; // above the match HUD's panel (100)
+            settings.clearColor = false;
+            settings.themeStyleSheet = Resources.Load<ThemeStyleSheet>("Ringside/RingsideTheme");
+            var go = new GameObject("Curtain");
+            go.transform.SetParent(parent, false);
+            go.SetActive(false);
+            var doc = go.AddComponent<UIDocument>();
+            doc.panelSettings = settings;
+            go.SetActive(true);
+            var root = doc.rootVisualElement;
+            if (root == null) return null;
+            root.pickingMode = PickingMode.Ignore;
+            var black = UiKit.Fill(new VisualElement { pickingMode = PickingMode.Ignore });
+            black.style.backgroundColor = Color.black;
+            root.Add(black);
+            return black;
         }
     }
 }

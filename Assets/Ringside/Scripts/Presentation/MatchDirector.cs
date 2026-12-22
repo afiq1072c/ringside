@@ -504,6 +504,7 @@ namespace Ringside.Presentation
                     _hud.SetMomentum(_sim.Momentum(_sim.LegalSlot(0)), _sim.Momentum(_sim.LegalSlot(1)));
                     // iron man counts down to its limit; everything else counts up
                     _hud.SetClock(MatchPacing.ClockSeconds(_cfg.Stipulation == MatchStipulation.IronMan ? _sim.TicksRemaining : _sim.CurrentTick, _clockScale));
+                    TickIronManClock(MatchPacing.ClockSeconds(_sim.TicksRemaining, _clockScale));
                     _hud.SetCorner(_highlightMode ? default : CornerNow());
                     _hud.Tick();
                 }

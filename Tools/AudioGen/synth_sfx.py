@@ -87,7 +87,7 @@ def crowd(d,voices,lo,hi,sweep,gain,cheer_mod):
 def murmur():
     x=crowd(10.0,60,120,1100,0,1.0,0.15)
     x=lp(x.T,2500,2).T  # darker, distant
-    return x/np.abs(x).max()*0.05   # old: max -26 dB
+    return x/np.abs(x).max()*0.25   # +14 dB: at 0.05 it could not be heard under the music
 
 def roar():
     x=crowd(10.0,110,180,2800,0,1.0,0.35)

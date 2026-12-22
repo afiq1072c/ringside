@@ -90,7 +90,7 @@ namespace Ringside.UI
             root.Add(_tip);
             NextTip();
 
-            var ver = UiKit.Text("Balance v" + Balance.Version, 13, UiKit.PaperDim);
+            var ver = UiKit.Text("v" + Balance.Version, 13, UiKit.PaperDim);
             ver.style.position = Position.Absolute; ver.style.right = 16; ver.style.bottom = 10;
             root.Add(ver);
         }
