@@ -17,7 +17,24 @@ namespace Ringside.Sim
 
     public enum Stakes { Standard, Title, Grudge, TournamentEarly, TournamentLate }
 
-    public enum FinishType { Pinfall, Submission }
+    public enum FinishType
+    {
+        Pinfall, Submission,
+        /// <summary>Iron man: the time ran out and this side had won more falls. APPEND ONLY: saves store these as ints.</summary>
+        TimeLimit,
+    }
+
+    /// <summary>The rules of the match. APPEND ONLY: bookings and saves may store these as ints.</summary>
+    public enum MatchStipulation
+    {
+        Standard = 0,
+        /// <summary>First to win two falls (pinfall or submission). The match goes on after the first.</summary>
+        TwoOutOfThreeFalls = 1,
+        /// <summary>No disqualification: chairs, a table and blood.</summary>
+        Hardcore = 2,
+        /// <summary>A fixed time limit; the most falls wins. Level at the limit, the next fall wins.</summary>
+        IronMan = 3,
+    }
 
     public enum TagStrategy { StartStrong, SaveHotTag }
     public enum TagFinishChoice { OwnFinisher, DoubleTeam }
@@ -130,6 +147,7 @@ namespace Ringside.Sim
     {
         public int Tier;                       // 0..3
         public Stakes Stakes = Stakes.Standard;
+        public MatchStipulation Stipulation = MatchStipulation.Standard;
         public int RivalryMeter;               // 0..100
         public bool HasHistory;                // past meetings or rivalry (chemistry bonus)
         public bool CareerMomentFlag;          // first title shot, comeback, final match, tier debut, rival returns
@@ -219,6 +237,22 @@ namespace Ringside.Sim
         StrikeExchange,
         /// <summary>Tier 3: Actor absorbs Target's big move and rises (once per wrestler per match). MoveName = the move no-sold.</summary>
         FightingSpirit,
+        // ---- stipulations (MatchSimulator.Falls.cs)
+        /// <summary>A fall that does NOT end the match: Actor pinned or submitted Target. MoveName = the finish,
+        /// Value = the fall's number (1, 2), Detail = "pinfall" or "submission". The deciding fall is a normal Pin / Submission.</summary>
+        Fall,
+        /// <summary>The bell for the next fall. Value = the fall's number (2, 3); Actor won the last one, Target lost it.</summary>
+        FallStart,
+        /// <summary>Hardcore only. Detail "chair" (Actor pulls one out, the Chair Shot Move follows on this tick),
+        /// "table" (Actor set the table up) or "table broken" (Actor put Target through it).</summary>
+        Weapon,
+        /// <summary>Hardcore only. Actor is bleeding (Target drew the blood). Value = level 1..3. Always emitted by the
+        /// sim; whether it is shown or mentioned is the presentation's setting.</summary>
+        Blood,
+        /// <summary>Iron man: the limit is up and Actor's side is ahead on falls (the match ends). Value = the winner's falls.</summary>
+        TimeLimit,
+        /// <summary>Iron man: the limit is up with the falls level. The next fall wins.</summary>
+        Overtime,
     }
 
     public static class MatchEventTypes
@@ -298,6 +332,8 @@ namespace Ringside.Sim
         public int LoserSlot;
         public FinishType FinishType;
         public int Ticks;
+        /// <summary>Falls won by team A and team B. A one-fall match ends 1-0. Iron man can be any score.</summary>
+        public int[] Falls = new int[2];
         public double DurationSeconds;
         public bool ForcedFinish;      // hit the 7:00 ceiling (should be rare; logged for tuning)
         /// <summary>Tutorial match ended by its scripted finish (not a ceiling-forced finish).</summary>

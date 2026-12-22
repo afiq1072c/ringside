@@ -228,6 +228,7 @@ namespace Ringside.UI
                 AvgPopularity = pm.AvgPopularity,
                 IsTitle = pm.IsTitleMatch,
                 Speed = Settings.SpeedOverride,
+                ShowBlood = Settings.Blood,
                 PlayerTeam = 0,
                 AllowInterventions = Balance.MatchCornerEnabled,
                 ShowResultsPanel = true,

@@ -33,6 +33,8 @@ namespace Ringside.UI
         public bool UiSounds = true;
         /// <summary>Boot intro before the title (once per launch).</summary>
         public bool PlayIntro = true;
+        /// <summary>Blood in hardcore matches.</summary>
+        public bool Blood = true;
 
         public static GameSettings Load()
         {

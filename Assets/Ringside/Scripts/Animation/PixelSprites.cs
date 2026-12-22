@@ -16,7 +16,21 @@ namespace Ringside.Animation
         {
             public readonly Dictionary<string, Sprite> Poses = new Dictionary<string, Sprite>();
             readonly Dictionary<string, Sprite> _flash = new Dictionary<string, Sprite>();
+            readonly Dictionary<string, Sprite> _bloody = new Dictionary<string, Sprite>();
             internal Dictionary<string, PixelCanvas> Canvases;
+
+            /// <summary>A pose with blood on it (hardcore matches); built on first use.</summary>
+            public Sprite Bloody(string spriteName, int level)
+            {
+                if (spriteName == null || !Canvases.ContainsKey(spriteName)) spriteName = PoseNames.Idle;
+                string key = level + " " + spriteName;
+                if (!_bloody.TryGetValue(key, out var s))
+                {
+                    var c = PixelHardcorePainter.Bloodied(Canvases[spriteName], spriteName, level);
+                    _bloody[key] = s = ToSprite(c, "blood " + key, PivotOf(c));
+                }
+                return s;
+            }
 
             public Sprite Get(string spriteName)
             {

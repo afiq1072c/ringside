@@ -27,7 +27,7 @@ namespace Ringside.UI
             stars.style.alignSelf = Align.Center;
             card.Add(stars);
             card.Add(Centered("Match quality: " + UiKit.Stars(rec.DisplayStars), 18, UiKit.Ink, true));
-            card.Add(Centered("Finish: " + rec.Finish + " · " + Minutes(rec.Ticks), 15, UiKit.Muted, false));
+            card.Add(Centered("Finish: " + UiFormat.FinishName(rec.Finish) + " · " + Minutes(rec.Ticks), 15, UiKit.Muted, false));
             if (rec.TitleChanged) card.Add(Centered(rec.Won ? "AND NEW CHAMPION!" : "The title changes hands.", 22, UiKit.Red, true));
             var row = UiKit.Row(); row.style.marginTop = 14; row.style.justifyContent = Justify.Center;
             row.Add(UiKit.Button("Watch highlights", () =>

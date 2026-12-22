@@ -46,7 +46,7 @@ namespace Ringside.Sim
         readonly int[] _lastTagTick = { -999, -999 };
         readonly double _cap;
         readonly double _edgeScale;
-        readonly int _targetTicks;
+        int _targetTicks;
         readonly double _chemistry0, _chemistry1;
         readonly HashSet<long> _finisherKickouts = new HashSet<long>();
         readonly Dictionary<long, int> _traitLastFired = new Dictionary<long, int>();
@@ -94,11 +94,12 @@ namespace Ringside.Sim
             _cap = Balance.TierStatCap[cfg.Tier];
             _edgeScale = Balance.TickEdgeScale * Balance.TierTickEdgeMultiplier[cfg.Tier];
             _style = Balance.TierStyles[cfg.Tier];
-            _targetTicks = _rng.Next(_style.TargetTicksMin, _style.TargetTicksMax + 1);
+            _baseTargetTicks = _rng.Next(_style.TargetTicksMin, _style.TargetTicksMax + 1);
+            SetFallLength();
             _chainsTarget = _rng.Next(_style.ChainsMin, _style.ChainsMax + 1);
-            _nearFallCap = MatchBillingRules.NearFallCap(cfg);
             _result.Billing = MatchBillingRules.Infer(cfg);
-            _result.NearFallCap = _nearFallCap;
+            _result.NearFallCap = MatchBillingRules.NearFallCap(cfg);
+            SetFallNearFalls();
             _chemistry0 = TeamChemistry(0); _chemistry1 = TeamChemistry(1);
             _result.Seed = cfg.Seed;
         }
@@ -136,6 +137,7 @@ namespace Ringside.Sim
             _tick++;
             Emit(new MatchEvent { Type = MatchEventType.Tick });
             OnTick?.Invoke(_tick);
+            if (_restartFor >= 0) StartNextFall();
 
             ApplyScheduledInterventions();
             var before = (double[])_m.Clone();
@@ -143,17 +145,18 @@ namespace Ringside.Sim
             if (_cfg.Tutorial && _tick == Balance.TutorialFinishTick && CanWinTick(0)) TutorialFinish();
             else if (_cfg.Tutorial && _tick == Balance.TutorialNearFallTick) TutorialNearFall();
             else if (_cfg.Tutorial && _tick > Balance.TutorialFinishTick && !_over) TutorialFinish();
-            else if (!_cfg.Tutorial && !_teaseDone && _tick >= Balance.MaxMatchTicks - Balance.ForcedTeaseTicksBeforeCeiling) ForcedTease();
+            else if (!_cfg.Tutorial && !_teaseDone && FallTick >= _maxTicks - Balance.ForcedTeaseTicksBeforeCeiling) ForcedTease();
             else if (_outside) ResolveOutsideTick();
             else if (_cfg.IsTag && TryTag()) { /* the tag was this tick's interaction */ }
             else ResolveInteraction();
 
-            if (!_over)
+            if (!_over && _restartFor < 0) // a fall just scored: nothing more happens until the next bell
             {
                 UpdateBeatClock();
                 ApplyDecayAndApronRecovery();
-                if (_tick >= Balance.MaxMatchTicks) ForceFinish();
+                if (FallTick >= _maxTicks) ForceFinish();
             }
+            if (!_over) CheckIronManClock();
 
             EmitMomentumChanges(before);
             UpdateCrowd(before);
@@ -201,6 +204,8 @@ namespace Ringside.Sim
 
             // 2) Finisher attempt?
             if (!forced && move == null && TryFinisher(atkTeam, atk, def)) return;
+            _settingTable = false;
+            if (!forced && move == null) move = PickHardcoreMove(atk, def);
 
             // 3) Pick a move and resolve it: attacker stat vs defender Toughness, capped, plus breaker bias.
             //    In an exchange the man in control works the position (MatchSimulator.Sequences.cs).
@@ -245,6 +250,7 @@ namespace Ringside.Sim
                 Emit(new MatchEvent { Type = MatchEventType.Interaction, Actor = atk, Target = def, MoveName = move.Name, HitFrame = move.HitFrame, Hit = true, Value = gain, BodyPart = part });
 
                 ApplyDebt(atk, move, true);
+                if (Hardcore) AfterHardcoreHit(atk, def, move);
 
                 bool signature = move.IsBig && move == MoveCatalog.Signature(_w[atk].Archetype);
                 bool peak = signature && _beat == MatchBeat.Comeback && atkTeam == _comebackTeam && !_comebackPeaked;
@@ -461,12 +467,12 @@ namespace Ringside.Sim
             {
                 case MatchBeat.Heat:
                     // The controller's first cover after a big move: leaves room for the comeback peak and the stretch.
-                    if (_tick < _targetTicks * Balance.HeatNearFallFromFraction || TeamOf(atk) != _heatTeam || _nearFalls + 2 >= _nearFallCap) return false;
+                    if (FallTick < _targetTicks * Balance.HeatNearFallFromFraction || TeamOf(atk) != _heatTeam || _nearFalls + 2 >= _nearFallCap) return false;
                     chance = Balance.NearFallChance; count = Balance.CountTwo;
                     break;
                 case MatchBeat.NearFall:
                 case MatchBeat.Finish:
-                    chance = Balance.NearFallChanceStretch * (_tick >= _targetTicks ? 1.5 : 1.0);
+                    chance = Balance.NearFallChanceStretch * (FallTick >= _targetTicks ? 1.5 : 1.0);
                     count = _stretchNearFalls > 0 ? Balance.CountClose : Balance.CountTwo;
                     break;
                 default: return false;
@@ -506,8 +512,8 @@ namespace Ringside.Sim
         int FinishWindowStart => (int)(_targetTicks * Balance.FinishWindowStartFraction);
 
         /// <summary>Momentum needed to attempt a finisher. Drops past the target length (fatigue: someone has to go home).</summary>
-        double FinisherThreshold => _tick <= _targetTicks ? Balance.FinisherMomentumThreshold
-            : Math.Max(Balance.FinisherThresholdFloor, Balance.FinisherMomentumThreshold - (_tick - _targetTicks) * Balance.FinisherThresholdFatiguePerTick);
+        double FinisherThreshold => FallTick <= _targetTicks ? Balance.FinisherMomentumThreshold
+            : Math.Max(Balance.FinisherThresholdFloor, Balance.FinisherMomentumThreshold - (FallTick - _targetTicks) * Balance.FinisherThresholdFatiguePerTick);
 
         /// <summary>May the defender kick out of (or reach the ropes in) this finisher? Rationed: tier style, cap, once per pair.</summary>
         bool CanKickOutOfFinisher(int atk, int def) =>
@@ -523,14 +529,14 @@ namespace Ringside.Sim
         bool TryFinisher(int atkTeam, int atk, int def)
         {
             if (_m[atk] <= FinisherThreshold) return false;
-            if (_beat < MatchBeat.NearFall && _tick <= _targetTicks) return false;
+            if (_beat < MatchBeat.NearFall && FallTick <= _targetTicks) return false;
             if (_teaseDone)
             {
                 if (_tick - _lastTurnTick[atkTeam] > Balance.FinishAfterTurnTicks) return false;
-                if (_tick < Balance.MinMatchTicks && !CanKickOutOfFinisher(atk, def)) return false;
+                if (FallTick < _minTicks && !CanKickOutOfFinisher(atk, def)) return false;
             }
-            double chance = _tick >= FinishWindowStart ? Balance.FinisherChanceFinishWindow : Balance.FinisherChanceEarly;
-            if (_tick > _targetTicks) chance += (_tick - _targetTicks) * Balance.FinisherChanceFatiguePerTick;
+            double chance = FallTick >= FinishWindowStart ? Balance.FinisherChanceFinishWindow : Balance.FinisherChanceEarly;
+            if (FallTick > _targetTicks) chance += (FallTick - _targetTicks) * Balance.FinisherChanceFatiguePerTick;
             if (_tick <= _callFinishUntil[atkTeam]) chance += Balance.CallFinishChanceBonus;
             if (_tick <= _braceUntil[Other(atkTeam)]) chance *= Balance.BraceFinisherChanceMultiplier;
             if (atkTeam == _heatTeam) chance += Math.Min(PartCap(atkTeam, Balance.BodyPartAttemptMax), _partDamage[def] * Balance.BodyPartAttemptPerPoint);
@@ -623,14 +629,14 @@ namespace Ringside.Sim
             if (_w[atk].Has(Trait.GlassCannon)) FireTrait(atk, Trait.GlassCannon);
 
             double threshold = Balance.PinThreshold + pinBonus;
-            if (_tick > FinishWindowStart) threshold += (_tick - FinishWindowStart) * Balance.PinThresholdFatiguePerTick;
+            if (FallTick > FinishWindowStart) threshold += (FallTick - FinishWindowStart) * Balance.PinThresholdFatiguePerTick;
             if (atkTeam == _heatTeam) threshold += Math.Min(PartCap(atkTeam, Balance.BodyPartPinMax), _partDamage[def] * Balance.BodyPartPinPerPoint);
             double baseThreshold = threshold;
             bool subSpecialist = ftype == FinishType.Submission && _w[atk].Has(Trait.SubmissionSpecialist);
             if (subSpecialist) threshold += Balance.SubmissionSpecialistThresholdBonus;
             double ironWillThreshold = threshold;
             if (_w[def].Has(Trait.IronWill)) ironWillThreshold -= Balance.IronWillPinThresholdReduction;
-            bool tooEarly = Balance.NoPinsBeforeMinTicks && _tick < Balance.MinMatchTicks;
+            bool tooEarly = Balance.NoPinsBeforeMinTicks && FallTick < _minTicks;
             bool canKickOut = CanKickOutOfFinisher(atk, def);
             // A landed finisher wins unless the defender is still strong AND a kickout is still in the budget
             // (protected finishers, the near-fall cap and "the first after a 2.9 wins" all end the match).
@@ -640,6 +646,11 @@ namespace Ringside.Sim
                 FireTrait(atk, Trait.SubmissionSpecialist, mattered: pins && !tooEarly && _m[def] >= baseThreshold - (_w[def].Has(Trait.IronWill) ? Balance.IronWillPinThresholdReduction : 0) && canKickOut);
             if (pins)
             {
+                if (_fallsWon[atkTeam] + 1 < FallsToWin)
+                {
+                    ScoreFall(atkTeam, atk, def, ftype, name, part);
+                    return;
+                }
                 EndMatch(atkTeam, atk, def, ftype, name, part, forced && !scripted);
                 _result.TutorialScripted = scripted;
                 RecordTickWinner(atkTeam);
@@ -684,6 +695,7 @@ namespace Ringside.Sim
         void EndMatch(int team, int winner, int loser, FinishType ft, string finishName, BodyPart part, bool forced)
         {
             _over = true;
+            _result.Falls[team] = ++_fallsWon[team];
             _result.WinningTeam = team; _result.WinnerSlot = winner; _result.LoserSlot = loser;
             _result.FinishType = ft; _result.Ticks = _tick; _result.DurationSeconds = _tick * Balance.SecondsPerTick;
             _result.ForcedFinish = forced;
@@ -705,7 +717,7 @@ namespace Ringside.Sim
                 int legal = _legal[team];
                 if (_tick - _lastTagTick[team] < Balance.MinTicksBetweenTags || _beat == MatchBeat.FeelingOut || _exchangeOn || !CanWinTick(team)) continue;
                 // The heat cuts the wrestler in peril off from his corner: no tag until a hope spot or the comeback window.
-                if (_beat == MatchBeat.Heat && team != _heatTeam && !_hopeActive && _tick < _targetTicks * Balance.ComebackStartFraction) continue;
+                if (_beat == MatchBeat.Heat && team != _heatTeam && !_hopeActive && FallTick < _targetTicks * Balance.ComebackStartFraction) continue;
                 double seek = _cfg.Strategy[team] == TagStrategy.SaveHotTag ? Balance.SaveHotTagSeekMomentum : Balance.TagSeekMomentum;
                 // In the heat the controllers make quick tags to keep a fresh man on the one in peril.
                 bool quickTag = _beat == MatchBeat.Heat && team == _heatTeam;
@@ -731,7 +743,7 @@ namespace Ringside.Sim
                     Emit(new MatchEvent { Type = MatchEventType.HotTag, Actor = partner, Target = legal, Value = Balance.HotTagSurge });
                     if (_w[partner].Has(Trait.Mentor) || _w[legal].Has(Trait.Mentor)) FireTrait(_w[partner].Has(Trait.Mentor) ? partner : legal, Trait.Mentor);
                     // The tag-team comeback: a hot tag out of the heat once the comeback window is open IS the fire-up.
-                    if (_beat == MatchBeat.Heat && team != _heatTeam && _tick >= _targetTicks * Balance.ComebackStartFraction) FireUp(team);
+                    if (_beat == MatchBeat.Heat && team != _heatTeam && FallTick >= _targetTicks * Balance.ComebackStartFraction) FireUp(team);
                 }
                 RecordTickWinner(team);
                 return true;
@@ -762,7 +774,7 @@ namespace Ringside.Sim
         {
             if (!move.IsBig || _cfg.Tutorial || _outside || _over) return;
             if (_phase == Phase.Opening || _nearFallWindow > 0 || _lastNearFallTick == _tick) return;
-            if (_tick >= FinishWindowStart || _tick > Balance.MaxMatchTicks - Balance.OutsideNoStartBeforeCeilingTicks) return;
+            if (FallTick >= FinishWindowStart || FallTick > _maxTicks - Balance.OutsideNoStartBeforeCeilingTicks) return;
             if (_outsideSeqs >= Balance.OutsideMaxSequencesPerMatch || _tick - _lastOutsideEnd < Balance.OutsideCooldownTicks) return;
 
             double p = Balance.OutsideRollOutChance * Balance.OutsideTierMultiplier[_cfg.Tier];
@@ -772,6 +784,7 @@ namespace Ringside.Sim
             if (style == Archetype.Powerhouse || style == Archetype.Showman) p *= Balance.OutsideBrawlerMultiplier;
             else if (style == Archetype.Technician) p *= Balance.OutsideTechnicianMultiplier;
             if (_cfg.Stakes == Stakes.Grudge) p *= Balance.OutsideGrudgeMultiplier;
+            if (Hardcore) p *= Balance.HardcoreOutsideMultiplier;
             if (_cfg.RivalryMeter >= Balance.OutsideHotRivalryMeter) p *= Balance.OutsideHotRivalryMultiplier;
             if (u >= p) return;
 
@@ -1068,6 +1081,7 @@ namespace Ringside.Sim
                 case MatchEventType.HotTag: OnHotTag?.Invoke(e); break;
                 case MatchEventType.Pin:
                 case MatchEventType.Submission:
+                case MatchEventType.TimeLimit:
                     Emit(new MatchEvent { Type = MatchEventType.MatchEnd, Actor = e.Actor, Target = e.Target, Value = _result.WinningTeam });
                     OnMatchEnd?.Invoke(_result);
                     break;

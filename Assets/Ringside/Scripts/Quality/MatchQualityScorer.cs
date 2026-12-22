@@ -119,6 +119,7 @@ namespace Ringside.Quality
             double debt = 0;
             foreach (var e in events)
             {
+                if (e.Type == MatchEventType.FallStart) { debt *= Balance.FallRestDebtFactor; continue; }
                 if (e.Type != MatchEventType.Interaction) continue;
                 var move = MoveCatalog.ByName(e.MoveName);
                 if (move == null) continue;
@@ -193,7 +194,7 @@ namespace Ringside.Quality
 
             if (log.CallbackFinisher) { v += Balance.FinishCallbackBonus; notes.Add($"callback finisher +{Balance.FinishCallbackBonus:0.0}"); }
 
-            if (log.NearFallsBeforeFinish == 0) { v -= Balance.FinishSquashPenalty; notes.Add($"squash -{Balance.FinishSquashPenalty:0.0}"); }
+            if (log.NearFallsBeforeFinish == 0 && !log.OnTime) { v -= Balance.FinishSquashPenalty; notes.Add($"squash -{Balance.FinishSquashPenalty:0.0}"); }
             return Clamp(v, 0, Balance.FinishPayoffMax);
         }
 
@@ -232,7 +233,7 @@ namespace Ringside.Quality
             public readonly List<int> NearFallTicks = new List<int>();
             public int FinishTick = -1, WinnerSlot = -1, LoserSlot = -1, WinningTeam;
             public int NearFallsBeforeFinish;
-            public bool FinishedWithFinisher, CallbackFinisher;
+            public bool FinishedWithFinisher, CallbackFinisher, OnTime;
             int _lastTick;
             int _openingEnd = -1, _finishStart = -1;
             /// <summary>[slot][tick] momentum at the end of each tick (tick 0 = start).</summary>
@@ -252,10 +253,11 @@ namespace Ringside.Quality
                 var finisherKickouts = new HashSet<long>();
                 foreach (var e in ev)
                 {
-                    if (e.Type == MatchEventType.Pin || e.Type == MatchEventType.Submission)
+                    if (e.Type == MatchEventType.Pin || e.Type == MatchEventType.Submission || e.Type == MatchEventType.TimeLimit)
                     {
                         if (FinishTick < 0)
                         {
+                            OnTime = e.Type == MatchEventType.TimeLimit;
                             FinishTick = e.Tick; WinnerSlot = e.Actor; LoserSlot = e.Target; WinningTeam = MatchSimulator.TeamOf(e.Actor);
                             CallbackFinisher = finisherKickouts.Contains(e.Actor * 10L + e.Target) || e.Detail == "callback";
                         }
@@ -265,6 +267,9 @@ namespace Ringside.Quality
                     _seen.Add(e.Type);
                     switch (e.Type)
                     {
+                        case MatchEventType.FallStart:
+                            NearFallsBeforeFinish = 0; // each fall builds its own near-falls: kickout spam is judged per fall
+                            break;
                         case MatchEventType.NearFall:
                             NearFallTicks.Add(e.Tick); NearFallsBeforeFinish++;
                             if (e.Value >= 1) finisherKickouts.Add(e.Actor * 10L + e.Target);
