@@ -62,6 +62,7 @@ namespace Ringside.Presentation
             _root.Add(top);
 
             var left = UiKit.Column(Align.FlexStart);
+            left.style.flexShrink = 0;
             _nameA = UiKit.Label("A", 26, Color.white, true);
             OutlineText(_nameA);
             left.Add(_nameA);
@@ -112,6 +113,7 @@ namespace Ringside.Presentation
             top.Add(mid);
 
             var right = UiKit.Column(Align.FlexEnd);
+            right.style.flexShrink = 0;
             _nameB = UiKit.Label("B", 26, Color.white, true);
             OutlineText(_nameB);
             right.Add(_nameB);
@@ -202,6 +204,11 @@ namespace Ringside.Presentation
 
         static void OutlineText(Label l)
         {
+            // Long and tag-team names are cut with "..." at the momentum bar's width.
+            l.style.maxWidth = 520;
+            l.style.whiteSpace = WhiteSpace.NoWrap;
+            l.style.overflow = Overflow.Hidden;
+            l.style.textOverflow = TextOverflow.Ellipsis;
             l.style.unityTextOutlineColor = UiKit.Ink;
             l.style.unityTextOutlineWidth = 2;
         }

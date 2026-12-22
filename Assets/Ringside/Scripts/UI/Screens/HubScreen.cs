@@ -150,6 +150,8 @@ namespace Ringside.UI
             _popChip = UiKit.Chip("POP " + p.CurrentPopularity(), UiKit.Orange);
             _popChip.tooltip = "Popularity at this tier (0-100). Enough of it (and prestige) gets the next tier calling.";
             sub.Add(_popChip);
+            if (C.IsYoungLion) sub.Add(UiKit.Chip("YOUNG LION", UiKit.Red, UiKit.Paper));
+            else if (C.IsOnExcursion) sub.Add(UiKit.Chip("ON EXCURSION", UiKit.Red, UiKit.Paper));
             if (S.SimpleMode) sub.Add(UiKit.Chip("SIMPLE MODE", UiKit.Teal));
             if (C.VeteransResolve) sub.Add(UiKit.Chip("VETERAN'S RESOLVE", UiKit.Yellow));
             who.Add(sub);

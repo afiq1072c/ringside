@@ -16,13 +16,13 @@ namespace Ringside.UI
         VisualElement YoungLionCard()
         {
             var y = S.YoungLion;
-            var c = UiKit.Card(UiKit.Yellow, 16);
+            var c = UiKit.Card(UiKit.Paper, 16);
             c.Add(UiKit.Section("Young Lion", UiKit.Red));
             c.Add(UiKit.Text("Losses are expected. Match quality is what counts.", 19, null, true));
             c.Add(UiKit.Bar("Dojo respect", Mathf.Clamp01((float)(y.Respect / Balance.YoungLionRespectToGraduate)), UiKit.Red, 320,
                             Mathf.FloorToInt((float)y.Respect) + " / " + (int)Balance.YoungLionRespectToGraduate));
-            c.Add(UiKit.Text(y.Matches + " matches · " + UiFormat.Record(y.Wins, y.Matches - y.Wins)
-                             + (y.Matches > 0 ? " · " + (y.TotalStars / y.Matches).ToString("0.0") + " stars a match" : "")
+            c.Add(UiKit.Text((y.Matches == 0 ? "No matches yet" : y.Matches + (y.Matches == 1 ? " match · " : " matches · ") + UiFormat.Record(y.Wins, y.Matches - y.Wins)
+                             + " · " + (y.TotalStars / y.Matches).ToString("0.0") + " stars a match")
                              + " · graduate with full respect after at least " + Balance.YoungLionMinMatches + " matches, or at week " + Balance.YoungLionMaxWeeks, 15, UiKit.Muted));
             return c;
         }
@@ -31,12 +31,12 @@ namespace Ringside.UI
         {
             var x = S.Excursion;
             int left = Math.Max(0, x.EndWeek - C.Week);
-            var c = UiKit.Card(UiKit.Yellow, 16);
+            var c = UiKit.Card(UiKit.Paper, 16);
             c.Add(UiKit.Section("On excursion", UiKit.Red));
             c.Add(UiKit.Text("Far from home, learning. Losses cost nothing.", 19, null, true));
             c.Add(UiKit.Bar("Tour", Mathf.Clamp01(1f - left / (float)Balance.ExcursionWeeks), UiKit.Red, 320, left + " week" + (left == 1 ? "" : "s") + " left"));
-            c.Add(UiKit.Text(x.Matches + " matches abroad · " + UiFormat.Record(x.Wins, x.Matches - x.Wins)
-                             + (x.Matches > 0 ? " · " + (x.TotalStars / x.Matches).ToString("0.0") + " stars a match" : "")
+            c.Add(UiKit.Text((x.Matches == 0 ? "No matches abroad yet" : x.Matches + (x.Matches == 1 ? " match abroad · " : " matches abroad · ") + UiFormat.Record(x.Wins, x.Matches - x.Wins)
+                             + " · " + (x.TotalStars / x.Matches).ToString("0.0") + " stars a match")
                              + ". Better matches teach more.", 15, UiKit.Muted));
             return c;
         }
@@ -305,7 +305,7 @@ namespace Ringside.UI
                 c.Add(UiKit.KeyValue("Difficulty", "Tier " + o.DifficultyTier + " opposition (" + UiFormat.TierName(o.DifficultyTier) + ")"));
                 c.Add(UiKit.KeyValue("Stakes", o.Booking == BookingKind.DreamMatch ? "Dream match" : UiFormat.StakesName(o.Stakes)));
                 if (o.Stipulation != MatchStipulation.Standard) c.Add(UiKit.KeyValue("Rules",
-                    o.Stipulation == MatchStipulation.Hardcore ? "Hardcore" : o.Stipulation == MatchStipulation.IronMan ? "Iron man" : "Two out of three falls"));
+                    o.Stipulation == MatchStipulation.Hardcore ? "Hardcore" : o.Stipulation == MatchStipulation.IronMan ? "Iron man" : "2 out of 3 falls"));
             }
             if (contract) c.Add(UiKit.KeyValue("Deal", UiFormat.Money(o.Pay) + " per week for " + o.ContractWeeks + " weeks"));
             else c.Add(UiKit.KeyValue("Pay", UiFormat.Money(o.Pay)));
@@ -636,14 +636,15 @@ namespace Ringside.UI
             var res = UiKit.Chip(m.Won ? "WIN" : "LOSS", m.Won ? UiKit.Green : UiKit.Red, UiKit.Paper);
             res.style.flexShrink = 0;
             r.Add(res);
-            var mid = UiKit.Column(); mid.style.flexShrink = 1; mid.style.flexGrow = 1;
+            var mid = UiKit.Column(); mid.style.flexShrink = 1; mid.style.flexGrow = 1; mid.style.minWidth = 0; mid.style.marginRight = 8;
             mid.Add(UiKit.Text("vs " + m.OpponentName + (m.TitleChanged ? "  ·  TITLE CHANGE" : "") + (m.Tutorial ? "  ·  tutorial" : ""), 18, null, true));
             mid.Add(UiKit.Text(UiFormat.Week(m.Week) + " · " + UiFormat.TierName(m.Tier) + " · " + (string.IsNullOrEmpty(m.Label) ? UiFormat.StakesName(m.Stakes) : m.Label) + " · " + UiFormat.FinishName(m.Finish) +
                                (m.Interventions.Count > 0 ? " · " + m.Interventions.Count + " corner call" + (m.Interventions.Count == 1 ? "" : "s") : ""), 14, UiKit.Muted));
             r.Add(mid);
-            r.Add(UiKit.StarRow(m.DisplayStars, 16));
+            var stars = UiKit.StarRow(m.DisplayStars, 16); stars.style.flexShrink = 0;
+            r.Add(stars);
             var watch = UiKit.Button("Watch highlights", () => App.WatchHighlights(m), UiKit.Blue, UiKit.Paper, 15);
-            watch.style.marginLeft = 12;
+            watch.style.marginLeft = 12; watch.style.flexShrink = 0;
             r.Add(watch);
             c.Add(r);
             return c;
