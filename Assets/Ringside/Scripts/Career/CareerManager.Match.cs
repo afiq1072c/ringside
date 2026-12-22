@@ -249,7 +249,7 @@ namespace Ringside.Career
             pm.IsTitleMatch = true;
             pm.TitleId = t.Id;
             pm.PlayerIsChampion = defense;
-            if (defense) SetStipulation(pm, RollStipulation(pm.Config.Tier, Balance.TwoFallsDefenceChance, 63));
+            if (defense) SetStipulation(pm, TitleRules(pm.Config.Tier, Balance.IronManDefenceChance, Balance.TwoFallsDefenceChance, 63));
             t.LastTitleMatchWeek = _s.Week;
             if (!defense) _s.LastTitleShotWeek = _s.Week;
             if (!defense && _s.TitleReigns.Count == 0 && !_s.FirstTitleShotTaken) { _s.FirstTitleShotTaken = true; SetMoment(pm, "First title shot"); }
@@ -543,7 +543,7 @@ namespace Ringside.Career
         void WearAndInjury(PendingMatch pm)
         {
             var p = _s.Player;
-            bool hard = pm.IsTitleMatch || pm.IsGrudge || pm.IsTournament || pm.IsFinalMatch || pm.IsDreamMatch;
+            bool hard = pm.IsTitleMatch || pm.IsGrudge || pm.IsTournament || pm.IsFinalMatch || pm.IsDreamMatch || pm.Config.Stipulation != MatchStipulation.Standard;
             double w = Balance.WearPerMatch + (hard ? Balance.WearPerHardMatch : 0);
             w *= 1 + p.StubbornLevel * Balance.StubbornWearPerLevel;
             p.Wear = Math.Min(Balance.WearMax, p.Wear + (int)Math.Round(w));

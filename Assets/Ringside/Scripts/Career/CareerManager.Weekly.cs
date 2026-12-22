@@ -48,7 +48,9 @@ namespace Ringside.Career
             var r = Rivalry(opp.Id);
             bool lostLast = r != null && r.History.Count > 0 && !r.History[r.History.Count - 1].PlayerWon;
             string label = lostLast && last != Balance.LabelRevenge && rng.NextDouble() < Balance.WeeklyRevengeChance ? Balance.LabelRevenge : "";
-            return PlanSingles(rng, pd, opp, Stakes.Standard, MatchKind.Singles, label);
+            var pm = PlanSingles(rng, pd, opp, Stakes.Standard, MatchKind.Singles, label);
+            if (label == Balance.LabelRevenge && p.Tier == 0 && RuleRoll(64) < Balance.HardcoreBackyardRevengeChance) SetStipulation(pm, MatchStipulation.Hardcore);
+            return pm;
         }
 
         bool HasEarnedShot() => _s.Offers.Exists(o => o.Earned);
