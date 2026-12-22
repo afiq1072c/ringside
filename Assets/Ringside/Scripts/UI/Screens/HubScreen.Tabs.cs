@@ -179,7 +179,7 @@ namespace Ringside.UI
             sc.Add(UiKit.Section("Stats (now / your cap)"));
             foreach (StatType st in Enum.GetValues(typeof(StatType)))
             {
-                var bar = UiKit.Bar(UiFormat.StatName(st), p.Stat(st) / 100f, UiFormat.StatColor(st), 180, p.Stat(st) + " / " + CareerManager.TrainCap(S, st));
+                var bar = UiKit.Bar(UiFormat.StatName(st), p.Stat(st) / 100f, UiFormat.StatColor(st), 180, CapText(p.Stat(st), CareerManager.TrainCap(S, st)));
                 bar.tooltip = UiFormat.StatName(st) + ": " + StatTip(st);
                 _statBars[st] = bar;
                 sc.Add(bar);
@@ -449,6 +449,9 @@ namespace Ringside.UI
 
         // ================================================================== TRAINING / PRESENCE
 
+        /// <summary>"72 / 84". A stat already past the cap (a fall in level, an old save) shows alone.</summary>
+        static string CapText(int value, int cap) => value > cap ? value.ToString() : value + " / " + cap;
+
         void TrainingTab(VisualElement page)
         {
             var p = C.Player;
@@ -466,12 +469,12 @@ namespace Ringside.UI
                 int gain = UiFormat.TrainPreview(S, st, out int cap, out bool broke, out bool diminishing);
                 int cur = p.Stat(st);
                 var r = UiKit.Row(); r.style.flexWrap = Wrap.NoWrap;
-                var bar = UiKit.Bar(UiFormat.StatName(st), cur / 100f, UiFormat.StatColor(st), 200, cur + " / " + cap);
+                var bar = UiKit.Bar(UiFormat.StatName(st), cur / 100f, UiFormat.StatColor(st), 200, CapText(cur, cap));
                 bar.style.flexShrink = 0;
                 bar.tooltip = UiFormat.StatName(st) + ": " + StatTip(st);
                 _statBars[st] = bar;
                 r.Add(bar);
-                string preview = cur >= cap ? "At your cap" : "→ " + (cur + gain) + "  (+" + gain + ")" + (diminishing ? "  diminishing returns" : "") + (broke ? "  (can't afford the gym: smaller gain)" : "");
+                string preview = cur > cap ? "Above your cap here: you keep it" : cur == cap ? "At your cap" : "→ " + (cur + gain) + "  (+" + gain + ")" + (diminishing ? "  diminishing returns" : "") + (broke ? "  (can't afford the gym: smaller gain)" : "");
                 var pl = UiKit.Text(preview, 15, diminishing || broke || cur >= cap ? UiKit.Orange : UiKit.Green, true);
                 pl.style.flexGrow = 1; pl.style.flexShrink = 1; pl.style.minWidth = 0; pl.style.marginLeft = 10; pl.style.marginRight = 8;
                 r.Add(pl);
