@@ -17,6 +17,8 @@ namespace Ringside.Sim
         readonly WrestlerStyle[] _styles = new WrestlerStyle[4];
         bool[] _shown = new bool[1];
 
+        /// <summary>A title, grudge or late tournament match: its finish takes longer on screen.</summary>
+        public bool MainEvent { get; private set; }
         /// <summary>Ticks of the whole match.</summary>
         public int Ticks => _events.Count - 1;
         /// <summary>Is this tick on screen? (Anything past the end is.)</summary>
@@ -53,7 +55,7 @@ namespace Ringside.Sim
         {
             var sim = new MatchSimulator(cfg);
             prepare?.Invoke(sim);
-            var cut = new FightCut();
+            var cut = new FightCut { MainEvent = MatchBillingRules.Infer(cfg) == MatchBilling.MainEvent };
             List<MatchEvent> tick = new List<MatchEvent>();
             sim.OnEvent += e => tick.Add(e);
             cut._events.Add(new List<MatchEvent>()); cut._beats.Add(MatchBeat.FeelingOut);
@@ -162,6 +164,35 @@ namespace Ringside.Sim
                 }
                 from = to + 1;
             }
+            LetCountersBreathe(units);
+        }
+
+        static bool IsFinisherTry(IList<MatchEvent> events)
+        {
+            foreach (var e in events) if (e.Type == MatchEventType.Move && e.MoveName == MoveCatalog.FinisherMoveId) return true;
+            return false;
+        }
+
+        /// <summary>A finisher never follows a failed one straight away on screen: something of what the two did in between is always shown.</summary>
+        void LetCountersBreathe(List<Unit> units)
+        {
+            int last = -1;
+            for (int t = 1; t <= Ticks; t++)
+            {
+                if (!IsFinisherTry(_events[t])) continue;
+                if (last > 0)
+                {
+                    int moves = 0;
+                    for (int k = last + 1; k < t; k++) if (_shown[k] && MainOf(_events[k]) != null) moves++;
+                    for (int i = units.Count - 1; i >= 0 && moves < Balance.CutMovesBetweenFinishers; i--)
+                    {
+                        var u = units[i];
+                        if (u.From <= last || u.To > t || _shown[u.From]) continue;
+                        for (int k = u.From; k <= u.To; k++) { _shown[k] = true; if (MainOf(_events[k]) != null) moves++; }
+                    }
+                }
+                last = t;
+            }
         }
 
         List<Unit> Units()
@@ -251,7 +282,7 @@ namespace Ringside.Sim
             {
                 bool on = cut.Shows(t);
                 _restWeight[t] = _restWeight[t + 1] + (on ? WeightAt(t) : 0);
-                _restFixed[t] = _restFixed[t + 1] + (on ? MatchPacing.EstimatedSequenceSeconds(cut.EventsAt(t)) : 0);
+                _restFixed[t] = _restFixed[t + 1] + (on ? MatchPacing.EstimatedSequenceSeconds(cut.EventsAt(t), cut.MainEvent) : 0);
             }
         }
 
@@ -262,7 +293,7 @@ namespace Ringside.Sim
             var ev = _cut.EventsAt(tick);
             double left = _target - _spent - _restFixed[tick];
             double k = Math.Max(Balance.PaceStretchMin, Math.Min(Balance.PaceStretchMax, left / Math.Max(0.1, _restWeight[tick])));
-            return WeightAt(tick) * k + MatchPacing.EstimatedSequenceSeconds(ev);
+            return WeightAt(tick) * k + MatchPacing.EstimatedSequenceSeconds(ev, _cut.MainEvent);
         }
 
         /// <summary>The wait after presenting <paramref name="tick"/>, which took <paramref name="spent"/>. Call once per shown tick.</summary>

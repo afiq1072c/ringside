@@ -161,16 +161,41 @@ namespace Ringside.Animation.Pixel
             Sprite = _stopped ? PixelRefereePoses.SlapNear : PixelRefereePoses.Two;
         }
 
-        /// <summary>A submission hold: get down by the man's head and ask him.</summary>
-        public void CheckHold(float x, float y, int bodyFacing)
+        /// <summary>A submission hold on a man at <paramref name="x"/>, <paramref name="y"/> whose head lies to <paramref name="headSide"/>: get down behind their heads
+        /// (never on top of the hold) and ask him.</summary>
+        public void CheckHold(float x, float y, int headSide)
         {
-            _bodyFacing = bodyFacing >= 0 ? 1 : -1;
-            float tx = x - _bodyFacing * (Balance.PixelRefCoverHeadPx + Balance.PixelRefCoverBeyondPx), ty = y - Balance.PixelRefCoverBackPx;
-            ClampInRing(ref tx, ref ty);
+            CheckSpot(x, y, headSide, out float tx, out float ty);
+            _bodyFacing = headSide >= 0 ? -1 : 1;
             Mode = RefMode.Check; _stateFrames = 0; _slapFrame = -1; _riseLeft = 0;
             _focusX = x; _focusY = y;
             GoTo(tx, ty, true);
             _downLeft = Balance.PixelRefDownFrames;
+        }
+
+        static void CheckSpot(float x, float y, int headSide, out float tx, out float ty)
+        {
+            float want = x + (headSide >= 0 ? 1 : -1) * Balance.PixelRefCheckHeadPx;
+            tx = want; ty = y - Balance.PixelRefCheckBackPx;
+            ClampInRing(ref tx, ref ty);
+            if (Math.Abs(tx - want) < 0.5f) return;
+            // no room beside their heads at the ropes: he stands further back instead, so he is still clear of them
+            ty = y - Balance.PixelRefCheckBackPx - Math.Min(Balance.PixelRefCheckRopesBackPx, Math.Abs(tx - want));
+            tx = want;
+            ClampInRing(ref tx, ref ty);
+        }
+
+        /// <summary>The pair crawl for the ropes (or turn over): he goes along, still behind their heads.</summary>
+        public void FollowHold(float x, float y, int headSide)
+        {
+            if (Mode != RefMode.Check) return;
+            _focusX = x; _focusY = y;
+            CheckSpot(x, y, headSide, out float tx, out float ty);
+            if (!_arrived) { _tx = tx; _ty = ty; return; } // still on his way over
+            float dx = tx - X, dy = ty - Y, d = (float)Math.Sqrt(dx * dx + dy * dy);
+            float step = Math.Min(d, Balance.PixelRefCheckShufflePx);
+            if (d > 0.01f) { X += dx / d * step; Y += dy / d * step; }
+            _tx = X; _ty = Y;
         }
 
         /// <summary>It's over: on his feet, an arm up waving for the bell.</summary>

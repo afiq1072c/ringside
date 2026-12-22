@@ -74,15 +74,27 @@ namespace Ringside.Presentation
                 if (++_holdFrames >= Balance.PixelRefHoldCheckAfterFrames)
                 {
                     var d = _lock.Info.Def.Anim;
-                    _ref.CheckHold(Sx(d), Sy(d), d.Facing);
+                    _ref.CheckHold(Sx(d), Sy(d), HoldHeadSide(d));
                     _refAutoCheck = true;
                 }
             }
-            else if (!hold)
+            if (_ref.Mode == RefMode.Check && _lock != null && _lock.Engaged && _lock.Info.Def != null)
+            {
+                var d = _lock.Info.Def.Anim;
+                _ref.FollowHold(Sx(d), Sy(d), HoldHeadSide(d));
+            }
+            if (!hold)
             {
                 _holdFrames = 0;
                 if (_refAutoCheck) { _refAutoCheck = false; if (_ref.Mode == RefMode.Check) _ref.Watch(); }
             }
+        }
+
+        /// <summary>The side the head (and the reaching hand) of the man in a hold is on: on the mat it lies behind him, sitting in a sleeper it is in front.</summary>
+        static int HoldHeadSide(PoseAnimator held)
+        {
+            bool sitting = held.SpriteOverride != null && held.SpriteOverride.StartsWith(PixelPosesExtra.Choked, System.StringComparison.Ordinal);
+            return (held.Facing >= 0 ? 1 : -1) * (sitting ? 1 : -1);
         }
 
         /// <summary>Every frame after the wrestlers: put the sprite where the brain says (whole pixels), sorted by depth.</summary>
@@ -158,9 +170,13 @@ namespace Ringside.Presentation
         /// Bounded: <see cref="PinCount.MaxFrames"/> of animation, plus half a second, in scaled time. Without a referee
         /// (box-rig matches) the banners run on the plain timer.
         /// </summary>
+        /// <summary>One count of a cover: slower in the last stretch of a main event, whoever wins it.</summary>
+        float CountStep => Balance.PinCountStepSeconds * (BigMatch && _sim.CurrentBeat >= MatchBeat.NearFall ? Balance.PinCountLateMainEvent : 1f);
+        bool BigMatch => _sim != null && _sim.Result.Billing == MatchBilling.MainEvent;
+
         IEnumerator RefereeCount(PinCountEnd end)
         {
-            float step = Balance.PinCountStepSeconds;
+            float step = CountStep;
             if (_ref == null)
             {
                 int last = end == PinCountEnd.Three ? 3 : end == PinCountEnd.KickoutAtOne ? 1 : 2;
@@ -191,7 +207,7 @@ namespace Ringside.Presentation
 
         void CountBanner(int n, PinCountEnd end)
         {
-            float step = Balance.PinCountStepSeconds;
+            float step = CountStep;
             if (n >= 3) _hud.Banner("3!", "", UiKit.Gold, Real(step));
             else if (n == 2 && end == PinCountEnd.KickoutAtTwoNine) _hud.Banner("2 ...", "", Color.white, Real(step));
             else _hud.Banner(n.ToString(), "", Color.white, Real(step));

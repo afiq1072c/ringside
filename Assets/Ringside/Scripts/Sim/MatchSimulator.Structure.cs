@@ -41,8 +41,9 @@ namespace Ringside.Sim
         int _comebackTeam = -1, _comboLeft;
         bool _comebackPeaked;
         // near-falls and finishers
-        int _nearFalls, _stretchNearFalls, _stretchStartTick = -1, _finisherKickoutsUsed;
+        int _nearFalls, _stretchNearFalls, _lateNearFalls, _stretchStartTick = -1, _finisherKickoutsUsed;
         bool _rollUpUsed, _teaseDone;
+        int _lastFailedFinisherTick = -999;
         readonly int[] _lastTurnTick = { -999, -999 };
         // tier 3
         bool _exchangeOn, _exchangeIsCutOff, _exchangePending;

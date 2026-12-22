@@ -111,10 +111,14 @@ namespace Ringside
         /// <summary>Seconds (real) a line stays up, and how many shown ticks the booth lets pass before it says a word about a routine move.</summary>
         public const float CommentaryLineSeconds = 5.5f;
         public const int CommentaryQuietTicks = 4;
+        /// <summary>When the next move starts, lines about the last one go; one said only just before stays up this long (real seconds) to be read.</summary>
+        public const float CommentaryReadSeconds = 1.2f;
         /// <summary>Real seconds a pin count step lasts at 1x ("1... 2...": afiq, 21 Dec: the referee counts too fast).</summary>
         public const float PinCountRealSeconds = 0.95f;
         /// <summary>The same step in the director's play-rate units (what WaitScaled and the PinCount clock take).</summary>
         public const float PinCountStepSeconds = PinCountRealSeconds * (float)PlayRate1x;
+        /// <summary>A cover in the last stretch of a main event is counted slower still.</summary>
+        public const float PinCountLateMainEvent = 1.2f;
 
         // =====================================================================
         // CROWD VISUALS AND AUDIO (read the sim's crowd channel; never recompute)

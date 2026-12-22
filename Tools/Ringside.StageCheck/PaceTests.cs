@@ -66,6 +66,49 @@ namespace Ringside.StageCheck
             Assert.That(errors, Is.Empty);
         }
 
+        /// <summary>When every booth line is on screen, by the rules of MatchHud (gone after a while, or once read when the next move starts).</summary>
+        public static List<(double From, double To, string Text)> LineEnds(List<(float At, string Kind, string Text)> log)
+        {
+            var ends = new List<(double From, double To, string Text)>();
+            for (int i = 0; i < log.Count; i++)
+            {
+                if (log[i].Kind != "say") continue;
+                double at = log[i].At, to = at + Balance.CommentaryLineSeconds;
+                for (int k = i + 1; k < log.Count && log[k].At < to; k++)
+                {
+                    if (log[k].Kind == "clear") to = log[k].At;
+                    else if (log[k].Kind == "next" && at < double.Parse(log[k].Text, System.Globalization.CultureInfo.InvariantCulture)) to = Math.Max(log[k].At, at + Balance.CommentaryReadSeconds);
+                }
+                ends.Add((at, to, log[i].Text));
+            }
+            return ends;
+        }
+
+        /// <summary>"One... only one!" does not hang over the next exchange: once a new move is labelled, lines about the old one are gone.</summary>
+        [Test]
+        public void OldLinesGoWhenTheNextMoveStarts()
+        {
+            StageRunner.LoadArt();
+            var errors = new List<string>();
+            int lines = 0, stale = 0;
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                StageLog.Lines.Clear();
+                StageRunner.Play(seed, false, errors, out _);
+                var log = StageLog.Lines.ToList();
+                foreach (var l in LineEnds(log))
+                {
+                    lines++;
+                    // (the first label after a line can still be the answer to the move it is about; the second is a new one)
+                    var second = log.Where(x => x.Kind == "move" && x.At > l.From + 0.05).Skip(1).FirstOrDefault();
+                    if (second.Kind != null && l.To > Math.Max(second.At, l.From + Balance.CommentaryReadSeconds) + 0.05) { stale++; TestContext.Progress.WriteLine($"seed {seed} {l.From:0.0}-{l.To:0.0} {l.Text}"); }
+                }
+            }
+            TestContext.Progress.WriteLine($"{lines} booth lines, {stale} still up over a later move");
+            Assert.That(errors, Is.Empty);
+            Assert.That(stale, Is.Zero);
+        }
+
         /// <summary>A line that names a move names the one on screen: the label up as it is said, or the one right before.</summary>
         [Test]
         public void TheBoothNamesTheMoveOnScreen()

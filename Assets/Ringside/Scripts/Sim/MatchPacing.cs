@@ -123,7 +123,7 @@ namespace Ringside.Sim
         /// ESTIMATE of the seconds (1x) the director spends inside a tick's scripted sequences (near-falls,
         /// pins, tags, outside spots). The live director measures this instead; only the estimator uses it.
         /// </summary>
-        public static double EstimatedSequenceSeconds(IList<MatchEvent> events)
+        public static double EstimatedSequenceSeconds(IList<MatchEvent> events, bool mainEvent = false)
         {
             double s = 0;
             if (events == null) return s;
@@ -137,9 +137,9 @@ namespace Ringside.Sim
             {
                 switch (e.Type)
                 {
-                    case MatchEventType.NearFall: s += ropes ? Balance.EstRopeBreakSeconds : Balance.EstNearFallSeconds; break;
+                    case MatchEventType.NearFall: s += ropes ? (mainEvent ? Balance.EstRopeBreakMainEventSeconds : Balance.EstRopeBreakSeconds) : Balance.EstNearFallSeconds; break;
                     case MatchEventType.Pin: s += Balance.EstPinSeconds; break;
-                    case MatchEventType.Submission: s += Balance.EstSubmissionSeconds; break;
+                    case MatchEventType.Submission: s += mainEvent ? Balance.EstSubmissionMainEventSeconds : Balance.EstSubmissionSeconds; break;
                     case MatchEventType.Fall: s += Balance.EstFallSeconds; break;
                     case MatchEventType.PinSave: s += e.Detail == MatchSimulator.PinSaveCutOff ? Balance.EstTagSeconds : Balance.EstPinSaveSeconds; break;
                     case MatchEventType.NearTag: s += Balance.EstNearTagSeconds; break;

@@ -612,7 +612,7 @@ namespace Ringside.Presentation
 
         IEnumerator PresentTickBody(List<MatchEvent> events)
         {
-            _pinSave = null;
+            _pinSave = null; _intoHold = false; _tickFrom = Time.unscaledTime;
             var spoken = events;
             if (events.Exists(ev => ev.Type == MatchEventType.Kickout && ev.Detail == "ropes"))
                 spoken = events.FindAll(ev => ev.Type != MatchEventType.NearFall && ev.Type != MatchEventType.Kickout); // a rope break, not a cover
@@ -680,9 +680,13 @@ namespace Ringside.Presentation
                     _arena.Ovation(2.5f);
                     _cam.PunchZoom(Balance.PunchZoomHeavy * Juice());
                 }
-                if (SeqHandles(events, main)) yield return PresentSequenceMove(events, main); // MatchDirector.Sequences: links flow
+                // a hold that ends it (or nearly does) goes on once and stays on: SubmissionScene plays it from the takedown
+                _intoHold = finisher && main.Hit && pinSave == null && FinishIsHold(main) && ((end != null && end.Type == MatchEventType.Submission)
+                    || (fall != null && fall.Detail == "submission") || (kickout != null && kickout.Detail == "ropes"));
+                if (_intoHold) { _hud.EndCommentaryBefore(_tickFrom); }
+                else if (SeqHandles(events, main)) yield return PresentSequenceMove(events, main); // MatchDirector.Sequences: links flow
                 else yield return PresentMove(main, counter); // MatchDirector.Moves: variant + set-up (whip, turnbuckle...), then the exchange
-                if (finisher) yield return WaitScaled(Balance.FinisherHoldSeconds);
+                if (finisher && !_intoHold) yield return WaitScaled(Balance.FinisherHoldSeconds);
             }
 
             FinishHardcore(events);
@@ -855,7 +859,7 @@ namespace Ringside.Presentation
             SetShot(FightShot.Close);
             if (!_highlightMode) Music.DropOut(); // hold its breath for the count
             _arena.Pop(0.5f);
-            float step = Balance.PinCountStepSeconds;
+            float step = CountStep;
             _arena.HandsUp(step * 4f + 1f); // hands up through the count
             var end = PinCount.ForNearFall(nf.Detail);
             yield return RefereeCount(end); // the referee's slaps, the banner on each one (bounded)

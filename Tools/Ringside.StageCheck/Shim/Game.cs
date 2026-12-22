@@ -186,7 +186,8 @@ namespace Ringside.Presentation
         public void Banner(string text, string sub, Color color, float realSeconds) => StageLog.Add("banner", text + (string.IsNullOrEmpty(sub) ? "" : " / " + sub));
         public void MoveCaption(string text, string sub, Color accent, bool heavy, float realSeconds) => StageLog.Add("move", text + (string.IsNullOrEmpty(sub) ? "" : " / " + sub));
         public void PlaceCaption(Vector2 panelPos) { }
-        public void ClearCommentary() { }
+        public void ClearCommentary() => StageLog.Add("clear", "");
+        public void EndCommentaryBefore(float time) => StageLog.Add("next", time.ToString(System.Globalization.CultureInfo.InvariantCulture));
         public void Destroy() { }
         public void Flash(float alpha, float realSeconds) { }
         public void HideBanner() { }

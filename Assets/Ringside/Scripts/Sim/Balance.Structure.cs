@@ -95,7 +95,7 @@ namespace Ringside
         /// standard 2-3, main events and title matches 3-5.</summary>
         public static readonly int[] BillingNearFallCap = { 2, 3, 5 };
         /// <summary>Main events add this to the tier's near-fall cap (then BillingNearFallCap clamps).</summary>
-        public const int MainEventNearFallBonus = 1;
+        public const int MainEventNearFallBonus = 2;
         /// <summary>Rivalry meter at or above this makes a match a main event.</summary>
         public const int MainEventRivalryMeter = 70;
 
@@ -210,6 +210,14 @@ namespace Ringside
         public const string CountOne = "1", CountTwo = "2", CountClose = "2.9";
         /// <summary>Near-fall chance on a big hit in the near-fall stretch (rationed by the cap).</summary>
         public const double NearFallChanceStretch = 0.20;
+        /// <summary>A main event is not over before it has had this many near-falls in its last stretch (about its last two minutes):
+        /// until then no finisher wins it and a big move is covered far more often, with less rest between the covers.</summary>
+        public const int MainEventLateNearFalls = 2;
+        public const double LateStretchFraction = 0.84;
+        public const double NearFallChanceOwed = 0.6;
+        public const int NearFallOwedCooldownTicks = 6;
+        /// <summary>...but it does not wait for them past the target length plus this many ticks.</summary>
+        public const int NearFallOwedOverrunTicks = 12;
         /// <summary>Crowd proximity level a near-fall puts on the crowd channel, by count.</summary>
         public const double CrowdNearFallLevelOne = 0.5, CrowdNearFallLevelTwo = 0.85, CrowdNearFallLevelClose = 1.0;
 
@@ -218,13 +226,16 @@ namespace Ringside
         // =====================================================================
         /// <summary>The winning finisher lands within this many ticks of its team's reversal, cut-off or counter.</summary>
         public const int FinishAfterTurnTicks = 2;
+        /// <summary>After a finisher that was escaped, countered or kicked out of nobody tries one for this many ticks: the two trade an exchange
+        /// or two first, so the counter has its moment before the end.</summary>
+        public const int FinisherBreatherTicks = 5;
         /// <summary>Once every near-fall is used up, the next proper finisher opening is taken.</summary>
         public const double FinisherChanceSpent = 0.8;
         /// <summary>Moves the man off a hot tag gets to himself, and how much surer they are to land.</summary>
         public const int HotTagRunMoves = 3;
         public const double HotTagRunHitBonus = 0.25;
         /// <summary>No tease yet this late: a forced tease (somebody has to have tried it before the ceiling finish).</summary>
-        public const int ForcedTeaseTicksBeforeCeiling = 1;
+        public const int ForcedTeaseTicksBeforeCeiling = 6;
 
         // =====================================================================
         // BODY-PART TARGETING (picked at the cut-off, worked in the heat)

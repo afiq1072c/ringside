@@ -18,6 +18,8 @@ namespace Ringside
         public const int CutStretchTicks = 24;
         /// <summary>Links shown before the first moment of an exchange that must be seen, and the most links of a routine exchange.</summary>
         public const int CutLeadLinks = 2, CutMaxLinks = 5;
+        /// <summary>Moves shown at the least between a finisher that failed and the next one.</summary>
+        public const int CutMovesBetweenFinishers = 2;
 
         // =====================================================================
         // WHICH MOVES (score of an exchange, per link)

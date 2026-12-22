@@ -133,7 +133,6 @@ namespace Ringside.StageCheck
             sb.AppendLine($"Style: banner,DejaVu Sans,{h / 14},&H0030C2F2,&H00140E1C,&H80140E1C,1,1,4,0,8,10,10,{h / 5}");
             sb.AppendLine($"Style: say,DejaVu Sans,{h / 30},&H00FFFFFF,&HB0140E1C,&HB0140E1C,0,3,6,0,2,60,60,{h / 24}");
             sb.AppendLine("[Events]\nFormat: Layer, Start, End, Style, Text");
-            var says = StageLog.Lines.Where(l => l.Kind == "say").ToList();
             foreach (var kind in new[] { "move", "banner" })
             {
                 var ls = StageLog.Lines.Where(l => l.Kind == kind).ToList();
@@ -143,12 +142,12 @@ namespace Ringside.StageCheck
                     if (end > from && ls[i].At < to) sb.AppendLine($"Dialogue: 0,{T(ls[i].At - from)},{T(end - from)},{kind},{ls[i].Text.Replace(" / ", "\\N")}");
                 }
             }
-            // the feed: the last two lines, gone after a while
-            const double stay = 5.5;
-            var cuts = says.SelectMany(l => new[] { (double)l.At, l.At + stay }).Distinct().OrderBy(t => t).ToList();
+            // the feed: the last two lines, gone after a while or when the next move starts
+            var ends = PaceTests.LineEnds(StageLog.Lines);
+            var cuts = ends.SelectMany(l => new[] { l.From, l.To }).Distinct().OrderBy(t => t).ToList();
             for (int i = 0; i + 1 < cuts.Count; i++)
             {
-                var up = says.Where(l => l.At <= cuts[i] + 1e-3 && l.At + stay > cuts[i] + 1e-3).Reverse().Take(2).Reverse().ToList();
+                var up = ends.Where(l => l.From <= cuts[i] + 1e-3 && l.To > cuts[i] + 1e-3).Reverse().Take(2).Reverse().ToList();
                 if (up.Count > 0 && cuts[i + 1] > from && cuts[i] < to) sb.AppendLine($"Dialogue: 0,{T(cuts[i] - from)},{T(cuts[i + 1] - from)},say,{string.Join("\\N", up.Select(l => l.Text))}");
             }
             return sb.ToString();
