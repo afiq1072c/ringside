@@ -28,7 +28,7 @@ namespace Ringside.Animation.Pixel
             "injury", "comeback", "tier_down", "tournament", "signed", "farewell",
             "breakthrough", "breakthrough_dojo", "upset", "slump", "rival_ambush", "rival_ring", "injury_locker",
             "title_loss_alone", "tag_formed", "tag_split", "anniversary", "dream_announce", "marked", "mentor",
-            "title_defense", "released", "cleared",
+            "title_defense", "released", "cleared", "rival_taunt",
         };
 
         public static bool Has(string name) => Array.IndexOf(Names, name) >= 0;
@@ -51,6 +51,11 @@ namespace Ringside.Animation.Pixel
                     s.Place = CinePlace.Curtain; s.Duration = 5f; s.Hero = 3f; s.Fx = CineFx.Pyro;
                     s.Add(me).At(0f, Mid, 178f, "walk.down").At(1.8f, Mid, 222f, "walk.down").At(2f, Mid, 222f, "idle.down")
                         .At(2.6f, Mid, 222f, "hands-up").At(4f, Mid, 222f, "flex");
+                    break;
+                case "rival_taunt":
+                    s.Place = CinePlace.Curtain; s.Duration = 6f; s.Hero = 3f; s.Fx = CineFx.Spotlight;
+                    s.Add(foe).At(0f, Mid, 178f, "walk.down").At(1.8f, Mid, 222f, "walk.down").At(2f, Mid, 222f, "idle.down")
+                        .At(2.6f, Mid, 222f, "point").At(4.2f, Mid, 222f, "taunt");
                     break;
                 case "title_arena":
                     s.Place = CinePlace.BigArena; s.Duration = 8f; s.Crowd = 1; s.Fx = CineFx.Flashes;

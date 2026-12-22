@@ -181,7 +181,7 @@ namespace Ringside.UI
                     still = Cinematics.Tier3; shot = new Shot(1.0f, 0.5f, 0.5f, 1.3f, 0.5f, 0.55f);
                     fx = new PixelParticles(ParticleKind.Flashes, new Rect(0.04f, 0.2f, 0.92f, 0.4f)); break;
                 case ShowdownBeatKind.RivalTaunt:
-                    still = Cinematics.IntroEntrance; shot = new Shot(1.15f, 0.5f, 0.55f, 1.55f, 0.28f, 0.52f);
+                    still = "rival_taunt"; shot = new Shot(1.15f, 0.5f, 0.55f, 1.55f, 0.28f, 0.52f);
                     fx = new PixelParticles(ParticleKind.Embers, new Rect(0, 0, 1, 1), new Vector2(0.07f, 0.62f), new Vector2(0.93f, 0.62f)); break;
                 case ShowdownBeatKind.RivalManager:
                     still = Cinematics.Tier3; shot = new Shot(1.5f, 0.8f, 0.4f, 1.25f, 0.25f, 0.4f); dim = 0.4f; break;

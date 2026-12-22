@@ -300,6 +300,7 @@ namespace Ringside.UI
             var cont = UiKit.Button("Continue", done, UiKit.Yellow, null, 26);
             cont.style.minWidth = 240;
             cont.style.marginRight = 0;
+            cont.SetEnabled(false); // so Enter can't press it while it is still hidden behind the cold open
             col.Add(cont);
 
             // While the cold open runs, Esc (like a click) jumps to the card instead of closing it.
@@ -316,6 +317,7 @@ namespace Ringside.UI
             // Motion: everything is created in its final state; the tweens below only animate towards it.
             Action reveal = () =>
             {
+                cont.schedule.Execute(() => { cont.SetEnabled(true); if (UiKit.KeyboardNav) cont.Focus(); }).ExecuteLater(100);
                 Ringside.Presentation.Music.Duck(Balance.UiCelebrateMusicDuck);
                 UiSound.Play(UiSfx.Fanfare);
                 Motion.Run(rays, 900f, t => { Motion.SetScale(rays, Mathf.Lerp(0.2f, 1f, t)); rays.style.opacity = t; }, null, Motion.OutCubic);
