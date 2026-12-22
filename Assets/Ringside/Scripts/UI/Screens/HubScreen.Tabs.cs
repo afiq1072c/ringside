@@ -19,11 +19,11 @@ namespace Ringside.UI
             var c = UiKit.Card(UiKit.Paper, 16);
             c.Add(UiKit.Section("Young Lion", UiKit.Red));
             c.Add(UiKit.Text("Losses are expected. Match quality is what counts.", 19, null, true));
-            c.Add(UiKit.Bar("Dojo respect", Mathf.Clamp01((float)(y.Respect / Balance.YoungLionRespectToGraduate)), UiKit.Red, 320,
-                            Mathf.FloorToInt((float)y.Respect) + " / " + (int)Balance.YoungLionRespectToGraduate));
+            c.Add(UiKit.Bar("Dojo", Mathf.Clamp01(y.Matches / (float)Balance.YoungLionMatches), UiKit.Red, 320,
+                            Mathf.Min(y.Matches, Balance.YoungLionMatches) + " / " + Balance.YoungLionMatches + " matches"));
             c.Add(UiKit.Text((y.Matches == 0 ? "No matches yet" : y.Matches + (y.Matches == 1 ? " match · " : " matches · ") + UiFormat.Record(y.Wins, y.Matches - y.Wins)
                              + " · " + (y.TotalStars / y.Matches).ToString("0.0") + " stars a match")
-                             + " · graduate with full respect after at least " + Balance.YoungLionMinMatches + " matches, or at week " + Balance.YoungLionMaxWeeks, 15, UiKit.Muted));
+                             + " · beat your classmate in the graduation match to leave (week " + Balance.YoungLionMaxWeeks + " at the latest)", 15, UiKit.Muted));
             return c;
         }
 
@@ -80,7 +80,10 @@ namespace Ringside.UI
             // ---- header: portrait + identity
             var head = UiKit.Card(UiKit.Paper, 16);
             var hr = UiKit.Row(); hr.style.flexWrap = Wrap.NoWrap; hr.style.alignItems = Align.FlexStart;
-            hr.Add(LookPreview.Build(WrestlerLook.Of(p), 0.7f, p.Archetype, p.Name));
+            var face = UiKit.Column(); face.style.alignItems = Align.Center; face.style.flexShrink = 0;
+            face.Add(LookPreview.Build(WrestlerLook.Of(p), 0.7f, p.Archetype, p.Name));
+            face.Add(UiKit.Button("Change look", App.ShowRestyle, UiKit.PaperDim, null, 13));
+            hr.Add(face);
             var id = UiKit.Column(); id.style.marginLeft = 16; id.style.flexShrink = 1;
             id.Add(UiKit.Text(p.Name, 38, null, true));
             if (!string.IsNullOrEmpty(p.Nickname)) id.Add(UiKit.Text("\u201C" + p.Nickname + "\u201D", 20, UiKit.Red, true));
