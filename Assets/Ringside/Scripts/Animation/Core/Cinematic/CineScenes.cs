@@ -341,6 +341,22 @@ namespace Ringside.Animation.Pixel
                     ? ((int)last.X - 14, (int)last.Y)
                     : ((int)(Mid + (s.Bench.Value.x - Mid) * spread), 236);
             }
+            switch (name)
+            {
+                case "the_fall":
+                case "slump":
+                case "title_loss":
+                case "title_loss_alone":
+                case "injury":
+                case "injury_locker":
+                case "tier_down":
+                case "released": s.Actors[0].Face = PixelFace.Hurt; break;
+                case "return_home":
+                case "anniversary":
+                case "graduation":
+                case "first_win": s.Actors[0].Face = PixelFace.Happy; break;
+            }
+
             // The wrestlers already fill the frame: stay wide, and push in only for the quiet moments.
             bool close = name == "the_fall" || name == "slump" || name == "title_loss_alone" || name == "injury_locker" || name == "title_win_kneel";
             s.Zoom = close ? 1.2f : 1f;

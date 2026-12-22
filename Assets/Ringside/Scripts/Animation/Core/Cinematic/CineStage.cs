@@ -34,6 +34,8 @@ namespace Ringside.Animation.Pixel
 
         /// <summary>Holds a barbell: at the hips, or overhead with both arms up.</summary>
         public bool Barbell;
+        /// <summary>The face on the life-size wrestler (Auto: picked from the pose).</summary>
+        public PixelFace Face = PixelFace.Auto;
 
         /// <summary>Position, sprite and facing at <paramref name="t"/>. "walk" and "run" cycle their frames.</summary>
         public void Sample(float t, out float x, out float y, out string pose, out bool flip)
@@ -175,11 +177,13 @@ namespace Ringside.Animation.Pixel
                 actor.Sample(t, out var x, out var y, out var pose, out var flip, out var held, true);
                 int ix = (int)Math.Round(x), iy = (int)Math.Round(y);
                 c.FillEllipse(ix, iy, 34f, 7f, new Rgba(0, 0, 0, 70), true);
-                string key = actor.Look.Key + PixelLargePainter.Resolve(actor.Look, pose, held);
+                // Street clothes on the road; the ring gear everywhere else.
+                var outfit = (s.Place == CinePlace.Airport || s.Place == CinePlace.Road) && !actor.Look.Referee ? PixelOutfit.Tracksuit : PixelOutfit.Gear;
+                string key = actor.Look.Key + PixelLargePainter.Resolve(actor.Look, pose, held) + "/" + pose + (int)actor.Face + (int)outfit;
                 if (!_large.TryGetValue(key, out var sp))
                 {
                     if (_large.Count > 120) _large.Clear();
-                    _large[key] = sp = PixelLargePainter.Paint(actor.Look, pose, held);
+                    _large[key] = sp = PixelLargePainter.Paint(actor.Look, pose, held, actor.Face, outfit);
                 }
                 if (pose == PixelCutsceneArt.ActCarry) Prop(c, _bigBag ?? (_bigBag = PixelLargeScenery.Bag()), ix + (flip ? 24 : -24), iy - 108);
                 int left = ix - (flip ? sp.Width - 1 - sp.OriginX : sp.OriginX);
