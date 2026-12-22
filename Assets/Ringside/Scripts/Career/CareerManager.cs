@@ -554,7 +554,7 @@ namespace Ringside.Career
                 case CareerActionType.Rest:
                     p.Wear = Math.Max(0, p.Wear - Balance.RestWearRecovery);
                     p.Confidence = Math.Min(Balance.ConfidenceMax, p.Confidence + Balance.RestConfidenceGain);
-                    Log("REST", "Wear " + p.Wear);
+                    Log("REST", "Time off. Body wear is down to " + p.Wear + ".");
                     break;
                 case CareerActionType.SkipTime:
                     p.Wear = Math.Max(0, p.Wear - Balance.RestWearRecovery);
@@ -608,11 +608,11 @@ namespace Ringside.Career
             AddPopularity(Balance.PresencePopularityGain + rng.Next(Balance.PresencePopularityRng + 1));
             // Promo callout: heat on the hottest rivalry.
             RivalryRecord hot = null;
-            foreach (var r in _s.Rivalries) if (!r.GrudgeAvailable && r.Meter > 0 && (hot == null || r.Meter > hot.Meter)) hot = r;
+            foreach (var r in _s.Rivalries) if (!r.GrudgeAvailable && r.Meter > 0 && r.Meter < Balance.RivalryMax && (hot == null || r.Meter > hot.Meter)) hot = r;
             if (hot != null)
             {
                 AddRivalry(hot, Balance.PromoCalloutRivalry);
-                Log("RIVALRY", "Promo callout on " + hot.OpponentName + " (meter " + hot.Meter + ")");
+                Log("RIVALRY", "You called out " + hot.OpponentName + " on the mic. Rivalry heat: " + hot.Meter + " of " + Balance.RivalryMax + ".");
             }
         }
 
@@ -682,6 +682,8 @@ namespace Ringside.Career
             _textWeek = week;
             _news = new NewsBank(CareerRng.Hash(_s.Seed, week, CareerRng.StreamText, 1));
             _flavor = new FlavorBank(CareerRng.Hash(_s.Seed, week, CareerRng.StreamText, 2));
+            if (_s.RecentText == null) _s.RecentText = new List<string>(); // saves from before the history
+            _news.Composer.History = _flavor.Composer.History = _s.RecentText;
         }
 
         readonly struct TextSeed : IDisposable

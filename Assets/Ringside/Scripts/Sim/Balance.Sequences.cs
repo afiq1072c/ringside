@@ -18,6 +18,10 @@ namespace Ringside
         public const double SeqOpenerChance = 0.60;
         /// <summary>Links an exchange may have before only enders (moves that leave both apart or one man down) are picked.</summary>
         public const int SeqMaxLinks = 4;
+        /// <summary>Opener weights: the floor for the whips and the waistlock and the ceiling for the gut kick.</summary>
+        public const double SeqSetUpFloor = 0.7, SeqGutKickCeiling = 0.5;
+        /// <summary>Weight left on a move the same man just did, and on one of the last few moves by anyone.</summary>
+        public const double RepeatOwnMoveWeight = 0.2, RepeatRecentMoveWeight = 0.6;
         /// <summary>Chance the man who put the other down follows up on the mat (stomp, elbow drop) instead of resetting.</summary>
         public const double SeqDownFollowChance = 0.35;
         /// <summary>Chance a missed link is cut off by a named counter (else the old generic counter).</summary>
