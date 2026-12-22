@@ -396,6 +396,7 @@ namespace Ringside.UI
                 bar.style.backgroundColor = Color.black;
                 stage.Add(bar);
             }
+            stage.AddToClassList(PadNav.OwnPadClass);
             overlay.Add(stage);
 
             bool finished = false;
@@ -429,7 +430,9 @@ namespace Ringside.UI
                 if (finished) return false;
                 if (opened < 0f) opened = t;
                 var kb = UnityEngine.InputSystem.Keyboard.current;
-                if (t - opened > 0.35f && kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) { finish(); return false; }
+                var pad = UnityEngine.InputSystem.Gamepad.current;
+                if (t - opened > 0.35f && ((kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) ||
+                    (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame || pad.startButton.wasPressedThisFrame)))) { finish(); return false; }
                 for (int i = 0; i < layers.Count; i++)
                 {
                     var l = layers[i];

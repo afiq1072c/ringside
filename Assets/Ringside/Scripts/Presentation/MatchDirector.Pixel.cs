@@ -162,7 +162,9 @@ namespace Ringside.Presentation
 
         void UpdateEntranceInput()
         {
-            if (MatchPauseMenu.IsOpen) return;
+            if (MatchPauseMenu.IsOpen || Ringside.UI.PadNav.ConsumedFrame == Time.frameCount) return;
+            var pad = Gamepad.current;
+            if (pad != null && pad.buttonSouth.wasPressedThisFrame) SkipEntrance();
             var kb = Keyboard.current;
             if (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) SkipEntrance();
             var mouse = Mouse.current;

@@ -32,6 +32,7 @@ namespace Ringside.UI
         public static VisualElement Intro(GameRoot app, ShowdownIntro data, Action done)
         {
             var root = UiKit.Fill(new VisualElement { name = "ShowdownIntro" });
+            root.AddToClassList(PadNav.OwnPadClass);
             root.style.backgroundColor = Color.black;
             root.pickingMode = PickingMode.Position;
             root.style.overflow = Overflow.Hidden;
@@ -308,6 +309,7 @@ namespace Ringside.UI
         public static VisualElement Ending(GameRoot app, ShowdownEnding e, Action done)
         {
             var root = UiKit.Fill(new VisualElement { name = "ShowdownEnding" });
+            root.AddToClassList(PadNav.OwnPadClass);
             root.style.backgroundColor = Color.black;
             root.pickingMode = PickingMode.Position;
             root.style.overflow = Overflow.Hidden;

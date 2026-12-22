@@ -90,6 +90,10 @@ namespace Ringside.UI
             root.Add(_tip);
             NextTip();
 
+            var credits = UiKit.Button("Credits", () => App.ShowCredits(App.ShowTitle), UiKit.PaperDim, null, 14);
+            credits.style.position = Position.Absolute; credits.style.left = 16; credits.style.bottom = 10;
+            root.Add(credits);
+
             var ver = UiKit.Text("v" + Balance.Version, 13, UiKit.PaperDim);
             ver.style.position = Position.Absolute; ver.style.right = 16; ver.style.bottom = 10;
             root.Add(ver);

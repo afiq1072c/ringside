@@ -162,7 +162,12 @@ namespace Ringside.UI
                 "In a match: Esc or P pauses.  1 / 2 / 3 speed.  S skip to the result.",
                 "Entrances: Space, Enter or a click skips the walk-in.",
                 "F11: fullscreen / windowed.",
+                "Controller: d-pad or left stick moves, A selects, B goes back, right stick scrolls.",
+                "Controller on the hub: X quick week, LB / RB tabs, Start menu.",
+                "Controller in a match: Start pause, LB / RB speed, Y skip to the result, A skip entrance.",
             }) kc.Add(UiKit.Text(line, 15));
+
+            col.Add(UiKit.Button("Credits and licences", () => App.ShowCredits(() => App.ShowSettings(_back)), UiKit.Paper));
 
             // Paths
             if (App.Saves != null)

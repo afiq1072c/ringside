@@ -99,6 +99,8 @@ namespace Ringside.Presentation
             }
             _skip = UiKit.Button("Skip  [S]", () => OnSkip?.Invoke(), new Color(0.45f, 0.18f, 0.5f), 20, 120);
             _skip.tooltip = "Skip to the result";
+            // The label also says "Match over" / "Skip highlights" at times: only swap the plain one.
+            _skip.schedule.Execute(() => { if (_skip.text.StartsWith("Skip  [")) _skip.text = Ringside.UI.InputHints.For("Skip  [S]", "Skip  [Y]"); }).Every(200);
             _speedBar.Add(_skip);
             mid.Add(_speedBar);
 
@@ -170,6 +172,7 @@ namespace Ringside.Presentation
             _controls.style.right = 16; _controls.style.bottom = 12; _controls.style.width = 400;
             _skipEntrance = UiKit.Button("Skip entrance  [Space]", () => OnSkipEntrance?.Invoke(), new Color(0.2f, 0.42f, 0.7f), 22, 300);
             _skipEntrance.style.display = DisplayStyle.None;
+            Ringside.UI.InputHints.Bind(_skipEntrance, () => Ringside.UI.InputHints.For("Skip entrance  [Space]", "Skip entrance  [A]"));
             _controls.Insert(0, _skipEntrance);
             _root.Add(_controls);
 
@@ -369,7 +372,9 @@ namespace Ringside.Presentation
         void UpdateKeys()
         {
             var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (kb == null || _root.panel == null || _root.resolvedStyle.display == DisplayStyle.None) return;
+            if (_root.panel == null || _root.resolvedStyle.display == DisplayStyle.None) return;
+            UpdatePad();
+            if (kb == null) return;
             if (_pause != null && (kb.escapeKey.wasPressedThisFrame || kb.pKey.wasPressedThisFrame)) { _pause.Toggle(); return; }
             if (MatchPauseMenu.IsOpen) return;
             if (_speedVisible)
@@ -379,6 +384,26 @@ namespace Ringside.Presentation
                 else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) OnSpeed?.Invoke(MatchSpeeds.FromDigit(3));
             }
             if (kb.sKey.wasPressedThisFrame && _skip.resolvedStyle.display != DisplayStyle.None && _skip.enabledInHierarchy) OnSkip?.Invoke();
+        }
+
+        /// <summary>Controller: Start pauses (B also resumes), LB / RB change speed, Y skips to the result.</summary>
+        void UpdatePad()
+        {
+            var pad = UnityEngine.InputSystem.Gamepad.current;
+            if (pad == null || Ringside.UI.PadNav.ConsumedFrame == Time.frameCount) return;
+            if (_pause != null && (pad.startButton.wasPressedThisFrame || (MatchPauseMenu.IsOpen && pad.buttonEast.wasPressedThisFrame))) { _pause.Toggle(); return; }
+            if (MatchPauseMenu.IsOpen || UiKit.Root.Q("ResultsPanel") != null || UiKit.Root.Q("TaleOfTheTape") != null) return;
+            if (_speedVisible)
+            {
+                int step = pad.rightShoulder.wasPressedThisFrame ? 1 : pad.leftShoulder.wasPressedThisFrame ? -1 : 0;
+                if (step != 0)
+                {
+                    int at = 0;
+                    for (int i = 0; i < MatchSpeeds.Options.Length; i++) if (Mathf.Approximately(MatchSpeeds.Options[i], _currentSpeed)) at = i;
+                    OnSpeed?.Invoke(MatchSpeeds.Options[Mathf.Clamp(at + step, 0, MatchSpeeds.Options.Length - 1)]);
+                }
+            }
+            if (pad.buttonNorth.wasPressedThisFrame && _skip.resolvedStyle.display != DisplayStyle.None && _skip.enabledInHierarchy) OnSkip?.Invoke();
         }
 
         public void SetVisible(bool v) => _root.style.display = v ? DisplayStyle.Flex : DisplayStyle.None;

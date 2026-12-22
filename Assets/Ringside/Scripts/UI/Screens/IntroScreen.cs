@@ -38,6 +38,7 @@ namespace Ringside.UI
         protected override void Build(VisualElement root)
         {
             root.style.backgroundColor = Color.black;
+            root.AddToClassList(PadNav.OwnPadClass);
             root.pickingMode = PickingMode.Position;
             root.style.overflow = Overflow.Hidden;
             _frame = UiKit.Fill(new VisualElement { name = "IntroFrame", pickingMode = PickingMode.Ignore });
