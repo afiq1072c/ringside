@@ -63,6 +63,7 @@ namespace Ringside.Career
             AddNotable("younglion:graduated");
             Log("GRADUATION", _s.Player.Name + " is a Young Lion no longer: " + y.Wins + "-" + (y.Matches - y.Wins) + ", "
                 + avg.ToString("0.0") + " stars a match. The dojo sends them out with their respect.");
+            OfferExcursion();
         }
     }
 }

@@ -42,7 +42,7 @@ namespace Ringside.UI
             var list = new List<Celebration>();
             if (c == null || log == null) return list;
             var p = c.Player;
-            string[] order = { "TIER_UP", "GRADUATION", "TITLE_WIN", "TOURNAMENT_WIN", "COMEBACK", "MILESTONE", "SIGN" };
+            string[] order = { "TIER_UP", "GRADUATION", "PERSONA", "TITLE_WIN", "TOURNAMENT_WIN", "COMEBACK", "MILESTONE", "SIGN" };
             foreach (var type in order)
             {
                 foreach (var e in log)
@@ -79,6 +79,14 @@ namespace Ringside.UI
                             cel.Accent = UiKit.Yellow;
                             cel.Still = Cinematics.TierStill(p.Tier);
                             cel.StillShot = new Shot(1.20f, 0.46f, 0.56f, 1.08f, 0.52f, 0.46f);
+                            break;
+                        case "PERSONA":
+                            cel.Kicker = "BACK FROM ABROAD";
+                            cel.Headline = "THE RETURN";
+                            cel.Sub = string.IsNullOrEmpty(p.Nickname) ? p.Name.ToUpperInvariant() : p.Nickname.ToUpperInvariant();
+                            cel.Accent = UiKit.Purple;
+                            cel.Still = Cinematics.TierStill(p.Tier);
+                            cel.StillShot = new Shot(1.10f, 0.50f, 0.46f, 1.28f, 0.50f, 0.52f);
                             break;
                         case "TITLE_WIN":
                             cel.Kicker = "AND NEW";

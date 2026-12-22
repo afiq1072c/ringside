@@ -163,6 +163,13 @@ namespace Ringside.Career
                         Log("TRAIT", "Veteran trait unlocked: " + t);
                     }
                     break;
+                case CareerEventKind.ExcursionOffer:
+                    if (idx == 0) StartExcursion();
+                    else Log("EXCURSION", "Stayed home.");
+                    break;
+                case CareerEventKind.ExcursionReturn:
+                    TakeNewIdentity(e, idx);
+                    break;
                 case CareerEventKind.FinalMatchDecision:
                     if (idx == 0) RetireToMentor("hung up the boots after the Final Match");
                     else Log("FINAL_RUN", "\"Not done yet.\" The boots stay on.");
@@ -182,7 +189,7 @@ namespace Ringside.Career
 
         void FallClock(Random rng)
         {
-            if (_s.YoungLion.Active) return;
+            if (_s.YoungLion.Active || _s.Excursion.Active) return;
             var f = _s.Fall;
             var p = _s.Player;
             if (f.DelayedDropActive && _s.Week >= f.DelayedDropWeek)
@@ -468,6 +475,8 @@ namespace Ringside.Career
             _s.FinalRun = new FinalRunState { TimesStarted = 0 };
             _s.MarkedMan = new MarkedManState();
             _s.Dream = new DreamMatchState();
+            _s.YoungLion = new YoungLionState();
+            _s.Excursion = new ExcursionState();
             _s.Partner = new TagPartnerState();
             _s.Protege = new ProtegeState();
             _s.Rivalries.Clear();

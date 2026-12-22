@@ -27,6 +27,20 @@ namespace Ringside.UI
             return c;
         }
 
+        VisualElement ExcursionCard()
+        {
+            var x = S.Excursion;
+            int left = Math.Max(0, x.EndWeek - C.Week);
+            var c = UiKit.Card(UiKit.Yellow, 16);
+            c.Add(UiKit.Section("On excursion", UiKit.Red));
+            c.Add(UiKit.Text("Far from home, learning. Losses cost nothing.", 19, null, true));
+            c.Add(UiKit.Bar("Tour", Mathf.Clamp01(1f - left / (float)Balance.ExcursionWeeks), UiKit.Red, 320, left + " week" + (left == 1 ? "" : "s") + " left"));
+            c.Add(UiKit.Text(x.Matches + " matches abroad · " + UiFormat.Record(x.Wins, x.Matches - x.Wins)
+                             + (x.Matches > 0 ? " · " + (x.TotalStars / x.Matches).ToString("0.0") + " stars a match" : "")
+                             + ". Better matches teach more.", 15, UiKit.Muted));
+            return c;
+        }
+
         void CareerTab(VisualElement page)
         {
             var p = C.Player;
@@ -62,7 +76,7 @@ namespace Ringside.UI
             page.Add(head);
 
             // ---- progress to next tier (visibly SHORTER on a second climb)
-            page.Add(C.IsYoungLion ? YoungLionCard() : ProgressCard(tp));
+            page.Add(C.IsYoungLion ? YoungLionCard() : C.IsOnExcursion ? ExcursionCard() : ProgressCard(tp));
 
             // ---- career health
             var (healthText, healthColor) = UiFormat.CareerHealth(p);
@@ -253,6 +267,11 @@ namespace Ringside.UI
             if (C.IsYoungLion)
             {
                 page.Add(Notice("Young Lions take no bookings: the dojo puts you on the card every week. Offers start when you graduate.", UiKit.Yellow));
+                return;
+            }
+            if (C.IsOnExcursion)
+            {
+                page.Add(Notice("On excursion: the tour books your matches. Home offers start again when you return.", UiKit.Yellow));
                 return;
             }
             if (C.Offers.Count == 0)

@@ -110,6 +110,7 @@ namespace Ringside.Career
         internal bool LegendMatch;
         public bool IsDreamMatch;
         public bool IsYoungLion;
+        public bool IsExcursion;
     }
 
     [Serializable]
