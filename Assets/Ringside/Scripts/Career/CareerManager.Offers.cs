@@ -47,6 +47,7 @@ namespace Ringside.Career
 
         Offer MakeTitleShotOffer(TitleState t, BookingKind kind, string headline)
         {
+            if (Stablemate(t.ChampionId)) return null;
             var pd = PresetWrestlers.Promotion(t.PromotionId);
             return AddOffer(new Offer
             {
@@ -108,7 +109,7 @@ namespace Ringside.Career
                 // Grudge: unlocked at 100, one-time.
                 foreach (var r in _s.Rivalries)
                 {
-                    if (!r.GrudgeAvailable || HasBooking(BookingKind.Grudge, r.OpponentId)) continue;
+                    if (!r.GrudgeAvailable || Stablemate(r.OpponentId) || HasBooking(BookingKind.Grudge, r.OpponentId)) continue;
                     var npc = _s.World.Npc(r.OpponentId);
                     if (npc == null || npc.Retired) continue;
                     var pd = PresetWrestlers.Promotion(npc.PromotionId) ?? home;
@@ -129,7 +130,7 @@ namespace Ringside.Career
                 if (_s.Partner.Active && _s.Partner.LoyalRunOffered && _s.Partner.InjuredWeeks <= 0 && _s.Week - _s.LastTagTitleShotWeek >= Balance.TitleShotCooldownWeeks && string.IsNullOrEmpty(_s.CurrentTagTitleId) && !HasBooking(BookingKind.TagTitleShot, null) && rng.NextDouble() < Balance.TagTitleShotOfferRate)
                 {
                     var t = _s.World.TagTitle(home.Id);
-                    if (t != null)
+                    if (t != null && t.ChampionId != _s.Partner.NpcId && t.PartnerId != _s.Partner.NpcId && !Stablemate(t.ChampionId) && !Stablemate(t.PartnerId))
                         AddOffer(new Offer
                         {
                             Kind = OfferKind.Booking, Booking = BookingKind.TagTitleShot, PromotionId = home.Id, PromotionName = home.Name, Tier = home.Tier, DifficultyTier = home.Tier,
@@ -146,7 +147,7 @@ namespace Ringside.Career
                         foreach (var r in _s.Rivalries)
                         {
                             var npc = _s.World.Npc(r.OpponentId);
-                            if (r.HasHistory && npc != null && !npc.Retired && npc.InjuredWeeks <= 0 && !npc.IsLegend) old.Add(r);
+                            if (r.HasHistory && npc != null && !Stablemate(npc.Id) && !npc.Retired && npc.InjuredWeeks <= 0 && !npc.IsLegend) old.Add(r);
                         }
                         if (old.Count > 0)
                         {

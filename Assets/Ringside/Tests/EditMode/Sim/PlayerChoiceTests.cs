@@ -67,6 +67,29 @@ namespace Ringside.Tests.Sim
         }
 
         [Test]
+        public void EveryOfferedFavorite_ChangesSomeMatch()
+        {
+            foreach (Archetype arch in System.Enum.GetValues(typeof(Archetype)))
+                foreach (var move in Moveset.Pickable)
+                {
+                    if (!Moveset.Offered(move, arch)) continue;
+                    bool changed = false;
+                    for (int seed = 1; seed <= 200 && !changed; seed++)
+                    {
+                        string Run(bool favored)
+                        {
+                            var c = SpeedyOpponent(GamePlan.None, seed);
+                            c.TeamA[0].Archetype = arch;
+                            if (favored) c.TeamA[0].Favorites = new System.Collections.Generic.List<string> { move.Name };
+                            return string.Join(",", new MatchSimulator(c).RunToEnd().Events.Select(e => e.Tick + ":" + e.MoveName));
+                        }
+                        changed = Run(true) != Run(false);
+                    }
+                    Assert.That(changed, Is.True, arch + " " + move.Name + " does nothing");
+                }
+        }
+
+        [Test]
         public void Favorites_AreCappedAndSurviveASave()
         {
             var cm = CareerManager.NewCareer(CareerTestUtil.Options(3));

@@ -96,10 +96,12 @@ namespace Ringside.Sim
         public static readonly MoveDef[] Pickable =
         {
             MoveCatalog.Punch, MoveCatalog.Kick, MoveCatalog.Clothesline, MoveCatalog.Slam, MoveCatalog.Dropkick, MoveCatalog.Lariat,
-            MoveCatalog.Superkick, MoveCatalog.Enzuigiri, MoveCatalog.KneeStrike, MoveCatalog.BigBoot, MoveCatalog.CornerSplash,
-            MoveCatalog.Spinebuster, MoveCatalog.BackBodyDrop, MoveCatalog.Ddt, MoveCatalog.BackSuplex, MoveCatalog.GermanSuplex,
-            MoveCatalog.Cutter, MoveCatalog.ElbowDrop, MoveCatalog.Moonsault,
+            MoveCatalog.CornerSplash, MoveCatalog.Spinebuster, MoveCatalog.BackBodyDrop, MoveCatalog.Ddt, MoveCatalog.GermanSuplex,
+            MoveCatalog.ElbowDrop, MoveCatalog.Moonsault,
         };
+
+        /// <summary>A Powerhouse never goes up for the moonsault, so favouring it would do nothing.</summary>
+        public static bool Offered(MoveDef move, Archetype archetype) => move != MoveCatalog.Moonsault || archetype != Archetype.Powerhouse;
 
         public static bool IsPickable(string name)
         {

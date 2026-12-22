@@ -21,6 +21,25 @@ namespace Ringside.Career
 
         public bool InStable => _s.Stable.Active;
 
+        /// <summary>Swap the tag partner. Tag belts belong to the team, so a new partner means they are given up.</summary>
+        void SetPartner(TagPartnerState next)
+        {
+            string belt = _s.CurrentTagTitleId;
+            if (!string.IsNullOrEmpty(belt) && next.NpcId != _s.Partner.NpcId)
+            {
+                var t = _s.World.Title(belt);
+                if (t != null && t.ChampionIsPlayer)
+                {
+                    _s.World.VacateTitle(t);
+                    var reign = CurrentReign(belt);
+                    if (reign != null) reign.EndWeek = _s.Week;
+                    Log("TITLE_VACATED", t.Name + " vacated (the team split)");
+                }
+                _s.CurrentTagTitleId = "";
+            }
+            _s.Partner = next;
+        }
+
         bool Stablemate(string npcId) => _s.Stable.Active && _s.Stable.MemberIds.Contains(npcId);
 
         public string WrestlerName(string npcId) => _s.World.Npc(npcId)?.Name ?? "";
@@ -122,6 +141,8 @@ namespace Ringside.Career
             st.Standing = Balance.StableStandingStart;
             st.JoinedWeek = _s.Week;
             TeamWithStable();
+            // You don't settle grudges with your own people.
+            _s.Offers.RemoveAll(o => st.MemberIds.Contains(o.OpponentId));
             Log("STABLE_JOIN", Flavor.Compose("stable.join", StableSlots()));
             StableNews(_s.Player.Name + " joins " + st.Name);
         }
@@ -144,6 +165,7 @@ namespace Ringside.Career
             {
                 // The old leader will not stand in line.
                 st.MemberIds.Remove(old.Id);
+                if (_s.Partner.NpcId == old.Id) SetPartner(new TagPartnerState { Betrayals = _s.Partner.Betrayals });
                 st.LastTurnName = old.Name;
                 BadBlood(old.Id, Balance.StableLeaveRivalry * 2);
                 Log("STABLE", Flavor.Compose("stable.walkout", slots));
@@ -190,7 +212,8 @@ namespace Ringside.Career
             st.Active = false;
             st.PlayerLeads = false;
             st.LastWeek = _s.Week;
-            if (_s.Partner.Active && st.MemberIds.Contains(_s.Partner.NpcId)) _s.Partner = new TagPartnerState { Betrayals = _s.Partner.Betrayals };
+            if (_s.Partner.Active && st.MemberIds.Contains(_s.Partner.NpcId)) SetPartner(new TagPartnerState { Betrayals = _s.Partner.Betrayals });
+            CancelStableGoal();
             _s.Events.RemoveAll(e => e.Kind == CareerEventKind.StableChallenge || e.Kind == CareerEventKind.StableInvite);
             Log(logType, logLine);
             if (headline != null) StableNews(headline);
@@ -257,7 +280,7 @@ namespace Ringside.Career
             {
                 var n = _s.World.Npc(st.MemberIds[i]);
                 if (n == null || n.Retired || n.InjuredWeeks > 0) continue;
-                _s.Partner = new TagPartnerState { Active = true, NpcId = n.Id, Name = n.Name, Trust = Balance.PartnerTrustStart, Betrayals = _s.Partner.Betrayals };
+                SetPartner(new TagPartnerState { Active = true, NpcId = n.Id, Name = n.Name, Trust = Balance.PartnerTrustStart, Betrayals = _s.Partner.Betrayals });
                 Log("PARTNER", "Teaming with " + n.Name);
                 return;
             }

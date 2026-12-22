@@ -51,6 +51,7 @@ namespace Ringside.Career
         {
             var list = _s.Player.Favorites ?? (_s.Player.Favorites = new List<string>());
             if (list.Remove(move)) return true;
+            list.RemoveAll(n => !Moveset.IsPickable(n)); // names dropped from the list must not hold a slot
             if (list.Count >= Balance.FavoriteMoveCount || !Moveset.IsPickable(move)) return false;
             list.Add(move);
             return true;
