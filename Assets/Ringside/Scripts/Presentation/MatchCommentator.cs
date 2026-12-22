@@ -74,6 +74,8 @@ namespace Ringside.Presentation
         /// <summary>Events nobody saw (resolved off screen): remembered for the loss reasons, nothing is said.</summary>
         public void Note(IList<MatchEvent> events) { foreach (var e in events) _bank.NoteHit(e); }
 
+        static bool IsNamedCounter(MatchEvent e) => (e.Type == MatchEventType.Counter || e.Type == MatchEventType.Reversal) && e.Depth > 0 && !string.IsNullOrEmpty(e.CounterOf);
+
         /// <summary>A moment worth a line: the match turned, or something big landed.</summary>
         static bool Matters(IList<MatchEvent> events)
         {
@@ -96,6 +98,10 @@ namespace Ringside.Presentation
             _ctx.LandedBy = landed != null ? landed.Actor : -1;
             bool speak = Matters(events) || _quietTicks >= Balance.CommentaryQuietTicks || (events.Count > 0 && events[0].Tick <= 1);
             var sorted = new List<MatchEvent>(events);
+            // A counter that was itself countered never landed: only the last one is on screen as a move.
+            int last = 0;
+            foreach (var e in events) if (IsNamedCounter(e)) last = Math.Max(last, e.Depth);
+            sorted.RemoveAll(e => IsNamedCounter(e) && e.Depth < last);
             sorted.Sort((a, b) => Priority(b.Type).CompareTo(Priority(a.Type)));
             var lines = new List<SpokenLine>();
             void Add(string text, MatchEventType when) { if (!string.IsNullOrEmpty(text) && !lines.Exists(l => l.Text == text)) lines.Add(new SpokenLine { Text = text, When = when }); }

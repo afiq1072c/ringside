@@ -122,7 +122,8 @@ namespace Ringside.Presentation
     {
         public static PixelArenaView Build(Transform parent, int tier, int seed, ArenaVenue venue) => new PixelArenaView();
         public void SetStory(Ringside.Career.StoryCorner story) { }
-        public void SetRopes(List<RopeFlex> flex) { }
+        public static List<RopeFlex> Ropes;
+        public void SetRopes(List<RopeFlex> flex) => Ropes = flex;
         public void SetTitantron(Color c) { }
         public void ShakeBarricade() { }
         public void FrameTick() { }
@@ -130,7 +131,9 @@ namespace Ringside.Presentation
 
     public sealed class PixelFx : Component
     {
-        public void Spawn(PixelFxKind kind, Vector3 world, bool flip = false) { }
+        /// <summary>Someone filming the match (ClipTests) draws the effects.</summary>
+        public static Action<PixelFxKind, Vector3, bool> Spawned;
+        public void Spawn(PixelFxKind kind, Vector3 world, bool flip = false) => Spawned?.Invoke(kind, world, flip);
         public void FrameTick() { }
     }
 

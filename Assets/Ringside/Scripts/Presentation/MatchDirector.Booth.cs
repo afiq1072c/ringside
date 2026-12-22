@@ -35,9 +35,12 @@ namespace Ringside.Presentation
         {
             var atk = View(main.Actor); var def = View(main.Target);
             bool seqLink = _pixel && _tickEvents != null && SeqHandles(_tickEvents, main);
-            bool canStage = atk != null && def != null && atk.Loc == RingLocation.InRing && def.Loc == RingLocation.InRing && atk.Path == null && def.Path == null;
+            bool canStage = atk != null && def != null && atk.Loc == RingLocation.InRing && def.Loc == RingLocation.InRing && !Busy(atk) && !Busy(def);
             if (_pixel && !seqLink && !canStage && shown.TryGetValue(main.MoveName, out var s) && ExtraMoves.SetupFor(s) != MoveSetup.None) shown[main.MoveName] = SequenceFor(main);
         }
+
+        /// <summary>On a path that a new move cannot just drop (a corner hold is let go first).</summary>
+        bool Busy(WrestlerView v) => v.Path != null && !_lazyPaths.Contains(v.Path);
 
         void Say(System.Predicate<SpokenLine> which)
         {

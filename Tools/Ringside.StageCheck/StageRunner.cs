@@ -73,6 +73,9 @@ namespace Ringside.StageCheck
             return c;
         }
 
+        /// <summary>Called after every screen frame with the director and the frame number (ClipTests films with it).</summary>
+        public static Action<MatchDirector, int> OnFrame;
+
         public const float MaxStepPx = 8f, MaxBodyPx = 16f;
 
         static readonly Dictionary<string, (float x, float y)> Middles = new Dictionary<string, (float x, float y)>();
@@ -112,6 +115,10 @@ namespace Ringside.StageCheck
                 Time.frameCount++; Time.time += Time.deltaTime;
                 update.Invoke(director, null);
                 director.RunCoroutines();
+                var rig = (CameraRig)Get(director, "_cam");
+                var focus = rig.FocusPx ?? new Vector2(Balance.PixelRingCenterX, Balance.PixelFeetY - Balance.PixelCameraFeetBias);
+                rig.View.Update(focus.x, focus.y, rig.SpanPx.x, rig.SpanPx.y, Time.deltaTime, Screen.width, Screen.height); // CameraRig.LateUpdate
+                OnFrame?.Invoke(director, frames);
                 var views = (IEnumerable)Get(director, "_views");
                 var sim = (MatchSimulator)Get(director, "_sim");
                 int slot = -1;

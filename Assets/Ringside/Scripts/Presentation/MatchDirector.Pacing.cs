@@ -22,6 +22,9 @@ namespace Ringside.Presentation
         FightPacer _pacer;
         /// <summary>How long the tick on screen lasts in all (animation frames; 0 = not paced, a highlight).</summary>
         int _beatFrames;
+        float _tickStart1x;
+        /// <summary>What is left of this tick's time (animation frames).</summary>
+        int FramesLeft() => _beatFrames - Mathf.RoundToInt((_watched1x - _tickStart1x) * (float)Balance.PlayRate1x * Balance.AnimFramesPerSecond);
         /// <summary>0..1: the two have backed off and circle between exchanges.</summary>
         float _breath;
         /// <summary>The match clock on screen (sim-clock seconds); -1 = take the sim's at once.</summary>
@@ -63,10 +66,29 @@ namespace Ringside.Presentation
             float left = hold;
             if (main != null && main.Hit && main.To == RingPosition.Down) StartCoroutine(Business(View(main.Actor), View(main.Target), hold));
             _breath = 1f;
-            while (left > Balance.BreathCloseSeconds && !_skipRequested) { left -= Time.deltaTime * PlayRate; yield return null; }
+            float still = 0f;
+            while (left > Balance.BreathCloseSeconds && !_skipRequested)
+            {
+                left -= Time.deltaTime * PlayRate;
+                still = Standing() ? still + Time.deltaTime * PlayRate : 0f;
+                if (still > Balance.StandMaxSeconds)
+                {
+                    // both are up and ready: no staring, on with it. The time goes to the rest of the match.
+                    _pacer.GiveBack(left - Balance.BreathCloseSeconds);
+                    left = Balance.BreathCloseSeconds;
+                }
+                yield return null;
+            }
             _breath = 0f;
             SetShot(FightShot.Wide);
             yield return WaitScaled(left);
+        }
+
+        /// <summary>The two legal men are both on their feet with nothing left to play.</summary>
+        bool Standing()
+        {
+            var a = View(_legal[0]); var b = View(_legal[1]);
+            return a != null && b != null && !a.Core.IsPlaying && !b.Core.IsPlaying && a.Path == null && b.Path == null;
         }
 
         /// <summary>

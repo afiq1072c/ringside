@@ -59,6 +59,17 @@ namespace Ringside.Animation
             return s;
         }
 
+        /// <summary>The shoulder comes up, and that is all he has: flat again, then sitting, then a knee, then his feet.</summary>
+        public static MoveSequence KickedOut(int frames) => new MoveSequence { Name = "kickout" }
+            .Add(PoseNames.GetUp, 7, EaseType.EaseOut).Add(PoseNames.Down, (int)(frames * 0.5f), EaseType.EaseIn)
+            .Add(Pixel.PixelPosesExtra.Seated, (int)(frames * 0.28f), EaseType.Snap).Add(Pixel.PixelPosesExtra.Kneel, (int)(frames * 0.22f), EaseType.Snap)
+            .Add(PoseNames.GetUp, 8, EaseType.EaseOut).Add(PoseNames.Idle, 10, EaseType.EaseInOut);
+
+        /// <summary>The man who had him beaten: thrown off the cover, on his knees, and slow to believe it.</summary>
+        public static MoveSequence Disbelief(int frames) => new MoveSequence { Name = "disbelief" }
+            .Add(PoseNames.HitReact, 5, EaseType.EaseOut).Add(Pixel.PixelPosesExtra.Kneel, (int)(frames * 0.75f), EaseType.Snap)
+            .Add(PoseNames.GetUp, 8, EaseType.EaseOut).Add(PoseNames.Idle, 10, EaseType.EaseInOut);
+
         static MoveKeyframe Held(MoveKeyframe k, int frames) =>
             new MoveKeyframe { PoseName = k.PoseName, Frames = k.Frames + frames, Ease = k.Ease, IsHit = k.IsHit, Lunge = k.Lunge, Stretch = k.Stretch };
     }

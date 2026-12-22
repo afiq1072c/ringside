@@ -13,7 +13,7 @@ namespace Ringside
         // HOW MANY MOVES (moves per minute of real time at 1x, by match beat)
         // =====================================================================
         /// <summary>In MatchBeat order: FeelingOut, Shine, Heat, Comeback, NearFall, Finish. Before the cut every beat ran at 45.</summary>
-        public static readonly double[] CutMovesPerMinute = { 16, 19, 15, 32, 28, 28 };
+        public static readonly double[] CutMovesPerMinute = { 11, 17, 14, 32, 30, 30 };
         /// <summary>The beats are budgeted in stretches of about this many ticks, so a long heat keeps something in every part of it.</summary>
         public const int CutStretchTicks = 24;
         /// <summary>Links shown before the first moment of an exchange that must be seen, and the most links of a routine exchange.</summary>
@@ -62,5 +62,11 @@ namespace Ringside
         public const float BusinessMinSeconds = 1.1f;
         /// <summary>Between exchanges the two back off this much further (world units each) and circle, then close in again this long before the next one.</summary>
         public const float BreathSpacing = 0.7f, BreathDrift = 0.8f, BreathCloseSeconds = 0.35f;
+        /// <summary>The longest both men stand ready before the next exchange starts anyway.</summary>
+        public const float StandMaxSeconds = 0.6f;
+
+        /// <summary>Frames both men stay down after a kick-out at one, at two, at 2.9 and out of a finisher; then this much to stand up.</summary>
+        public const int KickoutDownOne = 30, KickoutDownTwo = 66, KickoutDownClose = 105, KickoutDownFinisher = 125;
+        public const float KickoutHoldSeconds = 0.35f;
     }
 }

@@ -256,6 +256,9 @@ namespace Ringside.Sim
             return hold;
         }
 
+        /// <summary>Part of the last hold was not used: it is shared out over the rest of the match.</summary>
+        public void GiveBack(double seconds) => _spent -= Math.Max(0, seconds);
+
         /// <summary>What a tick deserves on screen (before the pacer scales it).</summary>
         public static double Weight(IList<MatchEvent> events, MatchBeat beat)
         {

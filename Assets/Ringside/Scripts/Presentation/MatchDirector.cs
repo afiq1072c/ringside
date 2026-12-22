@@ -124,6 +124,8 @@ namespace Ringside.Presentation
             public MatchEventType? Spot;
             /// <summary>The sim said the move landed (the lock-up shove goes to the loser).</summary>
             public bool Landed;
+            /// <summary>The tick it belongs to (0 = not a tick's main move).</summary>
+            public int Tick;
         }
 
         readonly WrestlerView[] _views = new WrestlerView[4];
@@ -618,7 +620,8 @@ namespace Ringside.Presentation
             if (_cfg.Stipulation == MatchStipulation.Hardcore) spoken = spoken.FindAll(ev => ev.Type != MatchEventType.RefCount); // no count-outs, no count
             _signatureAnim = null; _signatureActor = -1;
             _tickEvents = events;
-            _beatFrames = _highlightMode ? 0 : Mathf.RoundToInt(_pacer.BeatFor(_sim.CurrentTick) * Balance.AnimFramesPerSecond);
+            _tickStart1x = _watched1x;
+            _beatFrames = _highlightMode ? 0 : Mathf.RoundToInt((float)_pacer.BeatFor(_sim.CurrentTick) * Balance.AnimFramesPerSecond);
             FrameTickShot(events);
 
             MatchEvent main = null, counter = null, nearFall = null, kickout = null, end = null, hotTag = null, doubleTeam = null, fall = null, fallStart = null, timeUp = null, overtime = null, pinSave = null;
@@ -726,7 +729,7 @@ namespace Ringside.Presentation
             if (_pixel) seq = WindUp(seq, move, main);
             if (_pixel) sell = SellOut(sell, seq, main, hitStop);
             var ex = _stage.PlayExchange(atk.Core, def.Core, seq, sell, main.Hit, hitStop);
-            var info = new ImpactInfo { Atk = atk, Def = def, Move = move, Finisher = finisher, Counter = main.Hit ? null : counter, Answer = main.Hit ? null : SeqAnswerFor(main), SellName = sellName, Landed = main.Hit };
+            var info = new ImpactInfo { Atk = atk, Def = def, Move = move, Finisher = finisher, Tick = _sim.CurrentTick, Counter = main.Hit ? null : counter, Answer = main.Hit ? null : SeqAnswerFor(main), SellName = sellName, Landed = main.Hit };
             ex.Tag = info;
             bool lockup = (move != null && move.Kind == MoveKind.RestHold) || IsTieUp(main.MoveName);
             if (_pixel && (main.Hit || lockup) && Animation.Pixel.PixelGrapplePairs.IsGrappleMove(seq)) LockGrapple(info);
@@ -744,7 +747,7 @@ namespace Ringside.Presentation
         void HandleImpact(Exchange ex)
         {
             if (!(ex.Tag is ImpactInfo info) || _sim == null) return;
-            SayAtImpact();
+            if (info.Tick == 0 || info.Tick == _sim.CurrentTick) SayAtImpact(); // (a move of the tick before can still land after the next one began)
             WeaponImpact(info);
             int dir = info.Atk.Anim.Facing;
             if (_pixel && info.Spot.HasValue) { OutsideImpact(info, ex.Landed, dir); return; }
@@ -860,14 +863,16 @@ namespace Ringside.Presentation
             _arena.SettleCrowd();
             _arena.Pop(1f);
             _audio.Pop(1f);
-            // Defender kicks out: attacker is pushed off, defender gets up.
+            // The closer it was, the longer both of them stay down with it (and for whatever else the tick has left).
+            int least = _highlightMode ? Balance.KickoutDownOne : finisherKickout ? Balance.KickoutDownFinisher : end == PinCountEnd.KickoutAtTwoNine ? Balance.KickoutDownClose : end == PinCountEnd.KickoutAtOne ? Balance.KickoutDownOne : Balance.KickoutDownTwo;
+            int down = Mathf.Clamp(FramesLeft() - Balance.SellLeadFrames, least, least * 2);
             atk.Anim.Rebase(); def.Anim.Rebase();
-            atk.Core.Play(Db.Moves.Sell(SellNames.Light));
+            atk.Core.Play(GroundSell.Disbelief(down));
             atk.Anim.Knockback(-atk.Anim.Facing * Balance.KnockbackMedium * KnockScale);
-            def.Core.Play(new MoveSequence { Name = "kickout" }.Add(PoseNames.HitReact, 4, EaseType.EaseOut).Add(PoseNames.GetUp, 10, EaseType.EaseOut).Add(PoseNames.Idle, 12, EaseType.EaseInOut));
+            def.Core.Play(GroundSell.KickedOut(down));
             if (_ref != null && _ref.Mode == RefMode.Count) _ref.SignalKickout();
             _scripted = false;
-            yield return WaitScaled(Mathf.Max(0.3f, Balance.NearFallHoldSeconds - step * 1.8f - 0.35f));
+            yield return WaitScaled(Balance.KickoutHoldSeconds + down / (float)Balance.AnimFramesPerSecond);
         }
 
         IEnumerator PinSequence(MatchEvent end, bool afterNearFall)
