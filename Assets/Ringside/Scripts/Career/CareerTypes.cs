@@ -529,6 +529,21 @@ namespace Ringside.Career
     }
 
     [Serializable]
+    public sealed class SeasonState
+    {
+        public bool Active;
+        public int Number;
+        public string Kind = "";
+        public int Progress, Target;
+        public int EndWeek;
+        public int Tier;
+        public int StartPopularity;
+        /// <summary>A title match came up this season (no blame for missing a chance that never came).</summary>
+        public bool HadChance;
+        public int Met, Missed;
+    }
+
+    [Serializable]
     public sealed class EventTally
     {
         public string Key = "";
@@ -614,6 +629,8 @@ namespace Ringside.Career
         public int ShowdownResult;
         public StoryState Story = new StoryState();
         public BookerState Booker = new BookerState();
+        public SeasonState Season = new SeasonState();
+        public int LastSentDownWeek = -1000;
         /// <summary>How often each small event has come, and when (see CareerManager.Variety).</summary>
         public List<EventTally> Tallies = new List<EventTally>();
     }
