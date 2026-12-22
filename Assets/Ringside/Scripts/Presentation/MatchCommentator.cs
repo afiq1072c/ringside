@@ -41,6 +41,7 @@ namespace Ringside.Presentation
                 case MatchEventType.Blood: return 74;
                 case MatchEventType.Weapon: return 73;
                 case MatchEventType.Finisher: return 90;
+                case MatchEventType.PinSave: return 88;
                 case MatchEventType.NearFall: return 85;
                 case MatchEventType.Kickout: return 80;
                 case MatchEventType.HotTag: return 75;
@@ -142,6 +143,7 @@ namespace Ringside.Presentation
                 case MatchEventType.Blood: return Pick($"{a} is busted open!");
                 case MatchEventType.Finisher: return Pick($"{a} hits the {e.MoveName}!", $"The {e.MoveName}! {a} connects!", $"{a} plants {t} with the {e.MoveName}!");
                 case MatchEventType.NearFall: return Pick($"Cover! One... two...", $"{a} hooks the leg!", $"{a} goes for the pin!");
+                case MatchEventType.PinSave: return e.Detail == MatchSimulator.PinSaveCutOff ? Pick($"{a} is cut off!") : Pick($"{a} breaks it up!");
                 case MatchEventType.Kickout: return Pick($"{a} KICKS OUT at two!", $"No! {a} survives!", $"Two and a half! {a} is still alive!");
                 case MatchEventType.HotTag: return Pick($"HOT TAG! {a} comes in like a house on fire!", $"There's the tag! {a} is in and rolling!");
                 case MatchEventType.Tag: return Pick($"{a} tags in {t}.", $"Tag made: {t} is legal.");
