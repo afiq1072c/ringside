@@ -18,6 +18,7 @@ namespace Ringside.Animation
             readonly Dictionary<string, Sprite> _flash = new Dictionary<string, Sprite>();
             readonly Dictionary<string, Sprite> _bloody = new Dictionary<string, Sprite>();
             internal Dictionary<string, PixelCanvas> Canvases;
+            internal PixelLook Look;
 
             /// <summary>A pose with blood on it (hardcore matches); built on first use.</summary>
             public Sprite Bloody(string spriteName, int level)
@@ -26,7 +27,7 @@ namespace Ringside.Animation
                 string key = level + " " + spriteName;
                 if (!_bloody.TryGetValue(key, out var s))
                 {
-                    var c = PixelHardcorePainter.Bloodied(Canvases[spriteName], spriteName, level);
+                    var c = PixelHardcorePainter.Bloodied(Canvases[spriteName], spriteName, level, Look);
                     _bloody[key] = s = ToSprite(c, "blood " + key, PivotOf(c));
                 }
                 return s;
@@ -92,7 +93,7 @@ namespace Ringside.Animation
             string key = look.Key;
             if (_wrestlers.TryGetValue(key, out var set) && set.Poses.TryGetValue(PoseNames.Idle, out var idle) && idle != null) return set;
             PixelMotionAssets.EnsureLoaded();
-            set = new WrestlerSet { Canvases = look.Referee ? PixelRefereePoses.PaintAll(look) : PixelWrestlerPainter.PaintAll(look) };
+            set = new WrestlerSet { Look = look, Canvases = look.Referee ? PixelRefereePoses.PaintAll(look) : PixelWrestlerPainter.PaintAll(look) };
             foreach (var kv in set.Canvases) set.Poses[kv.Key] = ToSprite(kv.Value, kv.Key, PivotOf(kv.Value));
             _wrestlers[key] = set;
             return set;
