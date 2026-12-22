@@ -19,7 +19,7 @@ namespace Ringside.UI
 {
     /// <summary>
     /// Editor-only playtest commands for play mode started with "play", sent through Temp/ringside-cmd.txt:
-    /// click TEXT | advance | list | burst COUNT MS NAME | timescale N | weeks N |
+    /// click TEXT | advance | key esc|enter|space|left|right|up|down | list | burst COUNT MS NAME | timescale N | weeks N |
     /// match singles|tag|title|2of3|hardcore|ironman TIER [poster] | scene ID|off. Output in Temp/ringside-qa/.
     /// </summary>
     public sealed class QaHook : MonoBehaviour
@@ -66,7 +66,8 @@ namespace Ringside.UI
             switch (verb)
             {
                 case "click": ClickText(arg); break;
-                case "advance": StartCoroutine(PressSpace()); break;
+                case "advance": StartCoroutine(Press(Key.Space)); break;
+                case "key": if (TryKey(arg, out var key)) StartCoroutine(Press(key)); else Note("unknown key " + arg); break;
                 case "list": List(); break;
                 case "timescale": Time.timeScale = float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture); break;
                 case "burst": StartCoroutine(Burst(int.Parse(parts[0]), int.Parse(parts[1]), parts[2])); break;
@@ -82,16 +83,31 @@ namespace Ringside.UI
         {
             var buttons = new List<Button>(); var texts = new List<string>();
             Autoplayer.Collect(buttons, texts);
-            var hit = buttons.FirstOrDefault(b => b.text.Trim().StartsWith(text, StringComparison.OrdinalIgnoreCase));
-            if (hit == null) Note("NO BUTTON " + text + " in: " + string.Join(" | ", buttons.Select(b => b.text)));
+            var hit = buttons.FirstOrDefault(b => Autoplayer.Label(b).Trim().StartsWith(text, StringComparison.OrdinalIgnoreCase));
+            if (hit == null) Note("NO BUTTON " + text + " in: " + string.Join(" | ", buttons.Select(b => Autoplayer.Label(b))));
             else Autoplayer.Click(hit);
         }
 
-        static IEnumerator PressSpace()
+        static bool TryKey(string name, out Key key)
+        {
+            switch (name.ToLowerInvariant())
+            {
+                case "esc": key = Key.Escape; return true;
+                case "enter": key = Key.Enter; return true;
+                case "space": key = Key.Space; return true;
+                case "left": key = Key.LeftArrow; return true;
+                case "right": key = Key.RightArrow; return true;
+                case "up": key = Key.UpArrow; return true;
+                case "down": key = Key.DownArrow; return true;
+                default: key = Key.None; return false;
+            }
+        }
+
+        static IEnumerator Press(Key key)
         {
             var kb = Keyboard.current;
             if (kb == null) { Note("no keyboard"); yield break; }
-            InputSystem.QueueStateEvent(kb, new KeyboardState(Key.Space));
+            InputSystem.QueueStateEvent(kb, new KeyboardState(key));
             yield return null;
             yield return null;
             InputSystem.QueueStateEvent(kb, new KeyboardState());
@@ -104,7 +120,7 @@ namespace Ringside.UI
             var s = new StringBuilder();
             s.AppendLine("timescale " + Time.timeScale);
             s.AppendLine("TEXT: " + string.Join(" / ", texts.Distinct()));
-            s.AppendLine("BUTTONS: " + string.Join(" | ", buttons.Select(b => "[" + b.text + "]")));
+            s.AppendLine("BUTTONS: " + string.Join(" | ", buttons.Select(b => "[" + Autoplayer.Label(b) + "]")));
             foreach (var a in FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
                 if (a.isPlaying && a.clip != null && a.volume > 0.005f)
                     s.AppendLine("AUDIO: " + a.clip.name + " at " + a.time.ToString("0.0") + "/" + a.clip.length.ToString("0.0") + " vol " + a.volume.ToString("0.00"));
