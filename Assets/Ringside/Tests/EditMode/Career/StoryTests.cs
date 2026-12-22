@@ -176,6 +176,38 @@ namespace Ringside.Tests.Career
         }
 
         [Test]
+        public void Crane_IsGone_AfterTheEnding()
+        {
+            var o = CareerTestUtil.Options(2024);
+            o.InteractiveMatches = true;
+            o.SimOverride = cfg => CareerTestUtil.Result(cfg, true);
+            var cm = CareerManager.NewCareer(o);
+            Told(cm, 2500);
+            string Crane = PresetWrestlers.RivalManagerName;
+            Assert.IsTrue(cm.CraneIsGone);
+            Assert.AreNotEqual(Crane, cm.PromoterOf(PresetWrestlers.Promotion("apex")));
+            Assert.IsFalse(cm.VibeOf(PresetWrestlers.Promotion("apex")).Contains(Crane));
+            foreach (int generation in new[] { 0, 1 })
+            {
+                cm.Save.Generation = generation;
+                if (generation == 1)
+                {
+                    cm.Save.Rival.ManagerName = Crane; // a later generation saved before this
+                    cm = CareerManager.Load(CareerTestUtil.Json.Deserialize(CareerTestUtil.Json.Serialize(cm.Save)), o);
+                    Assert.AreEqual(PresetWrestlers.LaterManagerName, cm.Rival.ManagerName);
+                }
+                cm.World.News.Clear();
+                for (int w = 0; w < 150; w++)
+                {
+                    cm.QuickWeek();
+                    foreach (var n in cm.World.News) Assert.IsFalse(n.Headline.Contains(Crane), n.Headline);
+                    foreach (var e in cm.Save.Events) Assert.IsFalse((e.Title + e.Text).Contains(Crane), e.Text);
+                    var b = cm.StoryBeatNow(); if (b != null) { Assert.IsFalse(b.Crane, b.Id); cm.MarkBeat(b, b.Answers.Length == 0 ? -1 : 1); }
+                }
+            }
+        }
+
+        [Test]
         public void TheGoal_KeepsUpWithTheCareer()
         {
             var cm = CareerManager.NewCareer(CareerTestUtil.Options(5));

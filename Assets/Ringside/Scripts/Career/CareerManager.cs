@@ -306,10 +306,10 @@ namespace Ringside.Career
             var title = _s.World.TopTitle(pd.Id);
             PendingTierIntro = new TierIntroCard
             {
-                Tier = tier, PromotionName = pd.Name, Vibe = pd.Vibe, WhyItMatters = pd.WhyItMatters,
+                Tier = tier, PromotionName = pd.Name, Vibe = VibeOf(pd), WhyItMatters = pd.WhyItMatters,
                 Champion = title != null ? (title.Vacant ? "Vacant" : title.ChampionName) : "",
             };
-            Log("TIER_INTRO", pd.Name + ": " + pd.Vibe);
+            Log("TIER_INTRO", pd.Name + ": " + VibeOf(pd));
         }
 
         // ------------------------------------------------------------------ the week loop
@@ -734,11 +734,11 @@ namespace Ringside.Career
             var d = new Dictionary<string, string>
             {
                 ["name"] = p.Name, ["player"] = p.Name, ["hometown"] = p.Hometown, ["dream"] = p.Dream, ["fear"] = p.Fear, ["taunt"] = p.Taunt,
-                ["manager"] = _s.Rival.ManagerName, ["rival"] = _s.Rival.Name,
+                ["manager"] = CraneIsGone ? PresetWrestlers.LaterManagerName : _s.Rival.ManagerName, ["rival"] = _s.Rival.Name,
                 ["formerChampionLine"] = FormerChampionLine(), ["returningLine"] = ReturningLine(),
             };
             var pd = PresetWrestlers.Promotion(_s.HomePromotionId);
-            d["promoter"] = pd != null ? pd.Promoter : "The promoter";
+            d["promoter"] = pd != null ? PromoterOf(pd) : "The promoter";
             d["promotion"] = pd != null ? pd.Name : "";
             return d;
         }

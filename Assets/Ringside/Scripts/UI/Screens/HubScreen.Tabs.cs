@@ -646,7 +646,7 @@ namespace Ringside.UI
             var ps = w.Promotion(pd.Id);
             if (ps != null && pd.Tier == 2) hr.Add(UiKit.Chip("TV rating " + ps.Rating, UiKit.Teal));
             b.Add(hr);
-            b.Add(UiKit.Text(pd.Vibe, 14, UiKit.Muted));
+            b.Add(UiKit.Text(C.VibeOf(pd), 14, UiKit.Muted));
             foreach (var td in pd.Titles)
             {
                 var t = w.Title(td.Id);

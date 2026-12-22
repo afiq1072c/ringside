@@ -117,6 +117,11 @@ namespace Ringside.World
                 "Asked about {player}, {manager} looks at his watch. \"There is time.\"",
                 "{rival} works a third night in a row. {manager}: \"He asked for it.\"",
                 "{manager} is seen in {hometown}, asking old neighbours about {player}.");
+            c.Register("news.rival_taunt.later", // the next rivals' manager is a salesman, not a second Crane
+                "{manager} tells the local paper that {rival} has already beaten {player}. They haven't met.",
+                "{manager} sends {player} a signed photograph of {rival}. Frame included.",
+                "{manager} books the biggest table in {hometown} and leaves one seat empty for {player}.",
+                "{rival} trains in the rain. {manager} holds the umbrella over the camera.");
             c.Register("news.player_title",
                 "{player} wins the {title}! {formerChampionLine}",
                 "{player} is the new {belt} champion. {returningLine}",
