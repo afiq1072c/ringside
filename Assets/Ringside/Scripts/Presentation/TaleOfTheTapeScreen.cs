@@ -1,21 +1,32 @@
 using System;
 using System.Collections.Generic;
+using Ringside.Animation;
+using Ringside.Animation.Pixel;
 using Ringside.Data;
 using Ringside.Quality;
 using Ringside.Sim;
+using Ringside.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Kit = Ringside.UI.UiKit;
+using L = Ringside.Animation.Pixel.FightPosterLayout;
+using Motion = Ringside.UI.Motion;
 
 namespace Ringside.Presentation
 {
     /// <summary>
-    /// Tale of the Tape (after booking, before the bell): portraits, stat bars, trait chips, rivalry status,
-    /// pre-match HYPE (MatchQualityScorer.ComputeHype) and HONEST odds from the real sim run
-    /// Balance.OddsSimulations times (MonteCarloOdds.WinRateA), never a stat formula.
+    /// Tale of the Tape (after booking, before the bell): a fight poster with both sides standing life-size, a
+    /// video screen that plays each wrestler's signature move, a measuring tape for the stats, and under it who they are, HONEST odds from the real sim run
+    /// Balance.OddsSimulations times (MonteCarloOdds.WinRateA, never a stat formula), one optional game plan and the
+    /// bell. The pictures come from <see cref="FightPosterArt"/>, the measures from <see cref="FightPosterLayout"/>.
     /// </summary>
     public static class TaleOfTheTapeScreen
     {
+        static readonly Color Panel = new Color(0.08f, 0.055f, 0.11f), CardBg = new Color(0.18f, 0.145f, 0.24f);
+        static readonly Color Soft = new Color(0.76f, 0.72f, 0.80f), CardEdge = new Color(0.46f, 0.41f, 0.54f);
+
         static VisualElement _current;
+        static readonly List<Texture2D> _textures = new List<Texture2D>();
 
         public static bool IsOpen => _current != null;
 
@@ -28,210 +39,401 @@ namespace Ringside.Presentation
             HypeReport hype;
             try { hype = MatchQualityScorer.ComputeHype(cfg, avgPopularity) ?? new HypeReport(); }
             catch (Exception e) { Debug.LogException(e); hype = new HypeReport(); }
-            double oddsA;
-            try { oddsA = MonteCarloOdds.WinRateA(cfg, Balance.OddsSimulations); }
-            catch (Exception e) { Debug.LogException(e); oddsA = 0.5; }
 
-            var overlay = UiKit.Overlay("TaleOfTheTape", new Color(0.04f, 0.03f, 0.07f, 0.96f), blocksInput: true);
-            overlay.style.alignItems = Align.Center;
-            overlay.style.justifyContent = Justify.Center;
+            var overlay = UiKit.Overlay("TaleOfTheTape", Panel, blocksInput: true);
+            overlay.style.overflow = Overflow.Hidden;
             _current = overlay;
 
-            var title = UiKit.Label("TALE OF THE TAPE", 64, UiKit.Gold, true);
-            title.style.unityTextAlign = TextAnchor.MiddleCenter;
-            title.style.unityTextOutlineColor = UiKit.Ink; title.style.unityTextOutlineWidth = 3;
-            overlay.Add(title);
-            var sub = UiKit.Label(StakesLine(cfg, billing), 26, UiKit.Muted, true);
-            sub.style.marginBottom = 20;
-            overlay.Add(sub);
+            // Everything sits on a 1920x1080 stage that is scaled to fit, so other screen shapes keep the layout. The
+            // venue picture and the ground under the texts carry on past the stage's edges, on the same pixel grid.
+            PixelMotionAssets.EnsureLoaded();
+            var back = Texture(FightPosterArt.Backdrop(cfg.Tier, cfg.Venue), "poster back");
+            var stage = new VisualElement { name = "TapeStage", pickingMode = PickingMode.Ignore };
+            stage.style.position = Position.Absolute;
+            stage.style.width = L.StageWidth; stage.style.height = L.StageHeight;
+            stage.style.left = Length.Percent(50); stage.style.top = Length.Percent(50);
+            stage.style.marginLeft = -L.StageWidth / 2; stage.style.marginTop = -L.StageHeight / 2;
+            overlay.Add(stage);
+            void Fit()
+            {
+                float w = overlay.resolvedStyle.width, h = overlay.resolvedStyle.height;
+                if (float.IsNaN(w) || float.IsNaN(h) || w < 1f || h < 1f) return;
+                float k = Mathf.Min(w / L.StageWidth, h / L.StageHeight);
+                stage.style.scale = new Scale(new Vector3(k, k, 1f));
+            }
+            overlay.RegisterCallback<GeometryChangedEvent>(_ => Fit());
 
-            var row = UiKit.Row(Justify.Center, Align.FlexStart);
-            overlay.Add(row);
-            row.Add(Side(cfg.TeamA, cfg.TeamB, UiKit.TeamA, looks, 0));
-            row.Add(Middle(cfg, hype, oddsA, rivalryLine));
-            row.Add(Side(cfg.TeamB, cfg.TeamA, UiKit.TeamB, looks, 2));
+            stage.Add(Picture(back, -L.BleedX, -L.BleedTop, L.BackWidth, L.BackHeight));
+            var tape = Picture(Texture(FightPosterArt.Tape(cfg.Stakes, cfg.Stipulation), "poster tape"),
+                (FightPosterArt.Width - FightPosterArt.TapeCanvasWidth) / 2 * L.Pixel, 0, FightPosterArt.TapeCanvasWidth * L.Pixel, L.PanelTop);
+            var looksA = Looks(cfg.TeamA, looks, 0);
+            var looksB = Looks(cfg.TeamB, looks, 2);
+            var left = Corner(looksA, cfg.Stakes, false);
+            var right = Corner(looksB, cfg.Stakes, true);
+            stage.Add(left); stage.Add(right);
+            // The video screen hangs in front of raised fists, and drops in with the tape.
+            var middle = new VisualElement { pickingMode = PickingMode.Ignore };
+            Kit.Fill(middle);
+            middle.Add(tape);
+            VideoScreen(middle, cfg, looksA, looksB);
+            stage.Add(middle);
 
-            var bell = UiKit.Button("RING THE BELL", () => { Hide(); onBell?.Invoke(); }, UiKit.ButtonHot, 40, 420);
-            bell.style.marginTop = 30;
-            overlay.Add(bell);
-            UiKit.Pop(row, 0.35f);
+            var rows = new VisualElement { pickingMode = PickingMode.Ignore };
+            Kit.Fill(rows);
+            stage.Add(rows);
+            var bars = new List<(VisualElement fill, float value)>();
+            int y = L.RowTop;
+            foreach (var (label, a, b) in L.Rows(cfg)) { StatRow(rows, label, a, b, y, bars); y += L.RowHeight; }
+
+            // Solid ground for the texts, with a paper edge like the tears above it.
+            var ground = At(Block(Panel), -L.BleedX, L.PanelTop, L.BackWidth, L.BackHeight - L.BleedTop - L.PanelTop);
+            ground.style.borderTopWidth = 6; ground.style.borderTopColor = Kit.Paper;
+            stage.Add(ground);
+
+            Header(stage, cfg, billing);
+            var nameA = Name(stage, cfg.TeamA, false);
+            var nameB = Name(stage, cfg.TeamB, true);
+            Info(stage, cfg.TeamA, L.Margin, false);
+            Info(stage, cfg.TeamB, L.StageWidth - L.Margin - L.NameWidth, true);
+            Between(stage, cfg, hype, rivalryLine);
+            var setOdds = OddsBar(stage);
+
+            // The odds are for the two wrestlers as they are. No number per plan: picking one is a judgement.
+            var plain = cfg.WithSeed(cfg.Seed);
+            plain.PlanA = GamePlan.None;
+            double odds = 0.5;
+            try { odds = MonteCarloOdds.WinRateA(plain, Balance.OddsSimulations); }
+            catch (Exception e) { Debug.LogException(e); }
+            setOdds((float)odds, true);
+
+            // One quick, skippable pick. The tutorial is scripted, so it has none.
+            bool plans = Balance.GamePlanEnabled && !cfg.Tutorial;
+            if (plans) PlanPicker(stage, cfg);
+
+            var bell = Kit.Button("RING THE BELL", () => { Hide(); onBell?.Invoke(); }, Kit.Red, Kit.Paper, 48);
+            bell.name = PadNav.DefaultFocusName; // a controller or Enter starts the match unless the player goes to a plan
+            Bare(bell);
+            At(bell, plans ? L.StageWidth - L.Margin - L.BellWidth : (L.StageWidth - L.BellWidth) / 2, L.PlanTop, L.BellWidth, L.PlanHeight);
+            Kit.SetButtonBorder(bell, Kit.Paper, 4);
+            stage.Add(bell);
+            if (Kit.KeyboardNav) bell.schedule.Execute(() => { if (bell.panel != null) bell.Focus(); }).StartingIn(1);
+
+            // The two sides walk in from the edges, then the tape runs out and the numbers follow it down.
+            Motion.LockInput(350f); // the press that opened this screen must not ring the bell
+            Motion.FadeSlideIn(left, -420f, 0f, 380f);
+            Motion.FadeSlideIn(right, 420f, 0f, 380f);
+            Motion.FadeSlideIn(nameA, -260f, 0f, 340f, 140f);
+            Motion.FadeSlideIn(nameB, 260f, 0f, 340f, 140f);
+            Motion.Run(middle, 420f, t => Motion.SetTranslate(middle, 0f, -L.PanelTop * (1f - t)), () => Motion.SetTranslate(middle, 0f, 0f), null, 180f);
+            Motion.Run(rows, 220f, t => rows.style.opacity = t, () => rows.style.opacity = 1f, null, 520f);
+            for (int i = 0; i < bars.Count; i++) Motion.FillBar(bars[i].fill, 0f, bars[i].value, 380f, 560f + i / 2 * 60f);
         }
 
         public static void Hide()
         {
             _current?.RemoveFromHierarchy();
             _current = null;
+            foreach (var t in _textures) UnityEngine.Object.Destroy(t);
+            _textures.Clear();
         }
 
-        static string StakesLine(MatchConfig cfg, string billing)
+        // ------------------------------------------------------------------ the poster
+
+        static Texture2D Texture(PixelCanvas c, string name)
         {
-            string[] tiers = { "Backyard", "Regional Indies", "Mid-size Promotion", "Big Promotion" };
-            string stakes = billing != null ? billing : cfg.Stakes == Stakes.Standard ? (cfg.IsTag ? "Tag Team Match" : "Singles Match") :
-                cfg.Stakes == Stakes.Title ? "TITLE MATCH" : cfg.Stakes == Stakes.Grudge ? "GRUDGE MATCH" : "Tournament";
-            string arena = string.IsNullOrEmpty(cfg.ArenaName) ? "" : " | " + cfg.ArenaName;
-            return tiers[Mathf.Clamp(cfg.Tier, 0, 3)] + " | " + stakes + arena;
+            var t = PixelSprites.ToTexture(c, name);
+            _textures.Add(t);
+            return t;
         }
 
-        static VisualElement Side(List<WrestlerSnapshot> team, List<WrestlerSnapshot> other, Color color, WrestlerLook[] looks, int slotBase)
+        static Image Picture(Texture2D t, float x, float y, float w, float h)
         {
-            var w = team[0]; var o = other[0];
-            var col = UiKit.Box(UiKit.PanelBg, 18, 22);
-            UiKit.Border(col, 4, color);
-            col.style.width = 560;
-            col.style.alignItems = Align.Center;
+            var i = new Image { image = t, scaleMode = ScaleMode.StretchToFill, pickingMode = PickingMode.Ignore };
+            At(i, x, y, w, h);
+            return i;
+        }
 
-            var portraits = UiKit.Row(Justify.Center, Align.FlexEnd);
+        static List<PixelLook> Looks(List<WrestlerSnapshot> team, WrestlerLook[] looks, int slotBase)
+        {
+            var pixel = new List<PixelLook>();
             for (int i = 0; i < team.Count; i++)
             {
                 var look = looks != null && slotBase + i < looks.Length && looks[slotBase + i] != null ? looks[slotBase + i] : WrestlerLook.FromName(team[i].Name, team[i].Archetype);
-                portraits.Add(Portrait(look, color, i == 0 ? 1f : 0.75f));
+                pixel.Add(PixelSprites.LookFrom(look, team[i].Archetype, team[i].Name));
             }
-            col.Add(portraits);
-
-            string names = team.Count == 2 ? team[0].Name + " & " + team[1].Name : w.Name;
-            var n = UiKit.Label(names.ToUpperInvariant(), team.Count == 2 ? 30 : 40, color, true);
-            n.style.unityTextAlign = TextAnchor.MiddleCenter;
-            col.Add(n);
-            col.Add(UiKit.Label(w.Archetype + "  |  Finisher: " + w.FinisherName, 20, UiKit.Muted, true));
-            col.Add(UiKit.Label("Signature: " + SignatureMoves.NameFor(w), 18, UiKit.Muted, true));
-            if (!string.IsNullOrEmpty(w.Hometown)) col.Add(UiKit.Label("From " + w.Hometown, 18, UiKit.Muted));
-
-            var stats = UiKit.Column(Align.Stretch);
-            stats.style.marginTop = 14; stats.style.width = 480;
-            Stat(stats, "POWER", w.Power, o.Power, color);
-            Stat(stats, "SPEED", w.Speed, o.Speed, color);
-            Stat(stats, "TOUGHNESS", w.Toughness, o.Toughness, color);
-            Stat(stats, "CHARISMA", w.Charisma, o.Charisma, color);
-            Stat(stats, "STAMINA", w.Stamina, o.Stamina, color);
-            col.Add(stats);
-
-            var chips = UiKit.Row(Justify.Center);
-            chips.style.flexWrap = Wrap.Wrap;
-            chips.style.marginTop = 12; chips.style.width = 500;
-            foreach (var t in w.Traits) if (t != Trait.None) chips.Add(UiKit.Chip(Words(t.ToString()), PrimitiveDarken(color)));
-            if (w.Traits.Count == 0) chips.Add(UiKit.Chip("No traits yet", new Color(0.3f, 0.3f, 0.35f)));
-            col.Add(chips);
-            return col;
+            return pixel;
         }
 
-        static Color PrimitiveDarken(Color c) => new Color(c.r * 0.6f, c.g * 0.6f, c.b * 0.6f, 1f);
-
-        static void Stat(VisualElement parent, string label, int value, int other, Color color)
+        static Image Corner(List<PixelLook> pixel, Stakes stakes, bool right)
         {
-            var row = UiKit.Row(Justify.SpaceBetween);
-            row.style.marginBottom = 6;
-            var l = UiKit.Label(label, 20, Color.white, true);
-            l.style.width = 150;
-            row.Add(l);
-            row.Add(UiKit.Bar(250, 20, value >= other ? color : PrimitiveDarken(color), out var fill));
-            UiKit.SetBar(fill, value / 100f);
-            var v = UiKit.Label(value.ToString(), 22, value > other ? UiKit.Gold : Color.white, true);
-            v.style.width = 50; v.style.unityTextAlign = TextAnchor.MiddleRight;
-            row.Add(v);
-            parent.Add(row);
+            float w = FightPosterArt.CornerWidth * L.Pixel;
+            return Picture(Texture(FightPosterArt.Corner(pixel, stakes, right), right ? "poster right" : "poster left"),
+                right ? L.StageWidth - w : 0, 0, w, L.PanelTop);
         }
 
-        /// <summary>Colored placeholder portrait (head + torso). SPRITE SWAP POINT: WrestlerData.Portrait goes here.</summary>
-        static VisualElement Portrait(WrestlerLook look, Color frame, float scale)
+        /// <summary>
+        /// The video screen: a card, then each signature move acted live by the match wrestlers in this match's arena, one
+        /// at a time (see <see cref="SignatureReel"/>). Nothing is painted until the screen has settled, a picture is small
+        /// and drawn at most 30 times a second, and the arena it paints is the one the match is about to use.
+        /// </summary>
+        static void VideoScreen(VisualElement parent, MatchConfig cfg, List<PixelLook> looksA, List<PixelLook> looksB)
         {
-            float s = 170 * scale;
-            var box = new VisualElement();
-            box.style.width = s; box.style.height = s; box.style.marginLeft = 6; box.style.marginRight = 6;
-            box.style.backgroundColor = PrimitiveDarken(frame);
-            UiKit.Border(box, 4, UiKit.Ink); UiKit.Radius(box, 14);
-            box.style.overflow = Overflow.Hidden;
-            box.style.alignItems = Align.Center;
-            box.style.justifyContent = Justify.FlexEnd;
+            var reel = new SignatureReel(SignatureReel.ShotsFor(cfg, looksA, looksB), AnimationDataLoader.Database, cfg.Stakes, cfg.Stipulation);
+            int w = SignatureReel.Width, h = SignatureReel.Height;
+            var canvas = new PixelCanvas(w, h);
+            var pixels = new Color32[w * h];
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "signature screen", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            _textures.Add(tex);
+            var picture = Picture(tex, L.ScreenX, L.ScreenY, L.ScreenW, L.ScreenH);
+            parent.Add(picture);
+            var bar = At(Block(Kit.Ink), L.ScreenX, L.CaptionY, L.ScreenW, L.CaptionH);
+            parent.Add(bar);
+            var move = Words("", L.ScreenX + 12, L.CaptionY, L.ScreenW - 24, L.CaptionH, 36, Kit.Paper, TextAnchor.MiddleLeft);
+            var name = Line("", L.ScreenX, L.CaptionY, 0, L.CaptionH, 19, Kit.Paper, TextAnchor.MiddleRight);
+            parent.Add(move); parent.Add(name);
 
-            var head = new VisualElement();
-            head.style.width = s * 0.48f; head.style.height = s * 0.46f;
-            head.style.backgroundColor = look.Head == HeadVariant.Mask ? look.Secondary : look.Skin;
-            UiKit.Border(head, 4, UiKit.Ink); UiKit.Radius(head, 8);
-            head.style.marginBottom = -4;
-            if (look.Head == HeadVariant.ShortHair || look.Head == HeadVariant.LongHair || look.Head == HeadVariant.Mohawk)
+            PixelArenaLayers Arena() => PixelArenaView.Layers(cfg.Tier, cfg.Seed, cfg.Venue);
+            int captioned = -2;
+            void Draw()
             {
-                var hair = new VisualElement();
-                hair.style.height = look.Head == HeadVariant.Mohawk ? s * 0.08f : s * 0.12f;
-                hair.style.backgroundColor = look.Hair;
-                if (look.Head == HeadVariant.Mohawk) { hair.style.width = s * 0.1f; hair.style.alignSelf = Align.Center; }
-                head.Add(hair);
+                if (tex == null) return; // closed
+                reel.Render(canvas, Arena);
+                for (int y = 0; y < h; y++)
+                {
+                    int src = y * w, dst = (h - 1 - y) * w; // texture rows run bottom-up
+                    for (int x = 0; x < w; x++) { var p = canvas.Pixels[src + x]; pixels[dst + x] = new Color32(p.R, p.G, p.B, p.A); }
+                }
+                tex.SetPixels32(pixels);
+                tex.Apply(false);
+                float u = reel.ViewWidth / (float)w, v = reel.ViewHeight / (float)h;
+                picture.uv = new Rect(0f, 1f - v, u, v);
+                picture.MarkDirtyRepaint();
+                if (captioned == reel.Current) return;
+                captioned = reel.Current;
+                var shot = reel.Shot;
+                bar.style.backgroundColor = shot == null ? Kit.Ink : shot.Right ? UiKit.TeamB : UiKit.TeamA;
+                move.text = shot == null ? "SIGNATURE MOVES" : shot.MoveName.ToUpperInvariant();
+                // The move's name comes first; the wrestler's gets what is left of the bar.
+                name.text = shot == null ? "" : shot.Wrestler;
+                float room = Mathf.Max(0f, L.ScreenW - 40 - move.text.Length * 36 * 0.42f);
+                name.style.width = room;
+                name.style.left = L.ScreenX + L.ScreenW - 12 - room;
             }
-            var eyes = UiKit.Row(Justify.SpaceAround);
-            eyes.style.marginTop = s * 0.08f;
-            for (int i = 0; i < 2; i++)
-            {
-                var eye = new VisualElement();
-                eye.style.width = s * 0.05f; eye.style.height = s * 0.09f;
-                eye.style.backgroundColor = UiKit.Ink;
-                eyes.Add(eye);
-            }
-            head.Add(eyes);
-            box.Add(head);
+            Draw();
 
-            var torso = new VisualElement();
-            torso.style.width = s * 0.78f; torso.style.height = s * 0.42f;
-            torso.style.backgroundColor = look.Skin;
-            UiKit.Border(torso, 4, UiKit.Ink);
-            torso.style.borderTopLeftRadius = 18; torso.style.borderTopRightRadius = 18;
-            torso.style.justifyContent = Justify.FlexEnd;
-            var trunks = new VisualElement();
-            trunks.style.height = s * 0.14f;
-            trunks.style.backgroundColor = look.Primary;
-            torso.Add(trunks);
-            box.Add(torso);
+            // Start once everything has slid into place, so painting the arena can't make that stutter.
+            const long settled = 1250;
+            if (Motion.Reduced) // stills of each move landing instead of film
+            {
+                picture.schedule.Execute(() => Guard(picture, () => { reel.NextStill(); Draw(); })).StartingIn(settled).Every(4500);
+                return;
+            }
+            float last = -1f, due = 0f;
+            picture.schedule.Execute(() => Guard(picture, () =>
+            {
+                float now = Time.realtimeSinceStartup;
+                if (last < 0f) Arena();
+                else due += Mathf.Min(now - last, 0.1f) * 60f * (float)Balance.PlayRate1x; // the speed of the match at 1x
+                last = last < 0f ? Time.realtimeSinceStartup : now;
+                int frames = Mathf.FloorToInt(due);
+                if (frames <= 0) return;
+                due -= frames;
+                reel.Step(frames);
+                Draw();
+            })).StartingIn(settled).Every(33);
+        }
+
+        /// <summary>A picture that fails must not take the screen with it: log it once and leave the last one standing.</summary>
+        static void Guard(VisualElement picture, Action draw)
+        {
+            if (picture.userData != null) return;
+            try { draw(); }
+            catch (Exception e) { Debug.LogException(e); picture.userData = e; }
+        }
+
+        static void StatRow(VisualElement parent, string label, int a, int b, int y, List<(VisualElement, float)> bars)
+        {
+            const int half = FightPosterArt.TapeWidth * L.Pixel / 2, mid = L.StageWidth / 2;
+            parent.Add(Words(label, mid - half, y, half * 2, L.RowHeight, 28, Kit.Ink, TextAnchor.MiddleCenter));
+            for (int side = 0; side < 2; side++)
+            {
+                int value = side == 0 ? a : b, other = side == 0 ? b : a;
+                float x = side == 0 ? mid - half - 12 - L.TapeSide : mid + half + 12;
+                parent.Add(Words(value.ToString(), x, y - 1, L.TapeSide, 38, value > other ? 42 : 34, value > other ? Kit.Yellow : value == other ? Kit.Paper : Soft,
+                    side == 0 ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft));
+                // The bar grows out of the tape toward its own corner.
+                var track = At(Block(new Color(1f, 1f, 1f, 0.16f)), x, y + 36, L.TapeSide, 6);
+                track.style.flexDirection = side == 0 ? FlexDirection.RowReverse : FlexDirection.Row;
+                var fill = new VisualElement { pickingMode = PickingMode.Ignore };
+                fill.style.height = Length.Percent(100);
+                fill.style.backgroundColor = side == 0 ? UiKit.TeamA : UiKit.TeamB;
+                track.Add(fill);
+                parent.Add(track);
+                bars.Add((fill, value / 100f));
+            }
+        }
+
+        static void Header(VisualElement stage, MatchConfig cfg, string billing)
+        {
+            string head = L.Headline(cfg, billing);
+            var title = Words(head, 160, 6, L.StageWidth - 320, 78, 76, Kit.Yellow, TextAnchor.MiddleCenter, 5f);
+            title.style.letterSpacing = 3f;
+            stage.Add(title);
+            stage.Add(Line(L.Place(cfg), 460, 82, 1000, 30, 23, Kit.Paper, TextAnchor.MiddleCenter, 2f));
+            string moment = cfg.CareerMomentFlag && !string.IsNullOrEmpty(cfg.CareerMomentLabel) ? cfg.CareerMomentLabel.TrimEnd('.') + "." : "";
+            string note = (moment + " " + L.Rules(cfg.Stipulation)).Trim();
+            if (note.Length > 0) stage.Add(Line(note, 460, 110, 1000, 28, 21, Kit.Yellow, TextAnchor.MiddleCenter, 2f));
+        }
+
+        static VisualElement Name(VisualElement stage, List<WrestlerSnapshot> team, bool right)
+        {
+            var lines = L.NameLines(team.ConvertAll(w => w.Name));
+            int size = L.NameSize(lines), height = Mathf.RoundToInt(size * 0.92f);
+            var box = new VisualElement { pickingMode = PickingMode.Ignore };
+            At(box, right ? L.StageWidth - L.Margin - L.NameWidth : L.Margin, L.NameBottom - height * lines.Count, L.NameWidth, height * lines.Count);
+            for (int i = 0; i < lines.Count; i++)
+                box.Add(Words(lines[i], 0, i * height, L.NameWidth, height, size, Kit.Paper, right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, 7f));
+            stage.Add(box);
             return box;
         }
 
-        static VisualElement Middle(MatchConfig cfg, HypeReport hype, double oddsA, string rivalryLine)
+        // ------------------------------------------------------------------ the panel
+
+        static void Info(VisualElement stage, List<WrestlerSnapshot> team, float x, bool right)
         {
-            var col = UiKit.Column(Align.Center);
-            col.style.width = 520; col.style.marginLeft = 20; col.style.marginRight = 20;
-            var vs = UiKit.Label("VS", 110, Color.white, true);
-            vs.style.unityTextOutlineColor = UiKit.Ink; vs.style.unityTextOutlineWidth = 4;
-            col.Add(vs);
-
-            var rivalry = UiKit.Box(UiKit.PanelBg, 14, 14);
-            rivalry.style.width = 480; rivalry.style.alignItems = Align.Center;
-            UiKit.Border(rivalry, 3, UiKit.Ink);
-            rivalry.Add(UiKit.Label("RIVALRY", 18, UiKit.Muted, true));
-            var rl = UiKit.Label(string.IsNullOrEmpty(rivalryLine) ? (cfg.RivalryMeter > 0 ? "Heat is building." : "First meeting. No history.") : rivalryLine, 22, Color.white);
-            rl.style.unityTextAlign = TextAnchor.MiddleCenter;
-            rivalry.Add(rl);
-            rivalry.Add(UiKit.Bar(400, 16, new Color(0.95f, 0.35f, 0.25f), out var heat));
-            UiKit.SetBar(heat, cfg.RivalryMeter / 100f);
-            col.Add(rivalry);
-
-            var hypeBox = UiKit.Box(UiKit.PanelBg, 14, 14);
-            hypeBox.style.width = 480; hypeBox.style.marginTop = 14; hypeBox.style.alignItems = Align.Center;
-            UiKit.Border(hypeBox, 3, UiKit.Ink);
-            hypeBox.Add(UiKit.Label("PRE-MATCH HYPE", 18, UiKit.Muted, true));
-            hypeBox.Add(UiKit.Label($"{hype.Total:0.0} / {Balance.HypeMax:0.0}", 54, UiKit.Gold, true));
-            hypeBox.Add(UiKit.Label($"rivalry {hype.Rivalry:0.0}  stakes {hype.Stakes:0.0}  crowd {hype.Crowd:0.0}  moment {hype.CareerMoment:0.0}", 18, UiKit.Muted));
-            if (cfg.CareerMomentFlag && !string.IsNullOrEmpty(cfg.CareerMomentLabel)) hypeBox.Add(UiKit.Label(cfg.CareerMomentLabel, 20, Color.white, true));
-            col.Add(hypeBox);
-
-            var odds = UiKit.Box(UiKit.PanelBg, 14, 14);
-            odds.style.width = 480; odds.style.marginTop = 14; odds.style.alignItems = Align.Center;
-            UiKit.Border(odds, 3, UiKit.Ink);
-            odds.Add(UiKit.Label($"THE ODDS ({Balance.OddsSimulations} simulated matches)", 18, UiKit.Muted, true));
-            int pa = Mathf.RoundToInt((float)oddsA * 100f);
-            var pct = UiKit.Row(Justify.SpaceBetween);
-            pct.style.width = 420;
-            pct.Add(UiKit.Label(pa + "%", 40, UiKit.TeamA, true));
-            pct.Add(UiKit.Label((100 - pa) + "%", 40, UiKit.TeamB, true));
-            odds.Add(pct);
-            var bar = UiKit.Bar(420, 22, UiKit.TeamA, out var fill, UiKit.TeamB);
-            UiKit.SetBar(fill, (float)oddsA);
-            odds.Add(bar);
-            col.Add(odds);
-            return col;
+            var anchor = right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
+            string who = string.Join(" and ", team.ConvertAll(w => UiFormat.ArchetypeName(w.Archetype)));
+            if (team.Count == 1 && !string.IsNullOrEmpty(team[0].Hometown)) who += " from " + team[0].Hometown;
+            stage.Add(Line(who, x, L.InfoTop, L.NameWidth, 30, 23, Kit.Paper, anchor));
+            string moves = team.Count > 1 ? "Finishers: " + string.Join(", ", team.ConvertAll(w => w.FinisherName))
+                : "Finisher: " + team[0].FinisherName + ".  Signature: " + SignatureMoves.NameFor(team[0]);
+            stage.Add(Line(moves, x, L.InfoTop + 30, L.NameWidth, 28, 20, Soft, anchor));
+            var traits = new List<string>();
+            foreach (var w in team) foreach (var t in w.Traits) { var n = UiFormat.TraitName(t); if (t != Trait.None && !traits.Contains(n)) traits.Add(n); }
+            if (traits.Count > 0) stage.Add(Line((traits.Count == 1 ? "Trait: " : "Traits: ") + string.Join(", ", traits), x, L.InfoTop + 58, L.NameWidth, 28, 20, Soft, anchor));
         }
 
-        static string Words(string s)
+        /// <summary>What there is between them, and how much the crowd wants it.</summary>
+        static void Between(VisualElement stage, MatchConfig cfg, HypeReport hype, string rivalryLine)
         {
-            var sb = new System.Text.StringBuilder();
-            for (int i = 0; i < s.Length; i++) { if (i > 0 && char.IsUpper(s[i])) sb.Append(' '); sb.Append(s[i]); }
-            return sb.ToString();
+            const int x = 700, w = 520;
+            string line = !string.IsNullOrEmpty(rivalryLine) ? rivalryLine : cfg.RivalryMeter > 0 ? "Heat is building." : "First meeting. No history.";
+            var l = Line(line, x, L.InfoTop - 4, w, 52, 20, Kit.Paper, TextAnchor.MiddleCenter);
+            l.style.whiteSpace = WhiteSpace.Normal;
+            stage.Add(l);
+            stage.Add(Line($"The hype adds {hype.Total:0.0} stars ({Balance.HypeMax:0.0} at most)", x, L.InfoTop + 48, w, 26, 20, Kit.Yellow, TextAnchor.MiddleCenter));
+            stage.Add(Line($"Chance to win before any plan, from {Balance.OddsSimulations} simulated matches", x, L.OddsTop - 28, w, 26, 18, Soft, TextAnchor.MiddleCenter));
+        }
+
+        /// <summary>The odds as one bar the two sides push against. Returns the setter (odds of the left side, first time).</summary>
+        static Action<float, bool> OddsBar(VisualElement stage)
+        {
+            const int width = L.StageWidth - 2 * L.Margin;
+            var track = At(Block(UiKit.TeamB), L.Margin, L.OddsTop, width, L.OddsHeight);
+            track.style.overflow = Overflow.Hidden;
+            var fill = new VisualElement { pickingMode = PickingMode.Ignore };
+            fill.style.height = Length.Percent(100);
+            fill.style.backgroundColor = UiKit.TeamA;
+            fill.style.borderRightWidth = 6; fill.style.borderRightColor = Kit.Paper;
+            track.Add(fill);
+            stage.Add(track);
+            var a = Words("", L.Margin + 16, L.OddsTop, 200, L.OddsHeight, 42, Kit.Paper, TextAnchor.MiddleLeft, 4f);
+            var b = Words("", L.StageWidth - L.Margin - 216, L.OddsTop, 200, L.OddsHeight, 42, Kit.Paper, TextAnchor.MiddleRight, 4f);
+            stage.Add(a); stage.Add(b);
+            float shown = 0.5f;
+            return (odds, first) =>
+            {
+                int pa = Mathf.RoundToInt(odds * 100f);
+                a.text = pa + "%"; b.text = (100 - pa) + "%";
+                Motion.FillBar(fill, shown, odds, first ? 520f : 240f, first ? 480f : 0f);
+                shown = odds;
+            };
+        }
+
+        static void PlanPicker(VisualElement stage, MatchConfig cfg)
+        {
+            string scouting = GamePlans.Scouting(cfg.TeamA, cfg.TeamB);
+            stage.Add(Line("Your corner says: " + scouting, L.Margin, L.PlanTop - 38, 1430, 32, 23, Kit.Yellow, TextAnchor.MiddleLeft));
+
+            var cards = new List<(GamePlan plan, Button card, Label text)>();
+            void Paint()
+            {
+                foreach (var (plan, card, text) in cards)
+                {
+                    bool on = cfg.PlanA == plan;
+                    Kit.SetButtonColor(card, on ? Kit.Yellow : CardBg);
+                    Kit.SetButtonBorder(card, on ? Kit.Paper : CardEdge, 3);
+                    card.style.color = on ? Kit.Ink : Kit.Paper;
+                    text.style.color = on ? Kit.Ink : Soft;
+                }
+            }
+            for (int i = 0; i < GamePlans.All.Length; i++)
+            {
+                var plan = GamePlans.All[i];
+                var card = Kit.Button(GamePlans.Name(plan).ToUpperInvariant(), () =>
+                {
+                    if (cfg.PlanA == plan) return;
+                    cfg.PlanA = plan;
+                    Paint();
+                }, CardBg, Kit.Paper, 26);
+                Bare(card);
+                At(card, L.Margin + i * (L.PlanWidth + L.PlanGap), L.PlanTop, L.PlanWidth, L.PlanHeight);
+                card.style.unityTextAlign = TextAnchor.UpperLeft;
+                card.style.paddingLeft = 14; card.style.paddingTop = 8;
+                var text = Line(GamePlans.Describe(plan), 14, 42, L.PlanWidth - 28, 62, 17, Soft, TextAnchor.UpperLeft);
+                text.style.whiteSpace = WhiteSpace.Normal;
+                card.Add(text);
+                cards.Add((plan, card, text));
+                stage.Add(card);
+            }
+            Paint();
+        }
+
+        // ------------------------------------------------------------------ pieces
+
+        static T At<T>(T e, float x, float y, float w, float h) where T : VisualElement
+        {
+            e.style.position = Position.Absolute;
+            e.style.left = x; e.style.top = y; e.style.width = w; e.style.height = h;
+            return e;
+        }
+
+        static VisualElement Block(Color c)
+        {
+            var e = new VisualElement { pickingMode = PickingMode.Ignore };
+            e.style.position = Position.Absolute;
+            e.style.backgroundColor = c;
+            return e;
+        }
+
+        static void Bare(VisualElement e)
+        {
+            e.style.marginLeft = 0; e.style.marginRight = 0; e.style.marginTop = 0; e.style.marginBottom = 0;
+        }
+
+        /// <summary>Display-face words in a box, on one line, with an ink outline when they lie on the picture.</summary>
+        static Label Words(string text, float x, float y, float w, float h, int size, Color color, TextAnchor anchor, float outline = 0f)
+        {
+            var l = Line(text, x, y, w, h, size, color, anchor, outline);
+            Kit.UseFont(l, Kit.FontRole.Display);
+            return l;
+        }
+
+        /// <summary>Body text in a box, on one line, cut with "..." if it is too long.</summary>
+        static Label Line(string text, float x, float y, float w, float h, int size, Color color, TextAnchor anchor, float outline = 0f)
+        {
+            var l = Kit.Text(text, size, color);
+            Kit.UseFont(l, Kit.FontRole.Semi);
+            At(l, x, y, w, h);
+            Bare(l);
+            Kit.Pad(l, 0);
+            l.style.unityTextAlign = anchor;
+            l.style.whiteSpace = WhiteSpace.NoWrap;
+            l.style.overflow = outline > 0f ? Overflow.Visible : Overflow.Hidden;
+            l.style.textOverflow = outline > 0f ? TextOverflow.Clip : TextOverflow.Ellipsis;
+            l.pickingMode = PickingMode.Ignore;
+            if (outline > 0f) { l.style.unityTextOutlineColor = Kit.Ink; l.style.unityTextOutlineWidth = outline; }
+            return l;
         }
     }
 }

@@ -33,6 +33,12 @@ namespace Ringside.UI
         public bool UiSounds = true;
         /// <summary>Boot intro before the title (once per launch).</summary>
         public bool PlayIntro = true;
+        /// <summary>Career cutscenes play every time; off: each scene plays once per career.</summary>
+        public bool RepeatCutscenes = true;
+        /// <summary>"slot:scene" for every career cutscene already watched.</summary>
+        public System.Collections.Generic.List<string> SeenCutscenes = new System.Collections.Generic.List<string>();
+        /// <summary>Blood in hardcore matches.</summary>
+        public bool Blood = true;
 
         public static GameSettings Load()
         {
@@ -46,6 +52,7 @@ namespace Ringside.UI
                     {
                         if (s.SpeedDefaultVersion < 1) { s.MatchSpeed = Balance.DefaultMatchSpeed; s.SpeedDefaultVersion = 1; }
                         s.MatchSpeed = MatchSpeeds.Normalize(s.MatchSpeed);
+                        Presentation.MatchPresentationOptions.BloodPreference = s.Blood;
                         return s;
                     }
                 }
@@ -56,6 +63,7 @@ namespace Ringside.UI
 
         public void Save()
         {
+            Presentation.MatchPresentationOptions.BloodPreference = Blood;
             PlayerPrefs.SetString(Key, JsonUtility.ToJson(this));
             PlayerPrefs.Save();
         }

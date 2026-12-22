@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Ringside.Sim;
 
 namespace Ringside.Animation.Pixel
 {
@@ -7,6 +8,7 @@ namespace Ringside.Animation.Pixel
     public sealed class PixelArenaLayers
     {
         public int Tier;
+        public ArenaVenue Venue;
         /// <summary>Walls, floor, entrance stage/curtain, ramp (furthest back).</summary>
         public PixelCanvas Background;
         /// <summary>Crowd animation frames (drawn over the background, behind the ring).</summary>
@@ -38,7 +40,7 @@ namespace Ringside.Animation.Pixel
     /// Fixed, slightly high camera: the ring is a trapezoid (back edge narrower than the front), the
     /// whole ring and the crowd/apron edges are in view. Pure C#, deterministic per (tier, seed).
     /// </summary>
-    public static class PixelArenaPainter
+    public static partial class PixelArenaPainter
     {
         sealed class Style
         {
@@ -94,28 +96,36 @@ namespace Ringside.Animation.Pixel
             }
         }
 
-        public static PixelArenaLayers Paint(int tier, int seed)
+        public static PixelArenaLayers Paint(int tier, int seed, ArenaVenue venue = ArenaVenue.ByTier)
         {
             tier = Math.Max(0, Math.Min(3, tier));
-            var st = StyleFor(tier);
+            // A named venue has one look at any tier, built on the small-hall layout (tier 1).
+            if (venue != ArenaVenue.ByTier) tier = 1;
+            var st = venue == ArenaVenue.ByTier ? StyleFor(tier) : VenueStyle(venue);
             int w = Balance.PixelRefWidth + Mx * 2, h = Balance.PixelRefHeight + My * 2;
             var L = new PixelArenaLayers
             {
-                Tier = tier, Sky = st.WallTop,
+                Tier = tier, Venue = venue, Sky = st.WallTop,
                 Background = new PixelCanvas(w, h), Lights = new PixelCanvas(w, h), RingBack = new PixelCanvas(w, h), RingFront = new PixelCanvas(w, h),
                 Crowd = NewCrowdFrames(w, h),
             };
-            Backdrop(L.Background, st, tier, seed);
-            Stage(L.Background, st, tier);
-            if (tier == 0) Backyard(L.Background, L.Crowd, seed);
-            else CrowdLayer(L.Crowd, st, tier, seed);
+            if (venue == ArenaVenue.ByTier)
+            {
+                Backdrop(L.Background, st, tier, seed);
+                Stage(L.Background, st, tier);
+                if (tier == 0) Backyard(L.Background, L.Crowd, seed);
+                else CrowdLayer(L.Crowd, st, tier, seed);
+            }
+            else PaintVenueRoom(L, st, venue, seed);
             Ring(L.RingBack, L.RingFront, st, tier);
             L.RopeColor = st.Rope; L.RopeShade = st.RopeShade;
             L.RopesBack = new PixelCanvas(PixelRopes.Width, PixelRopes.Height);
             L.RopesFront = new PixelCanvas(PixelRopes.Width, PixelRopes.Height);
             PaintRopes(L, null);
-            Dress(L, st, tier, seed);
-            if (tier > 0) { L.Barricade = new PixelCanvas(w, h); FrontBarricade(L.Barricade, st, tier, seed); }
+            if (venue == ArenaVenue.ByTier) Dress(L, st, tier, seed);
+            else DressVenue(L, venue, seed);
+            // Venues get the plain rail (no hazard tape or sponsor boards), so whips into it still read.
+            if (tier > 0) { L.Barricade = new PixelCanvas(w, h); FrontBarricade(L.Barricade, st, venue == ArenaVenue.ByTier ? tier : 0, seed); }
             return L;
         }
 
@@ -710,9 +720,10 @@ namespace Ringside.Animation.Pixel
         /// cheer (the eager share of the tier have both hands up and bounce) and stand (the eager share are on their feet,
         /// taller, hands up, bouncing).
         /// </summary>
-        static void Fan(PixelCanvas[] frames, int x, int y, float dark, Random rng, int tier, bool fromBehind)
+        static void Fan(PixelCanvas[] frames, int x, int y, float dark, Random rng, int tier, bool fromBehind, Rgba? kit = null)
         {
-            var shirt = Shirts[rng.Next(Shirts.Length)].Shade(dark);
+            var shirt = Shirts[rng.Next(Shirts.Length)];
+            shirt = (kit ?? shirt).Shade(dark);
             var skin = Skins[rng.Next(Skins.Length)].Shade(dark);
             var hair = Hairs[rng.Next(Hairs.Length)].Shade(dark);
             var ink = Ink;

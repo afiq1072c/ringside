@@ -88,10 +88,17 @@ namespace Ringside.Career
             s.Player.Nickname = (o.Nickname ?? "").Trim();
             if (!string.IsNullOrWhiteSpace(o.SignatureName)) s.Player.SignatureName = o.SignatureName.Trim();
             s.HomePromotionId = "backyard";
+            s.YoungLion.Active = o.YoungLion;
+            s.Story.Version = 1;
+            s.Story.Seen.Add((int)StoryChapter.Prologue); // played before the wrestler had a name
+            s.World.PlayerName = s.Player.Name;
+            foreach (var n in s.World.Roster) if (string.IsNullOrEmpty(n.TemplateId)) s.World.MakeNameUnique(n);
             var cm = new CareerManager(s, o);
             cm.QueueTierIntro(0);
-            cm.Log("CAREER_START", s.Player.Name + " (" + s.Player.Archetype + ") from " + s.Player.Hometown + ". " + PresetWrestlers.FramingLine(o.Framing));
+            cm.Log("CAREER_START", s.Player.Name + " (" + s.Player.Archetype + ") from " + s.Player.Hometown + ".");
+            if (o.YoungLion) cm.Log("DOJO", s.Player.Name + " starts as a Young Lion. Losses are expected; match quality is what counts.");
             cm.GenerateOffers(CareerRng.For(o.Seed, 0, CareerRng.StreamOffers));
+            cm.StartSeason();
             return cm;
         }
 
@@ -101,6 +108,9 @@ namespace Ringside.Career
             var o = runtime ?? new CareerOptions();
             o.Seed = save.Seed; o.Difficulty = save.Difficulty; o.SimpleMode = save.SimpleMode; o.Framing = save.Framing;
             FillMissingSignatures(save);
+            BringUpToStory(save);
+            // Older saves may hold "decisions" with one button; those are only news now.
+            save.Events.RemoveAll(e => e.Kind == CareerEventKind.Flavor || e.Kind == CareerEventKind.PromoterDinner || e.Kind == CareerEventKind.PartnerBetrayal);
             return new CareerManager(save, o);
         }
 
@@ -109,6 +119,10 @@ namespace Ringside.Career
         {
             if (save == null) return;
             var p = save.Player;
+            if (p != null) p.FinisherType = PresetWrestlers.TypeFor(p.FinisherName, p.FinisherType);
+            if (save.World?.Roster != null)
+                foreach (var n in save.World.Roster)
+                    if (n != null) n.FinisherType = PresetWrestlers.TypeFor(n.Finisher, n.FinisherType);
             if (p != null && string.IsNullOrWhiteSpace(p.SignatureName)) p.SignatureName = SignatureMoves.DefaultName(p.Name, p.Archetype, p.FinisherName);
             if (save.World?.Roster == null) return;
             foreach (var n in save.World.Roster)
@@ -117,12 +131,14 @@ namespace Ringside.Career
 
         internal static WrestlerState MakeRookie(Random rng, string name, Archetype arch, string hometown, string dream, string fear, string taunt, string finisher, int statFloor, List<Trait> legacyTraits, Trait startingTrait = Trait.None)
         {
+            var finishType = arch == Archetype.Technician ? FinishType.Submission : FinishType.Pinfall;
+            var listed = PresetWrestlers.FinishersFor(finishType);
             var p = new WrestlerState
             {
                 Name = string.IsNullOrEmpty(name) ? PresetWrestlers.RookieName(rng) : name,
                 Archetype = arch,
                 Hometown = hometown ?? "", Dream = dream ?? "", Fear = fear ?? "", Taunt = taunt ?? "",
-                FinisherName = string.IsNullOrEmpty(finisher) ? PresetWrestlers.Finishers[rng.Next(PresetWrestlers.Finishers.Length)] : finisher,
+                FinisherName = string.IsNullOrEmpty(finisher) ? listed[rng.Next(listed.Length)] : finisher,
             };
             int b = Balance.RookieStatBase, bias = Balance.RookieArchetypeBias;
             p.Power = p.Speed = p.Toughness = p.Charisma = p.Stamina = b;
@@ -139,7 +155,7 @@ namespace Ringside.Career
                     if (p.Stat(st) < statFloor) p.SetStat(st, statFloor);
             if (legacyTraits != null)
                 foreach (var t in legacyTraits) if (!p.Traits.Contains(t)) p.Traits.Add(t);
-            p.FinisherType = arch == Archetype.Technician ? FinishType.Submission : FinishType.Pinfall;
+            p.FinisherType = PresetWrestlers.TypeFor(p.FinisherName, finishType);
             p.SignatureName = SignatureMoves.DefaultName(p.Name, arch, p.FinisherName); // no RNG: the career streams stay as they were
             return p;
         }
@@ -156,6 +172,19 @@ namespace Ringside.Career
         public bool ComebackUnlocked => _s.Player.FallsThisWrestler >= 1;
         public bool VeteransResolve => _s.IsComebackClimb;
         public RivalState Rival => _s.Rival;
+
+        /// <summary>
+        /// The player's look for a replay of this match: as recorded, or (older saves) the current wrestler's when it
+        /// is the same person. False: nothing is known, so the name decides like any other wrestler.
+        /// </summary>
+        public bool TryReplayLook(MatchRecord rec, out LookChoice look, out int variant)
+        {
+            bool recorded = rec != null && rec.HasPlayerLook;
+            bool same = rec != null && rec.PlayerName == _s.Player.Name;
+            look = recorded ? rec.PlayerLook : same ? _s.Player.Look : null;
+            variant = recorded ? rec.PlayerLookVariant : same ? _s.Player.LookVariant : 0;
+            return recorded || same;
+        }
 
         public RivalryRecord Rivalry(string opponentId)
         {
@@ -277,10 +306,10 @@ namespace Ringside.Career
             var title = _s.World.TopTitle(pd.Id);
             PendingTierIntro = new TierIntroCard
             {
-                Tier = tier, PromotionName = pd.Name, Vibe = pd.Vibe, WhyItMatters = pd.WhyItMatters,
+                Tier = tier, PromotionName = pd.Name, Vibe = VibeOf(pd), WhyItMatters = pd.WhyItMatters,
                 Champion = title != null ? (title.Vacant ? "Vacant" : title.ChampionName) : "",
             };
-            Log("TIER_INTRO", pd.Name + ": " + pd.Vibe);
+            Log("TIER_INTRO", pd.Name + ": " + VibeOf(pd));
         }
 
         // ------------------------------------------------------------------ the week loop
@@ -357,6 +386,8 @@ namespace Ringside.Career
 
             // World ticks on the same clock as the player.
             var wrng = CareerRng.For(_s.Seed, _s.Week, CareerRng.StreamWorld);
+            SendRivalHome(); // saves from before he did
+            _s.World.RivalWaits = RivalHeldBack();
             using (new TextSeed(this, _s.Week))
             {
                 _ctx.World = _s.World.Tick(wrng, _s.Week, WorldInput(), _s.Rival, News);
@@ -431,11 +462,18 @@ namespace Ringside.Career
             int week = _s.Week;
             var rng = CareerRng.For(_s.Seed, week, CareerRng.StreamEvents);
             WeeklyClocks(rng);
+            YoungLionClock();
+            ExcursionClock();
             ContractTick();
             ExpireOffers();
             GenerateOffers(CareerRng.For(_s.Seed, week, CareerRng.StreamOffers));
             GenerateEvents(rng);
+            StableWeek();
+            GoalWeek();
+            FormWeek();
+            SeasonWeek();
             FallClock(CareerRng.For(_s.Seed, week, CareerRng.StreamFall));
+            if (PendingFall == null) SafetyNet(CareerRng.For(_s.Seed, week, CareerRng.StreamOffers));
 
             _s.Week++;
             _s.World.Week = _s.Week;
@@ -472,9 +510,12 @@ namespace Ringside.Career
                     return Perform(CareerAction.Resolve(fall.Id, opt));
                 }
                 // Non-fall events: resolve inline (free) with the safe option.
-                while (_s.Events.Count > 0)
+                // The excursion choices are the player's own: a quick week leaves them waiting (tests and harnesses
+                // with an EventPolicy still answer them).
+                while (true)
                 {
-                    var e = _s.Events[0];
+                    var e = _s.Events.Find(x => _o.EventPolicy != null || !IsPersonalChoice(x.Kind));
+                    if (e == null) break;
                     int opt = _o.EventPolicy != null ? _o.EventPolicy(e) : e.SafeOptionIndex;
                     ApplyEventOption(e, Math.Max(0, Math.Min(e.Options.Count - 1, opt)), true);
                 }
@@ -482,6 +523,8 @@ namespace Ringside.Career
             }
             finally { _collectMissed = prev; }
         }
+
+        static bool IsPersonalChoice(CareerEventKind k) => k == CareerEventKind.ExcursionOffer || k == CareerEventKind.ExcursionReturn || k == CareerEventKind.YearGoal;
 
         CareerAction ChooseQuickAction()
         {
@@ -545,7 +588,7 @@ namespace Ringside.Career
                 case CareerActionType.Rest:
                     p.Wear = Math.Max(0, p.Wear - Balance.RestWearRecovery);
                     p.Confidence = Math.Min(Balance.ConfidenceMax, p.Confidence + Balance.RestConfidenceGain);
-                    Log("REST", "Wear " + p.Wear);
+                    Log("REST", "Time off. Body wear is down to " + p.Wear + ".");
                     break;
                 case CareerActionType.SkipTime:
                     p.Wear = Math.Max(0, p.Wear - Balance.RestWearRecovery);
@@ -599,11 +642,11 @@ namespace Ringside.Career
             AddPopularity(Balance.PresencePopularityGain + rng.Next(Balance.PresencePopularityRng + 1));
             // Promo callout: heat on the hottest rivalry.
             RivalryRecord hot = null;
-            foreach (var r in _s.Rivalries) if (!r.GrudgeAvailable && r.Meter > 0 && (hot == null || r.Meter > hot.Meter)) hot = r;
+            foreach (var r in _s.Rivalries) if (!r.GrudgeAvailable && r.Meter > 0 && r.Meter < Balance.RivalryMax && (hot == null || r.Meter > hot.Meter)) hot = r;
             if (hot != null)
             {
                 AddRivalry(hot, Balance.PromoCalloutRivalry);
-                Log("RIVALRY", "Promo callout on " + hot.OpponentName + " (meter " + hot.Meter + ")");
+                Log("RIVALRY", "You called out " + hot.OpponentName + " on the mic. Rivalry heat: " + hot.Meter + " of " + Balance.RivalryMax + ".");
             }
         }
 
@@ -651,6 +694,7 @@ namespace Ringside.Career
         {
             var e = new CareerLogEntry { Week = _s.Week, Tier = _s.Player.Tier, Type = type, Detail = detail };
             _s.History.Add(e);
+            NoteBigNight(type, detail);
             _report?.Log.Add(e);
             OnLog?.Invoke(e);
         }
@@ -673,6 +717,8 @@ namespace Ringside.Career
             _textWeek = week;
             _news = new NewsBank(CareerRng.Hash(_s.Seed, week, CareerRng.StreamText, 1));
             _flavor = new FlavorBank(CareerRng.Hash(_s.Seed, week, CareerRng.StreamText, 2));
+            if (_s.RecentText == null) _s.RecentText = new List<string>(); // saves from before the history
+            _news.Composer.History = _flavor.Composer.History = _s.RecentText;
         }
 
         readonly struct TextSeed : IDisposable
@@ -688,11 +734,11 @@ namespace Ringside.Career
             var d = new Dictionary<string, string>
             {
                 ["name"] = p.Name, ["player"] = p.Name, ["hometown"] = p.Hometown, ["dream"] = p.Dream, ["fear"] = p.Fear, ["taunt"] = p.Taunt,
-                ["manager"] = _s.Rival.ManagerName, ["rival"] = _s.Rival.Name,
+                ["manager"] = CraneIsGone ? PresetWrestlers.LaterManagerName : _s.Rival.ManagerName, ["rival"] = _s.Rival.Name,
                 ["formerChampionLine"] = FormerChampionLine(), ["returningLine"] = ReturningLine(),
             };
             var pd = PresetWrestlers.Promotion(_s.HomePromotionId);
-            d["promoter"] = pd != null ? pd.Promoter : "The promoter";
+            d["promoter"] = pd != null ? PromoterOf(pd) : "The promoter";
             d["promotion"] = pd != null ? pd.Name : "";
             return d;
         }

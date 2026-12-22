@@ -106,6 +106,8 @@ namespace Ringside.Animation.Pixel
         public static readonly string[] HoldSuffixes = { ReachSuffix, FadeSuffix, TapSuffix, TapBSuffix };
         // ---- corner splash, side on: leap, chest to chest, land
         public const string SplashLeap = "splash-leap", SplashHit = "splash-hit", SplashLand = "splash-land";
+        // ---- hardcore: two-handed chair swing, and lying in what used to be a table
+        public const string ChairWindup = "chair-windup", ChairSwing = "chair-swing", Wrecked = "wrecked";
         // ---- selling, taunts
         public const string HurtGut = "hurt-gut", HurtHead = "hurt-head", HurtBack = "hurt-back", Point = "point", Flex = "flex", HandsUp = "hands-up";
         // ---- sequence links (docs/sequential_wrestling_research.md): rope-run hub, counters
@@ -124,6 +126,7 @@ namespace Ringside.Animation.Pixel
             Headlock, HeadlockB, Wristlock, Wristlocked, ArmDrag, HipToss, Superplex,
             Armbar, ArmbarB, Armbarred, ArmbarredB, Crab, CrabB, Crabbed, CrabbedB, Sleeper, Choked, ChokedB, Crossface, CrossfaceB, ProneHeld,
             HurtGut, HurtHead, HurtBack, Point, Flex, HandsUp,
+            ChairWindup, ChairSwing, Wrecked,
             Leapfrog, ToeHold, Snapmare, Headscissors, Stomp, BigBoot,
             SplashLeap, SplashHit, SplashLand,
             Armbar + ReachSuffix, Armbar + FadeSuffix, Armbar + TapSuffix, Armbar + TapBSuffix,
@@ -267,14 +270,14 @@ namespace Ringside.Animation.Pixel
             Add(Superplex, S, false, -3, 37, -2, 32, 0, 18, -2, 30, -1, 36, 0, 41, -1, 30, 1, 36, 2, 41, -2, 18, 2, 10, -1, 2, 1, 18, 5, 9, 3, 2);
 
             // ================================================================ submissions
-            Add(Armbar, S, false, -16, 4, -12, 4, 1, 4, -10, 5, -6, 9, -2, 12, -10, 3, -6, 8, -1, 11, 1, 5, 7, 10, 13, 8, 2, 3, 8, 7, 14, 5);
-            Add(ArmbarB, S, false, -16, 3, -12, 3, 1, 4, -10, 4, -7, 8, -3, 11, -10, 2, -7, 7, -2, 10, 1, 5, 8, 10, 14, 9, 2, 3, 8, 7, 15, 6);
-            Add(Armbarred, S, true, -16, 5, -12, 5, 2, 4, -10, 6, -10, 11, -10, 16, -10, 4, -6, 2, -2, 2, 2, 5, 8, 9, 13, 3, 3, 3, 10, 3, 17, 2);
-            Add(ArmbarredB, S, true, -16, 5, -12, 5, 2, 4, -10, 6, -10, 11, -10, 16, -10, 4, -15, 2, -20, 3, 2, 5, 8, 8, 13, 4, 3, 3, 10, 4, 16, 2);
-            Add(Crab, S, false, -3, 34, -3, 29, -1, 15, -2, 27, 2, 23, 5, 21, -1, 27, 3, 22, 6, 20, -3, 15, 1, 8, -3, 2, 1, 15, 5, 8, 3, 2);
-            Add(CrabB, S, false, -5, 33, -4, 28, -1, 14, -3, 26, 1, 22, 4, 20, -2, 26, 2, 21, 5, 19, -3, 14, 1, 7, -3, 2, 1, 14, 5, 7, 3, 2);
-            Add(Crabbed, S, true, -16, 5, -12, 5, 2, 5, -10, 6, -13, 2, -17, 2, -10, 4, -14, 2, -18, 3, 2, 6, 10, 8, 9, 19, 3, 5, 11, 6, 10, 18).FaceDown = true;
-            Add(CrabbedB, S, true, -16, 6, -12, 6, 2, 5, -10, 7, -15, 6, -20, 5, -10, 5, -14, 2, -18, 3, 2, 6, 10, 8, 9, 19, 3, 5, 11, 6, 10, 18).FaceDown = true;
+            Add(Armbar, S, false, -9, 21, -7, 17, -1, 4, -7, 16, -5, 11, 0, 13, -5, 15, -2, 10, 1, 12, -1, 5, 6, 12, 13, 8, 0, 3, 8, 8, 15, 3);
+            Add(ArmbarB, S, false, -13, 17, -10, 14, -1, 4, -10, 13, -8, 9, -2, 12, -8, 12, -5, 8, -1, 11, -1, 5, 6, 13, 13, 9, 0, 3, 9, 9, 16, 3);
+            Add(Armbarred, S, true, -16, 5, -12, 5, 2, 4, -10, 6, -14, 9, -19, 11, -10, 4, -6, 2, -2, 2, 2, 5, 8, 9, 13, 3, 3, 3, 10, 3, 17, 2);
+            Add(ArmbarredB, S, true, -16, 5, -12, 5, 2, 4, -10, 6, -15, 8, -21, 10, -10, 4, -15, 2, -20, 3, 2, 5, 8, 8, 13, 4, 3, 3, 10, 4, 16, 2);
+            Add(Crab, S, false, -8, 31, -7, 26, -3, 15, -6, 24, -3, 19, 2, 22, -5, 24, -1, 19, 3, 23, -4, 15, 3, 11, -3, 2, -2, 15, 6, 12, 5, 2);
+            Add(CrabB, S, false, -10, 29, -9, 24, -4, 14, -8, 22, -5, 18, 1, 22, -7, 22, -3, 18, 2, 23, -5, 14, 2, 10, -3, 2, -3, 14, 5, 11, 5, 2);
+            Add(Crabbed, S, true, -16, 5, -12, 5, 0, 12, -10, 6, -13, 2, -17, 2, -10, 4, -14, 2, -18, 3, 0, 13, 8, 21, 1, 26, 1, 12, 10, 20, 3, 25).FaceDown = true;
+            Add(CrabbedB, S, true, -16, 6, -12, 6, 0, 13, -10, 7, -15, 6, -20, 5, -10, 5, -14, 2, -18, 3, 0, 14, 8, 22, 1, 27, 1, 13, 10, 21, 3, 26).FaceDown = true;
             Add(Sleeper, S, false, 0, 27, 0, 22, -3, 10, -1, 20, 4, 17, 8, 19, 0, 20, 5, 19, 8, 21, -3, 10, -1, 2, -9, 2, -2, 10, 3, 2, -6, 2);
             Add(Choked, S, true, -3, 22, -3, 17, -3, 4, -3, 15, 1, 15, 1, 19, -2, 15, 2, 14, 2, 18, -3, 4, 4, 6, 11, 3, -2, 3, 5, 5, 12, 2);
             Add(ChokedB, S, true, -2, 21, -3, 16, -3, 4, -3, 14, 0, 12, 3, 16, -2, 14, 3, 15, 8, 13, -3, 4, 4, 7, 11, 4, -2, 3, 5, 5, 12, 2);
@@ -293,14 +296,14 @@ namespace Ringside.Animation.Pixel
 
             // The man in the hold: an arm stretched out for the ropes (head up), going limp (head and arm on the mat),
             // and the free hand slapping (tap up, tap down).
-            Add(Armbarred + ReachSuffix, S, true, -17, 7, -13, 6, 2, 4, -10, 6, -10, 11, -10, 16, -11, 5, -17, 6, -23, 6, 2, 5, 9, 10, 14, 3, 3, 3, 10, 3, 17, 2);
-            Add(Armbarred + FadeSuffix, S, true, -16, 3, -12, 4, 2, 4, -10, 5, -10, 10, -10, 16, -10, 3, -14, 1, -18, 1, 2, 5, 8, 7, 14, 3, 3, 3, 10, 3, 17, 2);
-            Add(Armbarred + TapSuffix, S, true, -16, 5, -12, 5, 2, 4, -10, 6, -10, 11, -10, 16, -10, 4, -7, 9, -3, 13, 2, 5, 8, 9, 13, 3, 3, 3, 10, 3, 17, 2);
-            Add(Armbarred + TapBSuffix, S, true, -16, 5, -12, 5, 2, 4, -10, 6, -10, 11, -10, 16, -10, 4, -6, 3, -2, 1, 2, 5, 8, 9, 13, 3, 3, 3, 10, 3, 17, 2);
-            Add(Crabbed + ReachSuffix, S, true, -17, 9, -13, 7, 2, 5, -10, 7, -13, 2, -17, 2, -11, 6, -18, 5, -25, 5, 2, 6, 10, 8, 9, 19, 3, 5, 11, 6, 10, 18).FaceDown = true;
-            Add(Crabbed + FadeSuffix, S, true, -16, 2, -12, 3, 2, 5, -10, 4, -13, 1, -17, 1, -10, 2, -14, 1, -18, 1, 2, 6, 10, 8, 9, 19, 3, 5, 11, 6, 10, 18).FaceDown = true;
-            Add(Crabbed + TapSuffix, S, true, -16, 6, -12, 6, 2, 5, -10, 7, -13, 2, -17, 2, -10, 5, -13, 10, -17, 13, 2, 6, 10, 8, 9, 19, 3, 5, 11, 6, 10, 18).FaceDown = true;
-            Add(Crabbed + TapBSuffix, S, true, -16, 6, -12, 6, 2, 5, -10, 7, -13, 2, -17, 2, -10, 5, -14, 3, -18, 1, 2, 6, 10, 8, 9, 19, 3, 5, 11, 6, 10, 18).FaceDown = true;
+            Add(Armbarred + ReachSuffix, S, true, -17, 7, -13, 6, 2, 4, -10, 6, -14, 9, -19, 11, -11, 5, -17, 6, -23, 6, 2, 5, 9, 10, 14, 3, 3, 3, 10, 3, 17, 2);
+            Add(Armbarred + FadeSuffix, S, true, -16, 3, -12, 4, 2, 4, -10, 5, -14, 9, -19, 11, -10, 3, -14, 1, -18, 1, 2, 5, 8, 7, 14, 3, 3, 3, 10, 3, 17, 2);
+            Add(Armbarred + TapSuffix, S, true, -16, 5, -12, 5, 2, 4, -10, 6, -14, 9, -19, 11, -10, 4, -7, 9, -3, 13, 2, 5, 8, 9, 13, 3, 3, 3, 10, 3, 17, 2);
+            Add(Armbarred + TapBSuffix, S, true, -16, 5, -12, 5, 2, 4, -10, 6, -14, 9, -19, 11, -10, 4, -6, 3, -2, 1, 2, 5, 8, 9, 13, 3, 3, 3, 10, 3, 17, 2);
+            Add(Crabbed + ReachSuffix, S, true, -17, 9, -13, 7, 0, 12, -10, 7, -13, 2, -17, 2, -11, 6, -18, 5, -25, 5, 0, 13, 8, 21, 1, 26, 1, 12, 10, 20, 3, 25).FaceDown = true;
+            Add(Crabbed + FadeSuffix, S, true, -16, 2, -12, 3, 0, 10, -10, 4, -13, 1, -17, 1, -10, 2, -14, 1, -18, 1, 0, 11, 8, 19, 1, 24, 1, 10, 10, 18, 3, 23).FaceDown = true;
+            Add(Crabbed + TapSuffix, S, true, -16, 6, -12, 6, 0, 12, -10, 7, -13, 2, -17, 2, -10, 5, -13, 10, -17, 13, 0, 13, 8, 21, 1, 26, 1, 12, 10, 20, 3, 25).FaceDown = true;
+            Add(Crabbed + TapBSuffix, S, true, -16, 6, -12, 6, 0, 13, -10, 7, -13, 2, -17, 2, -10, 5, -14, 3, -18, 1, 0, 14, 8, 22, 1, 27, 1, 13, 10, 21, 3, 26).FaceDown = true;
             Add(Choked + ReachSuffix, S, true, -1, 22, -2, 17, -3, 4, -3, 15, 1, 15, 1, 19, -1, 15, 5, 16, 12, 17, -3, 4, 4, 6, 11, 3, -2, 3, 5, 5, 12, 2);
             Add(Choked + FadeSuffix, S, true, 1, 18, -2, 15, -3, 4, -3, 13, -1, 8, 1, 3, -2, 13, 2, 8, 5, 3, -3, 4, 4, 6, 11, 3, -2, 3, 5, 5, 12, 2);
             Add(Choked + TapSuffix, S, true, -3, 22, -3, 17, -3, 4, -3, 15, 1, 15, 1, 19, -2, 14, 3, 11, 8, 13, -3, 4, 4, 6, 11, 3, -2, 3, 5, 5, 12, 2);
@@ -315,6 +318,11 @@ namespace Ringside.Animation.Pixel
             Add(SplashLeap, S, false, 3, 42, 2, 37, -1, 24, 1, 35, -2, 40, 1, 45, 2, 35, 6, 40, 10, 44, -2, 24, -6, 17, -12, 19, 0, 24, 7, 20, 3, 11);
             Add(SplashHit, S, false, 8, 40, 6, 36, 1, 22, 4, 34, 9, 39, 14, 41, 5, 33, 11, 31, 16, 34, 0, 22, -4, 14, -10, 10, 2, 22, 7, 15, 3, 7);
             Add(SplashLand, S, false, 2, 33, 2, 28, -2, 15, 0, 26, -4, 22, -5, 18, 2, 26, 7, 22, 11, 25, -4, 15, -7, 8, -10, 2, 0, 15, 7, 9, 8, 2);
+
+            // ================================================================ hardcore
+            Add(ChairWindup, S, false, -1, 38, -2, 33, -1, 19, -3, 31, -4, 37, -6, 41, -1, 31, 1, 37, -4, 41, -3, 19, -6, 10, -8, 2, 1, 19, 5, 10, 7, 2);
+            Add(ChairSwing, S, false, 7, 34, 5, 30, 0, 18, 4, 28, 10, 28, 15, 27, 6, 28, 11, 29, 16, 28, -2, 18, -7, 10, -12, 2, 2, 18, 9, 11, 11, 2);
+            Add(Wrecked, S, true, -13, 13, -10, 10, 0, 3, -9, 9, -13, 6, -17, 9, -7, 9, -3, 12, 1, 15, 0, 3, 8, 11, 14, 14, 1, 3, 10, 8, 17, 10);
 
             // ================================================================ selling, taunts
             Add(HurtGut, S, true, 7, 27, 5, 26, -1, 18, 3, 26, 4, 20, 5, 19, 4, 25, 5, 19, 6, 18, -2, 18, -4, 10, -6, 2, 1, 18, 4, 10, 4, 2);

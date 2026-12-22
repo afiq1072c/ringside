@@ -8,7 +8,7 @@ namespace Ringside.UI
     /// <summary>Save/Load: every slot (versioned JSON) with its 3 rolling backups visible and restorable.</summary>
     public sealed class LoadScreen : UiScreen
     {
-        public override bool OnBack() { if (App.Career != null) App.ShowHub(HubTab.Saves); else App.ShowTitle(); return true; }
+        public override bool OnBack() { if (App.Career != null) App.ShowHub(); else App.ShowTitle(); return true; }
 
         protected override void Build(VisualElement root)
         {
@@ -16,7 +16,7 @@ namespace Ringside.UI
             var top = UiKit.Row();
             top.Add(UiKit.Headline("LOAD CAREER", 56));
             top.Add(UiKit.Grow());
-            top.Add(UiKit.Button("Back", App.Career != null ? (Action)(() => App.ShowHub(HubTab.Saves)) : App.ShowTitle, UiKit.Paper));
+            top.Add(UiKit.Button("Back", App.Career != null ? (Action)(() => App.ShowHub()) : App.ShowTitle, UiKit.Paper));
             root.Add(top);
 
             if (App.Saves == null) { root.Add(UiKit.Text("The save folder couldn't be opened.", 20, UiKit.Red, true)); return; }

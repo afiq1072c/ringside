@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace Ringside.Presentation
 {
-    /// <summary>End-of-match panel: winner, finish, Match Quality stars with the 5-Star Formula breakdown, and Watch Highlights / Replay Match / Continue.</summary>
+    /// <summary>End-of-match panel: winner, finish, Match Quality stars with one sentence on why, and Watch Highlights / Replay Match / Continue.</summary>
     public static class ResultsPanel
     {
         static VisualElement _current;
@@ -33,7 +33,8 @@ namespace Ringside.Presentation
             string scorer = NameOf(cfg, r.WinnerSlot), loser = NameOf(cfg, r.LoserSlot);
             var scorerSnap = Snap(cfg, r.WinnerSlot);
             string finish = r.FinishType == FinishType.Submission ? "by submission" : "by pinfall";
-            string how = scorerSnap != null ? $"{scorer} beat {loser} {finish} with the {scorerSnap.FinisherName}" : finish;
+            string how = scorerSnap != null ? $"{scorer} beat {loser} {finish} {(r.SurpriseFinish ? "out of nowhere" : "with the " + (string.IsNullOrEmpty(r.FinishName) ? scorerSnap.FinisherName : r.FinishName))}" : finish;
+            if (r.FinishType == FinishType.TimeLimit) how = $"{winnerName} won on falls when time ran out";
 
             panel.Add(UiKit.Label("WINNER", 26, UiKit.Muted, true));
             var w = UiKit.Label(winnerName.ToUpperInvariant(), 64, r.WinningTeam == 0 ? UiKit.TeamA : UiKit.TeamB, true);
@@ -42,54 +43,39 @@ namespace Ringside.Presentation
             var hl = UiKit.Label(how + "  (" + MatchPacing.FormatClock(MatchPacing.ClockSeconds(r.Ticks)) + ")", 26, Color.white);
             hl.style.unityTextAlign = TextAnchor.MiddleCenter;
             panel.Add(hl);
+            if (cfg.Stipulation == MatchStipulation.TwoOutOfThreeFalls || cfg.Stipulation == MatchStipulation.IronMan)
+                panel.Add(UiKit.Label((cfg.Stipulation == MatchStipulation.IronMan ? "Iron man: " : "Two out of three falls: ") + r.Falls[r.WinningTeam] + " - " + r.Falls[1 - r.WinningTeam], 26, UiKit.Gold, true));
+
+            string debrief = GamePlans.Debrief(cfg);
+            if (debrief.Length > 0)
+            {
+                var d = UiKit.Label(debrief, 22, UiKit.Gold);
+                d.style.unityTextAlign = TextAnchor.MiddleCenter;
+                d.style.whiteSpace = WhiteSpace.Normal;
+                d.style.maxWidth = 900; d.style.marginTop = 10;
+                panel.Add(d);
+            }
 
             var stars = UiKit.Stars(q.DisplayStars, 54);
             stars.style.marginTop = 22; stars.style.marginBottom = 8;
             panel.Add(stars);
             panel.Add(UiKit.Label($"{q.DisplayStars:0.0} STARS", 34, UiKit.Gold, true));
 
-            var breakdown = UiKit.Column(Align.Stretch);
-            breakdown.style.width = 780; breakdown.style.marginTop = 14;
-            Line(breakdown, "Pre-match hype", q.Hype.Total, Balance.HypeMax, $"rivalry {q.Hype.Rivalry:0.00} | stakes {q.Hype.Stakes:0.00} | crowd {q.Hype.Crowd:0.00} | moment {q.Hype.CareerMoment:0.00}");
-            Line(breakdown, "Internal logic", q.InternalLogic, Balance.InternalLogicMax, "selling, callbacks, traits");
-            Line(breakdown, "Shape", q.Shape, Balance.ShapeMax, "build-up and near-falls");
-            Line(breakdown, "Crowd", q.CrowdInvestment, Balance.CrowdInvestmentMax, "how hot they got");
-            Line(breakdown, "Finish", q.FinishPayoff, Balance.FinishPayoffMax, "payoff of the ending");
-            Line(breakdown, "Novelty", q.Novelty, Balance.NoveltyMax, "variety and chemistry");
-            panel.Add(breakdown);
-            if (!string.IsNullOrEmpty(q.Notes))
-            {
-                var notes = UiKit.Label(q.Notes, 18, UiKit.Muted);
-                notes.style.marginTop = 8; notes.style.unityTextAlign = TextAnchor.MiddleCenter;
-                panel.Add(notes);
-            }
+            var why = UiKit.Label(QualitySentence.For(q), 24, Color.white);
+            why.style.marginTop = 14; why.style.maxWidth = 820;
+            why.style.whiteSpace = WhiteSpace.Normal;
+            why.style.unityTextAlign = TextAnchor.MiddleCenter;
+            panel.Add(why);
 
             var buttons = UiKit.Row(Justify.Center);
             buttons.style.marginTop = 26;
-            buttons.Add(UiKit.Button("Watch Highlights  [H]", onHighlights, new Color(0.2f, 0.4f, 0.75f), 26));
-            buttons.Add(UiKit.Button("Replay Match  [R]", onReplay, UiKit.ButtonBg, 26));
-            buttons.Add(UiKit.Button("Continue", onContinue, new Color(0.2f, 0.55f, 0.3f), 26));
+            buttons.Add(UiKit.Button("Watch Highlights", onHighlights, new Color(0.2f, 0.4f, 0.75f), 26));
+            buttons.Add(UiKit.Button("Replay Match", onReplay, UiKit.ButtonBg, 26));
+            var next = UiKit.Button("Continue", onContinue, new Color(0.2f, 0.55f, 0.3f), 26);
+            next.name = Ringside.UI.PadNav.DefaultFocusName;
+            buttons.Add(next);
             panel.Add(buttons);
             UiKit.Pop(panel, 0.3f);
-        }
-
-        static void Line(VisualElement parent, string label, double value, double max, string detail)
-        {
-            var row = UiKit.Row(Justify.SpaceBetween);
-            row.style.marginTop = 4;
-            var name = UiKit.Label(label, 22, Color.white, true);
-            name.style.width = 200;
-            row.Add(name);
-            var bar = UiKit.Bar(260, 18, UiKit.Gold, out var fill);
-            UiKit.SetBar(fill, max > 0 ? (float)(value / max) : 0f);
-            row.Add(bar);
-            var v = UiKit.Label($"{value:0.00} / {max:0.0}", 20, Color.white);
-            v.style.width = 110; v.style.marginLeft = 10;
-            row.Add(v);
-            var d = UiKit.Label(detail, 16, UiKit.Muted);
-            d.style.width = 190;
-            row.Add(d);
-            parent.Add(row);
         }
 
         static WrestlerSnapshot Snap(MatchConfig cfg, int slot)

@@ -49,7 +49,7 @@ namespace Ringside.Presentation
             var w = View(main.Actor)?.W;
             if (main.MoveName == MoveCatalog.FinisherMoveId)
             {
-                string f = MoveVariants.FinisherAnim(w?.FinisherName);
+                string f = MoveVariants.FinisherAnim(FinishName(View(main.Actor)));
                 return f != null && Db.Moves.HasMove(f) ? f : s;
             }
             string v = MoveVariants.Pick(main.MoveName, w != null ? w.Archetype : Archetype.Showman, _sim != null ? _sim.CurrentTick : 0, main.Actor);

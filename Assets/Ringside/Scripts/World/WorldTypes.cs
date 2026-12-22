@@ -58,6 +58,8 @@ namespace Ringside.World
         public string ChampionId = "";
         public string ChampionName = "";
         public bool ChampionIsPlayer;
+        /// <summary>Tag titles: the champion's partner ("" in saves from before it was stored).</summary>
+        public string PartnerId = "";
         public int Prestige = Balance.TitlePrestigeStart;
         /// <summary>Set when the last champion lost/relinquished it: next champion starts lower.</summary>
         public bool Vacated;
@@ -128,5 +130,7 @@ namespace Ringside.World
         public List<NewsItem> News = new List<NewsItem>();
         public MarqueeEvent Marquee = new MarqueeEvent();
         public int NextNpcId = 1;
+        /// <summary>The player's name, so no generated wrestler shares any part of it.</summary>
+        public string PlayerName = "";
     }
 }

@@ -1,0 +1,433 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using Ringside.Animation.Pixel;
+using Ringside.Career;
+using Ringside.Sim;
+
+namespace Ringside.Tests.Career
+{
+    /// <summary>The one story: its words and shots, how it is timed, and that it reaches every kind of career.</summary>
+    public class StoryTests
+    {
+        static IEnumerable<StorySequence> All()
+        {
+            foreach (var c in StoryScript.Order) { yield return StoryScript.Build(c, "Alexandria Montgomery", true); yield return StoryScript.Build(c, "Jo", false); }
+            yield return StoryScript.Epilogue("Alexandria Montgomery");
+            foreach (var b in StoryScript.Beats)
+                for (int i = Math.Min(0, b.Answers.Length - 1); i < b.Answers.Length; i++)
+                {
+                    var q = StoryScript.BuildBeat(b, "Alexandria Montgomery", "Bartholomew Higgins");
+                    if (i >= 0) StoryScript.Reply(q, b.Answers[i], "Alexandria Montgomery", "Bartholomew Higgins");
+                    q.Title = b.Id; yield return q;
+                }
+        }
+
+        [Test]
+        public void EveryShot_HasAPicture_AndCleanWords()
+        {
+            foreach (var q in All())
+            {
+                Assert.IsNotEmpty(q.Title); Assert.Greater(q.Shots.Count, 0);
+                foreach (var s in q.Shots)
+                {
+                    Assert.IsTrue(StoryScenes.Has(s.Scene), q.Chapter + ": no picture called " + s.Scene);
+                    Assert.Greater(s.Seconds, 1f, q.Chapter + "/" + s.Scene);
+                    float end = 0f;
+                    foreach (var l in s.Lines)
+                    {
+                        Assert.IsFalse((l.Text + l.Speaker).Contains("{"), l.Text);
+                        Assert.IsFalse(l.Text.Contains("\u2014") || l.Text.Contains("..") && !l.Text.Contains("..."), l.Text);
+                        Assert.GreaterOrEqual(l.At, end, "one line at a time: " + l.Text);
+                        end = l.At + l.Hold;
+                        Assert.LessOrEqual(end, s.Seconds + 0.01f, "said before the shot ends: " + l.Text);
+                        Assert.LessOrEqual(l.Text.Length, 110, "fits under the picture: " + l.Text);
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void EverySound_IsInTheProject()
+        {
+            string root = System.IO.Directory.GetCurrentDirectory();
+            while (root != null && !System.IO.Directory.Exists(root + "/Assets/Ringside/Resources")) root = System.IO.Path.GetDirectoryName(root);
+            if (root == null) Assert.Ignore("not run inside the project");
+            root += "/Assets/Ringside/Resources/Ringside/";
+            foreach (var s in All().SelectMany(q => q.Shots))
+            {
+                if (!string.IsNullOrEmpty(s.Bed) && s.Bed != "crowd") FileAssert.Exists(root + "Audio/story_" + s.Bed + ".ogg");
+                if (!string.IsNullOrEmpty(s.Sfx)) FileAssert.Exists(root + "Audio/" + s.Sfx + ".ogg");
+                if (!string.IsNullOrEmpty(s.Music)) FileAssert.Exists(root + "Music/" + s.Music + ".ogg");
+            }
+        }
+
+        [Test]
+        public void EveryScene_Draws()
+        {
+            foreach (var n in StoryScenes.Names)
+            {
+                var s = StoryScenes.Build(n, new CineCast());
+                foreach (float t in new[] { 0f, 1.7f, 4f, 9f }) Assert.IsNotNull(CineStage.Render(s, t), n);
+            }
+        }
+
+        [Test]
+        public void Timeline_RunsThroughEveryShot_AndNextAlwaysMovesOn()
+        {
+            foreach (var q in All())
+            {
+                var seen = new HashSet<int>(); int shot = 0;
+                for (float t = 0f; t < q.Seconds; t += 0.05f)
+                {
+                    var m = StoryTimeline.Sample(q, t);
+                    Assert.GreaterOrEqual(m.Shot, shot); shot = m.Shot; seen.Add(shot);
+                    Assert.That(m.Mix, Is.InRange(0f, 1f)); Assert.That(m.Dark, Is.InRange(0f, 1f));
+                    StoryTimeline.Camera(q.Shots[m.Shot], m.Local, false, out var u, out var v, out var w, out var h);
+                    Assert.IsTrue(u - w / 2 >= -0.001f && u + w / 2 <= 1.001f && v - h / 2 >= -0.001f && v + h / 2 <= 1.001f, "the camera stays on the picture");
+                    Assert.Greater(StoryTimeline.NextBeat(q, t), t);
+                }
+                Assert.AreEqual(q.Shots.Count, seen.Count);
+                Assert.AreEqual(1f, StoryTimeline.Sample(q, 0f).Dark + (q.Shots[0].Cut == StoryCut.Black ? 0f : 1f), 0.001f, "opens from black");
+            }
+        }
+
+        /// <summary>Plays a career the way the game does and returns every chapter with its week.</summary>
+        static List<(StoryChapter chapter, int week)> Told(CareerManager cm, int weeks)
+        {
+            var told = new List<(StoryChapter, int)>();
+            void Tell(List<StoryChapter> l) { foreach (var c in l) { told.Add((c, cm.Week)); cm.MarkStory(c); } }
+            for (int w = 0; w < weeks && !cm.StorySeen(StoryChapter.BootsAgain); w++)
+            {
+                bool show = false;
+                if (cm.PendingMatch != null) { Tell(cm.StoryBeforeMatch(cm.PendingMatch)); show = cm.PendingMatch.IsShowdown; }
+                cm.QuickWeek();
+                if (show && cm.StoryRunning) Tell(new List<StoryChapter> { StoryChapter.Ringside });
+                if (cm.PendingMatch == null) Tell(cm.StoryAfterWeek());
+            }
+            return told;
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Story_IsToldInOrder_WonOrLost(bool winsTheLastOne)
+        {
+            foreach (int seed in new[] { 11, 2024, 515, 77, 4001 })
+            {
+                var o = CareerTestUtil.Options(seed);
+                o.InteractiveMatches = true;
+                CareerManager cm = null;
+                int n = 0;
+                o.SimOverride = cfg => CareerTestUtil.Result(cfg, cm?.PendingMatch != null && cm.PendingMatch.IsShowdown ? winsTheLastOne : ++n % 5 != 0);
+                cm = CareerManager.NewCareer(o);
+                var told = Told(cm, 2500);
+                TestContext.WriteLine(seed + ": " + string.Join(", ", told.Select(x => x.chapter + "@" + x.week)));
+                var order = told.Select(x => x.chapter).ToList();
+                Assert.AreEqual(order.Count, order.Distinct().Count(), "nothing twice");
+                Assert.AreEqual(StoryChapter.Boots, order[0]);
+                Assert.AreEqual(StoryChapter.LearnToFall, order[1]);
+                foreach (var c in new[] { StoryChapter.GoodSuit, StoryChapter.EmptyChair, StoryChapter.OneMoreMatch, StoryChapter.Greenwich, StoryChapter.PhoneCall, StoryChapter.LastNight, StoryChapter.Ringside })
+                    CollectionAssert.Contains(order, c, "seed " + seed);
+                CollectionAssert.AreEqual(order.OrderBy(c => (int)c).ToList(), order, "in order");
+            }
+        }
+
+        /// <summary>The climax is not one more match: The Rival is kept back, the last night comes on time, and he goes home after it.</summary>
+        [Test]
+        public void TheLastNight_ComesOnTime_AndIsNotOneMoreMatch()
+        {
+            foreach (int seed in new[] { 11, 2024, 515, 77, 4001, 9, 31, 640, 7, 88 })
+            {
+                var o = CareerTestUtil.Options(seed);
+                o.InteractiveMatches = true;
+                CareerManager cm = null; int n = 0, phone = -1, last = -1, met = 0, metAtDome = 0, after = 0, down = 0;
+                o.SimOverride = cfg => CareerTestUtil.Result(cfg, ++n % 5 != 0);
+                cm = CareerManager.NewCareer(o);
+                for (int w = 0; w < 1500 && (last < 0 || cm.Week < last + 60); w++)
+                {
+                    var pm = cm.PendingMatch;
+                    if (pm != null)
+                    {
+                        foreach (var c in cm.StoryBeforeMatch(pm)) cm.MarkStory(c);
+                        if (pm.OpponentId == cm.Rival.NpcId && !pm.IsTag)
+                        {
+                            Assert.IsFalse(cm.StoryBoothLines(pm).Any(l => l.Contains(cm.Rival.Name)), "he is in the ring, not in the tunnel");
+                            if (last >= 0) after++;
+                            else if (!pm.IsShowdown) { met++; if (cm.Player.Tier >= 3) metAtDome++; }
+                        }
+                        if (pm.IsShowdown) { last = cm.Week; Assert.GreaterOrEqual(phone, 0, "the phone call first"); Assert.IsTrue(cm.StoryBoothLines(pm).Any(l => l.Contains("Red Kite fell"))); }
+                    }
+                    bool show = pm != null && pm.IsShowdown;
+                    if (phone >= 0 && last < 0 && cm.Player.Tier < 3) down++;
+                    cm.QuickWeek();
+                    if (show) cm.MarkStory(StoryChapter.Ringside);
+                    if (cm.PendingMatch != null || cm.Save.Generation > 0) { if (cm.Save.Generation > 0) break; continue; }
+                    foreach (var c in cm.StoryAfterWeek()) { cm.MarkStory(c); if (c == StoryChapter.PhoneCall) phone = cm.Week; }
+                }
+                TestContext.WriteLine($"{seed}: phone call week {phone}, last night {last}, met {met} times before ({metAtDome} at the Dome), {down} weeks below the Dome in between");
+                Assert.Greater(last, 0);
+                Assert.That(last - phone - down, Is.InRange(Balance.StoryLastNightWeeks, Balance.StoryLastNightWeeks + 4), "seed " + seed);
+                Assert.AreEqual(0, metAtDome); Assert.LessOrEqual(met, Balance.StoryRivalMeetings + 2, "two, and a title match or two on the way up");
+                Assert.AreEqual(0, after, "he went home");
+                Assert.IsTrue(cm.World.Npc(cm.Rival.NpcId) == null || cm.Save.Generation > 0 || cm.World.Npc(cm.Rival.NpcId).Retired);
+                Assert.IsFalse(cm.Save.Generation == 0 && cm.World.Titles.Any(t => t.ChampionId == cm.Rival.NpcId), "and left the belt");
+            }
+        }
+
+        [Test]
+        public void Crane_IsGone_AfterTheEnding()
+        {
+            var o = CareerTestUtil.Options(2024);
+            o.InteractiveMatches = true;
+            o.SimOverride = cfg => CareerTestUtil.Result(cfg, true);
+            var cm = CareerManager.NewCareer(o);
+            Told(cm, 2500);
+            string Crane = PresetWrestlers.RivalManagerName;
+            Assert.IsTrue(cm.CraneIsGone);
+            Assert.AreNotEqual(Crane, cm.PromoterOf(PresetWrestlers.Promotion("apex")));
+            Assert.IsFalse(cm.VibeOf(PresetWrestlers.Promotion("apex")).Contains(Crane));
+            foreach (int generation in new[] { 0, 1 })
+            {
+                cm.Save.Generation = generation;
+                if (generation == 1)
+                {
+                    cm.Save.Rival.ManagerName = Crane; // a later generation saved before this
+                    cm = CareerManager.Load(CareerTestUtil.Json.Deserialize(CareerTestUtil.Json.Serialize(cm.Save)), o);
+                    Assert.AreEqual(PresetWrestlers.LaterManagerName, cm.Rival.ManagerName);
+                }
+                cm.World.News.Clear();
+                for (int w = 0; w < 150; w++)
+                {
+                    cm.QuickWeek();
+                    foreach (var n in cm.World.News) Assert.IsFalse(n.Headline.Contains(Crane), n.Headline);
+                    foreach (var e in cm.Save.Events) Assert.IsFalse((e.Title + e.Text).Contains(Crane), e.Text);
+                    var b = cm.StoryBeatNow(); if (b != null) { Assert.IsFalse(b.Crane, b.Id); cm.MarkBeat(b, b.Answers.Length == 0 ? -1 : 1); }
+                }
+            }
+        }
+
+        [Test]
+        public void TheGoal_KeepsUpWithTheCareer()
+        {
+            var cm = CareerManager.NewCareer(CareerTestUtil.Options(5));
+            var p = cm.Save.Player;
+            foreach (var c in new[] { StoryChapter.Boots, StoryChapter.LearnToFall }) cm.MarkStory(c);
+            string yard = cm.StoryGoalNow(); p.Tier = 1;
+            Assert.AreNotEqual(yard, cm.StoryGoalNow(), "already out of the back yards");
+            cm.MarkStory(StoryChapter.GoodSuit); string tv = cm.StoryGoalNow(); p.Tier = 2;
+            Assert.AreNotEqual(tv, cm.StoryGoalNow(), "already on television");
+            cm.MarkStory(StoryChapter.EmptyChair); cm.MarkStory(StoryChapter.OneMoreMatch); string dome = cm.StoryGoalNow(); p.Tier = 3;
+            Assert.AreNotEqual(dome, cm.StoryGoalNow(), "already at the Dome");
+            cm.MarkStory(StoryChapter.Greenwich); cm.MarkStory(StoryChapter.PhoneCall);
+            StringAssert.StartsWith(Balance.StoryLastNightWeeks + " weeks", cm.StoryGoalNow());
+            cm.Save.Week += Balance.StoryLastNightWeeks - 1; StringAssert.StartsWith("One week", cm.StoryGoalNow());
+            cm.Save.Week++; StringAssert.StartsWith("The last night", cm.StoryGoalNow());
+            p.Tier = 2; StringAssert.StartsWith("Get back", cm.StoryGoalNow());
+            cm.MarkStory(StoryChapter.Ringside); Assert.IsFalse(cm.StoryGoalNow().Contains("last night"));
+        }
+
+        [Test]
+        public void Retiring_TellsTheLastChapter_AboutTheOneWhoRetired()
+        {
+            var cm = CareerManager.NewCareer(CareerTestUtil.Options(9));
+            cm.Save.Generation = 1;
+            cm.Save.HallOfFame.Add(new HallOfFameEntry { Name = "Old Hand", Generation = 0 });
+            CollectionAssert.AreEqual(new[] { StoryChapter.BootsAgain }, cm.StoryAfterWeek());
+            Assert.AreEqual("Old Hand", cm.StoryName(StoryChapter.BootsAgain));
+            cm.MarkStory(StoryChapter.BootsAgain);
+            Assert.AreEqual(0, cm.StoryAfterWeek().Count);
+            Assert.IsNull(cm.StoryNext());
+        }
+
+        [Test]
+        public void OldSaves_JoinTheStoryWhereTheyAre()
+        {
+            CareerManager Loaded(Action<CareerSave> edit)
+            {
+                var s = CareerManager.NewCareer(CareerTestUtil.Options(3)).Save;
+                s.Story = new StoryState(); edit(s);
+                return CareerManager.Load(CareerTestUtil.Clone(s), CareerTestUtil.Options(3));
+            }
+            var fresh = Loaded(s => { });
+            Assert.AreEqual(StoryChapter.Boots, fresh.StoryNext());
+            var mid = Loaded(s => { s.Player.Matches = 40; s.Player.Tier = 2; s.Week = 90; });
+            Assert.IsTrue(mid.StorySeen(StoryChapter.LearnToFall));
+            CollectionAssert.AreEqual(new[] { StoryChapter.GoodSuit }, mid.StoryAfterWeek());
+            var done = Loaded(s => { s.Player.Matches = 200; s.Player.Tier = 3; s.Week = 300; s.ShowdownPlayed = true; });
+            Assert.AreEqual(0, done.StoryAfterWeek().Count);
+            Assert.AreEqual(StoryChapter.BootsAgain, done.StoryNext());
+        }
+
+        [Test]
+        public void Chapters_OpenWithTheirNameOnACard()
+        {
+            foreach (var q in All().Where(x => x.Title.Contains(" ") || x.Title.Length == 0 || StoryScript.Beat(x.Title) == null))
+            {
+                bool card = q.Chapter != StoryChapter.Prologue && q.Chapter != StoryChapter.LastNight && q.Chapter != StoryChapter.Ringside;
+                Assert.AreEqual(card, q.Shots[0].Scene == StoryScript.CardScene, q.Title);
+                if (card) Assert.Greater(StoryTimeline.CaptionAlpha(q.Shots[0], StoryScript.CardSeconds / 2f), 0.99f);
+            }
+        }
+
+        [Test]
+        public void Notes_FillTheWeeksBetweenChapters()
+        {
+            var cm = CareerManager.NewCareer(CareerTestUtil.Options(21));
+            Assert.IsNull(cm.StoryNoteNow(out _), "nothing before the first match");
+            foreach (var c in StoryScript.Order)
+            {
+                cm.MarkStory(c);
+                if (c == StoryChapter.Prologue || c == StoryChapter.Boots || c == StoryChapter.LastNight || c == StoryChapter.BootsAgain) continue;
+                Assert.IsNull(cm.StoryNoteNow(out _), "the chapter gets its own week");
+                int start = cm.Save.Week, fresh = 0; var said = new HashSet<string>();
+                for (int w = 1; w <= 30; w++)
+                {
+                    cm.Save.Week = start + w;
+                    var n = cm.StoryNoteNow(out bool isNew);
+                    Assert.IsTrue(n.HasValue, c.ToString());
+                    if (isNew) fresh++;
+                    said.Add(n.Value.Text);
+                    Assert.IsFalse((n.Value.From + n.Value.Text).Contains("{")); Assert.IsFalse(n.Value.Text.Contains("\u2014"));
+                    Assert.LessOrEqual(n.Value.Text.Length, 110);
+                }
+                Assert.AreEqual(said.Count, fresh, "each line arrives once: " + c);
+                Assert.GreaterOrEqual(fresh, 3);
+                Assert.GreaterOrEqual(StoryNotes.BoothAfter(c, "Jo").Count, Balance.StoryBoothLines);
+            }
+        }
+
+        [Test]
+        public void Ringside_LosesTheBoots_OnlyWhileTheyAreNotSpeaking()
+        {
+            var cm = CareerManager.NewCareer(CareerTestUtil.Options(5));
+            var pm = new PendingMatch { Config = new MatchConfig() };
+            Assert.IsNull(cm.StoryCornerFor(pm));
+            int kites = 0;
+            foreach (var c in StoryScript.Order)
+            {
+                if (c == StoryChapter.Prologue) continue;
+                cm.MarkStory(c);
+                if (c == StoryChapter.LastNight) continue;
+                var k = cm.StoryCornerFor(pm);
+                Assert.AreEqual(c != StoryChapter.EmptyChair, k.Boots, c.ToString());
+                Assert.GreaterOrEqual(k.Kites, kites); kites = k.Kites;
+            }
+            pm.Config.Venue = ArenaVenue.Dojo;
+            Assert.IsNull(cm.StoryCornerFor(pm));
+        }
+
+        // ------------------------------------------------------------------ the short scenes
+
+        [Test]
+        public void Beats_AreShort_AndSayWhatTheyDo()
+        {
+            foreach (var b in StoryScript.Beats)
+            {
+                Assert.IsTrue(b.Answers.Length == 0 || b.Answers.Length == 2, b.Id);
+                var q = StoryScript.BuildBeat(b, "Jon Raze", "Benny Marsh");
+                Assert.AreEqual(1, q.Shots.Count, b.Id + ": one picture");
+                Assert.That(q.Shots[0].Lines.Count, Is.InRange(1, 4), b.Id);
+                if (b.Answers.Length > 0) StoryScript.Reply(q, b.Answers[0], "Jon Raze", "Benny Marsh");
+                Assert.That(q.Seconds, Is.InRange(11f, 30f), b.Id);
+                foreach (var a in b.Answers) Assert.LessOrEqual(StoryScript.AnswerLabel(a, "Jon Raze", "Benny Marsh").Length, 44, a.Label);
+            }
+            Assert.GreaterOrEqual(StoryScript.Beats.Count(b => b.Crane), 6);
+            Assert.AreEqual(3, StoryScript.Beats.Count(b => b.DojoMatches >= 0));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Beats_FillTheLongGaps_WithoutRepeating(bool youngLion)
+        {
+            foreach (int seed in new[] { 11, 2024, 515, 77, 4001 })
+            {
+                var o = CareerTestUtil.Options(seed);
+                o.YoungLion = youngLion;
+                o.InteractiveMatches = true;
+                int n = 0, dojo = 0, longest = 0, last = 0, end = 0;
+                o.SimOverride = cfg => CareerTestUtil.Result(cfg, ++n % 5 != 0);
+                var cm = CareerManager.NewCareer(o);
+                var log = new List<string>(); var told = new List<string>();
+                void Tell(IEnumerable<StoryChapter> l) { foreach (var c in l) { cm.MarkStory(c); log.Add(c.ToString().ToUpperInvariant() + "@" + cm.Week); Mark(); } }
+                void Mark() { if (end == 0 && !cm.IsYoungLion) longest = Math.Max(longest, cm.Week - last); last = cm.Week; }
+                for (int w = 0; w < 260 && cm.StoryRunning; w++)
+                {
+                    bool show = false;
+                    if (cm.PendingMatch != null) { Tell(cm.StoryBeforeMatch(cm.PendingMatch)); show = cm.PendingMatch.IsShowdown; }
+                    if (cm.IsOnExcursion || cm.PendingFall != null) last = cm.Week; // away, or fallen: another story for a while
+                    cm.QuickWeek();
+                    if (show) { Tell(new[] { StoryChapter.Ringside }); end = cm.Week; }
+                    if (cm.PendingMatch != null) continue;
+                    var chapters = cm.StoryAfterWeek();
+                    var beat = cm.StoryBeatNow();
+                    Assert.IsTrue(beat == null || chapters.Count == 0, "one thing a week");
+                    Tell(chapters);
+                    if (beat == null) continue;
+                    if (cm.IsYoungLion) dojo++;
+                    cm.MarkBeat(beat, beat.Answers.Length == 0 ? -1 : w % 2);
+                    told.Add(beat.Id); log.Add(beat.Id + "@" + cm.Week); Mark();
+                }
+                TestContext.WriteLine(seed + ": longest gap " + longest + ", bond " + cm.StoryBond + ": " + string.Join(", ", log));
+                Assert.AreEqual(told.Count, told.Distinct().Count(), "nothing twice");
+                Assert.GreaterOrEqual(told.Count, 14, "seed " + seed);
+                Assert.LessOrEqual(longest, 18, "seed " + seed);
+                if (youngLion) Assert.GreaterOrEqual(dojo, 2, "seed " + seed);
+            }
+        }
+
+        [Test]
+        public void Answers_DoExactlyWhatTheySay()
+        {
+            foreach (var b in StoryScript.Beats)
+                for (int i = 0; i < b.Answers.Length; i++)
+                {
+                    var cm = CareerManager.NewCareer(CareerTestUtil.Options(3));
+                    var s = cm.Save; var a = b.Answers[i]; var p = s.Player;
+                    p.Tier = 2; p.Money = 100000; p.Confidence = 50; p.TierPopularity[2] = 30; p.Wear = 20; s.Story.Bond = 5;
+                    var mate = s.World.Roster.First(x => x.Id != s.Rival.NpcId);
+                    s.Partner = new TagPartnerState { Active = true, NpcId = mate.Id, Name = mate.Name, Trust = 40 };
+                    int stat = p.Stat(a.Stat), legacy = p.Legacy;
+                    string says = cm.AnswerEffects(a);
+                    bool deal = a.Fees < 0f && a.PartnerTrust != 0; // before the answer: a price, never a sum
+                    Assert.AreEqual(deal ? "costs $" + -(int)Math.Round(a.Fees * Balance.TierPay[2]) : "", cm.AnswerPrice(a), b.Id);
+                    cm.MarkBeat(b, i);
+                    Assert.AreEqual(100000 + (int)Math.Round(a.Fees * Balance.TierPay[2]), p.Money, b.Id);
+                    Assert.AreEqual(a.Fees != 0f, says.Contains("$"), says);
+                    Assert.AreEqual(5 + a.Bond, s.Story.Bond); Assert.AreEqual(a.Bond > 0, says.Contains("closer")); Assert.AreEqual(a.Bond < 0, says.Contains("apart"));
+                    Assert.AreEqual(50 + a.Confidence, p.Confidence, b.Id); Assert.AreEqual(a.Confidence != 0, says.Contains("confidence"));
+                    Assert.AreEqual(30 + a.Popularity, p.TierPopularity[2]); Assert.AreEqual(a.Popularity != 0, says.Contains("popularity"));
+                    Assert.AreEqual(20 + a.Wear, p.Wear); Assert.AreEqual(stat + a.StatPoints, p.Stat(a.Stat)); Assert.AreEqual(legacy + a.Legacy, p.Legacy);
+                    Assert.AreEqual(a.PartnerLeaves, !s.Partner.Active); Assert.AreEqual(a.PartnerLeaves, says.Contains("partner leaves"));
+                    if (!a.PartnerLeaves) { Assert.AreEqual(a.PartnerHurtWeeks, s.Partner.InjuredWeeks); Assert.AreEqual(40 + a.PartnerTrust, s.Partner.Trust); }
+                    cm.MarkBeat(b, i); // a second time changes nothing
+                    Assert.AreEqual(1, s.Story.Beats.Count);
+                }
+        }
+
+        [Test]
+        public void ABrokeManager_IsNeverPutInDebt_AndCannotMatchCranesMoney()
+        {
+            foreach (var b in StoryScript.Beats)
+                foreach (var a in b.Answers)
+                {
+                    var cm = CareerManager.NewCareer(CareerTestUtil.Options(3)); cm.Save.Player.Money = 10;
+                    if (b.Id == "partner_signed" && a.Fees < 0f) { Assert.IsFalse(cm.CanAnswer(a)); StringAssert.Contains("need", cm.AnswerPrice(a)); continue; }
+                    Assert.IsTrue(cm.CanAnswer(a), b.Id);
+                    cm.MarkBeat(b, Array.IndexOf(b.Answers, a));
+                    Assert.GreaterOrEqual(cm.Save.Player.Money, 0);
+                }
+        }
+
+        [Test]
+        public void Crane_NeverRunsHisMouth()
+        {
+            var cm = CareerManager.NewCareer(CareerTestUtil.Options(17));
+            for (int w = 0; w < 300; w++)
+            {
+                cm.QuickWeek();
+                Assert.IsFalse(cm.Save.Events.Any(e => e.Kind == CareerEventKind.RivalManagerTaunt));
+            }
+        }
+    }
+}

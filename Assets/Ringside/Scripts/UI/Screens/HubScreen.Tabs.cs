@@ -13,26 +13,108 @@ namespace Ringside.UI
     {
         // ================================================================== CAREER / ROSTER
 
+        VisualElement YoungLionCard()
+        {
+            var y = S.YoungLion;
+            var c = UiKit.Card(UiKit.Paper, 16);
+            c.Add(UiKit.Section("Young Lion", UiKit.Red));
+            c.Add(UiKit.Text("Losses are expected. Match quality is what counts.", 19, null, true));
+            c.Add(UiKit.Bar("Dojo", Mathf.Clamp01(y.Matches / (float)Balance.YoungLionMatches), UiKit.Red, 320,
+                            Mathf.Min(y.Matches, Balance.YoungLionMatches) + " / " + Balance.YoungLionMatches + " matches"));
+            c.Add(UiKit.Text((y.Matches == 0 ? "No matches yet" : y.Matches + (y.Matches == 1 ? " match · " : " matches · ") + UiFormat.Record(y.Wins, y.Matches - y.Wins)
+                             + " · " + (y.TotalStars / y.Matches).ToString("0.0") + " stars a match")
+                             + " · beat your classmate in the graduation match to leave (week " + Balance.YoungLionMaxWeeks + " at the latest)", 15, UiKit.Muted));
+            return c;
+        }
+
+        VisualElement ExcursionCard()
+        {
+            var x = S.Excursion;
+            int left = Math.Max(0, x.EndWeek - C.Week);
+            var c = UiKit.Card(UiKit.Paper, 16);
+            c.Add(UiKit.Section("On excursion", UiKit.Red));
+            c.Add(UiKit.Text("Far from home, learning. Losses cost nothing.", 19, null, true));
+            c.Add(UiKit.Bar("Tour", Mathf.Clamp01(1f - left / (float)Balance.ExcursionWeeks), UiKit.Red, 320, left + " week" + (left == 1 ? "" : "s") + " left"));
+            c.Add(UiKit.Text((x.Matches == 0 ? "No matches abroad yet" : x.Matches + (x.Matches == 1 ? " match abroad · " : " matches abroad · ") + UiFormat.Record(x.Wins, x.Matches - x.Wins)
+                             + " · " + (x.TotalStars / x.Matches).ToString("0.0") + " stars a match")
+                             + ". Better matches teach more.", 15, UiKit.Muted));
+            return c;
+        }
+
+        /// <summary>The story: what it is waiting for, and every chapter so far to watch again.</summary>
+        VisualElement SeasonCard()
+        {
+            var g = C.Season;
+            var c = UiKit.Card(UiKit.Paper, 14);
+            c.Add(UiKit.Section("Season " + g.Number, UiKit.Red));
+            c.Add(UiKit.Text(C.SeasonTask(), 19, null, true));
+            int left = C.SeasonWeeksLeft;
+            c.Add(UiKit.Bar("Goal", Mathf.Clamp01(g.Progress / (float)Mathf.Max(1, g.Target)), UiKit.Red, 320, Mathf.Min(g.Progress, g.Target) + " / " + g.Target));
+            c.Add(UiKit.Text(left <= 1 ? "Deadline: this week" : "Deadline: " + left + " weeks", 15, left <= 3 ? UiKit.Red : UiKit.Muted, left <= 3));
+            C.Form(out int wins, out int matches);
+            if (C.Player.Tier > 0 && !C.IsYoungLion && matches > 0)
+                c.Add(UiKit.Text("Form: " + wins + " wins in the last " + matches + (C.InForm ? "" : ". No bigger company will call until you win more."), 15, C.InForm ? UiKit.Muted : UiKit.Red, !C.InForm));
+            if (C.WornPenalty > 0)
+                c.Add(UiKit.Text("Worn down: -" + C.WornPenalty + " to every stat until you rest.", 15, UiKit.Red, true));
+            return c;
+        }
+
+        VisualElement StoryCard()
+        {
+            var c = UiKit.Card(UiKit.Ink, 16);
+            c.Add(UiKit.Section("The story", UiKit.Red));
+            var next = C.StoryNext();
+            var note = C.StoryNoteNow(out _);
+            if (note.HasValue)
+            {
+                if (note.Value.From.Length > 0) c.Add(UiKit.Text(note.Value.From, 14, UiKit.Red, true));
+                var said = UiKit.Text(note.Value.From.Length > 0 ? "\u201C" + note.Value.Text + "\u201D" : note.Value.Text, 22, UiKit.Paper);
+                if (note.Value.From.Length == 0) said.style.unityFontStyleAndWeight = FontStyle.Italic; // the manager, telling it
+                said.style.marginBottom = 8;
+                c.Add(said);
+            }
+            c.Add(UiKit.Text(next.HasValue ? C.StoryGoalNow() : "\u201C" + StoryScript.KiteLine + "\u201D", note.HasValue ? 17 : 21, note.HasValue ? UiKit.Yellow : UiKit.Paper, true));
+            if (C.StoryRunning && C.StorySeen(StoryChapter.LearnToFall))
+            {
+                var bond = UiKit.Text("You and " + C.Player.Name + ": " + C.StoryBondName.ToLowerInvariant(), 16, UiKit.Paper, true);
+                bond.tooltip = "How the two of you get on. Your answers in the story move it. When you are close, a lost match costs less confidence.";
+                bond.style.marginTop = 6; c.Add(bond);
+            }
+            var row = UiKit.Row(); row.style.marginTop = 8; row.style.flexWrap = Wrap.Wrap;
+            foreach (var ch in StoryScript.Order)
+            {
+                if (!C.StorySeen(ch) || ch == StoryChapter.LastNight) continue;
+                var chapter = ch;
+                var b = UiKit.Button(StoryScript.TitleOf(ch), () => { if (!App.Busy) StoryPlayer.Again(App, chapter); }, UiKit.PaperDim, null, 14);
+                b.tooltip = "Watch this chapter again.";
+                row.Add(b);
+            }
+            c.Add(row);
+            return c;
+        }
+
         void CareerTab(VisualElement page)
         {
             var p = C.Player;
             var tp = C.GetTierProgress();
             var pd = PresetWrestlers.Promotion(S.HomePromotionId);
 
-            // ---- new-player guide (first few matches only)
-            if (p.Matches < 3) page.Add(FirstWeeksGuide(p));
+
+            page.Add(StoryCard()); // first: it is what the player is here for
 
             // ---- header: portrait + identity
             var head = UiKit.Card(UiKit.Paper, 16);
             var hr = UiKit.Row(); hr.style.flexWrap = Wrap.NoWrap; hr.style.alignItems = Align.FlexStart;
-            hr.Add(LookPreview.Build(WrestlerLook.Of(p), 0.7f, p.Archetype));
+            var face = UiKit.Column(); face.style.alignItems = Align.Center; face.style.flexShrink = 0;
+            face.Add(LookPreview.Build(WrestlerLook.Of(p), 0.7f, p.Archetype, p.Name));
+            face.Add(UiKit.Button("Change look", App.ShowRestyle, UiKit.PaperDim, null, 13));
+            hr.Add(face);
             var id = UiKit.Column(); id.style.marginLeft = 16; id.style.flexShrink = 1;
             id.Add(UiKit.Text(p.Name, 38, null, true));
             if (!string.IsNullOrEmpty(p.Nickname)) id.Add(UiKit.Text("\u201C" + p.Nickname + "\u201D", 20, UiKit.Red, true));
             id.Add(UiKit.Text(UiFormat.ArchetypeName(p.Archetype) + " · age " + p.Age + " · finisher: " + p.FinisherName + " (" + p.FinisherType + ")" +
                                 (string.IsNullOrEmpty(p.SignatureName) ? "" : " · signature: " + p.SignatureName), 17, UiKit.Muted));
             id.Add(UiKit.Text(UiFormat.TierLabel(p.Tier) + (pd != null ? " · " + pd.Name : ""), 18, null, true));
-            id.Add(UiKit.Text("\u201C" + UiFormat.FramingLine(S.Framing) + "\u201D", 15, UiKit.Muted));
             if (S.Generation > 0) id.Add(UiKit.Chip("Generation " + (S.Generation + 1) + " (legacy rookie)", UiKit.Teal));
             hr.Add(id);
             hr.Add(UiKit.Grow());
@@ -48,8 +130,9 @@ namespace Ringside.UI
             page.Add(head);
 
             // ---- progress to next tier (visibly SHORTER on a second climb)
-            page.Add(ProgressCard(tp));
+            page.Add(C.IsYoungLion ? YoungLionCard() : C.IsOnExcursion ? ExcursionCard() : ProgressCard(tp));
 
+            if (!S.Goal.Active && C.Season.Active) page.Add(SeasonCard());
             // ---- career health
             var (healthText, healthColor) = UiFormat.CareerHealth(p);
             var hc = UiKit.Card(UiKit.Paper, 14);
@@ -137,24 +220,64 @@ namespace Ringside.UI
             if (S.Protege.Active) st2.Add(UiKit.KeyValue("Protégé", S.Protege.Name + " (" + UiFormat.ArchetypeName(S.Protege.Archetype) + ")"));
             if (S.FinalRun.Active) st2.Add(UiKit.KeyValue("Farewell run", S.FinalRun.WeeksRemaining + " weeks left", UiKit.Red));
             page.Add(st2);
+            if (S.Goal.Active)
+            {
+                var gc = UiKit.Card(UiKit.Yellow, 14);
+                gc.Add(UiKit.Section(CareerManager.GoalTitle(S.Goal.Kind)));
+                gc.Add(UiKit.Text(CareerManager.GoalTask(S.Goal.Kind), 15));
+                gc.Add(UiKit.KeyValue("So far", S.Goal.Progress + " of " + S.Goal.Target + " · " + Math.Max(0, S.Goal.EndWeek - S.Week) + " weeks left"));
+                page.Add(gc);
+            }
+            if (S.Stable.Active) page.Add(StableCard());
         }
 
-        /// <summary>A short "how a week works" card for the first matches, so a new player knows what to click next.</summary>
-        VisualElement FirstWeeksGuide(WrestlerState p)
+        VisualElement StableCard()
         {
-            var c = UiKit.Card(UiKit.Yellow, 16);
-            c.Add(UiKit.Section("How to play: one move per week"));
-            string next = p.Matches == 0
-                ? "Start with Training or Booking. Pick one and the week plays out."
-                : p.Wear >= Balance.UiWearWarn ? "Your body is worn down. Rest this week (Training tab) before the next match."
-                : "Nice. Now Train a stat or take a booking from the Booking tab.";
-            c.Add(UiKit.Text("NEXT: " + next, 18, UiKit.Red, true));
-            c.Add(UiKit.Text("1. TRAINING raises your five stats (costs money, adds wear).", 15));
-            c.Add(UiKit.Text("2. BOOKING lists match offers. Matches earn money, popularity and stars.", 15));
-            c.Add(UiKit.Text("3. Enough POPULARITY and prestige moves you up a tier. Watch the Road bar below.", 15));
-            c.Add(UiKit.Text("4. WEAR builds up and causes injuries. Rest before it turns red.", 15));
-            c.Add(UiKit.Text("Stuck? QUICK WEEK (Space) lets your manager pick a sensible move. Hover anything for a tip.", 14, UiKit.Muted));
+            var st = S.Stable;
+            var c = UiKit.Card(UiKit.Paper, 14);
+            c.Add(UiKit.Section(st.Name));
+            c.Add(UiKit.KeyValue("Leader", st.PlayerLeads ? "You" : C.WrestlerName(st.LeaderId)));
+            var members = new List<string>();
+            foreach (var id in st.MemberIds) if (st.PlayerLeads || id != st.LeaderId) members.Add(C.WrestlerName(id));
+            c.Add(UiKit.KeyValue("With you", string.Join(", ", members)));
+            c.Add(UiKit.KeyValue("Standing", st.Standing + " of 100" + (st.Standing <= Balance.StableKickAt + 15 ? " · on thin ice" : ""), st.Standing <= Balance.StableKickAt + 15 ? UiKit.Red : (Color?)null));
+            var foes = new List<string>();
+            foreach (var id in st.RivalIds) foes.Add(C.WrestlerName(id));
+            c.Add(UiKit.KeyValue("Feud", st.RivalName + " (" + string.Join(", ", foes) + ")"));
+            c.Add(UiKit.Button("Leave " + st.Name, () => App.Router.Confirm("Walk out on " + st.Name + "?", "You lose your stablemates, and they will take it personally.", "Walk out", () =>
+            {
+                C.LeaveStable();
+                App.Saves.TrySave(App.Slot, S, out _);
+                Refresh();
+            }), UiKit.PaperDim));
             return c;
+        }
+
+        /// <summary>One sentence of help for the page on screen (see <see cref="HubTips"/>); none right after a story chapter.</summary>
+        VisualElement Tip()
+        {
+            if (App.TipsQuiet) return null;
+            TipPlace place;
+            if (Tab == HubTab.Career) place = TipPlace.Career;
+            else if (Tab == HubTab.Booking) place = TipPlace.Booking;
+            else if (Tab == HubTab.Training) place = TipPlace.Training;
+            else return null;
+            var p = C.Player;
+            string text = HubTips.For(place, p.Matches, p.Wear, C.Offers.Count, C.IsYoungLion);
+            if (text == null) return null;
+            var strip = UiKit.Row();
+            strip.style.flexWrap = Wrap.NoWrap;
+            strip.style.flexShrink = 0;
+            strip.style.alignSelf = Align.FlexStart;
+            strip.style.maxWidth = Length.Percent(100);
+            strip.style.backgroundColor = UiKit.Ink;
+            strip.style.borderLeftWidth = 8; strip.style.borderLeftColor = UiKit.Yellow;
+            strip.style.paddingLeft = 12; strip.style.paddingRight = 14; strip.style.paddingTop = 8; strip.style.paddingBottom = 8;
+            strip.style.marginBottom = 10;
+            var label = UiKit.Text(text, 17, UiKit.Paper, true);
+            label.style.flexShrink = 1;
+            strip.Add(label);
+            return strip;
         }
 
         static string StatTip(StatType st)
@@ -236,6 +359,16 @@ namespace Ringside.UI
             page.Add(cc);
 
             if (C.IsInjured) page.Add(Notice("Injured: you can sign contracts, but bookings wait until you're healed.", UiKit.Orange));
+            if (C.IsYoungLion)
+            {
+                page.Add(Notice("Young Lions take no bookings: the dojo puts you on the card every week. Offers start when you graduate.", UiKit.Yellow));
+                return;
+            }
+            if (C.IsOnExcursion)
+            {
+                page.Add(Notice("On excursion: the tour books your matches. Home offers start again when you return.", UiKit.Yellow));
+                return;
+            }
             if (C.Offers.Count == 0)
             {
                 page.Add(Notice("No offers this week. Train, cut a promo or rest: the phone will ring. (If you ever have nothing at all, an indie booking always turns up.)", UiKit.Paper));
@@ -266,6 +399,8 @@ namespace Ringside.UI
                 if (!string.IsNullOrEmpty(o.OpponentName)) c.Add(UiKit.KeyValue("Opponent", o.OpponentName + (o.IsTag ? " (tag team)" : "")));
                 c.Add(UiKit.KeyValue("Difficulty", "Tier " + o.DifficultyTier + " opposition (" + UiFormat.TierName(o.DifficultyTier) + ")"));
                 c.Add(UiKit.KeyValue("Stakes", o.Booking == BookingKind.DreamMatch ? "Dream match" : UiFormat.StakesName(o.Stakes)));
+                if (o.Stipulation != MatchStipulation.Standard) c.Add(UiKit.KeyValue("Rules",
+                    o.Stipulation == MatchStipulation.Hardcore ? "Hardcore" : o.Stipulation == MatchStipulation.IronMan ? "Iron man" : "2 out of 3 falls"));
             }
             if (contract) c.Add(UiKit.KeyValue("Deal", UiFormat.Money(o.Pay) + " per week for " + o.ContractWeeks + " weeks"));
             else c.Add(UiKit.KeyValue("Pay", UiFormat.Money(o.Pay)));
@@ -323,6 +458,8 @@ namespace Ringside.UI
                 tc.Add(r);
             }
             page.Add(tc);
+            page.Add(ForecastCard());
+            page.Add(MovesetCard());
 
             var oc = UiKit.Card(UiKit.Paper, 16);
             oc.Add(UiKit.Section("Recover and build"));
@@ -373,50 +510,25 @@ namespace Ringside.UI
             page.Add(skip);
         }
 
-        // ================================================================== EVENTS
+        // ================================================================== EVENTS (in the weekly feed)
 
-        void EventsTab(VisualElement page)
+        VisualElement EventCard(CareerEvent e)
         {
-            page.Add(PageTitle("EVENTS", "Story moments that need a decision. Choosing one is your move for the week."));
-            var fall = C.PendingFall;
-            if (fall != null)
+            var c = UiKit.Card(UiKit.Yellow, 10);
+            c.Add(UiKit.Text(e.Title, 18, null, true));
+            if (e.ExpiresWeek > 0) c.Add(UiKit.Text("Until " + UiFormat.Week(e.ExpiresWeek), 14, UiKit.Muted));
+            c.Add(UiKit.Text(e.Text, 15));
+            for (int i = 0; i < e.Options.Count; i++)
             {
-                var fc = UiKit.Card(UiKit.Red, 18);
-                fc.Add(UiKit.Text(fall.Title.ToUpperInvariant(), 34, UiKit.Paper, true));
-                fc.Add(UiKit.Text(fall.Prose, 16, UiKit.Paper));
-                fc.Add(UiKit.Button("Face it (full screen)", () => App.OpenFall(C.PendingFall), UiKit.Yellow, null, 20));
-                page.Add(fc);
+                int idx = i;
+                var o = e.Options[i];
+                var b = UiKit.Button(o.Label, () => App.DoAction(CareerAction.Resolve(e.Id, idx)), i == e.SafeOptionIndex ? UiKit.Paper : UiKit.PaperDim, null, 15);
+                b.style.marginTop = 6; b.style.marginRight = 0;
+                c.Add(b);
+                c.Add(UiKit.Text(o.ConsequencePreview, 14, UiKit.Muted));
             }
-            else if (!string.IsNullOrEmpty(C.FallForeshadow))
-                page.Add(Notice("Warning signs: " + C.FallForeshadow, UiKit.Orange));
-
-            if (C.Events.Count == 0 && fall == null)
-                page.Add(Notice("Quiet week. Nothing needs you right now.", UiKit.Paper));
-            foreach (var e in C.Events)
-            {
-                var c = UiKit.Card(UiKit.Paper, 16);
-                var head = UiKit.Row();
-                head.Add(UiKit.Text(e.Title, 24, null, true));
-                head.Add(UiKit.Grow());
-                if (e.ExpiresWeek > 0) head.Add(UiKit.Text("Until " + UiFormat.Week(e.ExpiresWeek), 14, UiKit.Muted));
-                c.Add(head);
-                c.Add(UiKit.Text(e.Text, 17));
-                for (int i = 0; i < e.Options.Count; i++)
-                {
-                    int idx = i;
-                    var o = e.Options[i];
-                    var r = UiKit.Row(); r.style.flexWrap = Wrap.NoWrap; r.style.marginTop = 6;
-                    var b = UiKit.Button(o.Label, () => App.DoAction(CareerAction.Resolve(e.Id, idx)), i == e.SafeOptionIndex ? UiKit.Yellow : UiKit.PaperDim, null, 17);
-                    b.style.width = 280; b.style.flexShrink = 0;
-                    r.Add(b);
-                    var preview = UiKit.Text(o.ConsequencePreview, 15, UiKit.Muted);
-                    preview.style.flexShrink = 1; preview.style.minWidth = 0;
-                    r.Add(preview);
-                    c.Add(r);
-                }
-                c.Add(UiKit.Text("Choosing is this week's action.", 13, UiKit.Muted));
-                page.Add(c);
-            }
+            c.Add(UiKit.Text("Choosing is this week's action.", 14, UiKit.Muted));
+            return c;
         }
 
         // ================================================================== WORLD / TIER MAP
@@ -443,7 +555,7 @@ namespace Ringside.UI
                 th.Add(UiKit.Chip("TIER " + tier, UiFormat.TierColor(tier)));
                 th.Add(UiKit.Text(UiFormat.TierName(tier), 24, null, true));
                 if (here) th.Add(UiKit.Chip("YOU ARE HERE", UiKit.Red, UiKit.Paper));
-                if (tier == S.Rival.Tier) th.Add(UiKit.Chip("RIVAL: " + S.Rival.Name, UiKit.Purple, UiKit.Paper));
+                if (tier == S.Rival.Tier && !C.RivalWentHome) th.Add(UiKit.Chip("RIVAL: " + S.Rival.Name, UiKit.Purple, UiKit.Paper));
                 tc.Add(th);
                 foreach (var pd in PresetWrestlers.PromotionsAt(tier)) tc.Add(PromotionBlock(pd, w));
                 page.Add(tc);
@@ -453,6 +565,7 @@ namespace Ringside.UI
             var rv = S.Rival;
             var rc = UiKit.Card(UiKit.Paper, 14);
             rc.Add(UiKit.Section("The rival", UiKit.Purple));
+            rc.Add(Face(rv.Name));
             rc.Add(UiKit.Text(rv.Name + " · " + UiFormat.TierLabel(rv.Tier) + " · " + rv.Titles + " title" + (rv.Titles == 1 ? "" : "s") +
                               (string.IsNullOrEmpty(rv.CurrentTitleId) ? "" : " · holds the " + TitleName(rv.CurrentTitleId)), 18, null, true));
             rc.Add(UiKit.Bar("Next tier", UiFormat.RivalFraction(rv), UiKit.Purple, 300, Mathf.RoundToInt(UiFormat.RivalFraction(rv) * 100) + "%"));
@@ -466,6 +579,13 @@ namespace Ringside.UI
             var antagonists = new List<string>();
             foreach (var pd in PresetWrestlers.Promotions) if (pd.IsAntagonist) antagonists.Add(pd.Name + " (Tier " + pd.Tier + ")");
             rc.Add(UiKit.Text(rv.ManagerName + ", " + rv.Name + "'s manager, has it in for you" + (antagonists.Count > 0 ? ", and so does " + string.Join(", ", antagonists) : "") + ".", 16));
+            if (C.RivalWentHome)
+            {
+                rc.Clear();
+                rc.Add(UiKit.Section("The rival", UiKit.Purple));
+                rc.Add(Face(rv.Name));
+                rc.Add(UiKit.Text(rv.Name + " went home to Greenwich. Nobody has seen " + rv.ManagerName + " at ringside since.", 18, null, true));
+            }
             page.Add(rc);
 
             // News feed
@@ -500,7 +620,7 @@ namespace Ringside.UI
             var ps = w.Promotion(pd.Id);
             if (ps != null && pd.Tier == 2) hr.Add(UiKit.Chip("TV rating " + ps.Rating, UiKit.Teal));
             b.Add(hr);
-            b.Add(UiKit.Text(pd.Vibe, 14, UiKit.Muted));
+            b.Add(UiKit.Text(C.VibeOf(pd), 14, UiKit.Muted));
             foreach (var td in pd.Titles)
             {
                 var t = w.Title(td.Id);
@@ -532,13 +652,32 @@ namespace Ringside.UI
 
         void HistoryTab(VisualElement page)
         {
-            page.Add(PageTitle("CAREER HISTORY", "Your matches and everything that happened, newest first. Any match can be replayed as highlights."));
-            var tabs = UiKit.Row();
-            tabs.Add(UiKit.Button("Matches (" + S.MatchHistory.Count + ")", () => { _historyTimeline = false; _historyPage = 0; Refresh(); }, !_historyTimeline ? UiKit.Yellow : UiKit.Paper));
-            tabs.Add(UiKit.Button("Timeline (" + S.History.Count + ")", () => { _historyTimeline = true; _historyPage = 0; Refresh(); }, _historyTimeline ? UiKit.Yellow : UiKit.Paper));
-            page.Add(tabs);
+            var bar = UiKit.Row();
+            SubButton(bar, HistorySub.Matches, "Matches (" + S.MatchHistory.Count + ")");
+            SubButton(bar, HistorySub.Timeline, "Timeline (" + S.History.Count + ")");
+            SubButton(bar, HistorySub.Record, "Record");
+            SubButton(bar, HistorySub.Rivalries, "Rivalries");
+            SubButton(bar, HistorySub.HallOfFame, "Hall of Fame");
+            page.Add(bar);
+            switch (_sub)
+            {
+                case HistorySub.Record: RecordTab(page); break;
+                case HistorySub.Rivalries: RivalriesTab(page); break;
+                case HistorySub.HallOfFame: HallOfFameTab(page); break;
+                default: MatchLog(page); break;
+            }
+        }
 
-            int total = _historyTimeline ? S.History.Count : S.MatchHistory.Count;
+        void SubButton(VisualElement bar, HistorySub sub, string label)
+        {
+            bar.Add(UiKit.Button(label, () => { _sub = sub; _historyPage = 0; ResetScrollOnNextRefresh(); Refresh(); }, _sub == sub ? UiKit.Yellow : UiKit.Paper));
+        }
+
+        void MatchLog(VisualElement page)
+        {
+            bool timeline = _sub == HistorySub.Timeline;
+            page.Add(PageTitle("CAREER HISTORY", "Your matches and everything that happened, newest first. Any match can be replayed as highlights."));
+            int total = timeline ? S.History.Count : S.MatchHistory.Count;
             int size = Balance.UiHistoryPageSize;
             int pages = Math.Max(1, (total + size - 1) / size);
             _historyPage = Mathf.Clamp(_historyPage, 0, pages - 1);
@@ -552,10 +691,10 @@ namespace Ringside.UI
                 page.Add(mc);
             }
 
-            if (total == 0) page.Add(Notice(_historyTimeline ? "Nothing logged yet." : "No matches yet.", UiKit.Paper));
+            if (total == 0) page.Add(Notice(timeline ? "Nothing logged yet." : "No matches yet.", UiKit.Paper));
             for (int i = hi; i >= lo; i--)
             {
-                if (_historyTimeline) page.Add(LogRow(S.History[i]));
+                if (timeline) page.Add(LogRow(S.History[i]));
                 else page.Add(MatchRow(S.MatchHistory[i]));
             }
             if (pages > 1)
@@ -596,14 +735,15 @@ namespace Ringside.UI
             var res = UiKit.Chip(m.Won ? "WIN" : "LOSS", m.Won ? UiKit.Green : UiKit.Red, UiKit.Paper);
             res.style.flexShrink = 0;
             r.Add(res);
-            var mid = UiKit.Column(); mid.style.flexShrink = 1; mid.style.flexGrow = 1;
+            var mid = UiKit.Column(); mid.style.flexShrink = 1; mid.style.flexGrow = 1; mid.style.minWidth = 0; mid.style.marginRight = 8;
             mid.Add(UiKit.Text("vs " + m.OpponentName + (m.TitleChanged ? "  ·  TITLE CHANGE" : "") + (m.Tutorial ? "  ·  tutorial" : ""), 18, null, true));
-            mid.Add(UiKit.Text(UiFormat.Week(m.Week) + " · " + UiFormat.TierName(m.Tier) + " · " + (string.IsNullOrEmpty(m.Label) ? UiFormat.StakesName(m.Stakes) : m.Label) + " · " + m.Finish +
+            mid.Add(UiKit.Text(UiFormat.Week(m.Week) + " · " + UiFormat.TierName(m.Tier) + " · " + (string.IsNullOrEmpty(m.Label) ? UiFormat.StakesName(m.Stakes) : m.Label) + " · " + UiFormat.FinishName(m.Finish) +
                                (m.Interventions.Count > 0 ? " · " + m.Interventions.Count + " corner call" + (m.Interventions.Count == 1 ? "" : "s") : ""), 14, UiKit.Muted));
             r.Add(mid);
-            r.Add(UiKit.StarRow(m.DisplayStars, 16));
+            var stars = UiKit.StarRow(m.DisplayStars, 16); stars.style.flexShrink = 0;
+            r.Add(stars);
             var watch = UiKit.Button("Watch highlights", () => App.WatchHighlights(m), UiKit.Blue, UiKit.Paper, 15);
-            watch.style.marginLeft = 12;
+            watch.style.marginLeft = 12; watch.style.flexShrink = 0;
             r.Add(watch);
             c.Add(r);
             return c;
@@ -621,6 +761,7 @@ namespace Ringside.UI
             {
                 var c = UiKit.Card(r.GrudgeAvailable ? UiKit.Yellow : UiKit.Paper, 14);
                 var head = UiKit.Row();
+                head.Add(Face(r.OpponentName));
                 head.Add(UiKit.Text(r.OpponentName, 24, null, true));
                 if (r.GrudgeAvailable) head.Add(UiKit.Chip("GRUDGE MATCH AVAILABLE", UiKit.Red, UiKit.Paper));
                 if (r.GrudgesResolved > 0) head.Add(UiKit.Chip("Grudge settled" + (r.GrudgesResolved > 1 ? " x" + r.GrudgesResolved : ""), UiKit.Ink, UiKit.Paper));
@@ -652,6 +793,15 @@ namespace Ringside.UI
             }
         }
 
+        /// <summary>An opponent's head, as they look in the ring.</summary>
+        VisualElement Face(string name)
+        {
+            var archetype = C.World.Roster.Find(n => n.Name == name)?.Archetype ?? Archetype.Technician;
+            var face = WrestlerPortrait.Head(WrestlerLook.FromName(name, archetype), archetype, name, 62);
+            face.style.marginRight = 10;
+            return face;
+        }
+
         MatchRecord Match(int index) => index >= 0 && index < S.MatchHistory.Count ? S.MatchHistory[index] : null;
 
         // ================================================================== HALL OF FAME (this save)
@@ -669,21 +819,6 @@ namespace Ringside.UI
             page.Add(lc);
         }
 
-        // ================================================================== SAVE / LOAD
 
-        void SavesTab(VisualElement page)
-        {
-            page.Add(PageTitle("SAVE / LOAD", "Autosaves after every week. A backup is taken before every week; the last 3 are kept."));
-            if (App.Saves == null) { page.Add(Notice("The save folder couldn't be opened.", UiKit.Red)); return; }
-            var r = UiKit.Row();
-            r.Add(UiKit.Button("Save now", () => { if (App.Autosave()) { App.Toasts.Show("Saved", UiFormat.Week(C.Week), Balance.UiShortToastSeconds); Refresh(); } }, UiKit.Yellow));
-            r.Add(UiKit.Button("Load another career", App.ShowLoad, UiKit.Paper));
-            page.Add(r);
-            SaveSummary mine = null;
-            foreach (var s in App.Saves.ListSlots()) if (s.Slot == App.Slot) { mine = s; break; }
-            if (mine != null) page.Add(LoadScreen.SlotCard(App, mine, Refresh, false));
-            else page.Add(Notice("Not saved yet.", UiKit.Paper));
-            page.Add(UiKit.Text("Save file: " + App.Saves.Store.PathFor(App.Slot), 13, UiKit.PaperDim));
-        }
     }
 }

@@ -206,7 +206,7 @@ namespace Ringside.Presentation
             if (atk.Path != null || def.Path != null) yield return WaitPaths(atk, def);
             float ax = Sx(atk.Anim), ay = Sy(atk.Anim), dx = Sx(def.Anim);
             int dir = dx >= ax ? 1 : -1;
-            var plan = MoveChoreo.CornerSend(ax, ay, dx, dir);
+            var plan = MoveChoreo.CornerSend(ax, ay, dx, dir, Sy(def.Anim));
             Begin(atk, def);
             CaptionMove(atk, def, MoveCatalog.CornerWhip.Name, null, false);
             _scripted = true;
@@ -247,7 +247,7 @@ namespace Ringside.Presentation
             var atk = View(first.Actor); var def = View(first.Target);
             if (!CanStage(atk, def)) yield break;
             ReleaseLazy(atk); ReleaseLazy(def);
-            if (atk.Path != null || def.Path != null) yield break;
+            if (atk.Path != null || def.Path != null) yield return WaitPaths(atk, def); // or he charges from across the ring
             float vx = Sx(def.Anim), vy = Sy(def.Anim);
             if (!MoveChoreo.InCorner(vx, vy, out int corner))
             {
@@ -321,7 +321,7 @@ namespace Ringside.Presentation
             CaptionMove(info.Def, info.Atk, seq.Name, MoveCaptions.Sub(true, reversal: quick, counter: !quick), quick);
             var ex = _stage.PlayExchange(info.Def.Core, info.Atk.Core, seq, Db.Moves.Sell(seq.Sell), true,
                                          move != null && move.Value >= 5 ? Balance.HitStopFramesHeavy : Balance.HitStopFramesLight);
-            var aInfo = new ImpactInfo { Atk = info.Def, Def = info.Atk, Move = move, SellName = seq.Sell, Landed = true };
+            var aInfo = new ImpactInfo { Atk = info.Def, Def = info.Atk, Move = move, SellName = seq.Sell, Landed = true, Tick = info.Tick };
             ex.Tag = aInfo;
             if (_pixel && PixelGrapplePairs.IsGrappleMove(seq)) LockGrapple(aInfo); // the waistlock switch takes hold
         }

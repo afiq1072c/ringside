@@ -62,6 +62,7 @@ namespace Ringside.UI
             _doc = UiKit.CreateDocument(uiGo, 0);
             Router = new ScreenRouter(this, _doc.rootVisualElement);
             Toasts = Toasts.Create(transform);
+            gameObject.AddComponent<PadNav>().Init(this);
 
             Settings = GameSettings.Load();
             ApplyAudioSettings();
@@ -96,7 +97,7 @@ namespace Ringside.UI
             ShowTitle();
         }
 
-        /// <summary>Keyboard shortcuts (New Input System): Space = Quick week (Play week in simple mode), 1-9 = hub tabs,
+        /// <summary>Keyboard shortcuts (New Input System; the controller is PadNav): Space = Quick week (Play week in simple mode), 1-9 = hub tabs,
         /// Esc = close a dismissable card or go back.</summary>
         void UpdateShortcuts()
         {
@@ -116,14 +117,13 @@ namespace Ringside.UI
             if (!(Router.Current is HubScreen hub)) return;
             if (kb.spaceKey.wasPressedThisFrame)
             {
-                if (Career.Save.SimpleMode) DoAutoWeek(); else DoQuickWeek();
+                DoQuickWeek();
                 return;
             }
             UnityEngine.InputSystem.Controls.KeyControl[] digits =
                 { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key, kb.digit5Key, kb.digit6Key, kb.digit7Key, kb.digit8Key, kb.digit9Key };
             for (int i = 0; i < digits.Length; i++)
                 if (digits[i].wasPressedThisFrame) { hub.SelectByNumber(i + 1); return; }
-            if (kb.digit0Key.wasPressedThisFrame) hub.SelectByNumber(10);
         }
 
         // ------------------------------------------------------------------ navigation
@@ -137,14 +137,26 @@ namespace Ringside.UI
         }
 
         public void ShowNewCareer() => Router.Show(new NewCareerScreen());
+        /// <summary>The look editor for the running career.</summary>
+        public void ShowRestyle() { if (Career != null && !Busy) Router.Show(new NewCareerScreen(true)); }
+
+        /// <summary>START GAME: a slow fade to black, the story's opening, then its last question: "What do I call you?"</summary>
+        public void StartGame() => StoryPlayer.FromTitle(this, () =>
+        {
+            Ringside.Presentation.Music.Play(StoryScript.KiteTheme, 0.6f, 2f);
+            ShowNewCareer();
+        });
+
         public void ShowLoad() => Router.Show(new LoadScreen());
         public void ShowSettings(Action back) => Router.Show(new SettingsScreen(back));
         public void ShowGlobalHallOfFame() => Router.Show(new HallOfFameScreen());
+        public void ShowCredits(Action back) => Router.Show(new CreditsScreen(back));
 
         public void ShowHub(HubTab tab = HubTab.Career)
         {
             if (Career == null) { ShowTitle(); return; }
             Router.SetVisible(true);
+            Ringside.Presentation.Music.HubTier = Career.Player.Tier;
             if (tab == HubTab.Training) Ringside.Presentation.Music.PlayTraining(); else Ringside.Presentation.Music.PlayHub();
             Hub = Router.Show(new HubScreen(tab));
         }
@@ -201,6 +213,10 @@ namespace Ringside.UI
         {
             DetachCareer();
             Career = cm;
+            Cinematics.CareerSource = () => Career;
+            Cinematics.FoeName = null;
+            Cinematics.FriendName = null;
+            _debutShown = -1;
             Slot = slot;
             RecentLog.Clear();
             LastReport = null;
@@ -328,7 +344,6 @@ namespace Ringside.UI
 
         void Update()
         {
-            UpdateTutorialHint();
             UpdateWatchdog();
             UpdateShortcuts();
         }

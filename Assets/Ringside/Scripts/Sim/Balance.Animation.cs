@@ -107,7 +107,10 @@ namespace Ringside
         public const float WrestlerScale = 0.85f;
         public const float ApronScale = 0.75f;
         /// <summary>Feed length on screen.</summary>
-        public const int CommentaryFeedLines = 4;
+        public const int CommentaryFeedLines = 2;
+        /// <summary>Seconds (real) a line stays up, and how many shown ticks the booth lets pass before it says a word about a routine move.</summary>
+        public const float CommentaryLineSeconds = 5.5f;
+        public const int CommentaryQuietTicks = 4;
         /// <summary>Real seconds a pin count step lasts at 1x ("1... 2...": afiq, 21 Dec: the referee counts too fast).</summary>
         public const float PinCountRealSeconds = 0.95f;
         /// <summary>The same step in the director's play-rate units (what WaitScaled and the PinCount clock take).</summary>
@@ -119,13 +122,13 @@ namespace Ringside
         public const float CrowdBobMinHz = 0.35f;
         public const float CrowdBobMaxHz = 3.2f;
         public const float CrowdBobAmplitude = 0.10f;
-        public const float CrowdVolumeMin = 0.05f;
+        public const float CrowdVolumeMin = 0.25f;
         public const float CrowdVolumeMax = 0.75f;
-        public const float CrowdPitchMin = 0.85f;
-        public const float CrowdPitchMax = 1.25f;
+        public const float CrowdPitchMin = 0.96f;
+        public const float CrowdPitchMax = 1.08f;
         public const float CrowdAudioLerpPerSecond = 2.0f;
         public const float StingVolume = 0.7f;
-        public const float ImpactVolume = 0.5f;
+        public const float ImpactVolume = 0.65f;
 
         // =====================================================================
         // HIGHLIGHTS REEL

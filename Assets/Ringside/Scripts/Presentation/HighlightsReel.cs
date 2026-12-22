@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Ringside.Data;
 using Ringside.Quality;
 using Ringside.Sim;
 
@@ -16,7 +17,8 @@ namespace Ringside.Presentation
             Play(cfg, eventIndices, report, onDone, null);
 
         /// <summary>Use this overload if the player intervened (indices refer to the log WITH those interventions).</summary>
-        public static void Play(MatchConfig cfg, List<int> eventIndices, QualityReport report, Action onDone, List<RecordedIntervention> interventions) =>
-            MatchDirector.Ensure().PlayHighlights(cfg, eventIndices ?? new List<int>(), report, interventions, onDone);
+        public static void Play(MatchConfig cfg, List<int> eventIndices, QualityReport report, Action onDone, List<RecordedIntervention> interventions,
+            WrestlerLook[] looks = null) =>
+            MatchDirector.Ensure().PlayHighlights(cfg, eventIndices ?? new List<int>(), report, interventions, onDone, looks);
     }
 }

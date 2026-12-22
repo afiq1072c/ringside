@@ -65,7 +65,7 @@ namespace Ringside.UI
             if (still.HasImage)
             {
                 _root.Add(still);
-                _root.Add(new PixelParticles(ParticleKind.Rain, new Rect(0, 0, 1, 1)));
+                if (!still.Staged) _root.Add(new PixelParticles(ParticleKind.Rain, new Rect(0, 0, 1, 1)));
                 still.Play(Balance.UiFallStillPushSeconds * 1000f, Motion.Linear);
             }
 
@@ -182,7 +182,9 @@ namespace Ringside.UI
             card.Add(UiKit.Text(_model.Options[idx].preview, 18, UiKit.Muted));
             var row = UiKit.Row(); row.style.marginTop = 14;
             row.Add(UiKit.Button("Yes, this is the story", () => { var cb = _onChosen; Destroy(gameObject); cb?.Invoke(idx); }, UiKit.Red, UiKit.Paper));
-            row.Add(UiKit.Button("Go back", () => overlay.RemoveFromHierarchy(), UiKit.Paper));
+            var goBack = UiKit.Button("Go back", () => overlay.RemoveFromHierarchy(), UiKit.Paper);
+            goBack.name = PadNav.DefaultFocusName;
+            row.Add(goBack);
             card.Add(row);
             overlay.Add(card);
             root.Add(overlay);
@@ -203,11 +205,20 @@ namespace Ringside.UI
         {
             // Esc on the confirmation = Go back (the fall itself can't be dismissed: it's this week's action).
             var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame && _doc != null)
-            {
-                var root = _doc.rootVisualElement;
-                if (root != null && root.childCount > 1) root[root.childCount - 1].RemoveFromHierarchy();
-            }
+            if (kb != null && kb.escapeKey.wasPressedThisFrame) Back();
+        }
+
+        /// <summary>Close the "Are you sure?" card, if it is up.</summary>
+        public void Back()
+        {
+            var root = _doc != null ? _doc.rootVisualElement : null;
+            if (root != null && root.childCount > 1) root[root.childCount - 1].RemoveFromHierarchy();
+        }
+
+        /// <summary>The layer taking input: the confirmation when it is up, else the choices.</summary>
+        public VisualElement Top
+        {
+            get { var root = _doc != null ? _doc.rootVisualElement : null; return root != null && root.childCount > 0 ? root[root.childCount - 1] : null; }
         }
     }
 

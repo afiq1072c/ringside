@@ -18,10 +18,6 @@ namespace Ringside.UI
         /// <summary>True while a week is being played out (match on screen, interstitial cards). Action buttons ignore clicks.</summary>
         public bool Busy { get; private set; }
 
-        bool _tutorialActive;
-        int _tutorialPepStart = -1;
-        VisualElement _tutorialCallout;
-        Button _tutorialPepButton;
 
         // ------------------------------------------------------------------ entry points (each advances the week)
 
@@ -48,13 +44,6 @@ namespace Ringside.UI
 
         public void DoSkip(int weeks) => RunWeek(() => Career.SkipTime(weeks), WeekKind.Skip);
 
-        /// <summary>Simple mode's one button: the fall is still the player's choice; everything else auto-resolves.</summary>
-        public void DoAutoWeek()
-        {
-            if (Career?.PendingFall != null) { OpenFall(Career.PendingFall); return; }
-            DoQuickWeek();
-        }
-
         void RunWeek(Func<WeekReport> step, WeekKind kind)
         {
             if (Career == null || Busy) { _trainingFlash = null; return; }
@@ -65,6 +54,7 @@ namespace Ringside.UI
                 return;
             }
             WeekReport report;
+            TipsQuiet = false;
             BeginWeekFeedback();
             try { report = step(); }
             catch (Exception e)
@@ -98,45 +88,27 @@ namespace Ringside.UI
             RunInterstitials(report, kind, false);
         }
 
+        /// <summary>True from the end of a story chapter until the player's next move, so no tip follows the story.</summary>
+        public bool TipsQuiet { get; set; }
+
         // ------------------------------------------------------------------ the first week (tutorial)
 
+        /// <summary>
+        /// New Career runs straight from the name into the first night: the chapter, the Tale of the Tape, the match.
+        /// No hub and no cards in between.
+        /// </summary>
         void BeginFirstWeek()
         {
             ShowHub();
-            var intro = Career.PendingTierIntro;
-            if (intro != null)
-            {
-                Router.PushModal(Interstitials.TierIntro(this, intro, () => { Career.AcknowledgeTierIntro(); Autosave(); FightNightCard(); }));
-                return;
-            }
-            FightNightCard();
-        }
-
-        void FightNightCard()
-        {
-            var pd = PresetWrestlers.Promotion(Career.Save.HomePromotionId);
-            var modal = UiKit.Modal(out var card, 720, UiKit.Yellow);
-            card.Add(UiKit.Headline(UiFormat.Week(Career.Week).ToUpperInvariant() + ": FIGHT NIGHT", 48, UiKit.Paper));
-            card.Add(UiKit.Text((pd != null ? pd.Arena + ". " : "") + "Somebody dragged a mattress into the yard and called it a ring. " +
-                                Career.Player.Name + " wrestles tonight.", 20));
-            card.Add(UiKit.Spacer(8));
-            card.Add(UiKit.Text(Career.Save.SimpleMode
-                ? "Simple mode: the match plays itself and you'll see the result, the stars and the highlights."
-                : "Your first match is a tutorial: the commentary explains what you're seeing as it happens.", 17, UiKit.Muted));
-            var row = UiKit.Row(); row.style.marginTop = 14;
-            row.Add(UiKit.Button("Warm up and wrestle", () =>
-            {
-                Router.CloseModal(modal);
-                RunWeek(() => Career.Presence(), WeekKind.Normal);
-            }, UiKit.Red, UiKit.Paper, 22));
-            row.Add(UiKit.Button("Look around first", () => Router.CloseModal(modal), UiKit.Paper));
-            card.Add(row);
-            card.Add(UiKit.Text("Your first booked week (any training, presence or booking) is the tutorial match.", 13, UiKit.Muted));
-            Router.PushModal(modal);
-            Router.SetDismiss(modal, () => Router.CloseModal(modal));
+            if (Career.PendingTierIntro != null) Career.AcknowledgeTierIntro(); // the story sets the scene
+            Curtain.Dip(transform);
+            RunWeek(() => Career.Presence(), WeekKind.Normal);
         }
 
         // ------------------------------------------------------------------ playing a booked match
+
+        /// <summary>The wrestler (by generation) whose debut has been handled since the career was loaded.</summary>
+        int _debutShown = -1;
 
         void PlayPendingMatch(PendingMatch pm, WeekKind kind)
         {
@@ -145,21 +117,25 @@ namespace Ringside.UI
             var looks = new WrestlerLook[4];
             looks[0] = WrestlerLook.Of(Career.Player);
 
-            if (pm.IsTutorialMatch)
+            var story = Career.StoryBeforeMatch(pm);
+            if (story.Count > 0)
             {
-                var modal = UiKit.Modal(out var card, 760);
-                card.Add(UiKit.Headline("TUTORIAL", 52));
-                card.Add(UiKit.Text("Before the bell: the TALE OF THE TAPE. It's the only place you'll ever see real odds (it simulates the match 200 times). Offers never show odds.", 18));
-                card.Add(UiKit.Spacer(6));
-                card.Add(UiKit.Text("During the match: watch the MOMENTUM bars. Finishers only land when momentum is high; a low-momentum wrestler kicks out. The speed bar at the top (1x / 2x / 3x, keys 1-3) and SKIP (S) are always there.", 18));
-                card.Add(UiKit.Spacer(6));
-                card.Add(UiKit.Text("After the match you land on the Career hub. Each week you pick ONE move: Training, a Booking, or rest. A guide there will tell you what to do next.", 16, UiKit.Muted));
-                var row = UiKit.Row(); row.style.marginTop = 12;
-                row.Add(UiKit.Button("Got it", () => { Router.CloseModal(modal); ShowTape(pm, looks, kind); }, UiKit.Red, UiKit.Paper, 22));
-                card.Add(row);
-                Router.PushModal(modal);
+                _storyThisWeek = true;
+                StoryPlayer.Play(this, story, true, () => ShowTape(pm, looks, kind));
                 return;
             }
+
+            int generation = Career.Save.Generation;
+            if (generation > 0 && Career.Player.Matches == 0 && _debutShown != generation)
+            {
+                _debutShown = generation;
+                if (CareerScenes.ShouldPlay(this, "debut:" + generation))
+                {
+                    CareerScenes.Debut(this, Career.Player.Name, () => PlayPendingMatch(pm, kind));
+                    return;
+                }
+            }
+
             ShowTape(pm, looks, kind);
         }
 
@@ -170,7 +146,7 @@ namespace Ringside.UI
             string rivalryLine = RivalryLine(pm);
             try
             {
-                TaleOfTheTapeScreen.Show(pm.Config, pm.AvgPopularity, rivalryLine, () => BeforeBell(pm, looks, kind), looks, pm.IsDreamMatch ? "DREAM MATCH" : null);
+                TaleOfTheTapeScreen.Show(pm.Config, pm.AvgPopularity, rivalryLine, () => { Curtain.Dip(transform); BeforeBell(pm, looks, kind); }, looks, pm.IsDreamMatch ? "DREAM MATCH" : null);
             }
             catch (Exception e)
             {
@@ -188,6 +164,7 @@ namespace Ringside.UI
         void BeforeBell(PendingMatch pm, WrestlerLook[] looks, WeekKind kind)
         {
             if (pm == null || !pm.IsShowdown) { StartMatch(pm, looks, kind); return; }
+            Cinematics.FoeName = null; // the Showdown is against The Rival, not last week's opponent
             ShowdownIntro intro;
             try
             {
@@ -208,6 +185,8 @@ namespace Ringside.UI
 
         string RivalryLine(PendingMatch pm)
         {
+            if (pm.IsYoungLion) return "A senior across the ring. Losing is expected: give them a match to remember.";
+            if (pm.IsExcursion) return "Far from home. Nobody here knows the name yet.";
             var r = Career.Rivalry(pm.OpponentId);
             if (r == null || r.Meetings == 0) return pm.IsTutorialMatch ? "First match. Nobody knows your name yet." :
                 Balance.ContenderWinEarnsShot && pm.Label == Balance.LabelContender ? "First meeting · WIN AND THE TITLE SHOT IS YOURS" : "First meeting.";
@@ -215,6 +194,12 @@ namespace Ringside.UI
             if (pm.IsGrudge) s += " · GRUDGE MATCH";
             if (Balance.ContenderWinEarnsShot && pm.Label == Balance.LabelContender) s += " · WIN AND THE TITLE SHOT IS YOURS";
             return s;
+        }
+
+        bool OpponentIsRival(PendingMatch pm)
+        {
+            try { return Career?.World?.Npc(pm.OpponentId)?.IsRival == true; }
+            catch (Exception) { return false; }
         }
 
         void StartMatch(PendingMatch pm, WrestlerLook[] looks, WeekKind kind)
@@ -226,25 +211,26 @@ namespace Ringside.UI
                 AvgPopularity = pm.AvgPopularity,
                 IsTitle = pm.IsTitleMatch,
                 Speed = Settings.SpeedOverride,
+                ShowBlood = Settings.Blood,
                 PlayerTeam = 0,
-                AllowInterventions = Balance.MatchCornerEnabled,
                 ShowResultsPanel = true,
                 Looks = looks,
                 ArenaName = pm.ArenaName ?? "",
                 MatchTitle = MatchTitle(pm),
                 KeepMusicThroughEntrances = pm.IsShowdown && _showdownMusic,
+                RivalTeam = !pm.IsTag && OpponentIsRival(pm) ? 1 : -1,
             };
             try
             {
                 var slots = Career.CareerSlots();
                 foreach (var kv in slots) opts.CommentarySlots[kv.Key] = kv.Value ?? "";
                 opts.CommentarySlots["arena"] = pm.ArenaName ?? "";
+                opts.StoryCorner = Career.StoryCornerFor(pm);
+                opts.StoryLines = Career.StoryBoothLines(pm);
             }
             catch (Exception e) { Debug.LogException(e); }
 
             ApplyAudioSettings();
-            _tutorialActive = pm.IsTutorialMatch && Balance.MatchCornerEnabled;
-            _tutorialPepStart = -1;
             try
             {
                 MatchDirector.Play(pm.Config, opts, result => OnMatchFinished(result, kind));
@@ -268,7 +254,6 @@ namespace Ringside.UI
 
         void OnMatchFinished(MatchResult result, WeekKind kind)
         {
-            EndTutorialHint();
             var showdownPm = Career.PendingMatch != null && Career.PendingMatch.IsShowdown ? Career.PendingMatch : null;
             WeekReport report;
             try { report = Career.CompleteMatch(result); }
@@ -295,6 +280,7 @@ namespace Ringside.UI
         }
 
         ShowdownEnding _showdownEnding;
+        bool _storyThisWeek;
 
         // ------------------------------------------------------------------ after the week
 
@@ -308,6 +294,19 @@ namespace Ringside.UI
             if (report != null) Autosave();
             var steps = new List<Action<Action>>();
 
+            bool wonIt = report?.Match != null && report.Match.Won;
+            // A story chapter (or the Showdown's ending) takes the place of this week's career scene.
+            bool storyWeek = _storyThisWeek || _showdownEnding != null ||
+                (Career.StoryRunning && (Career.StoryAfterWeek(report?.Match != null && !wonIt).Count > 0 || Career.StoryBeatNow(report?.Match != null && !wonIt) != null));
+            _storyThisWeek = false;
+            if (_showdownEnding != null && Career.StoryRunning && !Career.StorySeen(StoryChapter.Ringside))
+            {
+                // The end of the story is the ending, won or lost.
+                bool won = _showdownEnding.Won;
+                _showdownEnding = null;
+                steps.Add(next => StoryPlayer.Play(this, new List<StoryChapter> { StoryChapter.Ringside }, won, next));
+                steps.Add(next => StoryPlayer.Epilogue(this, next));
+            }
             if (_showdownEnding != null)
             {
                 var end = _showdownEnding;
@@ -318,7 +317,9 @@ namespace Ringside.UI
                     Router.PushModal(ShowdownCutscene.Ending(this, end, next));
                 });
             }
-            if (report != null && report.Match != null && !matchWasPresented)
+            // A week with more to report folds an unwatched result into that one card.
+            bool oneCard = !matchWasPresented && report?.Match != null && kind != WeekKind.Normal && Career.MissedEvents.Count > 0;
+            if (report != null && report.Match != null && !matchWasPresented && !oneCard)
             {
                 var rec = report.Match;
                 steps.Add(next => ShowMatchResultCard(rec, next));
@@ -328,10 +329,11 @@ namespace Ringside.UI
                 var missed = new List<MissedEvent>(Career.MissedEvents);
                 Career.ClearMissedEvents();
                 var r = report;
-                steps.Add(next => Router.PushModal(Interstitials.WhatDidIMiss(this, missed, r, kind, next)));
+                steps.Add(next => Router.PushModal(Interstitials.WhatDidIMiss(this, missed, r, kind, next, oneCard)));
             }
             else if (kind != WeekKind.Normal) Career.ClearMissedEvents();
 
+            AddSceneSteps(steps, report, storyWeek);
             AddCelebrationSteps(steps);
 
             steps.Add(next =>
@@ -340,6 +342,11 @@ namespace Ringside.UI
                 if (intro == null) { next(); return; }
                 Router.PushModal(Interstitials.TierIntro(this, intro, () => { Career.AcknowledgeTierIntro(); Autosave(); next(); }));
             });
+
+            // The story last: it leads into the hub, or into the fall.
+            steps.Add(next => StoryPlayer.Play(this, Career.StoryAfterWeek(report?.Match != null && !wonIt), wonIt, next));
+            // Or a short scene, in a week that has no chapter.
+            steps.Add(next => StoryPlayer.Beat(this, Career.StoryBeatNow(report?.Match != null && !wonIt), next));
 
             Action finish = () =>
             {
@@ -409,6 +416,8 @@ namespace Ringside.UI
             foreach (var iv in rec.Interventions) ivs.Add(new RecordedIntervention { Tick = iv.Tick, Team = iv.Team, Kind = iv.Kind, Arg = iv.Arg });
             var q = new QualityReport { Stars = rec.Stars, DisplayStars = rec.DisplayStars };
             ApplyAudioSettings();
+            var looks = new WrestlerLook[4];
+            if (Career != null && Career.TryReplayLook(rec, out var worn, out var variant)) looks[0] = WrestlerLook.FromChoice(worn, variant);
             try
             {
                 HighlightsReel.Play(rec.Config, new List<int>(rec.Highlights), q, () =>
@@ -418,7 +427,7 @@ namespace Ringside.UI
                     Busy = wasBusy;
                     Router.SetVisible(true);
                     onDone?.Invoke();
-                }, ivs);
+                }, ivs, looks);
             }
             catch (Exception e)
             {
@@ -446,8 +455,6 @@ namespace Ringside.UI
             if (_stuckFor < Balance.UiStuckWatchdogSeconds) return;
             _stuckFor = 0;
             Debug.LogWarning("[Ringside] Match layer stopped without finishing; recovering.");
-            EndTutorialHint();
-            _tutorialActive = false;
             try { d?.Teardown(); } catch (Exception e) { Debug.LogException(e); }
             Router.SetVisible(true);
             if (Career != null && Career.PendingMatch != null)
@@ -457,62 +464,6 @@ namespace Ringside.UI
                 RunInterstitials(r, WeekKind.Normal, false);
             }
             else { Busy = false; RefreshHub(); }
-        }
-
-        // ------------------------------------------------------------------ tutorial: "Shout FIRE UP! now"
-
-        void UpdateTutorialHint()
-        {
-            if (!_tutorialActive) return;
-            var d = MatchDirector.Instance;
-            if (d == null || !d.IsPlaying || d.IsHighlights || d.Simulator == null) return;
-            var sim = d.Simulator;
-            int tick = sim.CurrentTick;
-            if (tick < Balance.TutorialPepTalkHintTick) return;
-            if (_tutorialPepStart < 0) _tutorialPepStart = tick;
-            bool used = sim.PepTalksLeft(0) < Balance.PepTalkUses;
-            if (used || tick > Balance.TutorialPepTalkHintTick + Balance.UiTutorialPepHintTicks || sim.IsOver)
-            {
-                EndTutorialHint();
-                _tutorialActive = false;
-                if (used) Toasts.Show("Nice.", "FIRE UP! lifts momentum (more when behind) and gives a short rally. You have one more for later.", Balance.UiShortToastSeconds);
-                return;
-            }
-            if (_tutorialPepButton == null)
-            {
-                Ringside.Presentation.UiKit.Root.Query<Button>().ForEach(b => { if (_tutorialPepButton == null && b.text != null && b.text.StartsWith(Ringside.Presentation.CornerPanel.FireUpText)) _tutorialPepButton = b; });
-            }
-            if (_tutorialCallout == null)
-            {
-                _tutorialCallout = Ringside.Presentation.UiKit.Overlay("TutorialPepHint");
-                _tutorialCallout.style.justifyContent = Justify.FlexEnd;
-                _tutorialCallout.style.alignItems = Align.Center;
-                _tutorialCallout.style.paddingBottom = 190;
-                var bubble = UiKit.Card(UiKit.Yellow, 14);
-                bubble.pickingMode = PickingMode.Ignore;
-                bubble.Add(UiKit.Text("SHOUT FIRE UP! NOW", 30, UiKit.Ink, true));
-                bubble.Add(UiKit.Text("Your wrestler is fading. Click FIRE UP! in your corner (or press P) to lift their momentum.", 18));
-                _tutorialCallout.Add(bubble);
-            }
-            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * Mathf.PI * 2f * Balance.UiTutorialPulseHz);
-            if (_tutorialPepButton != null)
-            {
-                UiKit.Border(_tutorialPepButton, Mathf.Lerp(3f, 8f, pulse), Color.Lerp(UiKit.Yellow, Color.white, pulse));
-                float s = 1f + 0.08f * pulse;
-                _tutorialPepButton.style.scale = new Scale(new Vector3(s, s, 1));
-            }
-        }
-
-        void EndTutorialHint()
-        {
-            _tutorialCallout?.RemoveFromHierarchy();
-            _tutorialCallout = null;
-            if (_tutorialPepButton != null)
-            {
-                _tutorialPepButton.style.scale = new Scale(Vector3.one);
-                UiKit.Border(_tutorialPepButton, 3, UiKit.Ink);
-            }
-            _tutorialPepButton = null;
         }
     }
 }

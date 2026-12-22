@@ -69,6 +69,18 @@ namespace Ringside.UI
             }, simple ? UiKit.Green : UiKit.PaperDim));
             sc.Add(UiKit.Text("Auto-resolves every week. Matches show only the result, the stars and a highlights button. Falls still wait for your choice.", 15, UiKit.Muted));
 
+            // Cutscenes
+            var cc = UiKit.Card(UiKit.Paper, 18);
+            col.Add(cc);
+            cc.Add(UiKit.Section("Career cutscenes"));
+            cc.Add(UiKit.Button("Repeat scenes: " + (s.RepeatCutscenes ? "ON" : "OFF"), () =>
+            {
+                s.RepeatCutscenes = !s.RepeatCutscenes;
+                App.SaveSettings();
+                Refresh();
+            }, s.RepeatCutscenes ? UiKit.Green : UiKit.PaperDim));
+            cc.Add(UiKit.Text("Off: each cutscene plays only the first time in a career. Click, Space or Enter skips any scene.", 15, UiKit.Muted));
+
             // Match speed
             var mc = UiKit.Card(UiKit.Paper, 18);
             col.Add(mc);
@@ -128,6 +140,12 @@ namespace Ringside.UI
                 App.SaveSettings();
                 Refresh();
             }, s.PlayIntro ? UiKit.Green : UiKit.PaperDim));
+            aRow.Add(UiKit.Button("Blood in hardcore: " + (s.Blood ? "ON" : "OFF"), () =>
+            {
+                s.Blood = !s.Blood;
+                App.SaveSettings();
+                Refresh();
+            }, s.Blood ? UiKit.Green : UiKit.PaperDim));
             ac.Add(aRow);
             ac.Add(UiKit.Text("Reduce motion makes screen transitions, pop-ups, confetti, shakes and counting numbers instant, and turns the cinematic pans and particles off. Matches are not affected. Play intro shows the short opening when the game starts.", 14, UiKit.Muted));
 
@@ -139,12 +157,17 @@ namespace Ringside.UI
             {
                 "Mouse: click everything. Hover a button or chip for a tip.",
                 "Esc: back / close a card. On the hub it opens the menu (save, settings, save slots, quit).",
-                "Space: quick week (play week in simple mode).    1-9 and 0: hub tabs.",
+                "Space: quick week (play week in simple mode).    1-5: hub tabs.",
                 "Tab or arrows: move between buttons.    Enter: press the highlighted one.",
                 "In a match: Esc or P pauses.  1 / 2 / 3 speed.  S skip to the result.",
                 "Entrances: Space, Enter or a click skips the walk-in.",
                 "F11: fullscreen / windowed.",
+                "Controller: d-pad or left stick moves, A selects, B goes back, right stick scrolls.",
+                "Controller on the hub: X quick week, LB / RB tabs, Start menu.",
+                "Controller in a match: Start pause, LB / RB speed, Y skip to the result, A skip entrance.",
             }) kc.Add(UiKit.Text(line, 15));
+
+            col.Add(UiKit.Button("Credits and licences", () => App.ShowCredits(() => App.ShowSettings(_back)), UiKit.Paper));
 
             // Paths
             if (App.Saves != null)

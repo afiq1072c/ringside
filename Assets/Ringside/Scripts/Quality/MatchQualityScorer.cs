@@ -19,7 +19,7 @@ namespace Ringside.Quality
         public static readonly MatchEventType[] VarietyTypes =
         {
             MatchEventType.Tag, MatchEventType.HotTag, MatchEventType.Finisher, MatchEventType.NearFall,
-            MatchEventType.Counter, MatchEventType.Reversal, MatchEventType.Comeback, MatchEventType.Signature,
+            MatchEventType.Counter, MatchEventType.Reversal, MatchEventType.Comeback, MatchEventType.Signature, MatchEventType.PinSave,
         };
 
         // ================================================================== pre-match hype
@@ -65,10 +65,24 @@ namespace Ringside.Quality
             r.Novelty = Novelty(cfg, log, notes);
 
             r.Performance = Clamp(r.InternalLogic + r.Shape + r.CrowdInvestment + r.FinishPayoff + r.Novelty, 0, Balance.PerformanceMax);
-            r.Stars = Clamp(r.Hype.Total + r.Performance, Balance.QualityMin, Balance.QualityMax);
+            double plan = Balance.PlanStars[(int)cfg.PlanA]; // the player's plan trades the show for safety, or back
+            if (plan != 0) notes.Add($"game plan {plan:+0.00;-0.00}");
+            double charisma = CharismaStars(cfg);
+            if (Math.Abs(charisma) >= 0.05) notes.Add($"charisma {charisma:+0.00;-0.00}");
+            r.Stars = Clamp(r.Hype.Total + r.Performance + plan + charisma, Balance.QualityMin, Balance.QualityMax);
             r.DisplayStars = RoundToHalf(r.Stars);
             r.Notes = string.Join("; ", notes);
             return r;
+        }
+
+        /// <summary>Stars the wrestlers' presence adds: their average Charisma against what is usual on this tier.</summary>
+        public static double CharismaStars(MatchConfig cfg)
+        {
+            double sum = 0; int n = 0;
+            foreach (var w in cfg.TeamA) { sum += w.Charisma; n++; }
+            foreach (var w in cfg.TeamB) { sum += w.Charisma; n++; }
+            double x = (sum / n - Balance.OpponentStatBase[cfg.Tier] - Balance.CharismaStarsUsualAbove) * Balance.CharismaStarsPerPoint;
+            return Math.Max(-Balance.CharismaStarsMax, Math.Min(Balance.CharismaStarsMax, x));
         }
 
         public static double RoundToHalf(double stars) => Math.Round(stars * 2.0, MidpointRounding.AwayFromZero) / 2.0;
@@ -119,6 +133,7 @@ namespace Ringside.Quality
             double debt = 0;
             foreach (var e in events)
             {
+                if (e.Type == MatchEventType.FallStart) { debt *= Balance.FallRestDebtFactor; continue; }
                 if (e.Type != MatchEventType.Interaction) continue;
                 var move = MoveCatalog.ByName(e.MoveName);
                 if (move == null) continue;
@@ -183,6 +198,8 @@ namespace Ringside.Quality
             double v = 0;
             if (log.FinishedWithFinisher) { v += Balance.FinishFinisherBonus; notes.Add($"finisher +{Balance.FinishFinisherBonus:0.0}"); }
 
+            else if (log.SurprisePin) { v += Balance.FinishSurpriseBonus; notes.Add($"out of nowhere +{Balance.FinishSurpriseBonus:0.0}"); }
+
             bool exchange = false;
             foreach (var t in log.NearFallTicks)
                 if (t < log.FinishTick && t >= log.FinishTick - Balance.FinishNearFallLookback) exchange = true;
@@ -193,7 +210,7 @@ namespace Ringside.Quality
 
             if (log.CallbackFinisher) { v += Balance.FinishCallbackBonus; notes.Add($"callback finisher +{Balance.FinishCallbackBonus:0.0}"); }
 
-            if (log.NearFallsBeforeFinish == 0) { v -= Balance.FinishSquashPenalty; notes.Add($"squash -{Balance.FinishSquashPenalty:0.0}"); }
+            if (log.NearFallsBeforeFinish == 0 && !log.OnTime) { v -= Balance.FinishSquashPenalty; notes.Add($"squash -{Balance.FinishSquashPenalty:0.0}"); }
             return Clamp(v, 0, Balance.FinishPayoffMax);
         }
 
@@ -232,7 +249,7 @@ namespace Ringside.Quality
             public readonly List<int> NearFallTicks = new List<int>();
             public int FinishTick = -1, WinnerSlot = -1, LoserSlot = -1, WinningTeam;
             public int NearFallsBeforeFinish;
-            public bool FinishedWithFinisher, CallbackFinisher;
+            public bool SurprisePin, FinishedWithFinisher, CallbackFinisher, OnTime;
             int _lastTick;
             int _openingEnd = -1, _finishStart = -1;
             /// <summary>[slot][tick] momentum at the end of each tick (tick 0 = start).</summary>
@@ -252,10 +269,12 @@ namespace Ringside.Quality
                 var finisherKickouts = new HashSet<long>();
                 foreach (var e in ev)
                 {
-                    if (e.Type == MatchEventType.Pin || e.Type == MatchEventType.Submission)
+                    if (e.Type == MatchEventType.Pin || e.Type == MatchEventType.Submission || e.Type == MatchEventType.TimeLimit)
                     {
                         if (FinishTick < 0)
                         {
+                            SurprisePin = e.Detail == MatchSimulator.SurprisePin;
+                            OnTime = e.Type == MatchEventType.TimeLimit;
                             FinishTick = e.Tick; WinnerSlot = e.Actor; LoserSlot = e.Target; WinningTeam = MatchSimulator.TeamOf(e.Actor);
                             CallbackFinisher = finisherKickouts.Contains(e.Actor * 10L + e.Target) || e.Detail == "callback";
                         }
@@ -265,6 +284,9 @@ namespace Ringside.Quality
                     _seen.Add(e.Type);
                     switch (e.Type)
                     {
+                        case MatchEventType.FallStart:
+                            NearFallsBeforeFinish = 0; // each fall builds its own near-falls: kickout spam is judged per fall
+                            break;
                         case MatchEventType.NearFall:
                             NearFallTicks.Add(e.Tick); NearFallsBeforeFinish++;
                             if (e.Value >= 1) finisherKickouts.Add(e.Actor * 10L + e.Target);

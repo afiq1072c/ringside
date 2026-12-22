@@ -6,6 +6,9 @@ namespace Ringside
 {
     public static partial class Balance
     {
+        /// <summary>Weeks before the same kind of career cutscene can play again.</summary>
+        public const int CutsceneCooldownWeeks = 20;
+
         /// <summary>afiq (20 Dec): the in-match corner (shouts + stance) is removed from the game. The sim code
         /// stays so old replays still play back, but no match offers it.</summary>
         public const bool MatchCornerEnabled = false;
@@ -21,10 +24,6 @@ namespace Ringside
         public const int UiHistoryPageSize = 40;
         /// <summary>Skip Time choices offered in the hub (weeks).</summary>
         public static readonly int[] UiSkipWeekChoices = { 2, 4, 8 };
-        /// <summary>Tutorial: how many sim ticks the "Try the pep talk now" highlight stays up after Balance.TutorialPepTalkHintTick.</summary>
-        public const int UiTutorialPepHintTicks = 30;
-        /// <summary>Tutorial highlight pulse speed (cycles per second).</summary>
-        public const float UiTutorialPulseHz = 2.2f;
         /// <summary>Smallest text the manager UI draws (px at the reference resolution): smaller sizes are raised to this.</summary>
         public const int UiMinTextSize = 14;
         /// <summary>Wear at or above this shows the career-health readout as "worn" (amber).</summary>
@@ -54,6 +53,8 @@ namespace Ringside
         public const float UiScreenOutMs = 140f, UiScreenInMs = 220f, UiScreenSlidePx = 56f;
         /// <summary>Clicks are ignored for this long after a screen change starts (ms): no double-advance.</summary>
         public const float UiInputLockMs = 160f;
+        /// <summary>The dip through black between the menus and a match.</summary>
+        public const float UiCurtainMs = 450f;
         /// <summary>No input lock may last longer than this (guards against a stale lock between Play sessions).</summary>
         public const float UiInputLockMaxSeconds = 2f;
         /// <summary>Modal pop-in / pop-out (ms) and the card's starting scale.</summary>
@@ -69,8 +70,8 @@ namespace Ringside
         public const float UiCardBorder = 3f, UiCardShadow = 6f, UiCardRadius = 12f;
         /// <summary>Spacing scale (px): xs, s, m, l, xl.</summary>
         public const float UiSpaceXs = 4f, UiSpaceS = 8f, UiSpaceM = 12f, UiSpaceL = 18f, UiSpaceXl = 28f;
-        /// <summary>The display face (Bebas Neue) is condensed: its sizes are scaled up by this.</summary>
-        public const float UiDisplayFontScale = 1.14f;
+        /// <summary>The display face (Jersey 10) is small for its size: its sizes are scaled up by this.</summary>
+        public const float UiDisplayFontScale = 1.2f;
         /// <summary>Training: stat bar fill (ms), "+3 POWER" float (ms), burst particles.</summary>
         public const float UiStatGainMs = 900f, UiFloaterMs = 1400f, UiFloaterRisePx = 54f;
         public const int UiBurstParticles = 14;
@@ -87,21 +88,14 @@ namespace Ringside
         public const float UiTitlePulseHz = 0.6f, UiTitlePulseScale = 0.035f, UiSpotlightDriftHz = 0.07f;
         /// <summary>UI sound volume (relative to master).</summary>
         public const float UiSfxVolume = 0.35f;
-        // ------------------------------------------------------------------ cinematic stills (Resources/Ringside/Cinematics)
+        // ------------------------------------------------------------------ cutscene scenes
 
-        /// <summary>Native size of every cinematic still (px).</summary>
+        /// <summary>Native size of every cutscene scene (px).</summary>
         public const int UiCineWidth = 480, UiCineHeight = 270;
-        /// <summary>Integer scaling: use the next whole multiple of the still's size when it over-crops by at most this fraction; else scale-to-fill.</summary>
+        /// <summary>Integer scaling: use the next whole multiple of the scene's size when it over-crops by at most this fraction; else scale-to-fill.</summary>
         public const float UiCineIntegerSlack = 0.12f;
-        /// <summary>Every shot zooms in at least this much so the corners (watermarks) sit just outside the frame.</summary>
+        /// <summary>No shot zooms out past this.</summary>
         public const float UiCineMinZoom = 1.0f;
-        /// <summary>Kling's terms (4.5, 3.1b): keep its marks on its outputs, so never crop them out; credit every still.</summary>
-        public const bool UiCineCropWatermarks = false;
-        /// <summary>Show stills made with Kling? Kling's terms need a visible credit on them, so they're off: screens use
-        /// their painted art until each still is regenerated elsewhere (then add it to Cinematics.NotKling).</summary>
-        public const bool UiCineShowKlingStills = false;
-        public const string UiCineCreditText = "Made with Kling AI";
-        public const int UiCineCreditSize = 12;
         /// <summary>Corner vignette strength (alpha of the darkest disc) and radius as a fraction of the frame height.</summary>
         public const float UiCineVignetteAlpha = 0.22f, UiCineVignetteRadius = 0.55f;
 
@@ -116,7 +110,7 @@ namespace Ringside
         public const float UiIntroHintDelayMs = 400f, UiIntroHintBlinkHz = 1.1f, UiIntroLetterboxPct = 7f;
 
         /// <summary>Title screen: still drift period (s, one there-and-back), darkening alpha over it.</summary>
-        public const float UiTitleStillDriftSeconds = 46f, UiTitleStillDim = 0.52f;
+        public const float UiTitleStillDriftSeconds = 46f, UiTitleStillDim = 0.22f;
 
         /// <summary>Training: flash card length (ms), fade in/out (ms), strip height (% of screen); Training tab header height (px).</summary>
         public const float UiTrainFlashMs = 1200f, UiTrainFlashFadeInMs = 160f, UiTrainFlashFadeOutMs = 320f, UiTrainFlashHeightPct = 40f;

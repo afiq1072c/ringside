@@ -15,7 +15,7 @@ namespace Ringside.UI
     /// (every screen's text and buttons, every warning/error/exception) plus screenshots to Temp/ringside-autoplay/.
     /// Never ships behaviour: it only runs when that flag is set.
     /// </summary>
-    public sealed class Autoplayer : MonoBehaviour
+    public sealed partial class Autoplayer : MonoBehaviour
     {
         public const string FlagKey = "Ringside.Autoplay";
         public const string StepsKey = "Ringside.AutoplaySteps";
@@ -27,7 +27,7 @@ namespace Ringside.UI
 
         static readonly string[] Avoid =
         {
-            "quit", "menu", "settings", "load", "hall of fame", "delete", "restore", "go back", "back", "reroll",
+            "quit", "menu", "settings", "load", "quick start", "hall of fame", "delete", "restore", "go back", "back", "reroll",
             "look around first", "older", "newer", "timeline", "save", "replay", "highlights", "watch highlights",
             "all options", "tier +1", "new tag match", "new singles", "simple mode", "try backups", "skip 8", "8w", "4w",
             "decline", "<", ">", "-", "+",
@@ -64,12 +64,16 @@ namespace Ringside.UI
             _dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Temp", "ringside-autoplay"));
             try
             {
-                if (Directory.Exists(_dir)) foreach (var f in Directory.GetFiles(_dir)) File.Delete(f);
+                if (Directory.Exists(_dir) && PlayerPrefs.GetInt("Ringside.AutoplayRemote", 0) != 1) foreach (var f in Directory.GetFiles(_dir)) File.Delete(f);
                 Directory.CreateDirectory(_dir);
             }
             catch (Exception e) { Debug.LogWarning("[Autoplay] " + e.Message); }
             _logPath = Path.Combine(_dir, "log.txt");
             Application.logMessageReceived += OnLog;
+#if UNITY_EDITOR
+            Application.runInBackground = true;
+            Write("editor focused: " + UnityEditorInternal.InternalEditorUtility.isApplicationActive);
+#endif
             _startTime = Time.realtimeSinceStartup;
             Write("AUTOPLAY START " + DateTime.Now.ToString("HH:mm:ss") + " screen " + Screen.width + "x" + Screen.height);
         }
@@ -100,24 +104,27 @@ namespace Ringside.UI
             _watch = PlayerPrefs.GetInt(WatchKey, 0) == 1;
             if (_watch) Write("WATCH MODE: matches play through at 3x");
             yield return new WaitForSecondsRealtime(1.5f);
+#if UNITY_EDITOR
+            if (PlayerPrefs.GetInt(RemoteKey, 0) == 1) { yield return Remote(); yield break; }
+#endif
             for (int step = 0; step < steps; step++)
             {
                 Time.timeScale = 3f; // matches play 3x so a run covers several weeks
                 var buttons = new List<Button>();
                 var texts = new List<string>();
                 Collect(buttons, texts);
-                string sig = string.Join("|", texts.Take(6)) + "#" + string.Join("|", buttons.Select(b => b.text));
+                string sig = string.Join("|", texts.Take(6)) + "#" + string.Join("|", buttons.Select(b => Label(b)));
                 bool changed = sig != _lastSig;
                 if (changed)
                 {
                     _sameSig = 0;
                     Write("---- step " + step + " SCREEN: " + Trim(string.Join(" / ", texts.Distinct().Take(40)), 1500));
-                    Write("     buttons: " + string.Join(" | ", buttons.Select(b => "[" + b.text + "]")));
+                    Write("     buttons: " + string.Join(" | ", buttons.Select(b => "[" + Label(b) + "]")));
                     if (_shots < 80) { Shot("s" + step.ToString("000")); }
                 }
                 else _sameSig++;
                 _lastSig = sig;
-                bool inMatch = buttons.Any(b => b.text.Trim() == "3x");
+                bool inMatch = buttons.Any(b => Label(b).Trim() == "3x");
                 if (!inMatch) _set3x = false;
                 if (_watch && inMatch)
                 {
@@ -135,16 +142,19 @@ namespace Ringside.UI
                 var pick = Choose(buttons);
                 if (pick != null && (_sameSig == 0 || _sameSig % 3 == 0 || buttons.Count > 0))
                 {
-                    Write("     click [" + pick.text + "]");
+                    Write("     click [" + Label(pick) + "]");
                     Click(pick);
                     _clicks++;
-                    _clickCounts[pick.text] = _clickCounts.TryGetValue(pick.text, out var n) ? n + 1 : 1;
+                    _clickCounts[Label(pick)] = _clickCounts.TryGetValue(Label(pick), out var n) ? n + 1 : 1;
                 }
                 else if (buttons.Count == 0) Write("     (no buttons: waiting)");
                 Flush();
                 yield return new WaitForSecondsRealtime(pick != null ? 0.9f : 1.5f);
             }
             Shot("zz_final");
+#if UNITY_EDITOR
+            Write("editor focused: " + UnityEditorInternal.InternalEditorUtility.isApplicationActive);
+#endif
             Write("AUTOPLAY END: steps " + steps + ", clicks " + _clicks + ", errors " + _errors + ", warnings " + _warnings);
             Write("clicks by button: " + string.Join(", ", _clickCounts.OrderByDescending(k => k.Value).Select(k => k.Key + "=" + k.Value)));
             if (GameRoot.Instance != null && GameRoot.Instance.Career != null)
@@ -164,7 +174,11 @@ namespace Ringside.UI
             try { ScreenCapture.CaptureScreenshot(Path.Combine(_dir, name + ".png")); } catch (Exception e) { Write("shot failed " + e.Message); }
         }
 
-        void Collect(List<Button> buttons, List<string> texts)
+        /// <summary>A button's words: its own text, or the labels inside it (the story answers are built that way).</summary>
+        internal static string Label(Button b) =>
+            !string.IsNullOrWhiteSpace(b.text) ? b.text : string.Join(" ", b.Query<TextElement>().ToList().Where(t => t != b).Select(t => t.text));
+
+        internal static void Collect(List<Button> buttons, List<string> texts)
         {
             var docs = FindObjectsByType<UIDocument>(FindObjectsSortMode.None).OrderByDescending(d => d.panelSettings != null ? d.panelSettings.sortingOrder * 1000 + d.sortingOrder : d.sortingOrder);
             foreach (var d in docs)
@@ -174,7 +188,7 @@ namespace Ringside.UI
                 root.Query<VisualElement>().ForEach(e =>
                 {
                     if (!Visible(e)) return;
-                    if (e is Button b) { if (b.enabledInHierarchy && !string.IsNullOrWhiteSpace(b.text)) buttons.Add(b); return; }
+                    if (e is Button b) { if (b.enabledInHierarchy && !string.IsNullOrWhiteSpace(Label(b))) buttons.Add(b); return; }
                     if (e is TextElement t && !(e.parent is Button) && !string.IsNullOrWhiteSpace(t.text)) texts.Add(t.text.Replace("\n", " "));
                 });
             }
@@ -194,7 +208,7 @@ namespace Ringside.UI
         {
             if (_watch)
             {
-                var x3 = buttons.FirstOrDefault(b => b.text.Trim() == "3x");
+                var x3 = buttons.FirstOrDefault(b => Label(b).Trim() == "3x");
                 if (x3 != null)
                 {
                     if (_set3x) return null; // let the match play
@@ -202,19 +216,19 @@ namespace Ringside.UI
                     return x3;
                 }
             }
-            var ok = buttons.Where(b => !Avoid.Any(a => Matches(b.text, a))).ToList();
+            var ok = buttons.Where(b => !Avoid.Any(a => Matches(Label(b), a))).ToList();
             foreach (var p in Priority)
             {
-                var hit = buttons.FirstOrDefault(b => b.text.Trim().ToLowerInvariant().StartsWith(p));
+                var hit = buttons.FirstOrDefault(b => Label(b).Trim().ToLowerInvariant().StartsWith(p));
                 if (hit != null && (_sameSig < 4 || _rng.Next(2) == 0)) return hit;
             }
             if (ok.Count == 0) return null;
             // Hub: mostly advance the week; sometimes browse a tab or take a week action.
-            var quick = ok.FirstOrDefault(b => b.text.ToLowerInvariant().Contains("quick week") || b.text.ToLowerInvariant().Contains("play week"));
+            var quick = ok.FirstOrDefault(b => Label(b).ToLowerInvariant().Contains("quick week") || Label(b).ToLowerInvariant().Contains("play week"));
             if (quick != null && _rng.NextDouble() < 0.45) return quick;
             // Prefer least-clicked buttons so the run explores.
-            int min = ok.Min(b => _clickCounts.TryGetValue(b.text, out var n) ? n : 0);
-            var least = ok.Where(b => (_clickCounts.TryGetValue(b.text, out var n) ? n : 0) <= min + 1).ToList();
+            int min = ok.Min(b => _clickCounts.TryGetValue(Label(b), out var n) ? n : 0);
+            var least = ok.Where(b => (_clickCounts.TryGetValue(Label(b), out var n) ? n : 0) <= min + 1).ToList();
             return least[_rng.Next(least.Count)];
         }
 
@@ -239,16 +253,16 @@ namespace Ringside.UI
                 var c = b.worldBound.center;
                 var hit = panel.Pick(c);
                 if (hit != null && hit != b && !b.Contains(hit))
-                    Debug.LogWarning("[Ringside] button [" + b.text + "] is covered by " + Describe(hit));
+                    Debug.LogWarning("[Ringside] button [" + Label(b) + "] is covered by " + Describe(hit));
                 var cap = PointerCaptureHelper.GetCapturingElement(panel, PointerId.mousePointerId) as VisualElement;
-                if (cap != null && cap != b) Debug.LogWarning("[Ringside] pointer is captured by " + Describe(cap) + " while clicking [" + b.text + "]");
+                if (cap != null && cap != b) Debug.LogWarning("[Ringside] pointer is captured by " + Describe(cap) + " while clicking [" + Label(b) + "]");
                 var pres = Ringside.Presentation.UiKit.Root;
                 var myRoot = panel.visualTree;
                 if (pres?.panel != null && pres.panel != panel && myRoot != null && myRoot.layout.width > 0 && pres.layout.width > 0)
                 {
                     var p = new Vector2(c.x / myRoot.layout.width * pres.layout.width, c.y / myRoot.layout.height * pres.layout.height);
                     var top = pres.panel.Pick(p);
-                    if (top != null && top != pres) Debug.LogWarning("[Ringside] button [" + b.text + "] is covered by the match panel's " + Describe(top));
+                    if (top != null && top != pres) Debug.LogWarning("[Ringside] button [" + Label(b) + "] is covered by the match panel's " + Describe(top));
                 }
             }
             catch (Exception ex) { Debug.LogWarning("[Ringside] reachability check failed: " + ex.Message); }
@@ -262,7 +276,7 @@ namespace Ringside.UI
             return sb.ToString();
         }
 
-        static void Click(Button b)
+        internal static void Click(Button b)
         {
             CheckReachable(b);
             try

@@ -95,7 +95,8 @@ namespace Ringside.UI
             }
         }
 
-        public static string FramingLine(ManagerFraming f) => PresetWrestlers.FramingLine(f);
+        public static string FinishName(FinishType f) =>
+            f == FinishType.Submission ? "Submission" : f == FinishType.TimeLimit ? "Time limit" : "Pinfall";
 
         public static string StakesName(Stakes s)
         {
@@ -195,6 +196,12 @@ namespace Ringside.UI
                         var td = PresetWrestlers.Title(parts[2], out _);
                         return "Former " + (td != null ? td.Name : parts[2]) + " holder";
                     }
+                    break;
+                case "goal":
+                    if (parts.Length >= 3) return "Completed a " + Ringside.Career.CareerManager.GoalTitle(parts[1]) + " (year " + parts[2] + ")";
+                    break;
+                case "stable":
+                    if (parts.Length >= 2) return "Led " + parts[1];
                     break;
                 case "tournament":
                     if (parts.Length >= 3) return "Won the " + parts[2] + " (" + parts[1] + ")";

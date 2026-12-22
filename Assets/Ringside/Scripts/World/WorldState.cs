@@ -77,10 +77,12 @@ namespace Ringside.World
             }
 
             // The Rival starts in the backyard too.
+            // (Nobody generated above may share a first name, last name or nickname with them.)
             var rt = PresetWrestlers.Rival;
             var rnpc = FromTemplate(rt, 0, "backyard", false);
             rnpc.Id = rival.NpcId; rnpc.IsRival = true; rnpc.Popularity = Balance.RivalStartPopularity;
             w.Roster.Add(rnpc);
+            foreach (var other in w.Roster) if (other != rnpc && string.IsNullOrEmpty(other.TemplateId)) w.MakeNameUnique(other);
             rival.Name = rt.Name;
             rival.ManagerName = PresetWrestlers.RivalManagerName;
             rival.Tier = 0;
@@ -130,8 +132,57 @@ namespace Ringside.World
         public NpcWrestler AddNpc(NpcWrestler n, Random rng)
         {
             if (string.IsNullOrEmpty(n.Id)) n.Id = "npc" + (NextNpcId++);
+            if (string.IsNullOrEmpty(n.TemplateId)) MakeNameUnique(n);
             Roster.Add(n);
             return n;
+        }
+
+        // ------------------------------------------------------------------ names
+
+        /// <summary>
+        /// No two characters in a career share a first name, a last name or a nickname. A clash moves along the pool to
+        /// the next free one, so no dice are rolled and the rest of the world comes out as it would have.
+        /// </summary>
+        public void MakeNameUnique(NpcWrestler n)
+        {
+            var parts = SplitName(n.Name);
+            if (parts == null) return;
+            var firsts = new HashSet<string>(); var nicks = new HashSet<string>(); var lasts = new HashSet<string>();
+            void Take(string name)
+            {
+                var p = SplitName(name);
+                if (p != null) { firsts.Add(p[0]); if (p[1].Length > 0) nicks.Add(p[1]); lasts.Add(p[2]); }
+            }
+            Take(PlayerName);
+            foreach (var o in Roster) if (o != n) Take(o.Name);
+            string first = Free(parts[0], PresetWrestlers.FirstNames, firsts), last = Free(parts[2], PresetWrestlers.LastNames, lasts);
+            string nick = parts[1].Length == 0 ? "" : Free(parts[1], PresetWrestlers.Nicknames, nicks);
+            if (first == parts[0] && last == parts[2] && nick == parts[1]) return;
+            string name2 = first + (nick.Length > 0 ? " \"" + nick + "\" " : " ") + last;
+            if (n.Signature == SignatureMoves.DefaultName(n.Name, n.Archetype, n.Finisher)) n.Signature = SignatureMoves.DefaultName(name2, n.Archetype, n.Finisher);
+            n.Name = name2;
+        }
+
+        static string Free(string have, string[] pool, HashSet<string> taken)
+        {
+            if (!taken.Contains(have)) return have;
+            int at = System.Array.IndexOf(pool, have);
+            for (int i = 1; i <= pool.Length; i++)
+            {
+                string c = pool[(at + i) % pool.Length];
+                if (!taken.Contains(c)) return c;
+            }
+            return have;
+        }
+
+        /// <summary>{ first, nickname or "", last }, or null for a one-word name.</summary>
+        static string[] SplitName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            int a = name.IndexOf('"'), b = name.LastIndexOf('"');
+            if (a >= 0 && b > a) return new[] { name.Substring(0, a).Trim(), name.Substring(a + 1, b - a - 1), name.Substring(b + 1).Trim() };
+            var w = name.Split(' ');
+            return w.Length < 2 ? null : new[] { w[0], "", w[w.Length - 1] };
         }
 
         // ------------------------------------------------------------------ queries
@@ -191,6 +242,9 @@ namespace Ringside.World
 
         // ------------------------------------------------------------------ titles
 
+        /// <summary>The story keeps The Rival back (Career/ShowdownRules.HeldBack): he defends a belt he has, but goes after no other.</summary>
+        public bool RivalWaits;
+
         public void RefreshContenders(TitleState t)
         {
             var pool = RosterOf(t.PromotionId);
@@ -199,13 +253,13 @@ namespace Ringside.World
             foreach (var n in pool)
             {
                 if (t.Contenders.Count >= Balance.ContenderListSize) break;
-                if (n.Id == t.ChampionId || n.InjuredWeeks > 0) continue;
+                if (n.Id == t.ChampionId || n.InjuredWeeks > 0 || (RivalWaits && n.IsRival)) continue;
                 t.Contenders.Add(n.Id);
             }
         }
 
         /// <summary>Crown the top contender (or a given NPC). Vacated titles start lower for the next champion.</summary>
-        public void CrownNpc(TitleState t, int week, string npcId = null)
+        public void CrownNpc(TitleState t, int week, string npcId = null, string partnerId = null)
         {
             if (npcId == null)
             {
@@ -217,9 +271,11 @@ namespace Ringside.World
             t.ChampionId = npcId;
             t.ChampionIsPlayer = false;
             t.ChampionName = n != null ? n.Name : npcId;
+            t.PartnerId = "";
             if (t.IsTag)
             {
-                var partner = TagPartnerFor(t.PromotionId, npcId);
+                var partner = Npc(partnerId) ?? TagPartnerFor(t.PromotionId, npcId);
+                t.PartnerId = partner?.Id ?? "";
                 if (partner != null) t.ChampionName = t.ChampionName + " & " + partner.Name;
             }
             t.Vacant = false;
@@ -230,11 +286,11 @@ namespace Ringside.World
             t.LastTitleMatchWeek = week;
         }
 
-        NpcWrestler TagPartnerFor(string promotionId, string npcId)
+        NpcWrestler TagPartnerFor(string promotionId, string npcId, string not1 = null, string not2 = null)
         {
             NpcWrestler best = null;
             foreach (var n in RosterOf(promotionId))
-                if (n.Id != npcId && (best == null || n.Chemistry > best.Chemistry)) best = n;
+                if (n.Id != npcId && n.Id != not1 && n.Id != not2 && (best == null || n.Chemistry > best.Chemistry)) best = n;
             return best;
         }
 
@@ -287,7 +343,7 @@ namespace Ringside.World
                     CrownNpc(t, week);
                     if (!t.Vacant)
                     {
-                        var ni = new NewsItem { Week = week, Tier = t.Tier, Kind = "title_change", Headline = news.Compose("news.title_change", NewsBank.Slots("winner", t.ChampionName, "loser", "the vacancy", "title", t.Name, "promotion", pd.Name)) };
+                        var ni = new NewsItem { Week = week, Tier = t.Tier, Kind = "title_change", Headline = news.Compose(t.IsTag ? "news.title_filled.tag" : "news.title_filled", NewsBank.Slots("winner", t.ChampionName, "title", t.Name, "promotion", pd.Name)) };
                         o.News.Add(ni); titleChange = titleChange ?? ni;
                     }
                     continue;
@@ -296,7 +352,19 @@ namespace Ringside.World
                 RefreshContenders(t);
                 var champ = Npc(t.ChampionId);
                 if (champ == null || t.Contenders.Count == 0) continue;
-                var chal = Npc(t.Contenders[0]);
+                // A tag champion's partner cannot also be on the challenging team.
+                var champMate = t.IsTag ? Npc(t.PartnerId) ?? TagPartnerFor(t.PromotionId, champ.Id) : null;
+                NpcWrestler chal = null, chalMate = null;
+                foreach (var id in t.Contenders)
+                {
+                    var c = Npc(id);
+                    if (c == null || c == champMate) continue;
+                    if (t.IsTag) chalMate = TagPartnerFor(t.PromotionId, c.Id, champ.Id, champMate?.Id);
+                    chal = c;
+                    break;
+                }
+                if (chal == null) continue;
+                string chalName = chalMate != null ? chal.Name + " & " + chalMate.Name : chal.Name;
                 t.LastTitleMatchWeek = week;
                 bool champWins = rng.NextDouble() < MatchSimulator.FormulaWinProb(champ.StatAverage(), chal.StatAverage(), t.Tier);
                 if (champWins)
@@ -304,15 +372,15 @@ namespace Ringside.World
                     ApplyNpcResult(champ, chal);
                     t.Defenses++;
                     t.Prestige = Math.Min(Balance.TitlePrestigeMax, t.Prestige + Balance.TitleDefenseGain);
-                    o.News.Add(new NewsItem { Week = week, Tier = t.Tier, Kind = "title_defense", Headline = news.Compose("news.title_defense", NewsBank.Slots("winner", champ.Name, "loser", chal.Name, "title", t.Name, "promotion", pd.Name)) });
+                    o.News.Add(new NewsItem { Week = week, Tier = t.Tier, Kind = "title_defense", Headline = news.Compose(t.IsTag ? "news.title_defense.tag" : "news.title_defense", NewsBank.Slots("winner", t.ChampionName, "loser", chalName, "title", t.Name, "promotion", pd.Name)) });
                 }
                 else
                 {
                     ApplyNpcResult(chal, champ);
                     string old = t.ChampionName;
                     t.Vacated = true;
-                    CrownNpc(t, week, chal.Id);
-                    var ni = new NewsItem { Week = week, Tier = t.Tier, Kind = "title_change", Headline = news.Compose("news.title_change", NewsBank.Slots("winner", t.ChampionName, "loser", old, "title", t.Name, "promotion", pd.Name)) };
+                    CrownNpc(t, week, chal.Id, chalMate?.Id);
+                    var ni = new NewsItem { Week = week, Tier = t.Tier, Kind = "title_change", Headline = news.Compose(t.IsTag ? "news.title_change.tag" : "news.title_change", NewsBank.Slots("winner", t.ChampionName, "loser", old, "title", t.Name, "promotion", pd.Name)) };
                     o.News.Add(ni); titleChange = titleChange ?? ni;
                     if (rival.CurrentTitleId == t.Id) rival.CurrentTitleId = "";
                 }
@@ -428,7 +496,7 @@ namespace Ringside.World
         void TickRival(Random rng, int week, WorldTickInput input, RivalState rival, NewsBank news, WorldTickOutput o)
         {
             var npc = Npc(rival.NpcId);
-            if (npc == null) return;
+            if (npc == null || npc.Retired) return;
             rival.Progress += Balance.RivalProgressPerWeekMin + rng.NextDouble() * (Balance.RivalProgressPerWeekMax - Balance.RivalProgressPerWeekMin);
             bool catchUp = rival.Tier < input.PlayerTier - 1;
             bool earned = rival.Progress >= Balance.RivalClimbThreshold && rival.Tier < Balance.MaxTier && rival.Tier + 1 <= input.PlayerTier + 1;
@@ -457,7 +525,7 @@ namespace Ringside.World
                 return;
             }
 
-            if (string.IsNullOrEmpty(rival.CurrentTitleId) && rng.NextDouble() < Balance.RivalTitleChance)
+            if (!RivalWaits && string.IsNullOrEmpty(rival.CurrentTitleId) && rng.NextDouble() < Balance.RivalTitleChance)
             {
                 var t = TopTitle(npc.PromotionId);
                 if (t != null && !t.ChampionIsPlayer)
@@ -477,7 +545,7 @@ namespace Ringside.World
             if (rng.NextDouble() < Balance.RivalManagerTauntChance)
             {
                 o.RivalTaunt = true;
-                string line = news.Compose("news.rival_taunt", NewsBank.Slots("rival", rival.Name, "manager", rival.ManagerName, "player", input.PlayerName, "hometown", input.PlayerHometown));
+                string line = news.Compose(rival.ManagerName == PresetWrestlers.RivalManagerName ? "news.rival_taunt" : "news.rival_taunt.later", NewsBank.Slots("rival", rival.Name, "manager", rival.ManagerName, "player", input.PlayerName, "hometown", input.PlayerHometown));
                 o.News.Add(new NewsItem { Week = week, Tier = rival.Tier, Kind = "rival", Headline = line });
             }
         }

@@ -27,7 +27,7 @@ namespace Ringside.Tests.Career
 
             // Telegraphed: a foreshadow line came first, and the event is presented at the START of this (unplayed) week.
             var warnings = CareerTestUtil.Logs(cm, "FALL_WARNING");
-            Assert.That(warnings.Any(w => w.Detail.StartsWith("Telegraph") && w.Week < fe.WeekPresented), "foreshadowed before the event");
+            Assert.That(warnings.Any(w => w.Detail.Contains("decision is coming") && w.Week < fe.WeekPresented), "foreshadowed before the event");
             Assert.That(fe.WeekPresented, Is.EqualTo(cm.Week), "presented at the start of the current week");
 
             // A choice, never a rug-pull: 2-3 options, each with a consequence preview; full-screen data.
@@ -151,9 +151,34 @@ namespace Ringside.Tests.Career
             Assert.That(cm.Player.Tier, Is.EqualTo(peak));
             int reClimb = cm.Player.ReClimbWeeks[peak];
             TestContext.WriteLine($"first climb to T{peak}: {firstClimb} weeks, re-climb {reClimb} weeks");
-            Assert.That(reClimb, Is.LessThan(firstClimb));
             Assert.That(cm.VeteransResolve, Is.False, "the comeback completed");
             Assert.That(cm.Milestones.Has(MilestoneType.Comeback));
+        }
+
+        [Test]
+        public void ReClimbIsUsuallyFasterThanTheFirstClimb()
+        {
+            // Any one career can have a bad run on the way back, so this is judged over many of them.
+            int careers = 0, faster = 0, firstWeeks = 0, reWeeks = 0;
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                var cm = CareerManager.NewCareer(CareerTestUtil.Options(seed));
+                CareerTestUtil.RunUntil(cm, c => c.PendingFall != null, 600);
+                if (cm.PendingFall == null) continue;
+                int peak = cm.Player.Tier;
+                int first = cm.Player.FirstClimbWeeks[peak];
+                if (first <= 0) continue;
+                cm.ResolveEvent(cm.PendingFall.Id, 0);
+                if (cm.Player.Tier != peak - 1) continue;
+                CareerTestUtil.RunUntil(cm, c => c.Player.Tier == peak, 400);
+                Assert.That(cm.Player.Tier, Is.EqualTo(peak), "seed " + seed + " never got back");
+                int re = cm.Player.ReClimbWeeks[peak];
+                careers++; firstWeeks += first; reWeeks += re;
+                if (re < first) faster++;
+            }
+            Assert.That(careers, Is.GreaterThanOrEqualTo(10));
+            Assert.That(faster, Is.GreaterThanOrEqualTo(careers * 3 / 4), "most careers climb back faster");
+            Assert.That(reWeeks, Is.LessThan(firstWeeks));
         }
 
         [Test]

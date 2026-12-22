@@ -88,7 +88,11 @@ namespace Ringside.Sim
             {
                 switch (_result.Events[i].Type)
                 {
-                    case MatchEventType.CutOff: case MatchEventType.FireUp: case MatchEventType.HopeSpot: case MatchEventType.FightingSpirit:
+                    // momentum swinging to the man already on top (his move WAS the cut-off) doesn't break his sequence
+                    case MatchEventType.CutOff: case MatchEventType.FireUp: case MatchEventType.HopeSpot:
+                        int who = _result.Events[i].Actor;
+                        broken = _posCtrl < 0 || who < 0 || TeamOf(who) != _posCtrl; break;
+                    case MatchEventType.FightingSpirit:
                     case MatchEventType.NearFall: case MatchEventType.FinisherTease: case MatchEventType.Finisher: case MatchEventType.Tag:
                     case MatchEventType.HotTag: case MatchEventType.RollOut: case MatchEventType.StrikeExchange:
                         broken = true; break;
@@ -103,11 +107,12 @@ namespace Ringside.Sim
             _recipe = null;
         }
 
-        /// <summary>The man in control of a transit position (the other is running the ropes, or stuck in the corner) acts next.</summary>
+        /// <summary>The man in control of a set-up position (the other running the ropes, stuck in the corner or caught in a
+        /// hold) acts next, so a gut kick or a waistlock always pays off unless the other man counters it.</summary>
         bool SeqTransit(out int team)
         {
             team = _posCtrl;
-            return _posCtrl >= 0 && (_pos == RingPosition.RopeRun || _pos == RingPosition.Corner);
+            return _posCtrl >= 0 && _pos != RingPosition.Neutral && _pos != RingPosition.Down && _pos != RingPosition.Tied;
         }
 
         double SeqInitiativeBias(int team)
@@ -133,7 +138,7 @@ namespace Ringside.Sim
                 // A knockdown ends the exchange; the man standing may follow up on the mat (a new exchange from Down).
                 if (_recipe != null) { _pos = RingPosition.Down; _posCtrl = ctrlTeam; return; } // the recipe carries on from the mat
                 _exOpen = false;
-                if (Roll() < Balance.SeqDownFollowChance) { _pos = RingPosition.Down; _posCtrl = ctrlTeam; }
+                if (Roll() < Balance.SeqDownFollowChance * (ctrlTeam >= 0 ? _styles[_legal[ctrlTeam]].MatWork : 1.0)) { _pos = RingPosition.Down; _posCtrl = ctrlTeam; }
                 else { _pos = RingPosition.Neutral; _posCtrl = -1; }
                 return;
             }
@@ -144,6 +149,9 @@ namespace Ringside.Sim
         {
             var l = SequenceCatalog.Link(m, from) ?? SequenceCatalog.Link(m, RingPosition.Neutral);
             if (l != null) return l.Leaves;
+            // standalone chain moves still end where the move itself puts them: a throw on the mat, a wristlock held on
+            if (m == MoveCatalog.ArmDrag || m == MoveCatalog.HipToss || m == MoveCatalog.ShoulderBlock) return RingPosition.Down;
+            if (m == MoveCatalog.Wristlock) return RingPosition.Wristlock;
             return m.IsBig || m.Kind == MoveKind.Slam || m.Kind == MoveKind.Aerial || m.Kind == MoveKind.Finisher ? RingPosition.Down : RingPosition.Neutral;
         }
 
@@ -160,7 +168,7 @@ namespace Ringside.Sim
         {
             if (_pos != RingPosition.Neutral && _posCtrl != team) { _pos = RingPosition.Neutral; _posCtrl = -1; _exOpen = false; } // he escaped
             bool opener = _pos == RingPosition.Neutral;
-            if (opener && Roll() >= Balance.SeqOpenerChance) return null;
+            if (opener && Roll() >= Balance.SeqOpenerChance * _styles[atk].SetUps) return null;
             var mix = hopeSpot ? Balance.HopeSpotMoveMix : Balance.PhaseMoveMix[(int)_beat];
             bool combo = _comboLeft > 0 && team == _comebackTeam && _beat == MatchBeat.Comeback;
             bool endersOnly = _exOpen && _exLink >= Balance.SeqMaxLinks;
@@ -172,11 +180,15 @@ namespace Ringside.Sim
             {
                 var l = list[i]; var mv = l.Move;
                 if (l.MinBeat > _beat) continue;
+                if (HotRun(team) && !HotMove(mv)) continue;
                 if (opener && (l.Leaves == RingPosition.Neutral || l.Leaves == RingPosition.Down)) continue;
+                // a strike flurry can't finish a hold, so it doesn't set one up (the corner has punches)
+                if (opener && (combo || StrikeOnly(team)) && l.Leaves != RingPosition.Corner) continue;
                 if (endersOnly && !l.Ender) continue;
                 if ((combo || StrikeOnly(team)) && mv.Kind != MoveKind.Strike) continue;
                 if (_beat >= MatchBeat.Comeback && mv.Kind == MoveKind.RestHold) continue; // no rest holds once the comeback starts
-                double x = l.W[ai] * KindMultiplier(mix, mv, hopeSpot);
+                if (mv.Kind == MoveKind.RestHold && Desperate(team)) continue; // iron man: no time for holds
+                double x = l.W[ai] * SetUpMultiplier(mv, KindMultiplier(mix, mv, hopeSpot)) * Freshness(atk, mv) * ChoiceWeight(atk, team, mv) * StyleLean(atk, mv);
                 if (mv.IsBig) x *= mix.Big;
                 if (_debt > Balance.DebtRestHoldTrigger && mv.Kind == MoveKind.RestHold) x *= Balance.DebtRestHoldWeightMultiplier;
                 w[i] = x; total += x;
@@ -191,6 +203,34 @@ namespace Ringside.Sim
             for (int i = 0; i < list.Count; i++) { r -= w[i]; if (r <= 0 && w[i] > 0) return list[i]; }
             for (int i = list.Count - 1; i >= 0; i--) if (w[i] > 0) return list[i];
             return null;
+        }
+
+        // ------------------------------------------------------------------ variety
+
+        /// <summary>The whips and the waistlock stay on the menu when the beat has dropped chain wrestling; without them the
+        /// gut kick is the only way into a late-match sequence and it is all anyone does.</summary>
+        static double SetUpMultiplier(MoveDef mv, double mix)
+        {
+            if (mv == MoveCatalog.IrishWhip || mv == MoveCatalog.CornerWhip || mv == MoveCatalog.Waistlock) return Math.Max(mix, Balance.SeqSetUpFloor);
+            if (mv == MoveCatalog.GutKick) return Math.Min(mix, Balance.SeqGutKickCeiling);
+            return mix;
+        }
+
+        readonly string[] _lastMoveBy = new string[4];
+        readonly string[] _recentMoves = new string[3];
+        int _recentAt;
+
+        void RememberMove(int slot, string move)
+        {
+            _lastMoveBy[slot] = move;
+            _recentMoves[_recentAt] = move; _recentAt = (_recentAt + 1) % _recentMoves.Length;
+        }
+
+        /// <summary>Weight scale that keeps a man from doing the same thing over and over.</summary>
+        double Freshness(int slot, MoveDef mv)
+        {
+            if (_lastMoveBy[slot] == mv.Name) return Balance.RepeatOwnMoveWeight;
+            return Array.IndexOf(_recentMoves, mv.Name) >= 0 ? Balance.RepeatRecentMoveWeight : 1.0;
         }
 
         // ------------------------------------------------------------------ counters
@@ -220,7 +260,7 @@ namespace Ringside.Sim
                 if (c.MinBeat > _beat || (chain && !c.Chain)) continue;
                 if (!chain && _beat == MatchBeat.FeelingOut && c.Counter.IsBig) continue;
                 if (strikeOnly && c.Counter.Kind != MoveKind.Strike) continue;
-                w[i] = c.W[ai]; total += w[i];
+                w[i] = c.W[ai] * StyleLean(counterer, c.Counter); total += w[i];
             }
             if (total <= 0) return null;
             double r = Roll() * total;
@@ -332,22 +372,38 @@ namespace Ringside.Sim
 
         // ------------------------------------------------------------------ chain recipes (regular beats)
 
+        /// <summary>One of the known sequences for this moment, weighted by the style of the man who leads it (null = none of them is his).</summary>
+        RecipeDef PickRecipe(WrestlerStyle style, bool chain)
+        {
+            double total = 0;
+            foreach (var r in SequenceCatalog.Recipes) if (r.Chain == chain && (chain || r.AllowedIn(_beat))) total += style.RecipeWeight(r.Id);
+            double roll = Roll() * total;
+            RecipeDef last = null;
+            foreach (var r in SequenceCatalog.Recipes)
+            {
+                double w = r.Chain == chain && (chain || r.AllowedIn(_beat)) ? style.RecipeWeight(r.Id) : 0;
+                if (w <= 0) continue;
+                last = r;
+                roll -= w;
+                if (roll <= 0) break;
+            }
+            return last;
+        }
+
         /// <summary>Plays the current (or a new) chain recipe step as this tick. False = no recipe this tick.</summary>
         bool RecipeTick(bool forced)
         {
             if (_recipe == null)
             {
                 if (forced || _pos != RingPosition.Neutral || _hopeActive || _beat == MatchBeat.FeelingOut || _beat == MatchBeat.Comeback || _exchangeOn) return false;
-                if (Roll() >= Balance.SeqRecipeChance) return false;
-                var options = new List<RecipeDef>();
-                foreach (var r in SequenceCatalog.Recipes) if (!r.Chain && r.AllowedIn(_beat)) options.Add(r);
-                if (options.Count == 0) return false;
-                var pick = options[_rng.Next(options.Count)];
                 int a = _legal[0], b = _legal[1];
+                if (Roll() >= Balance.SeqRecipeChance * (_styles[a].Sequences + _styles[b].Sequences) / 2) return false;
                 // Who comes out on top is still a stat-weighted roll (the recipe only decides HOW).
                 double pA = 0.5 + _edgeScale * Balance.InitiativeSpeedWeight * CapEdge(_w[a].Speed - _w[b].Speed, _cap)
                             + BreakerBias(0) + TutorialBias(0) + StructureInitiativeBias(0);
                 int top = Roll() < pA ? 0 : 1;
+                var pick = PickRecipe(_styles[_legal[top]], chain: false); // the man who comes out on top: his kind of sequence
+                if (pick == null) return false;
                 _recipe = pick; _recStep = 0; _recATeam = pick.WinnerIsA ? top : Other(top);
                 _result.RecipesStarted++;
                 if (pick.Mirror) _result.MirrorSequences++;
@@ -425,10 +481,9 @@ namespace Ringside.Sim
         void ChainStart(int holder)
         {
             _chainPos = RingPosition.Tied; _chainRecipe = null; _chainStandoff = false;
-            if (Roll() >= Balance.SeqChainRecipeChance) return;
-            var options = new List<RecipeDef>();
-            foreach (var r in SequenceCatalog.Recipes) if (r.Chain) options.Add(r);
-            var pick = options[_rng.Next(options.Count)];
+            if (Roll() >= Balance.SeqChainRecipeChance * _styles[holder].Sequences) return;
+            var pick = PickRecipe(_styles[holder], chain: true);
+            if (pick == null) return;
             _chainRecipe = pick; _chainRecStep = 0;
             _chainRecATeam = pick.Steps[0].AActs ? TeamOf(holder) : Other(TeamOf(holder));
             _chainLinksLeft = pick.Steps.Length; _chainEndNext = false;
@@ -480,7 +535,7 @@ namespace Ringside.Sim
             int ai = ArchIndex(_w[slot]);
             double total = 0;
             var w = new double[list.Count];
-            for (int i = 0; i < list.Count; i++) if (list[i].Chain) { w[i] = list[i].W[ai]; total += w[i]; }
+            for (int i = 0; i < list.Count; i++) if (list[i].Chain) { w[i] = list[i].W[ai] * StyleLean(slot, list[i].Move); total += w[i]; }
             if (total <= 0)
             {
                 _chainPos = RingPosition.Tied;

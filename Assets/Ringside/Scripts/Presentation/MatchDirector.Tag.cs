@@ -142,6 +142,69 @@ namespace Ringside.Presentation
             else yield return WaitScaled(Balance.TagHoldSeconds * 0.5f);
         }
 
+        /// <summary>
+        /// The sim's NearTag: the man in peril staggers for his corner with the partner reaching, and the other man
+        /// catches him and drags him back to the middle.
+        /// </summary>
+        IEnumerator NearTagSequence(MatchEvent e)
+        {
+            var victim = View(e.Actor); var heel = View(e.Target);
+            if (!_pixel || victim == null || heel == null || victim.Loc != RingLocation.InRing || heel.Loc != RingLocation.InRing) yield break;
+            if (victim.Core.IsPlaying) yield return WaitUntilIdle(victim.Core, 1f);
+            _scripted = true;
+            int team = victim.Team;
+            float spotX = EntranceTimeline.TagSpotX(team), spotY = Balance.PixelTagSpotY;
+            int toPartner = EntranceTimeline.PartnerX(team) < spotX ? -1 : 1;
+            float shortX = spotX - toPartner * Balance.PixelNearTagShortPx;
+
+            _tagReach[team] = true;
+            victim.Anim.Facing = toPartner;
+            StartPath(victim, new PixelPath(Sx(victim.Anim), Sy(victim.Anim))
+                .To(shortX, spotY, WalkFramesTo(victim.Anim, shortX, spotY, Balance.PixelTagCrawlPxPerFrame), PoseNames.Stagger), idlePose: true);
+            yield return WaitPaths(victim);
+            _audio.Gasp();
+            string call = e.Detail == "apron" ? "PARTNER DOWN!" : e.Detail == "referee" ? "REF MISSED IT!" : e.Detail == "hold" ? "TRAPPED!" : "SO CLOSE!";
+            _hud.Banner(call, victim.W.Name, new Color(1f, 0.8f, 0.4f), Real(0.9f));
+            var partner = View(team * 2 + (1 - victim.Slot % 2));
+            if (e.Detail == "referee" && partner != null) // a clean slap, behind the referee's back
+            {
+                var hand = new Vector3((victim.Anim.FeetPosition.x + partner.Anim.FeetPosition.x) * 0.5f, victim.Anim.FeetPosition.y + 30f / Balance.PixelPPU, 0f);
+                _pfx.Spawn(PixelFxKind.Spark, hand);
+                _audio.Impact(false);
+                _ref?.Enforce(shortX - toPartner * Balance.PixelRefTagStandPx * 3f, spotY + 4f);
+            }
+            else if (e.Detail == "apron" && partner != null) // he is knocked off his perch before the hand gets there
+            {
+                _tagReach[team] = false;
+                _pfx.Spawn(PixelFxKind.Spark, new Vector3(partner.Anim.FeetPosition.x, partner.Anim.FeetPosition.y + 30f / Balance.PixelPPU, 0f));
+                _audio.Impact(true);
+                partner.Anim.SpriteOverride = PoseNames.HitReact;
+                partner.Anim.LiftPx = -Balance.PixelNearTagKnockedPx;
+            }
+            yield return WaitScaled(Balance.NearTagReachSeconds);
+
+            // the catch and the drag back
+            float grabX = shortX - toPartner * 4f;
+            heel.Anim.Facing = toPartner;
+            StartPath(heel, new PixelPath(Sx(heel.Anim), Sy(heel.Anim))
+                .To(shortX - toPartner * Spacing * Balance.PixelPPU, spotY, WalkFramesTo(heel.Anim, shortX, spotY, Balance.PixelHotTagRunPxPerFrame), PixelPath.Walk), idlePose: true);
+            yield return WaitPaths(heel);
+            _tagReach[team] = false;
+            float midX = grabX - toPartner * Balance.PixelNearTagDragPx;
+            StartPath(victim, new PixelPath(Sx(victim.Anim), Sy(victim.Anim))
+                .To(midX, Balance.PixelFeetY, Balance.PixelNearTagDragFrames, PoseNames.Stagger), idlePose: true);
+            StartPath(heel, new PixelPath(Sx(heel.Anim), Sy(heel.Anim))
+                .To(midX - toPartner * Spacing * Balance.PixelPPU, Balance.PixelFeetY, Balance.PixelNearTagDragFrames, PixelPath.Walk), idlePose: true);
+            _audio.Pop(0.4f);
+            yield return WaitPaths(victim, heel);
+            SetBounds(victim); SetBounds(heel);
+            if (e.Detail == "apron" && partner != null) { partner.Anim.LiftPx = 0; PutOnApron(partner); }
+            if (e.Detail == "referee") _ref?.Watch();
+            heel.Anim.Facing = Sx(victim.Anim) >= Sx(heel.Anim) ? 1 : -1;
+            victim.Anim.Facing = -heel.Anim.Facing;
+            _scripted = false;
+        }
+
         static int WalkFrames(float fromX, float toX, float pxPerFrame) => Mathf.Max(4, Mathf.CeilToInt(Mathf.Abs(toX - fromX) / Mathf.Max(0.1f, pxPerFrame)));
 
         IEnumerator HotTagRun(WrestlerView fresh)

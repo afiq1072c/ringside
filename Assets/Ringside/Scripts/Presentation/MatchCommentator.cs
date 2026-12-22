@@ -5,10 +5,12 @@ using Ringside.Sim.Commentary;
 
 namespace Ringside.Presentation
 {
+    /// <summary>A line and the kind of event it is about (which decides the moment it is said).</summary>
+    public struct SpokenLine { public string Text, Detail; public MatchEventType When; }
+
     /// <summary>
-    /// Picks what the booth says each tick: asks CommentaryBank.ForEvent for the most important events
-    /// first, and falls back to a short play-by-play line so the feed ALWAYS shows something every tick
-    /// (design constraint: every tick has a visible reaction).
+    /// Picks what the booth says each tick, most important event first: one or two lines at the moments that matter, and now
+    /// and then a word about a routine move when it has been quiet. Moves are named by the animation on screen.
     /// </summary>
     public sealed class MatchCommentator
     {
@@ -16,6 +18,9 @@ namespace Ringside.Presentation
         readonly MatchCommentaryContext _ctx;
         readonly Random _rng;
         bool _bankFailed;
+        readonly List<string> _story;
+        int _quietTicks;
+        int _storySaid, _storyTick = Balance.StoryBoothFirstTick;
 
         public MatchCommentaryContext Context => _ctx;
 
@@ -26,6 +31,7 @@ namespace Ringside.Presentation
             if (opts.CommentarySlots != null) foreach (var kv in opts.CommentarySlots) _ctx.ExtraSlots[kv.Key] = kv.Value;
             if (!string.IsNullOrEmpty(opts.ArenaName) && !_ctx.ExtraSlots.ContainsKey("arena")) _ctx.ExtraSlots["arena"] = opts.ArenaName;
             _rng = new Random(cfg.Seed * 31 + 7);
+            _story = new List<string>(opts.StoryLines ?? new List<string>());
         }
 
         public static int Priority(MatchEventType t)
@@ -34,7 +40,14 @@ namespace Ringside.Presentation
             {
                 case MatchEventType.Pin: case MatchEventType.Submission: return 100;
                 case MatchEventType.MatchEnd: return 99;
+                case MatchEventType.Fall: return 98;
+                case MatchEventType.FallStart: return 72;
+                case MatchEventType.TimeLimit: return 100;
+                case MatchEventType.Overtime: return 97;
+                case MatchEventType.Blood: return 74;
+                case MatchEventType.Weapon: return 73;
                 case MatchEventType.Finisher: return 90;
+                case MatchEventType.PinSave: return 88;
                 case MatchEventType.NearFall: return 85;
                 case MatchEventType.Kickout: return 80;
                 case MatchEventType.HotTag: return 75;
@@ -50,6 +63,7 @@ namespace Ringside.Presentation
                 case MatchEventType.Intervention: return 48;
                 case MatchEventType.Counter: return 45;
                 case MatchEventType.RefCount: return 45;
+                case MatchEventType.Move: return 41;
                 case MatchEventType.Interaction: return 40;
                 case MatchEventType.PhaseChange: return 30;
                 case MatchEventType.StreakBreaker: return 10;
@@ -57,24 +71,73 @@ namespace Ringside.Presentation
             }
         }
 
-        /// <summary>Up to <paramref name="max"/> lines for one tick's events, most important first. Never empty if events exist.</summary>
-        public List<string> LinesFor(IList<MatchEvent> events, double crowd, int max = 2)
+        /// <summary>Events nobody saw (resolved off screen): remembered for the loss reasons, nothing is said.</summary>
+        public void Note(IList<MatchEvent> events) { foreach (var e in events) _bank.NoteHit(e); }
+
+        static bool IsNamedCounter(MatchEvent e) => (e.Type == MatchEventType.Counter || e.Type == MatchEventType.Reversal) && e.Depth > 0 && !string.IsNullOrEmpty(e.CounterOf);
+
+        /// <summary>A moment worth a line: the match turned, or something big landed.</summary>
+        static bool Matters(IList<MatchEvent> events)
+        {
+            foreach (var e in events)
+            {
+                if (e.Type != MatchEventType.Counter && Priority(e.Type) >= 55) return true;
+                if (e.Type == MatchEventType.Interaction && e.Hit && MoveCatalog.ByName(e.MoveName) is MoveDef mv && mv.IsBig) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Up to <paramref name="max"/> lines for one tick's events, most important first; none for a routine tick unless
+        /// the booth has been quiet. <paramref name="shown"/>: sim move name to the animation it is shown as this tick.</summary>
+        public List<SpokenLine> LinesFor(IList<MatchEvent> events, double crowd, IDictionary<string, string> shown = null, int max = 2)
         {
             _ctx.Crowd = crowd;
+            _ctx.ShownAs = shown;
+            var landed = FightCut.MainOf(events);
+            _ctx.LandedMove = landed != null && landed.Hit ? landed.MoveName : null;
+            _ctx.LandedBy = landed != null ? landed.Actor : -1;
+            bool speak = Matters(events) || _quietTicks >= Balance.CommentaryQuietTicks || (events.Count > 0 && events[0].Tick <= 1);
             var sorted = new List<MatchEvent>(events);
+            // A counter that was itself countered never landed: only the last one is on screen as a move.
+            int last = 0;
+            foreach (var e in events) if (IsNamedCounter(e)) last = Math.Max(last, e.Depth);
+            sorted.RemoveAll(e => IsNamedCounter(e) && e.Depth < last);
             sorted.Sort((a, b) => Priority(b.Type).CompareTo(Priority(a.Type)));
-            var lines = new List<string>();
+            var lines = new List<SpokenLine>();
+            void Add(string text, MatchEventType when, string detail = "") { if (!string.IsNullOrEmpty(text) && !lines.Exists(l => l.Text == text)) lines.Add(new SpokenLine { Text = text, When = when, Detail = detail }); }
+            bool hotTag = false;
+            foreach (var e in events)
+            {
+                if (e.Type == MatchEventType.HotTag) hotTag = true;
+                _bank.NoteHit(e);
+            }
+            // A finisher that ends the match is called before the count, not after it.
+            int fin = sorted.FindIndex(e => e.Type == MatchEventType.Finisher);
+            int end = sorted.FindIndex(e => e.Type == MatchEventType.Pin || e.Type == MatchEventType.Submission || e.Type == MatchEventType.Fall);
+            if (end >= 0 && fin > end) { var f = sorted[fin]; sorted.RemoveAt(fin); sorted.Insert(end, f); }
             foreach (var e in sorted)
             {
                 if (lines.Count >= max) break;
+                if (hotTag && e.Type == MatchEventType.Tag) continue;
+                // The tutorial's two hints hang on a plain tick.
+                if (e.Type == MatchEventType.Tick && _ctx.Tutorial) { Add(FromBank(e), e.Type); continue; }
+                if (!speak) continue;
                 int pr = Priority(e.Type);
                 if (pr == 0) continue;
-                if (lines.Count > 0 && pr < 60) break; // a second line only for big beats
+                bool chairStopped = lines.Count == 1 && lines[0].When == MatchEventType.Weapon && (e.Type == MatchEventType.Counter || e.Type == MatchEventType.Reversal);
+                if (lines.Count > 0 && pr < 60 && !chairStopped) break; // a second line only for big beats, or to say the chair never landed
                 string line = FromBank(e);
-                if (string.IsNullOrEmpty(line)) line = Fallback(e);
-                if (!string.IsNullOrEmpty(line) && !lines.Contains(line)) lines.Add(line);
+                if (string.IsNullOrEmpty(line)) line = CommentaryBank.CapitalizeSentences(Fallback(e));
+                Add(line, e.Type, e.Detail);
             }
-            if (lines.Count == 0 && events.Count > 0) lines.Add(Filler(events));
+            // A quiet moment: what the booth sees at ringside goes in front of one more routine hold.
+            if (_storySaid < Balance.StoryBoothLines && _story.Count > 0 && events.Count > 0 && events[0].Tick >= _storyTick && Priority(sorted[0].Type) <= 45)
+            {
+                int k = _rng.Next(_story.Count);
+                lines.Clear(); Add(_story[k], MatchEventType.Tick);
+                _story.RemoveAt(k); _storySaid++; _storyTick = events[0].Tick + Balance.StoryBoothGapTicks;
+            }
+            _quietTicks = lines.Count > 0 ? 0 : _quietTicks + 1;
             return lines;
         }
 
@@ -101,7 +164,8 @@ namespace Ringside.Presentation
                 int i = e.Actor % 2;
                 return w != null && i < w.Count ? w[i].FinisherName : "finisher";
             }
-            return string.IsNullOrEmpty(e.MoveName) ? "move" : e.MoveName.ToLowerInvariant();
+            if (string.IsNullOrEmpty(e.MoveName)) return "a move";
+            return _ctx.WordsFor(e.MoveName).Split('|')[0];
         }
 
         string Fallback(MatchEvent e)
@@ -111,13 +175,20 @@ namespace Ringside.Presentation
             {
                 case MatchEventType.Pin: return Pick($"ONE! TWO! THREE! {a} wins it!", $"It's over! {a} pins {t}!", $"{a} gets the three count!");
                 case MatchEventType.Submission: return Pick($"{t} TAPS OUT! {a} wins!", $"{a} makes {t} submit!");
-                case MatchEventType.Finisher: return Pick($"{a} hits the {e.MoveName}!", $"THE {e.MoveName.ToUpperInvariant()}! {a} connects!", $"{a} plants {t} with the {e.MoveName}!");
+                case MatchEventType.Fall: return e.Detail == "submission" ? Pick($"{t} taps! {a} takes the fall!") : Pick($"Three! {a} takes the fall!");
+                case MatchEventType.FallStart: return Pick("And we go again!");
+                case MatchEventType.TimeLimit: return Pick($"Time! {a} wins on falls!");
+                case MatchEventType.Overtime: return Pick("Level at time: sudden death!");
+                case MatchEventType.Weapon: return Pick($"{a} has a weapon!");
+                case MatchEventType.Blood: return Pick($"{a} is busted open!");
+                case MatchEventType.Finisher: return Pick($"{a} hits the {e.MoveName}!", $"The {e.MoveName}! {a} connects!", $"{a} plants {t} with the {e.MoveName}!");
                 case MatchEventType.NearFall: return Pick($"Cover! One... two...", $"{a} hooks the leg!", $"{a} goes for the pin!");
+                case MatchEventType.PinSave: return e.Detail == MatchSimulator.PinSaveCutOff ? Pick($"{a} is cut off!") : Pick($"{a} breaks it up!");
                 case MatchEventType.Kickout: return Pick($"{a} KICKS OUT at two!", $"No! {a} survives!", $"Two and a half! {a} is still alive!");
                 case MatchEventType.HotTag: return Pick($"HOT TAG! {a} comes in like a house on fire!", $"There's the tag! {a} is in and rolling!");
                 case MatchEventType.Tag: return Pick($"{a} tags in {t}.", $"Tag made: {t} is legal.");
                 case MatchEventType.Reversal: return Pick($"Reversal! {a} turns it around!", $"{a} reads it and reverses!");
-                case MatchEventType.Counter: return Pick($"{a} counters!", $"{a} blocks and fires back!", $"Not this time: {a} saw it coming.");
+                case MatchEventType.Counter: return Pick($"{a} counters!", $"{a} blocks and fires back!", $"Not this time: {a} saw it coming.", $"{a} turns it aside!", $"{a} is one step ahead!", $"No good: {a} had that read.", $"{a} shuts that down and answers!", $"{t} comes up empty against {a}!", $"{a} slips it and takes over!");
                 case MatchEventType.DoubleTeam: return Pick($"Double-team! {e.MoveName}!", "Both partners in on it!");
                 case MatchEventType.Signature:
                     string sig = !string.IsNullOrEmpty(e.Detail) ? e.Detail : e.MoveName.ToLowerInvariant();
@@ -134,7 +205,7 @@ namespace Ringside.Presentation
                         default: return $"{a} changes tactics.";
                     }
                 case MatchEventType.Interaction:
-                    if (!e.Hit) return Pick($"{a} misses the {MoveLabel(e)}.", $"{t} slips the {MoveLabel(e)}.");
+                    if (!e.Hit) return Pick($"{a} misses with {MoveLabel(e)}.", $"{t} slips away from {MoveLabel(e)}.");
                     if (e.MoveName == MoveCatalog.Taunt.Name) return Pick($"{a} plays to the crowd!", $"{a} soaks it in.");
                     if (e.MoveName == MoveCatalog.Grapple.Name) return Pick($"{a} grinds {t} down with a hold.", $"{a} slows the pace with a grapple.");
                     switch (e.MoveName)
@@ -148,15 +219,13 @@ namespace Ringside.Presentation
                         case "Hip Toss": return Pick($"Hip toss from {a}!", $"{a} tosses {t} over the hip.", $"{t} goes over with a hip toss.");
                         case "Shoulder Block": return Pick($"{a} runs {t} over with a shoulder block.", $"Shoulder block! {a} doesn't budge.", $"{a} drops {t} with a shoulder tackle.");
                     }
-                    return Pick($"{a} with a {MoveLabel(e)}.", $"{MoveLabel(e)} from {a}!", $"{a} lands a {MoveLabel(e)} on {t}.");
+                    {
+                        string m = MoveLabel(e);
+                        return Pick($"{a} with {m}.", $"{m} from {a}!", $"{a} lands {m} on {t}.", $"{a} goes to {m}.", $"{a} catches {t} with {m}.", $"{t} takes {m} from {a}.");
+                    }
                 case MatchEventType.PhaseChange: return e.Detail == "FinishWindow" ? "We're down to the closing stretch!" : "";
                 default: return "";
             }
-        }
-
-        string Filler(IList<MatchEvent> events)
-        {
-            return Pick("Both wrestlers circle.", "A feeling-out moment.", "The crowd waits for the next exchange.", "They lock eyes in the center of the ring.");
         }
 
         static string SplitWords(string s)

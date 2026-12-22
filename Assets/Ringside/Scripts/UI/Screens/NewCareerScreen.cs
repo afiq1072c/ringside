@@ -8,10 +8,32 @@ using UnityEngine.UIElements;
 
 namespace Ringside.UI
 {
-    /// <summary>New Career: name, look, archetype (stat preview + starting-trait pick), manager framing, difficulty, simple mode.</summary>
+    /// <summary>
+    /// New Career, as the last shot of the opening film: a dark screen, the name, the wrestler, one of four types and
+    /// one of two places to start. Everything else (look, trait, move names, difficulty) is one click away and optional.
+    /// Opened from the hub it changes the look of the running career and nothing else.
+    /// </summary>
     public sealed class NewCareerScreen : UiScreen
     {
-        public override bool OnBack() { App.ShowTitle(); return true; }
+        readonly bool _restyle;
+        bool _full;
+
+        public NewCareerScreen(bool restyle = false) => _restyle = restyle;
+
+        public override bool OnBack()
+        {
+            if (_restyle) App.ShowHub();
+            else if (_full) ShowFull(false);
+            else App.ShowTitle();
+            return true;
+        }
+
+        void ShowFull(bool full)
+        {
+            _full = full;
+            ResetScrollOnNextRefresh();
+            Refresh();
+        }
 
         string _name = "";
         string _finisher = "";
@@ -21,9 +43,9 @@ namespace Ringside.UI
         LookChoice _choice = WrestlerLook.ChoiceFromVariant(0);
         Archetype _arch = Archetype.Powerhouse;
         Trait _trait = StartingTraits.Default(Archetype.Powerhouse);
-        ManagerFraming _framing = ManagerFraming.NeverGoodEnough;
         Difficulty _difficulty;
         bool _simple;
+        bool _dojo;
         bool _initialized;
         int _storySeed = Environment.TickCount;
         string _hometown, _dream, _fear, _taunt;
@@ -63,13 +85,26 @@ namespace Ringside.UI
                 _difficulty = App.Settings.DefaultDifficulty;
                 _simple = App.Settings.DefaultSimpleMode;
                 RollStory();
+                if (_restyle) TakeCareerLook();
+                else
+                {
+                    // Unless the player changes them, the type and the look are a surprise each time.
+                    var r = new System.Random(_storySeed);
+                    var types = (Archetype[])Enum.GetValues(typeof(Archetype));
+                    _arch = types[r.Next(types.Length)];
+                    _trait = StartingTraits.Default(_arch);
+                    _look = r.Next(6);
+                    _choice = WrestlerLook.ChoiceFromVariant(_look);
+                }
             }
+            if (_restyle) { BuildRestyle(root); return; }
+            if (!_full) { BuildFilm(root); return; }
             UiKit.Pad(root, 28);
 
             var top = UiKit.Row();
-            top.Add(UiKit.Headline("NEW CAREER", 56));
+            top.Add(UiKit.Headline("LOOK AND MORE", 56));
             top.Add(UiKit.Grow());
-            top.Add(UiKit.Button("Back", App.ShowTitle, UiKit.Paper));
+            top.Add(UiKit.Button("Done", () => ShowFull(false), UiKit.Red, UiKit.Paper, 22));
             root.Add(top);
 
             var scroll = UiKit.Scroll();
@@ -84,11 +119,6 @@ namespace Ringside.UI
             left.style.width = 440; left.style.marginRight = 16;
             cols.Add(left);
             left.Add(UiKit.Section("Your wrestler"));
-            var nameField = UiKit.Field(_name, 28);
-            nameField.RegisterValueChangedCallback(e => _name = e.newValue);
-            left.Add(nameField);
-            left.Add(UiKit.Text("Leave blank for a random ring name.", 13, UiKit.Muted));
-            left.Add(UiKit.Spacer(6));
             left.Add(UiKit.Section("Nickname (optional)"));
             var nickField = UiKit.Field(_nick, 24);
             nickField.RegisterValueChangedCallback(e => _nick = e.newValue);
@@ -120,7 +150,7 @@ namespace Ringside.UI
             left.Add(UiKit.KeyValue("Taunt", _taunt));
             left.Add(UiKit.Button("Reroll story", () => { _storySeed++; RollStory(); Refresh(); }, UiKit.PaperDim, null, 15));
 
-            // ---------------- right: archetype, framing, difficulty
+            // ---------------- right: archetype, difficulty
             var right = UiKit.Column();
             right.style.flexGrow = 1;
             cols.Add(right);
@@ -144,7 +174,7 @@ namespace Ringside.UI
             archStage.style.backgroundColor = new Color(0.86f, 0.82f, 0.95f);
             UiKit.Border(archStage, 3, UiKit.Ink); UiKit.Radius(archStage, 10); UiKit.Pad(archStage, 8);
             archStage.style.marginLeft = 12;
-            archStage.Add(LookPreview.Build(WrestlerLook.FromChoice(_choice, 0), 0.9f, _arch));
+            archStage.Add(LookPreview.Build(WrestlerLook.FromChoice(_choice, 0), 0.9f, _arch, _name?.Trim()));
             blurbRow.Add(archStage);
             archCard.Add(blurbRow);
             var pw = Preview(_arch);
@@ -172,18 +202,6 @@ namespace Ringside.UI
 
             right.Add(GearCard());
 
-            var frameCard = UiKit.Card(UiKit.Paper, 18);
-            right.Add(frameCard);
-            frameCard.Add(UiKit.Section("Who are you to them?"));
-            foreach (ManagerFraming f in Enum.GetValues(typeof(ManagerFraming)))
-            {
-                var ff = f;
-                var b = UiKit.Button("\u201C" + UiFormat.FramingLine(f) + "\u201D", () => { _framing = ff; Refresh(); }, f == _framing ? UiKit.Yellow : UiKit.PaperDim, null, 18);
-                b.style.unityTextAlign = TextAnchor.MiddleLeft;
-                frameCard.Add(b);
-            }
-            frameCard.Add(UiKit.Text("Colors the falls and the Final Match arc.", 13, UiKit.Muted));
-
             var diffCard = UiKit.Card(UiKit.Paper, 18);
             right.Add(diffCard);
             diffCard.Add(UiKit.Section("Difficulty"));
@@ -199,10 +217,91 @@ namespace Ringside.UI
             diffCard.Add(UiKit.Button("Simple mode: " + (_simple ? "ON" : "OFF"), () => { _simple = !_simple; Refresh(); }, _simple ? UiKit.Green : UiKit.PaperDim));
             diffCard.Add(UiKit.Text("Simple mode auto-plays every week and shows only results, stars and highlights. You still choose at every Fall.", 14, UiKit.Muted));
 
-            var go = UiKit.Button("STEP INTO THE RING", StartCareer, UiKit.Red, UiKit.Paper, 30);
-            go.style.minHeight = 70; go.style.marginTop = 6;
-            UiKit.Border(go, 5, UiKit.Ink);
-            right.Add(go);
+        }
+
+        // ------------------------------------------------------------------ the last shot of the film
+
+        static readonly Color Night = new Color(0.035f, 0.035f, 0.065f);
+
+        void BuildFilm(VisualElement root)
+        {
+            root.style.backgroundColor = Night;
+            var middle = UiKit.Column();
+            middle.style.flexGrow = 1;
+            middle.style.alignItems = Align.Center;
+            middle.style.justifyContent = Justify.Center;
+            root.Add(middle);
+
+            var name = UiKit.Field(_name, 28);
+            name.style.fontSize = 44; name.style.minHeight = 76; name.style.width = 620;
+            name.style.unityTextAlign = TextAnchor.MiddleCenter;
+            name.RegisterValueChangedCallback(e => _name = e.newValue);
+            name.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) StartCareer(); }, TrickleDown.TrickleDown);
+            middle.Add(name);
+            middle.Add(UiKit.Text("Your name. Leave it empty and one is picked for you.", 14, UiKit.PaperDim));
+            if (UnityEngine.InputSystem.Gamepad.current == null) name.schedule.Execute(() => { if (name.panel != null) name.Focus(); }).StartingIn((long)Balance.UiScreenInMs);
+
+            var wrestler = LookPreview.Build(WrestlerLook.FromChoice(_choice, 0), 1.35f, _arch, _name?.Trim());
+            wrestler.style.marginTop = 10; wrestler.style.marginBottom = 10;
+            middle.Add(wrestler);
+
+            var types = UiKit.Row();
+            foreach (Archetype a in Enum.GetValues(typeof(Archetype)))
+            {
+                var aa = a;
+                types.Add(UiKit.Button(UiFormat.ArchetypeName(a), () => { if (_arch != aa) { _arch = aa; _trait = StartingTraits.Default(aa); } Refresh(); }, a == _arch ? UiKit.Yellow : UiKit.PaperDim, UiKit.Ink, 20));
+            }
+            middle.Add(types);
+            var blurb = UiKit.Text(UiFormat.ArchetypeBlurb(_arch), 15, UiKit.PaperDim);
+            blurb.style.maxWidth = 620; blurb.style.unityTextAlign = TextAnchor.MiddleCenter;
+            middle.Add(blurb);
+            middle.Add(UiKit.Spacer(16));
+
+            // One click picks where the career starts, and starts it.
+            var start = UiKit.Row();
+            var open = UiKit.Button("START ON THE OPEN ROAD", () => { _dojo = false; StartCareer(); }, UiKit.Red, UiKit.Paper, 24);
+            open.name = PadNav.DefaultFocusName;
+            open.tooltip = "Straight into the backyard scene: take offers, win, climb.";
+            var dojo = UiKit.Button("START AS A YOUNG LION", () => { _dojo = true; StartCareer(); }, UiKit.PaperDim, UiKit.Ink, 24);
+            dojo.tooltip = "The dojo: seniors will mostly beat you, losses cost nothing, and beating your classmate gets you out.";
+            start.Add(open); start.Add(dojo);
+            middle.Add(start);
+
+            var foot = UiKit.Row();
+            foot.style.justifyContent = Justify.Center;
+            foot.style.flexShrink = 0;
+            foot.Add(UiKit.Button("Change the look and more", () => ShowFull(true), Night, UiKit.PaperDim, 15));
+            foot.Add(UiKit.Button("Back", App.ShowTitle, Night, UiKit.PaperDim, 15));
+            root.Add(foot);
+        }
+
+        // ------------------------------------------------------------------ a new look, mid-career
+
+        void TakeCareerLook()
+        {
+            var p = App.Career.Player;
+            _name = p.Name;
+            _arch = p.Archetype;
+            _choice = p.Look != null && p.Look.Custom ? p.Look.Copy() : WrestlerLook.ChoiceFromVariant(p.LookVariant);
+        }
+
+        void BuildRestyle(VisualElement root)
+        {
+            UiKit.Pad(root, 28);
+            var top = UiKit.Row();
+            top.Add(UiKit.Headline("CHANGE YOUR LOOK", 56));
+            top.Add(UiKit.Grow());
+            top.Add(UiKit.Button("Keep the new look", () =>
+            {
+                App.Career.Player.Look = _choice;
+                App.Autosave();
+                App.ShowHub();
+            }, UiKit.Red, UiKit.Paper, 22));
+            top.Add(UiKit.Button("Cancel", () => App.ShowHub(), UiKit.Paper));
+            root.Add(top);
+            var scroll = UiKit.Scroll();
+            root.Add(scroll);
+            scroll.Add(GearCard());
         }
 
         static string BodyName(Archetype a, BodyKind k)
@@ -222,7 +321,7 @@ namespace Ringside.UI
             var stage = new VisualElement();
             stage.style.backgroundColor = new Color(0.86f, 0.82f, 0.95f);
             UiKit.Border(stage, 3, UiKit.Ink); UiKit.Radius(stage, 10); UiKit.Pad(stage, 10);
-            stage.Add(LookPreview.Build(look, 1.15f, _arch));
+            stage.Add(LookPreview.Build(look, 1.15f, _arch, _name?.Trim()));
             top.Add(stage);
 
             var col = UiKit.Column(); col.style.marginLeft = 16; col.style.flexGrow = 1; col.style.flexShrink = 1;
@@ -320,9 +419,9 @@ namespace Ringside.UI
                 LookVariant = _look,
                 Look = _choice,
                 Nickname = (_nick ?? "").Trim(),
-                Framing = _framing,
                 Difficulty = _difficulty,
                 SimpleMode = _simple,
+                YoungLion = _dojo,
                 Hometown = _hometown, Dream = _dream, Fear = _fear, Taunt = _taunt,
             };
             App.StartNewCareer(o);

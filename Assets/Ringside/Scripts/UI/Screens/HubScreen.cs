@@ -7,7 +7,10 @@ using UnityEngine.UIElements;
 
 namespace Ringside.UI
 {
-    public enum HubTab { Career, Booking, Training, Events, World, History, Rivalries, HallOfFame, Record, Saves }
+    public enum HubTab { Career, Booking, Training, World, History }
+
+    /// <summary>The pages under the History tab.</summary>
+    public enum HistorySub { Matches, Timeline, Record, Rivalries, HallOfFame }
 
     /// <summary>
     /// The career hub: top bar (week, quick week, skip time, simple-mode auto week), the telegraphed fall
@@ -17,7 +20,7 @@ namespace Ringside.UI
     {
         public HubTab Tab { get; private set; }
         int _historyPage;
-        bool _historyTimeline;
+        HistorySub _sub;
 
         public HubScreen(HubTab tab) { Tab = tab; }
 
@@ -34,6 +37,7 @@ namespace Ringside.UI
             if (Motion.InputLocked) return;
             bool changed = tab != Tab;
             Tab = tab;
+            if (changed) App.TipsQuiet = false; // the player has moved on from the story
             if (changed) ResetScrollOnNextRefresh();
             if (changed) { if (tab == HubTab.Training) Ringside.Presentation.Music.PlayTraining(); else Ringside.Presentation.Music.PlayHub(); }
             Refresh();
@@ -54,6 +58,13 @@ namespace Ringside.UI
             if (_page == null) return;
             Motion.FadeSlideIn(_page, 24, 0, Balance.UiScreenInMs);
             Motion.Stagger(_page.contentContainer);
+        }
+
+        /// <summary>LB / RB: the tab before or after this one, wrapping round.</summary>
+        public void StepTab(int dir)
+        {
+            var tabs = (HubTab[])Enum.GetValues(typeof(HubTab));
+            Select(tabs[(Array.IndexOf(tabs, Tab) + dir + tabs.Length) % tabs.Length]);
         }
 
         /// <summary>Hub keys: 1..9 pick a tab.</summary>
@@ -86,7 +97,12 @@ namespace Ringside.UI
             page.style.marginLeft = 12; page.style.marginRight = 12;
             _page = page;
             body.Add(page);
-            try { BuildTab(page.contentContainer); }
+            try
+            {
+                var tip = Tip();
+                if (tip != null) page.Add(tip);
+                BuildTab(page.contentContainer);
+            }
             catch (Exception e)
             {
                 Debug.LogException(e);
@@ -103,13 +119,8 @@ namespace Ringside.UI
                 case HubTab.Career: CareerTab(page); break;
                 case HubTab.Booking: BookingTab(page); break;
                 case HubTab.Training: TrainingTab(page); break;
-                case HubTab.Events: EventsTab(page); break;
                 case HubTab.World: WorldTab(page); break;
                 case HubTab.History: HistoryTab(page); break;
-                case HubTab.Rivalries: RivalriesTab(page); break;
-                case HubTab.HallOfFame: HallOfFameTab(page); break;
-                case HubTab.Saves: SavesTab(page); break;
-                case HubTab.Record: RecordTab(page); break;
             }
         }
 
@@ -150,6 +161,8 @@ namespace Ringside.UI
             _popChip = UiKit.Chip("POP " + p.CurrentPopularity(), UiKit.Orange);
             _popChip.tooltip = "Popularity at this tier (0-100). Enough of it (and prestige) gets the next tier calling.";
             sub.Add(_popChip);
+            if (C.IsYoungLion) sub.Add(UiKit.Chip("YOUNG LION", UiKit.Red, UiKit.Paper));
+            else if (C.IsOnExcursion) sub.Add(UiKit.Chip("ON EXCURSION", UiKit.Red, UiKit.Paper));
             if (S.SimpleMode) sub.Add(UiKit.Chip("SIMPLE MODE", UiKit.Teal));
             if (C.VeteransResolve) sub.Add(UiKit.Chip("VETERAN'S RESOLVE", UiKit.Yellow));
             who.Add(sub);
@@ -159,39 +172,18 @@ namespace Ringside.UI
             actions.style.flexWrap = Wrap.NoWrap;
             actions.style.flexShrink = 0;
             actions.style.justifyContent = Justify.FlexEnd;
-            if (S.SimpleMode)
-            {
-                var auto = UiKit.Button("PLAY WEEK (AUTO)", App.DoAutoWeek, UiKit.Red, UiKit.Paper, 22);
-                UiKit.SetButtonBorder(auto, UiKit.Yellow, 3);
-                auto.tooltip = "Simple mode: the week plays itself. Space works too.";
-                actions.Add(auto);
-            }
-            else
-            {
-                var q = UiKit.Button("QUICK WEEK  [Space]", App.DoQuickWeek, UiKit.Yellow, null, 22);
-                q.tooltip = "Let your manager pick a sensible move this week (matches resolve off-screen).";
-                actions.Add(q);
-            }
-            var skip = UiKit.Row();
-            skip.style.flexWrap = Wrap.NoWrap;
-            var skipLabel = UiKit.Text("SKIP WEEKS", 14, UiKit.PaperDim, true);
-            skipLabel.style.letterSpacing = 1.5f; skipLabel.style.marginBottom = Balance.UiSpaceS;
-            skip.Add(skipLabel);
-            foreach (int w in Balance.UiSkipWeekChoices)
-            {
-                int ww = w;
-                var b = UiKit.Button(w + "w", () => App.DoSkip(ww), UiKit.PaperDim, null, 16);
-                b.style.marginLeft = 6; b.style.marginRight = 0;
-                b.style.paddingLeft = 10; b.style.paddingRight = 10;
-                b.tooltip = "Take " + w + " weeks off: wear recovers, no matches. You'll get a WHAT DID I MISS summary.";
-                skip.Add(b);
-            }
-            skip.style.marginRight = 12;
-            actions.Add(skip);
+            var q = UiKit.Button("QUICK WEEK  [Space]", App.DoQuickWeek, UiKit.Yellow, null, 22);
+            InputHints.Bind(q, () => InputHints.For("QUICK WEEK  [Space]", "QUICK WEEK  [X]"));
+            q.tooltip = "Let your manager pick a sensible move this week (matches resolve off-screen).";
+            q.style.marginRight = 12;
+            actions.Add(q);
             actions.Add(UiKit.Button("Save", () =>
             {
                 if (App.Autosave()) App.Toasts.Show("Saved", UiFormat.Week(C.Week), UiKit.Green, Balance.UiShortToastSeconds);
             }, UiKit.Paper, null, 16));
+            var load = UiKit.Button("Load", App.ShowLoad, UiKit.Paper, null, 16);
+            load.tooltip = "Load or delete a saved career. The game also saves by itself after every week.";
+            actions.Add(load);
             actions.Add(UiKit.Button("Settings", () => App.ShowSettings(() => App.ShowHub(Tab)), UiKit.Paper, null, 16));
             var menu = UiKit.Button("Menu", App.ShowGameMenu, UiKit.Paper, null, 16);
             menu.tooltip = "Save, settings, save slots, quit (Esc)";
@@ -254,21 +246,13 @@ namespace Ringside.UI
         {
             var nav = UiKit.Column();
             nav.style.width = 196; nav.style.flexShrink = 0;
-            int events = C.Events.Count + (C.PendingFall != null ? 1 : 0);
             Add(nav, HubTab.Career, "Career");
             Add(nav, HubTab.Booking, "Booking" + (C.Offers.Count > 0 ? "  (" + C.Offers.Count + ")" : ""));
             Add(nav, HubTab.Training, "Training");
-            Add(nav, HubTab.Events, "Events" + (events > 0 ? "  (" + events + ")" : ""));
             Add(nav, HubTab.World, "World");
             Add(nav, HubTab.History, "History");
-            Add(nav, HubTab.Rivalries, "Rivalries");
-            Add(nav, HubTab.HallOfFame, "Hall of Fame");
-            Add(nav, HubTab.Record, "Record");
-            Add(nav, HubTab.Saves, "Save / Load");
             return nav;
         }
-
-        static string KeyLabel(HubTab t) => (int)t == 9 ? "0" : ((int)t + 1).ToString();
 
         static string TabBlurb(HubTab t)
         {
@@ -277,13 +261,8 @@ namespace Ringside.UI
                 case HubTab.Career: return "Your wrestler: stats, health, and the road to the next tier";
                 case HubTab.Booking: return "Match and contract offers. Book one to wrestle this week";
                 case HubTab.Training: return "Train stats, rest, rehab or cut a promo";
-                case HubTab.Events: return "Decisions and story events waiting on you";
                 case HubTab.World: return "Promotions, rivals and the wider wrestling world";
-                case HubTab.History: return "Past weeks and matches";
-                case HubTab.Rivalries: return "Your feuds and how they stand";
-                case HubTab.HallOfFame: return "Legends of past careers";
-                case HubTab.Record: return "Your whole career on one page: record, titles, best matches, rivals, tier history";
-                default: return "Save, load and manage your careers";
+                default: return "Past matches and weeks, your career record, rivalries and the Hall of Fame";
             }
         }
 
@@ -303,22 +282,29 @@ namespace Ringside.UI
                 b.style.borderLeftWidth = 8;
             }
             // Number-key hint (a child label: the button's own text stays the plain tab name).
-            var key = UiKit.Text(KeyLabel(tab), 12, UiKit.Muted, true);
+            var key = UiKit.Text(((int)tab + 1).ToString(), 12, UiKit.Muted, true);
             key.pickingMode = PickingMode.Ignore;
             key.style.position = Position.Absolute;
             key.style.right = 8; key.style.top = 0; key.style.bottom = 0;
             key.style.unityTextAlign = TextAnchor.MiddleCenter;
             key.style.opacity = 0.7f;
             b.Add(key);
-            b.tooltip = TabBlurb(tab) + " (key " + KeyLabel(tab) + ")";
+            b.tooltip = TabBlurb(tab) + " (key " + ((int)tab + 1) + ")";
             nav.Add(b);
         }
 
         VisualElement Feed()
         {
             var feed = UiKit.Card(UiKit.Paper, 12);
-            feed.style.width = 310; feed.style.flexShrink = 0; feed.style.marginBottom = 0;
-            feed.Add(UiKit.Section("Last week"));
+            feed.style.width = C.Events.Count > 0 ? 360 : 310; feed.style.flexShrink = 0; feed.style.marginBottom = 0;
+            var scroll = UiKit.Scroll();
+            feed.Add(scroll);
+            if (C.Events.Count > 0)
+            {
+                scroll.Add(UiKit.Section("Needs a decision", UiKit.Red));
+                foreach (var ev in C.Events) scroll.Add(EventCard(ev));
+            }
+            scroll.Add(UiKit.Section("Last week"));
             if (App.LastWeekDeltas.Count > 0)
             {
                 var chips = UiKit.Row();
@@ -326,11 +312,9 @@ namespace Ringside.UI
                 foreach (var (text, color) in App.LastWeekDeltas)
                 {
                     var c = UiKit.Chip(text, color, UiKit.Paper);
-                    c.style.unityTextOutlineColor = UiKit.Ink;
-                    c.style.unityTextOutlineWidth = 1f;
                     chips.Add(c);
                 }
-                feed.Add(chips);
+                scroll.Add(chips);
             }
             var lines = new List<CareerLogEntry>();
             if (App.LastReport != null && App.LastReport.Log.Count > 0) lines.AddRange(App.LastReport.Log);
@@ -339,8 +323,6 @@ namespace Ringside.UI
                 int from = Math.Max(0, S.History.Count - Balance.UiWeekFeedLines);
                 for (int i = from; i < S.History.Count; i++) lines.Add(S.History[i]);
             }
-            var scroll = UiKit.Scroll();
-            feed.Add(scroll);
             if (lines.Count == 0) scroll.Add(UiKit.Text("Nothing yet. Open Training or Booking and pick this week's move, or press Space for a quick week.", 15, UiKit.Muted));
             int start = Math.Max(0, lines.Count - Balance.UiWeekFeedLines * 2);
             for (int i = lines.Count - 1; i >= start; i--)
@@ -356,7 +338,7 @@ namespace Ringside.UI
             if (last != null)
             {
                 var m = UiKit.Card(last.Won ? UiKit.Yellow : UiKit.PaperDim, 10);
-                m.style.marginTop = 8; m.style.marginBottom = 0;
+                m.style.marginTop = 8; m.style.marginBottom = 0; m.style.flexShrink = 0;
                 m.Add(UiKit.Text("Last match: " + (last.Won ? "WON" : "LOST") + " vs " + last.OpponentName, 15, null, true));
                 m.Add(UiKit.StarRow(last.DisplayStars, 14));
                 m.Add(UiKit.Button("Watch highlights", () => App.WatchHighlights(last), UiKit.Blue, UiKit.Paper, 14));

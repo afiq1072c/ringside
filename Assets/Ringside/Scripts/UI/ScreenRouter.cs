@@ -129,7 +129,8 @@ namespace Ringside.UI
             if (scope == null || scope.panel == null) return;
             var focused = scope.panel.focusController.focusedElement as VisualElement;
             if (focused != null && scope.Contains(focused)) return;
-            var first = scope.Query<Button>().Where(b => b.enabledInHierarchy && b.resolvedStyle.display != DisplayStyle.None).First();
+            var first = scope.Q<Button>(PadNav.DefaultFocusName)
+                        ?? scope.Query<Button>().Where(b => b.enabledInHierarchy && b.resolvedStyle.display != DisplayStyle.None).First();
             first?.Focus();
         }
 
@@ -207,7 +208,7 @@ namespace Ringside.UI
         }
 
         /// <summary>Show a modal (from UiKit.Modal). Pops in; returns it so callers can close it.</summary>
-        public VisualElement PushModal(VisualElement modal)
+        public VisualElement PushModal(VisualElement modal, bool quiet = false)
         {
             HideTip();
             _modals.Add(modal);
@@ -215,6 +216,7 @@ namespace Ringside.UI
             (modal.panel?.focusController.focusedElement as VisualElement)?.Blur(); // nothing behind the card stays focused
             if (UiKit.KeyboardNav) modal.schedule.Execute(EnsureFocus).StartingIn(60);
             var card = modal.Q(className: UiKit.ModalCardClass);
+            if (quiet) return modal; // a film fades itself in, without the click of a card
             UiSound.Play(UiSfx.Open, 0.7f);
             Motion.LockInput(Balance.UiInputLockMs);
             Motion.Run(modal, Balance.UiModalInMs, t =>
@@ -234,7 +236,7 @@ namespace Ringside.UI
         }
 
         /// <summary>Close a modal: it stops taking input at once (a blocker covers it) and shrinks away.</summary>
-        public void CloseModal(VisualElement modal)
+        public void CloseModal(VisualElement modal, bool quiet = false)
         {
             if (modal == null) return;
             bool wasOpen = _modals.Remove(modal);
@@ -246,8 +248,8 @@ namespace Ringside.UI
             modal.Add(blocker);
             modal.SetEnabled(false);
             var card = modal.Q(className: UiKit.ModalCardClass);
-            UiSound.Play(UiSfx.Close, 0.5f);
-            Motion.Run(modal, Balance.UiModalOutMs, t =>
+            if (!quiet) UiSound.Play(UiSfx.Close, 0.5f);
+            Motion.Run(modal, quiet ? Balance.UiModalOutMs * 4f : Balance.UiModalOutMs, t =>
             {
                 modal.style.opacity = 1f - t;
                 if (card != null) Motion.SetScale(card, Mathf.Lerp(1f, 0.95f, t));
@@ -355,6 +357,7 @@ namespace Ringside.UI
 
         public void SetVisible(bool visible)
         {
+            if (visible != Visible) Curtain.Dip(_app.transform); // menus <-> match is a hard cut: dip through black
             Visible = visible;
             _root.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
             if (!visible) HideTip();
@@ -374,7 +377,9 @@ namespace Ringside.UI
                 var a = action;
                 Action click = () => { CloseModal(modal); a?.Invoke(); };
                 if (a == null) cancel = click;
-                row.Add(UiKit.Button(label, click, color));
+                var button = UiKit.Button(label, click, color);
+                if (a == null && buttons.Length > 1) button.name = PadNav.DefaultFocusName;
+                row.Add(button);
             }
             card.Add(row);
             PushModal(modal);
@@ -386,6 +391,61 @@ namespace Ringside.UI
         public void Confirm(string title, string body, string yes, Action onYes, string no = "Go back")
         {
             Message(title, body, (yes, onYes, UiKit.Red), (no, null, UiKit.Paper));
+        }
+    }
+
+    /// <summary>
+    /// A short dip through black over everything (manager UI and match HUD), for the cuts between them. Call it as the
+    /// new picture is put up: it starts black and clears. Never takes input. Skipped with Reduce motion.
+    /// </summary>
+    public static class Curtain
+    {
+        static VisualElement _black;
+        static IVisualElementScheduledItem _fade;
+
+        public static void Dip(Transform parent)
+        {
+            if (Motion.Reduced || parent == null) return;
+            try
+            {
+                if (_black == null || _black.panel == null) _black = Make(parent);
+                if (_black == null) return;
+                var black = _black;
+                _fade?.Pause();
+                black.style.display = DisplayStyle.Flex;
+                black.style.opacity = 1f;
+                _fade = Cinematics.Loop(black, t =>
+                {
+                    float k = Mathf.Clamp01(t * 1000f / Balance.UiCurtainMs);
+                    black.style.opacity = 1f - k * k; // holds dark a beat, then clears
+                    if (k < 1f) return true;
+                    black.style.display = DisplayStyle.None;
+                    return false;
+                });
+            }
+            catch (Exception e) { Debug.LogWarning("[Ringside] curtain: " + e.Message); }
+        }
+
+        static VisualElement Make(Transform parent)
+        {
+            var settings = ScriptableObject.CreateInstance<PanelSettings>();
+            settings.name = "RingsideCurtainPanel";
+            settings.sortingOrder = 200; // above the match HUD's panel (100)
+            settings.clearColor = false;
+            settings.themeStyleSheet = Resources.Load<ThemeStyleSheet>("Ringside/RingsideTheme");
+            var go = new GameObject("Curtain");
+            go.transform.SetParent(parent, false);
+            go.SetActive(false);
+            var doc = go.AddComponent<UIDocument>();
+            doc.panelSettings = settings;
+            go.SetActive(true);
+            var root = doc.rootVisualElement;
+            if (root == null) return null;
+            root.pickingMode = PickingMode.Ignore;
+            var black = UiKit.Fill(new VisualElement { pickingMode = PickingMode.Ignore });
+            black.style.backgroundColor = Color.black;
+            root.Add(black);
+            return black;
         }
     }
 }

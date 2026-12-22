@@ -9,7 +9,7 @@ namespace Ringside.UI
     /// <summary>
     /// Tiny helper for code-built UI Toolkit screens in the Ringside style: bold flat colors on a dark
     /// backdrop, paper cards with a thick ink outline and a darker "shadow" bottom edge, a modern body face
-    /// (Outfit) and a condensed display face (Bebas Neue) for headlines and big buttons. Not a UI framework: shorthand.
+    /// (Outfit) and a blocky pixel display face (Jersey 10) for headlines and big buttons. Not a UI framework: shorthand.
     /// Everything is styled inline; the theme stylesheet only supplies control internals (text field, scroller).
     /// All Labels/Buttons have rich text OFF: text from the sim/career is shown verbatim.
     /// Buttons animate (hover lift, press squash, keyboard focus ring) and ignore clicks while a screen transition runs.
@@ -60,7 +60,7 @@ namespace Ringside.UI
         static readonly StyleFontDefinition[] _defs = new StyleFontDefinition[4];
         static readonly bool[] _hasDef = new bool[4];
 
-        /// <summary>Outfit (body: regular / semibold / bold) and Bebas Neue (display), both SIL OFL, from Resources/Ringside/Fonts.
+        /// <summary>Outfit (body: regular / semibold / bold) and Jersey 10 (display), both SIL OFL, from Resources/Ringside/Fonts.
         /// Each becomes a dynamic SDF FontAsset; missing glyphs fall back to the body face, then LegacyRuntime.</summary>
         static void LoadFonts()
         {
@@ -71,7 +71,7 @@ namespace Ringside.UI
             var body = MakeAsset("Outfit-Regular");
             var semi = MakeAsset("Outfit-SemiBold");
             var bold = MakeAsset("Outfit-Bold");
-            var display = MakeAsset("BebasNeue-Regular");
+            var display = MakeAsset("Jersey10-Regular");
             AddFallbacks(body, legacy);
             AddFallbacks(semi, body, legacy);
             AddFallbacks(bold, body, legacy);
@@ -163,6 +163,7 @@ namespace Ringside.UI
             host.SetActive(false);
             var doc = host.AddComponent<UIDocument>();
             doc.panelSettings = _panelSettings;
+            host.AddComponent<PadGuard>();
             doc.sortingOrder = sortOrder;
             host.SetActive(wasActive);
             var root = doc.rootVisualElement;
@@ -208,7 +209,7 @@ namespace Ringside.UI
         {
             var l = Title(text, size, color ?? Yellow);
             l.style.unityTextOutlineColor = Ink;
-            l.style.unityTextOutlineWidth = size >= 80 ? 4 : 3;
+            l.style.unityTextOutlineWidth = size >= 80 ? 2.5f : 1.5f;
             return l;
         }
 
@@ -322,7 +323,7 @@ namespace Ringside.UI
             b.style.backgroundColor = bg;
             float lift = live && st.Hover && !st.Down ? -Balance.UiButtonLiftPx : live && st.Down ? 1f : 0f;
             b.style.translate = new Translate(0, lift);
-            b.style.scale = new Scale(live && st.Down ? new Vector3(Balance.UiButtonPressScaleX, Balance.UiButtonPressScaleY, 1) : Vector3.one);
+            b.style.scale = new Scale(live && st.Down ? new Vector3(Balance.UiButtonPressScaleX, Balance.UiButtonPressScaleY, 1) : st.Focus ? new Vector3(1.04f, 1.04f, 1) : Vector3.one);
             var edge = st.Focus ? Focus : st.Border;
             b.style.borderTopColor = edge; b.style.borderLeftColor = edge; b.style.borderRightColor = edge; b.style.borderBottomColor = edge;
         }
@@ -403,7 +404,7 @@ namespace Ringside.UI
 
         public static Label Chip(string text, Color bg, Color? fg = null)
         {
-            var c = Text(text, 13, fg ?? Ink, true);
+            var c = Text(text, 15, fg ?? Ink, true);
             c.style.backgroundColor = bg;
             Border(c, 2, Ink);
             Radius(c, 9);
@@ -519,6 +520,12 @@ namespace Ringside.UI
         {
             var row = Row();
             row.style.flexWrap = Wrap.NoWrap;
+            // A dark strip behind them: yellow stars on a yellow card (a won match) looked empty.
+            row.style.backgroundColor = Ink;
+            row.style.alignSelf = Align.FlexStart;
+            row.style.paddingLeft = size * 0.2f; row.style.paddingRight = size * 0.2f;
+            row.style.paddingTop = size * 0.28f; row.style.paddingBottom = size * 0.28f;
+            Radius(row, 6);
             for (int i = 0; i < 5; i++)
             {
                 double f = Math.Max(0, Math.Min(1, stars - i));

@@ -60,6 +60,7 @@ namespace Ringside.Presentation
             EnsureEventSystem();
 
             var root = _doc.rootVisualElement;
+            Ringside.UI.PadNav.Guard(root);
             Fill(root);
             root.pickingMode = PickingMode.Ignore;
             if (Font != null) root.style.unityFontDefinition = new StyleFontDefinition(FontDefinition.FromFont(Font));
@@ -146,6 +147,12 @@ namespace Ringside.Presentation
             if (minWidth > 0) b.style.minWidth = minWidth;
             b.RegisterCallback<MouseEnterEvent>(_ => { if (b.enabledSelf) b.style.backgroundColor = Color.Lerp(c, Color.white, 0.2f); });
             b.RegisterCallback<MouseLeaveEvent>(_ => b.style.backgroundColor = c);
+            b.RegisterCallback<PointerDownEvent>(_ => b.style.scale = new Scale(new Vector3(Balance.UiButtonPressScaleX, Balance.UiButtonPressScaleY, 1)), TrickleDown.TrickleDown);
+            b.RegisterCallback<PointerUpEvent>(_ => b.style.scale = new Scale(Vector3.one));
+            b.RegisterCallback<PointerLeaveEvent>(_ => b.style.scale = new Scale(Vector3.one));
+            // Controller / keyboard focus ring.
+            b.RegisterCallback<FocusInEvent>(_ => { if (Ringside.UI.UiKit.KeyboardNav) Border(b, 4, Ringside.UI.UiKit.Focus); });
+            b.RegisterCallback<FocusOutEvent>(_ => Border(b, 3, Ink));
             return b;
         }
 

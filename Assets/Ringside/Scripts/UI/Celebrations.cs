@@ -42,7 +42,7 @@ namespace Ringside.UI
             var list = new List<Celebration>();
             if (c == null || log == null) return list;
             var p = c.Player;
-            string[] order = { "TIER_UP", "TITLE_WIN", "TOURNAMENT_WIN", "COMEBACK", "MILESTONE", "SIGN" };
+            string[] order = { "TIER_UP", "GRADUATION", "PERSONA", "TITLE_WIN", "TOURNAMENT_WIN", "COMEBACK", "MILESTONE", "SIGN" };
             foreach (var type in order)
             {
                 foreach (var e in log)
@@ -72,6 +72,24 @@ namespace Ringside.UI
                                     Balance.UiColdOpenShotSeconds + 0.4f, "NEXT: " + UiFormat.TierName(p.Tier).ToUpperInvariant()));
                             }
                             break;
+                        case "GRADUATION":
+                            cel.Kicker = "THE DOJO";
+                            cel.Headline = "GRADUATED!";
+                            cel.Sub = p.Name.ToUpperInvariant();
+                            cel.Accent = UiKit.Yellow;
+                            cel.Still = "graduation";
+                            cel.StillShot = new Shot(1.20f, 0.46f, 0.56f, 1.08f, 0.52f, 0.46f);
+                            cel.ColdOpen.Add((cel.Still, new Shot(1.06f, 0.50f, 0.50f, 1.22f, 0.50f, 0.50f), 5f, "THE LAST DAY AT THE DOJO"));
+                            break;
+                        case "PERSONA":
+                            cel.Kicker = "BACK FROM ABROAD";
+                            cel.Headline = "THE RETURN";
+                            cel.Sub = string.IsNullOrEmpty(p.Nickname) ? p.Name.ToUpperInvariant() : p.Nickname.ToUpperInvariant();
+                            cel.Accent = UiKit.Purple;
+                            cel.Still = "return_home";
+                            cel.StillShot = new Shot(1.10f, 0.50f, 0.46f, 1.28f, 0.50f, 0.52f);
+                            cel.ColdOpen.Add((cel.Still, new Shot(1.06f, 0.50f, 0.50f, 1.22f, 0.50f, 0.50f), 5f, "HOME AGAIN"));
+                            break;
                         case "TITLE_WIN":
                             cel.Kicker = "AND NEW";
                             cel.Headline = "CHAMPION!";
@@ -91,16 +109,18 @@ namespace Ringside.UI
                             cel.Headline = "WINNER!";
                             cel.Sub = c.Save.Tournament != null && !string.IsNullOrEmpty(c.Save.Tournament.Name) ? c.Save.Tournament.Name.ToUpperInvariant() : "";
                             cel.Accent = UiKit.Yellow;
-                            cel.Still = Cinematics.TitleWinKneel;
+                            cel.Still = "tournament";
                             cel.StillShot = new Shot(1.12f, 0.46f, 0.56f, 1.28f, 0.50f, 0.42f);
+                            cel.ColdOpen.Add((cel.Still, new Shot(1.06f, 0.50f, 0.50f, 1.24f, 0.50f, 0.50f), 4.5f, "LAST ONE STANDING"));
                             break;
                         case "COMEBACK":
                             cel.Kicker = "AGAINST THE ODDS";
                             cel.Headline = "THE COMEBACK";
                             cel.Sub = p.Name.ToUpperInvariant();
                             cel.Accent = UiKit.Orange;
-                            cel.Still = Cinematics.TitleWinKneel;
+                            cel.Still = "comeback";
                             cel.StillShot = new Shot(1.30f, 0.54f, 0.40f, 1.14f, 0.50f, 0.50f);
+                            cel.ColdOpen.Add((cel.Still, new Shot(1.06f, 0.50f, 0.50f, 1.22f, 0.50f, 0.50f), 5f, "THEY SAID IT WAS OVER"));
                             break;
                         case "MILESTONE":
                             cel.Kicker = "MILESTONE";
@@ -115,6 +135,9 @@ namespace Ringside.UI
                             cel.Headline = "SIGNED!";
                             cel.Sub = ContractLine(c);
                             cel.Accent = UiKit.Green;
+                            cel.Still = "signed";
+                            cel.StillShot = new Shot(1.10f, 0.50f, 0.50f, 1.24f, 0.50f, 0.50f);
+                            cel.ColdOpen.Add((cel.Still, new Shot(1.06f, 0.50f, 0.50f, 1.20f, 0.50f, 0.50f), 4f, "ON THE DOTTED LINE"));
                             break;
                     }
                     AddCounters(cel, c, before);
@@ -236,7 +259,7 @@ namespace Ringside.UI
             headWrap.Add(band);
             var head = UiKit.Headline(cel.Headline, 104, UiKit.Paper);
             head.style.unityTextAlign = TextAnchor.MiddleCenter;
-            head.style.unityTextOutlineWidth = 5;
+            head.style.unityTextOutlineWidth = 2.5f;
             head.style.marginBottom = 0;
             headWrap.Add(head);
             col.Add(headWrap);
@@ -247,7 +270,7 @@ namespace Ringside.UI
                 sub = UiKit.Title(cel.Sub, 34, UiKit.Yellow);
                 sub.style.unityTextAlign = TextAnchor.MiddleCenter;
                 sub.style.unityTextOutlineColor = UiKit.Ink;
-                sub.style.unityTextOutlineWidth = 2;
+                sub.style.unityTextOutlineWidth = 1.5f;
                 sub.style.marginTop = 18;
                 col.Add(sub);
             }
@@ -277,23 +300,32 @@ namespace Ringside.UI
             var cont = UiKit.Button("Continue", done, UiKit.Yellow, null, 26);
             cont.style.minWidth = 240;
             cont.style.marginRight = 0;
+            cont.SetEnabled(false); // so Enter can't press it while it is still hidden behind the cold open
             col.Add(cont);
 
             // While the cold open runs, Esc (like a click) jumps to the card instead of closing it.
             Action skipCold = null;
             app.Router.SetDismiss(overlay, () => { if (skipCold != null) skipCold(); else done(); });
             int mine = ++_latest;
+            bool tierUp = cel.Kicker == "PROMOTION";
             overlay.RegisterCallback<DetachFromPanelEvent>(_ =>
             {
                 if (mine != _latest) return;
                 Ringside.Presentation.Music.Duck(1f);
+                if (tierUp) // the fanfare is over: back to the hub, in its new tier's song
+                {
+                    if (app.Career != null) Ringside.Presentation.Music.HubTier = app.Career.Player.Tier;
+                    Ringside.Presentation.Music.PlayHub();
+                }
                 Ringside.Presentation.Music.StopCrowdBed();
             });
 
             // Motion: everything is created in its final state; the tweens below only animate towards it.
             Action reveal = () =>
             {
-                Ringside.Presentation.Music.Duck(Balance.UiCelebrateMusicDuck);
+                cont.schedule.Execute(() => { cont.SetEnabled(true); if (UiKit.KeyboardNav) cont.Focus(); }).ExecuteLater(100);
+                if (tierUp) Ringside.Presentation.Music.PlayTierUp(); // promotion: the score's own fanfare, full volume
+                else Ringside.Presentation.Music.Duck(Balance.UiCelebrateMusicDuck);
                 UiSound.Play(UiSfx.Fanfare);
                 Motion.Run(rays, 900f, t => { Motion.SetScale(rays, Mathf.Lerp(0.2f, 1f, t)); rays.style.opacity = t; }, null, Motion.OutCubic);
                 if (!Motion.Reduced)
@@ -322,24 +354,24 @@ namespace Ringside.UI
             };
             Interstitials.OnAttach(overlay, () =>
             {
-                if (cel.ColdOpen.Count == 0 || Motion.Reduced) { reveal(); return; }
-                skipCold = PlayColdOpen(overlay, cel, () => { skipCold = null; reveal(); });
+                if (cel.ColdOpen.Count == 0 || Motion.Reduced || !CareerScenes.ShouldPlay(app, cel.Still)) { reveal(); return; }
+                skipCold = PlayShots(overlay, cel.ColdOpen, () => { skipCold = null; reveal(); });
             });
             return overlay;
         }
 
         /// <summary>
-        /// The cel's shots, full screen with letterbox and a caption, crossfading under a murmuring crowd; then a white
+        /// Cutscene shots, full screen with letterbox and a caption, crossfading under a murmuring crowd; then a white
         /// flash into the card. Click, Space or Enter goes straight there. Returns the skip action; `then` runs once.
         /// </summary>
-        static Action PlayColdOpen(VisualElement overlay, Celebration cel, Action then)
+        public static Action PlayShots(VisualElement overlay, List<(string still, Shot move, float seconds, string caption)> shots, Action then)
         {
             var stage = UiKit.Fill(new VisualElement { name = "ColdOpen", pickingMode = PickingMode.Position });
             stage.style.backgroundColor = Color.black;
             stage.style.overflow = Overflow.Hidden;
             var layers = new List<(VisualElement layer, StillView view, float start, float length)>();
             float cursor = 0f, x = Balance.UiColdOpenCrossfadeSeconds;
-            foreach (var shot in cel.ColdOpen)
+            foreach (var shot in shots)
             {
                 var view = new StillView(shot.still, shot.move);
                 if (!view.HasImage) continue;
@@ -353,7 +385,7 @@ namespace Ringside.UI
                     cap.style.left = 0; cap.style.right = 0; cap.style.bottom = Length.Percent(12);
                     cap.style.unityTextAlign = TextAnchor.MiddleCenter;
                     cap.style.unityTextOutlineColor = UiKit.Ink;
-                    cap.style.unityTextOutlineWidth = 4;
+                    cap.style.unityTextOutlineWidth = 2;
                     cap.style.letterSpacing = 6;
                     layer.Add(cap);
                 }
@@ -371,6 +403,7 @@ namespace Ringside.UI
                 bar.style.backgroundColor = Color.black;
                 stage.Add(bar);
             }
+            stage.AddToClassList(PadNav.OwnPadClass);
             overlay.Add(stage);
 
             bool finished = false;
@@ -404,14 +437,16 @@ namespace Ringside.UI
                 if (finished) return false;
                 if (opened < 0f) opened = t;
                 var kb = UnityEngine.InputSystem.Keyboard.current;
-                if (t - opened > 0.35f && kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) { finish(); return false; }
+                var pad = UnityEngine.InputSystem.Gamepad.current;
+                if (t - opened > 0.35f && ((kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) ||
+                    (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame || pad.startButton.wasPressedThisFrame)))) { finish(); return false; }
                 for (int i = 0; i < layers.Count; i++)
                 {
                     var l = layers[i];
                     float lt = t - opened - l.start;
                     l.layer.style.opacity = Mathf.Clamp01(lt / x);
                     if (lt >= 0f) l.view.Set(Mathf.Clamp01(lt / l.length));
-                    if (lt >= 0f && i > lastShot) { lastShot = i; UiSound.Play(UiSfx.Whoosh, 0.5f); }
+                    if (lt >= 0f && i > lastShot) { lastShot = i; l.view.Restart(); UiSound.Play(UiSfx.Whoosh, 0.5f); }
                 }
                 if (t - opened >= total) { finish(); return false; }
                 return true;

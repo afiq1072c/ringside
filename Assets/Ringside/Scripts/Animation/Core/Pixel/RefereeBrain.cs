@@ -520,9 +520,9 @@ namespace Ringside.Animation.Pixel
         /// Camera help: move <paramref name="fx"/>, <paramref name="fy"/> (the follow point, screen px) just enough that the referee
         /// stays inside the frame with a margin (he is counting); unchanged when he already is.
         /// </summary>
-        public void KeepInView(ref float fx, ref float fy)
+        public void KeepInView(ref float fx, ref float fy, float viewW = Balance.PixelViewWidth, float viewH = Balance.PixelViewHeight)
         {
-            float hw = Balance.PixelViewWidth / 2f - Balance.PixelRefFrameMarginX, hh = Balance.PixelViewHeight / 2f - Balance.PixelRefFrameMarginY;
+            float hw = Math.Max(0f, viewW / 2f - Balance.PixelRefFrameMarginX), hh = Math.Max(0f, viewH / 2f - Balance.PixelRefFrameMarginY);
             float headY = Y - 30f; // keep the body, not just the feet
             fx = Math.Max(X - hw, Math.Min(X + hw, fx));
             fy = Math.Max(Math.Max(Y, headY) - hh, Math.Min(Math.Min(Y, headY) + hh, fy));

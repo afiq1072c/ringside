@@ -40,7 +40,8 @@ namespace Ringside.Career
 
     public enum CareerEventKind
     {
-        Flavor, RivalHandshake, VeteranTrait, Sponsor, Media, RivalManagerTaunt, PartnerBetrayal, FinalMatchDecision, PromoterDinner,
+        Flavor, RivalHandshake, VeteranTrait, Sponsor, Media, RivalManagerTaunt, PartnerBetrayal, FinalMatchDecision, PromoterDinner, ExcursionOffer, ExcursionReturn,
+        StableInvite, StableChallenge, YearGoal,
     }
 
     public enum MilestoneType { FirstTitle, HundredthMatch, FirstFiveStar, FirstGrudgeMatch, ComebackFromRetirement, Comeback }
@@ -65,6 +66,8 @@ namespace Ringside.Career
         public int Head, Gear, Body;
         public bool CustomPads;
         public int Pads;
+
+        public LookChoice Copy() => (LookChoice)MemberwiseClone();
     }
 
     /// <summary>The player's wrestler: template + all mutable career numbers.</summary>
@@ -85,6 +88,8 @@ namespace Ringside.Career
         public FinishType FinisherType = FinishType.Pinfall;
         /// <summary>Named signature move ("" in older saves: filled from the archetype on load).</summary>
         public string SignatureName = "";
+        /// <summary>Move names the player favors (the moveset picker; empty = the archetype's usual mix).</summary>
+        public List<string> Favorites = new List<string>();
         // Narrative traits (never mechanical)
         public string Hometown = "";
         public string Dream = "";
@@ -185,6 +190,10 @@ namespace Ringside.Career
         public MatchConfig Config = new MatchConfig();
         public bool TitleChanged;
         public bool Tutorial;
+        /// <summary>What the player wore, so a replay shows the same wrestler (false in older saves).</summary>
+        public bool HasPlayerLook;
+        public LookChoice PlayerLook = new LookChoice();
+        public int PlayerLookVariant;
     }
 
     [Serializable]
@@ -264,6 +273,8 @@ namespace Ringside.Career
         public bool IsReSign;
         /// <summary>A title shot won in a #1 contender match.</summary>
         public bool Earned;
+        /// <summary>Special rules for a booked match (older saves: a normal one-fall match).</summary>
+        public Ringside.Sim.MatchStipulation Stipulation;
         public string Headline = "";
         public string Description = "";
     }
@@ -371,6 +382,43 @@ namespace Ringside.Career
         public int SharedWins, SharedLosses;
     }
 
+    /// <summary>The player's faction. All defaults = none, so older saves load unchanged.
+    /// While Active is false, a filled member list is an invitation not yet answered.</summary>
+    [Serializable]
+    public sealed class StableState
+    {
+        public bool Active;
+        public string Name = "";
+        /// <summary>"" when the player leads.</summary>
+        public string LeaderId = "";
+        public bool PlayerLeads;
+        /// <summary>The player's stablemates (the player is not listed).</summary>
+        public List<string> MemberIds = new List<string>();
+        public string RivalName = "";
+        public List<string> RivalIds = new List<string>();
+        /// <summary>0..100: how much the group still wants you.</summary>
+        public int Standing;
+        public int JoinedWeek;
+        /// <summary>Week the last stable ended.</summary>
+        public int LastWeek = -1000;
+        public int Betrayals;
+        public int LastAttackWeek = -1000;
+        /// <summary>Who turned on you, walked out, or was walked out on, last.</summary>
+        public string LastTurnName = "";
+    }
+
+    /// <summary>This year's goal at the top tier. All defaults = none, so older saves load unchanged.</summary>
+    [Serializable]
+    public sealed class GoalState
+    {
+        public bool Active;
+        public string Kind = "";
+        public int Progress, Target;
+        public int EndWeek;
+        public int NextOfferWeek;
+        public int Completed;
+    }
+
     [Serializable]
     public sealed class ProtegeState
     {
@@ -454,6 +502,66 @@ namespace Ringside.Career
         public bool FinalMatchBooked;
     }
 
+    /// <summary>The optional Young Lion phase. All defaults = off, so older saves load unchanged.</summary>
+    [Serializable]
+    public sealed class YoungLionState
+    {
+        public bool Active;
+        public bool Graduated;
+        public int Matches;
+        public int Wins;
+        public double Respect;
+        public double TotalStars;
+        /// <summary>The other rookie in the class: the dojo's own rivalry.</summary>
+        public string ClassmateId = "";
+        public int ClassmateWins;
+    }
+
+    [Serializable]
+    public sealed class BookerState
+    {
+        /// <summary>The last week with something big in it.</summary>
+        public int LastBigWeek;
+        public int LastIdea = -1;
+        public string SeriesOpponentId = "";
+        public int SeriesWins;
+        public int SeriesLosses;
+    }
+
+    [Serializable]
+    public sealed class SeasonState
+    {
+        public bool Active;
+        public int Number;
+        public string Kind = "";
+        public int Progress, Target;
+        public int EndWeek;
+        public int Tier;
+        public int StartPopularity;
+        /// <summary>A title match came up this season (no blame for missing a chance that never came).</summary>
+        public bool HadChance;
+        public int Met, Missed;
+    }
+
+    [Serializable]
+    public sealed class EventTally
+    {
+        public string Key = "";
+        public int Count;
+        public int LastWeek;
+    }
+
+    [Serializable]
+    public sealed class ExcursionState
+    {
+        public bool Active;
+        public bool Done;
+        public int EndWeek;
+        public int Matches;
+        public int Wins;
+        public double TotalStars;
+    }
+
     /// <summary>One save slot. Everything mutable about a career.</summary>
     [Serializable]
     public sealed class CareerSave
@@ -473,7 +581,11 @@ namespace Ringside.Career
         public List<MatchRecord> MatchHistory = new List<MatchRecord>();
         public List<string> NotableHistory = new List<string>();
         public List<MilestoneRecord> Milestones = new List<MilestoneRecord>();
+        /// <summary>News and event lines used lately (TemplateComposer.History).</summary>
+        public List<string> RecentText = new List<string>();
         public List<bool> TierIntroShown = new List<bool> { false, false, false, false };
+        /// <summary>When each kind of cutscene last played (see <see cref="CutsceneCooldowns"/>).</summary>
+        public List<SceneStamp> Scenes = new List<SceneStamp>();
         public int FallCycleCount;
         public FallState Fall = new FallState();
         public Contract Contract = new Contract();
@@ -488,6 +600,8 @@ namespace Ringside.Career
         public int LastTagTitleShotWeek = -1000;
         public MarkedManState MarkedMan = new MarkedManState();
         public TagPartnerState Partner = new TagPartnerState();
+        public StableState Stable = new StableState();
+        public GoalState Goal = new GoalState();
         public ProtegeState Protege = new ProtegeState();
         public List<HallOfFameEntry> HallOfFame = new List<HallOfFameEntry>();
         public List<CareerEvent> Events = new List<CareerEvent>();
@@ -495,6 +609,8 @@ namespace Ringside.Career
         public TournamentState Tournament = new TournamentState();
         public FinalRunState FinalRun = new FinalRunState();
         public DreamMatchState Dream = new DreamMatchState();
+        public YoungLionState YoungLion = new YoungLionState();
+        public ExcursionState Excursion = new ExcursionState();
         public int BadRollStreak;
         public int VeteranTraitOffered;
         public bool ComebackPending;
@@ -511,5 +627,11 @@ namespace Ringside.Career
         public int ShowdownWeeksReady;
         /// <summary>0 = not played, 1 = the player won it, -1 = the player lost it.</summary>
         public int ShowdownResult;
+        public StoryState Story = new StoryState();
+        public BookerState Booker = new BookerState();
+        public SeasonState Season = new SeasonState();
+        public int LastSentDownWeek = -1000;
+        /// <summary>How often each small event has come, and when (see CareerManager.Variety).</summary>
+        public List<EventTally> Tallies = new List<EventTally>();
     }
 }

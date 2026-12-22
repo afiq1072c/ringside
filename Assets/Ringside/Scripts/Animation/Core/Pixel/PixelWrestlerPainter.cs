@@ -54,10 +54,10 @@ namespace Ringside.Animation.Pixel
         {
             switch (a)
             {
-                case Archetype.Powerhouse: return new PixelBuild { Scale = 1.05f, Chest = 7.6f, Waist = 6.4f, Arm = 2.1f, Hand = 2.4f, Thigh = 2.7f, Shin = 2.2f, HeadRx = 3.7f, HeadRy = 4.2f };
-                case Archetype.HighFlyer: return new PixelBuild { Scale = 0.95f, Chest = 5.4f, Waist = 4.2f, Arm = 1.5f, Hand = 1.9f, Thigh = 2.0f, Shin = 1.6f, HeadRx = 3.5f, HeadRy = 4.1f };
-                case Archetype.Showman: return new PixelBuild { Scale = 1.0f, Chest = 6.5f, Waist = 5.2f, Arm = 1.8f, Hand = 2.1f, Thigh = 2.3f, Shin = 1.9f, HeadRx = 3.6f, HeadRy = 4.2f };
-                default: return new PixelBuild { Scale = 1.0f, Chest = 6.0f, Waist = 4.8f, Arm = 1.7f, Hand = 2.0f, Thigh = 2.2f, Shin = 1.8f, HeadRx = 3.6f, HeadRy = 4.2f };
+                case Archetype.Powerhouse: return new PixelBuild { Scale = 1.05f, Chest = 7.6f, Waist = 6.4f, Arm = 2.4f, Hand = 2.6f, Thigh = 2.7f, Shin = 2.2f, HeadRx = 3.7f, HeadRy = 4.2f };
+                case Archetype.HighFlyer: return new PixelBuild { Scale = 0.95f, Chest = 5.4f, Waist = 4.2f, Arm = 1.75f, Hand = 2.1f, Thigh = 2.0f, Shin = 1.6f, HeadRx = 3.5f, HeadRy = 4.1f };
+                case Archetype.Showman: return new PixelBuild { Scale = 1.0f, Chest = 6.5f, Waist = 5.2f, Arm = 2.1f, Hand = 2.3f, Thigh = 2.3f, Shin = 1.9f, HeadRx = 3.6f, HeadRy = 4.2f };
+                default: return new PixelBuild { Scale = 1.0f, Chest = 6.0f, Waist = 4.8f, Arm = 2.0f, Hand = 2.2f, Thigh = 2.2f, Shin = 1.8f, HeadRx = 3.6f, HeadRy = 4.2f };
             }
         }
     }
@@ -129,10 +129,17 @@ namespace Ringside.Animation.Pixel
         public static Dictionary<string, PixelCanvas> PaintAll(PixelLook look)
         {
             var d = new Dictionary<string, PixelCanvas>(StringComparer.OrdinalIgnoreCase);
-            foreach (var n in PixelPoseMap.SpriteNames) d[n] = Paint(look, n);
-            var motion = PixelMotionLibrary.Active;
-            if (motion != null) foreach (var n in motion.ShownNames) d[n] = motion.Paint(look, n);
+            foreach (var n in AllSpriteNames()) d[n] = Paint(look, n);
             return d;
+        }
+
+        /// <summary>Every sprite name a wrestler has: the pose map's, plus the baked motion frames.</summary>
+        public static HashSet<string> AllSpriteNames()
+        {
+            var names = new HashSet<string>(PixelPoseMap.SpriteNames, StringComparer.OrdinalIgnoreCase);
+            var motion = PixelMotionLibrary.Active;
+            if (motion != null) names.UnionWith(motion.ShownNames);
+            return names;
         }
 
         public static PixelCanvas Paint(PixelLook look, string spriteName)
@@ -148,10 +155,29 @@ namespace Ringside.Animation.Pixel
         public static PixelCanvas PaintSkeleton(PixelLook look, PixelSkeleton pose)
         {
             var idx = PaintIndices(look, pose);
+            if (!look.Referee) GearTrim(idx, N, N);
             var pal = Palette(look);
             var c = new PixelCanvas(N, N);
             for (int i = 0; i < idx.Length; i++) if (idx[i] != None) c.Pixels[i] = pal[idx[i]];
             return c;
+        }
+
+        /// <summary>
+        /// Gear edges a match-sized sprite can still carry, to match the life-size cutscene art: a white line round
+        /// the top of each boot and a light waistband on the trunks, wherever bare skin meets them. Colour only; the
+        /// silhouette and every pose are unchanged. <paramref name="idx"/> holds palette indices.
+        /// </summary>
+        public static void GearTrim(byte[] idx, int w, int h)
+        {
+            for (int y = h - 1; y > 0; y--) // bottom up, so a trimmed pixel never counts as skin for the one below
+                for (int x = 0; x < w; x++)
+                {
+                    int i = y * w + x;
+                    byte above = idx[i - w];
+                    if (above != Skin && above != SkinShade && above != SkinLight) continue;
+                    if (idx[i] == Boot || idx[i] == BootShade || idx[i] == Pad) idx[i] = idx[i] == BootShade ? WhiteShade : White;
+                    else if (idx[i] == Trunk) idx[i] = TrunkLight;
+                }
         }
 
         /// <summary>
@@ -240,8 +266,16 @@ namespace Ringside.Animation.Pixel
             bool r = look.Referee;
             var b = r ? PixelBuild.Referee : PixelBuild.For(look.Archetype);
             var s = pose.Scale(b.Scale);
+            // Big shoulders swallow the head: drop them a little and push the head out, so a neck shows.
+            if (!r && look.BodyResolved == PixelBody.Heavy)
+            {
+                var up = (s.Neck - s.Pelvis).Normalized;
+                s.ShB = s.ShB - up * 2f; s.ShF = s.ShF - up * 2f;
+                s.Head += up * 1f;
+                s.Neck = s.Neck - up * 1.5f;
+            }
             var dst = new byte[N * N];
-            if (s.View != PixelView.Side) { PaintFacing(dst, look, s, b); if (r) Stripes(dst); return dst; }
+            if (s.View != PixelView.Side) { PaintFacing(dst, look, s, b); if (r) { Stripes(dst); Uniform(dst); } return dst; }
 
             // Back arm, back leg (shaded: depth), body + head, front leg, front arm.
             bool tights = look.Tights || r;
@@ -252,8 +286,23 @@ namespace Ringside.Animation.Pixel
             var lf = new Layer(); Leg(lf, s.HipF, s.KnF, s.AnF, b, tights, s.ToesDown, r); Composite(dst, lf, false);
             var af = new Layer(); Arm(af, s.ShF, s.ElF, s.HaF, b, r, s.FingersF); Composite(dst, af, false);
             Face(dst, s, b, look);
-            if (r) Stripes(dst);
+            if (r) { Stripes(dst); Uniform(dst); }
             return dst;
+        }
+
+        /// <summary>A black collar and belt, and trousers without the tights' highlight.</summary>
+        static void Uniform(byte[] dst)
+        {
+            for (int y = N - 1; y > 0; y--)
+                for (int x = 0; x < N; x++)
+                {
+                    int i = y * N + x;
+                    byte c = dst[i], above = dst[i - N];
+                    bool shirt = c == White || c == WhiteShade || c == Stripe;
+                    if (c == TrunkLight) c = dst[i] = Trunk;
+                    if (shirt && y > 1 && (above == Skin || above == SkinShade) && dst[i - 2 * N] != White) dst[i] = Stripe;
+                    else if ((c == Trunk || c == TrunkShade) && (above == White || above == WhiteShade || above == Stripe)) dst[i] = BootShade;
+                }
         }
 
         /// <summary>The referee's shirt: every Balance.PixelRefStripePeriod-th column of white cloth becomes a dark stripe.</summary>

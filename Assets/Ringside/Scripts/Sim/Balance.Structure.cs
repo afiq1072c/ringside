@@ -53,7 +53,6 @@ namespace Ringside
         /// <summary>Nobody kicks out of the true finisher (it can only be countered or escaped before impact).</summary>
         public readonly bool ProtectedFinisher;
         /// <summary>Technicians may finish with a submission on the worked body part.</summary>
-        public readonly bool TechnicianSubmissions;
         /// <summary>Hope spots per heat segment, at most.</summary>
         public readonly int MaxHopeSpots;
         /// <summary>Finisher kickouts (2.9) allowed per match.</summary>
@@ -64,13 +63,13 @@ namespace Ringside
         public TierStyle(string model, int chainsMin, int chainsMax, int linksMin, int linksMax, double standoff,
                          double earlyStrike, double shineStrike, double botch, int nearFallCap, int nearFallCooldown,
                          int targetMin, int targetMax, bool strikeExchange, bool fightingSpirit, bool protectedFinisher,
-                         bool techSubs, int maxHopeSpots, int finisherKickouts, double brash)
+                         int maxHopeSpots, int finisherKickouts, double brash)
         {
             Model = model; ChainsMin = chainsMin; ChainsMax = chainsMax; ChainLinksMin = linksMin; ChainLinksMax = linksMax;
             StandoffChance = standoff; EarlyStrikeMultiplier = earlyStrike; ShineStrikeMultiplier = shineStrike; BotchChance = botch;
             NearFallCap = nearFallCap; NearFallCooldownTicks = nearFallCooldown; TargetTicksMin = targetMin; TargetTicksMax = targetMax;
             StrikeExchange = strikeExchange; FightingSpirit = fightingSpirit; ProtectedFinisher = protectedFinisher;
-            TechnicianSubmissions = techSubs; MaxHopeSpots = maxHopeSpots; FinisherKickoutsMax = finisherKickouts; BrashShotChance = brash;
+            MaxHopeSpots = maxHopeSpots; FinisherKickoutsMax = finisherKickouts; BrashShotChance = brash;
         }
     }
 
@@ -82,11 +81,11 @@ namespace Ringside
         // =====================================================================
         public static readonly TierStyle[] TierStyles =
         {
-            //            model                      chains links  stand  early shine botch nf cd   length    exch   spirit prot   subs   hope fko brash
-            new TierStyle("Backyard brawl",           1, 1,  0, 2,  0.20,  0.80, 1.20, 0.08, 1, 20, 152, 172, false, false, false, false, 2, 0, 0.45),
-            new TierStyle("Indie spotfest",           1, 1,  2, 4,  0.70,  0.30, 0.70, 0.03, 4,  6, 156, 182, false, false, false, false, 4, 1, 0.30),
-            new TierStyle("TV formula",               2, 2,  3, 5,  0.35,  0.15, 0.60, 0.01, 3, 10, 160, 195, false, false, false, false, 3, 1, 0.25),
-            new TierStyle("Strong Style / King's Road", 2, 3, 4, 6, 0.40,  0.10, 0.45, 0.00, 4,  8, 170, 198, true,  true,  true,  true,  3, 0, 0.20),
+            //            model                      chains links  stand  early shine botch nf cd   length    exch   spirit prot   hope fko brash
+            new TierStyle("Backyard brawl",           1, 1,  0, 2,  0.20,  0.80, 1.20, 0.08, 1, 20, 152, 172, false, false, false, 2, 0, 0.45),
+            new TierStyle("Indie spotfest",           1, 1,  2, 4,  0.70,  0.30, 0.70, 0.03, 4,  6, 156, 182, false, false, false, 4, 1, 0.30),
+            new TierStyle("TV formula",               2, 2,  3, 5,  0.35,  0.15, 0.60, 0.01, 3, 10, 160, 195, false, false, false, 3, 1, 0.25),
+            new TierStyle("Strong Style / King's Road", 2, 3, 4, 6, 0.40,  0.10, 0.45, 0.00, 4,  8, 170, 198, true,  true,  true,  3, 0, 0.20),
         };
 
         // =====================================================================
@@ -167,8 +166,27 @@ namespace Ringside
         public const double HopeSpotRollUpChance = 0.30;
         /// <summary>Tag matches: the heat side's quick tags (per tick, while its legal man is fresh)...</summary>
         public const double HeatQuickTagChance = 0.05;
-        /// <summary>...and the man in peril's dive for his corner during a hope spot.</summary>
-        public const double HopeSpotTagChanceBonus = 0.25;
+        /// <summary>The shining team's swap before the cut-off (per tick, once).</summary>
+        public const double TagShineChance = 0.20;
+        /// <summary>Where the man in peril is stopped short of his corner (a share of the way from cut-off to hot tag),
+        /// for a heat with one, two or three of them.</summary>
+        public static readonly double[][] TagNearTagsAt = { new[] { 0.60 }, new[] { 0.40, 0.75 }, new[] { 0.28, 0.55, 0.82 } };
+        public const double TagOneNearTagChance = 0.30, TagThreeNearTagChance = 0.25;
+        /// <summary>The hot tag comes late, or the other side is ready for it and it does not turn the match.</summary>
+        public const double TagHotLateChance = 0.20, TagHotFailChance = 0.18;
+        public const double TagLateHotFraction = 0.70;
+        /// <summary>Ticks before the fire-up can come after a snuffed hot tag.</summary>
+        public const int TagStoppedTicks = 9;
+        /// <summary>After the hot tag the other side is sometimes cut off from its own corner, for this many ticks.</summary>
+        public const double TagSecondSpellChance = 0.30;
+        public const int TagSecondSpellTicks = 24;
+        /// <summary>The side in control has tagged by this point of its heat.</summary>
+        public const double TagHeelTagAt = 0.20;
+        /// <summary>The least the man in peril suffers before the hot tag, as a share of the match.</summary>
+        public const double TagMinHeatFraction = 0.18;
+        public const double TagNearTagShift = 2.0, CrowdPopNearTag = 0.6;
+        /// <summary>Headless estimator: the crawl, the reach and the drag back.</summary>
+        public const double EstNearTagSeconds = 3.5;
         /// <summary>Heat near-falls (a clear two) only from here, and only while they leave room in the cap.</summary>
         public const double HeatNearFallFromFraction = 0.40;
 
@@ -200,6 +218,11 @@ namespace Ringside
         // =====================================================================
         /// <summary>The winning finisher lands within this many ticks of its team's reversal, cut-off or counter.</summary>
         public const int FinishAfterTurnTicks = 2;
+        /// <summary>Once every near-fall is used up, the next proper finisher opening is taken.</summary>
+        public const double FinisherChanceSpent = 0.8;
+        /// <summary>Moves the man off a hot tag gets to himself, and how much surer they are to land.</summary>
+        public const int HotTagRunMoves = 3;
+        public const double HotTagRunHitBonus = 0.25;
         /// <summary>No tease yet this late: a forced tease (somebody has to have tried it before the ceiling finish).</summary>
         public const int ForcedTeaseTicksBeforeCeiling = 1;
 
@@ -227,7 +250,7 @@ namespace Ringside
         public const double BodyPartSellPerPoint = 0.006, BodyPartSellMax = 0.18;
 
         // =====================================================================
-        // TIER 3 (NJPW): STRIKE EXCHANGE, FIGHTING SPIRIT, SUBMISSIONS
+        // TIER 3 (NJPW): STRIKE EXCHANGE, FIGHTING SPIRIT
         // =====================================================================
         /// <summary>Forearms traded in a StrikeExchange (alternating, one per tick) before one man drops.</summary>
         public const int StrikeExchangeMin = 3, StrikeExchangeMax = 7;

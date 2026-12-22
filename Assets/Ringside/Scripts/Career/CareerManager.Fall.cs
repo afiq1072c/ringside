@@ -84,7 +84,7 @@ namespace Ringside.Career
             for (int i = _s.Events.Count - 1; i >= 0; i--)
             {
                 var e = _s.Events[i];
-                if (e.ExpiresWeek > _s.Week) continue;
+                if (e.ExpiresWeek > _s.Week || e.Kind == CareerEventKind.ExcursionReturn) continue;
                 Missed("event", e.Title + ": " + e.Options[e.SafeOptionIndex].Label + " (auto)");
                 ApplyEventOption(e, e.SafeOptionIndex, true);
             }
@@ -93,19 +93,27 @@ namespace Ringside.Career
             double roll = rng.NextDouble();
             if (roll < Balance.FlavorEventChance)
             {
-                int k = rng.Next(FlavorBank.FlavorKeys.Length);
+                // Only the moments that have not come round lately.
+                var fresh = new List<int>();
+                for (int i = 0; i < FlavorBank.FlavorKeys.Length; i++)
+                    if (EventAllowed(FlavorBank.FlavorKeys[i], Balance.FlavorCooldownWeeks, Balance.FlavorLifetime)) fresh.Add(i);
+                if (fresh.Count == 0) return;
+                int k = fresh[rng.Next(fresh.Count)];
+                NoteEvent(FlavorBank.FlavorKeys[k]);
                 string text = Flavor.Compose(FlavorBank.FlavorKeys[k], CareerSlots());
-                AddEvent(k == 1 ? CareerEventKind.PromoterDinner : CareerEventKind.Flavor, FlavorBank.FlavorTitles[k], text, new[] { Opt("Nice.", "Just a moment in the life.") }, 0, "");
+                Log("MOMENT", FlavorBank.FlavorTitles[k] + ": " + text); // nothing to decide: it is news
             }
-            else if (p.Tier == 2 && roll < Balance.FlavorEventChance + Balance.SponsorEventChance)
+            else if (p.Tier == 2 && roll < Balance.FlavorEventChance + Balance.SponsorEventChance && EventAllowed("sponsor", Balance.SponsorCooldownWeeks, Balance.SponsorLifetime))
             {
-                AddEvent(CareerEventKind.Sponsor, "Sponsor Deal", "A sponsor wants their logo on your gear. The network is watching how you handle it.",
+                NoteEvent("sponsor");
+                AddEvent(CareerEventKind.Sponsor, "Sponsor Deal", Flavor.Compose("event.sponsor_deal", CareerSlots()),
                     new[] { Opt("Take the money", "+" + Balance.SponsorMoney + " money, -" + Balance.SponsorScrutinyConfidence + " confidence (scrutiny)."), Opt("Pass", "Nothing changes.") }, 1, "");
             }
-            else if (p.Tier == 3 && roll < Balance.FlavorEventChance + Balance.MediaEventChance)
+            else if (p.Tier == 3 && roll < Balance.FlavorEventChance + Balance.MediaEventChance && EventAllowed("media", Balance.MediaCooldownWeeks, Balance.MediaLifetime))
             {
-                AddEvent(CareerEventKind.Media, "Press Conference", "The media wants a headline. The office wants you on message.",
-                    new[] { Opt("Talk big", "+" + Balance.MediaPopularity + " popularity, more heat with " + _s.Rival.Name + "."), Opt("Stay humble", "+" + Balance.MediaConfidence + " confidence.") }, 1, "");
+                NoteEvent("media");
+                AddEvent(CareerEventKind.Media, "Press Conference", Flavor.Compose("event.press", CareerSlots()),
+                    new[] { Opt("Talk big", "+" + Balance.MediaPopularity + " popularity" + (RivalWentHome ? "." : ", more heat with " + _s.Rival.Name + ".")), Opt("Stay humble", "+" + Balance.MediaConfidence + " confidence.") }, 1, "");
             }
             // Comeback-only: veteran traits.
             if (ComebackUnlocked && _s.VeteranTraitOffered < p.FallsThisWrestler && !HasEventOfKind(CareerEventKind.VeteranTrait))
@@ -140,7 +148,7 @@ namespace Ringside.Career
             switch (e.Kind)
             {
                 case CareerEventKind.RivalHandshake:
-                    if (idx == 0) { var r = Rivalry(e.SubjectId); if (r != null) { AddRivalry(r, -Balance.RivalryHandshake); Log("RIVALRY", "Clean handshake with " + r.OpponentName + " (meter " + r.Meter + ")"); } }
+                    if (idx == 0) { var r = Rivalry(e.SubjectId); if (r != null) { AddRivalry(r, -Balance.RivalryHandshake); Log("RIVALRY", "You shook hands with " + r.OpponentName + ". Rivalry heat: " + r.Meter + " of " + Balance.RivalryMax + "."); } }
                     break;
                 case CareerEventKind.RivalManagerTaunt:
                 case CareerEventKind.Media:
@@ -163,6 +171,24 @@ namespace Ringside.Career
                         Log("TRAIT", "Veteran trait unlocked: " + t);
                     }
                     break;
+                case CareerEventKind.ExcursionOffer:
+                    if (idx == 0) StartExcursion();
+                    else Log("EXCURSION", "Stayed home.");
+                    break;
+                case CareerEventKind.YearGoal:
+                    ChooseGoal(e, idx);
+                    break;
+                case CareerEventKind.StableInvite:
+                    if (idx == 0) JoinStable();
+                    else { _s.Stable.LastWeek = _s.Week; _s.Stable.MemberIds.Clear(); _s.Stable.RivalIds.Clear(); }
+                    break;
+                case CareerEventKind.StableChallenge:
+                    if (idx == 0) TakeStableLead(e);
+                    else _s.Stable.Standing = Math.Min(100, _s.Stable.Standing + Balance.StableLoyalStanding);
+                    break;
+                case CareerEventKind.ExcursionReturn:
+                    TakeNewIdentity(e, idx);
+                    break;
                 case CareerEventKind.FinalMatchDecision:
                     if (idx == 0) RetireToMentor("hung up the boots after the Final Match");
                     else Log("FINAL_RUN", "\"Not done yet.\" The boots stay on.");
@@ -182,6 +208,7 @@ namespace Ringside.Career
 
         void FallClock(Random rng)
         {
+            if (_s.YoungLion.Active || _s.Excursion.Active) return;
             var f = _s.Fall;
             var p = _s.Player;
             if (f.DelayedDropActive && _s.Week >= f.DelayedDropWeek)
@@ -221,7 +248,7 @@ namespace Ringside.Career
                 case FallCycleType.Scandal: f.ForeshadowLine = "Rumors are moving backstage. A reporter keeps calling your phone."; break;
                 default: f.ForeshadowLine = "The young guys in the locker room call you \"sir\" now. You've noticed."; break;
             }
-            Log("FALL_WARNING", "Telegraph: " + f.ForeshadowLine + " (decision in " + Balance.FallForeshadowWeeks + " weeks)");
+            Log("FALL_WARNING", f.ForeshadowLine + " (A decision is coming in " + Balance.FallForeshadowWeeks + " weeks.)");
             Missed("fall", f.ForeshadowLine);
         }
 
@@ -234,7 +261,7 @@ namespace Ringside.Career
             {
                 Id = NextId("fall"), Type = f.PendingType, Cycle = p.FallsThisWrestler + 1, WeekPresented = _s.Week, FromTier = t,
                 IsFirstFall = _s.FallCycleCount == 0, RequiresConfirmation = true,
-                FramingLine = "This is where legends are made. " + PresetWrestlers.FramingLine(_s.Framing),
+                FramingLine = "This is where legends are made.",
             };
             if (fe.IsFirstFall)
                 fe.FirstFallLine = "Every career falls. This one is the point, not a punishment: the climb back is faster, different, and yours. Nothing you've built is lost.";
@@ -267,7 +294,7 @@ namespace Ringside.Career
             }
             f.Stage = FallStage.Presented;
             f.Presented.Add(fe);
-            Log("FALL_WARNING", fe.Title + " (cycle " + fe.Cycle + ", " + fe.Type + "): choose " + string.Join(" / ", OptionLabels(fe)));
+            Log("FALL_WARNING", fe.Title + ". Your choices: " + string.Join(" / ", OptionLabels(fe)));
         }
 
         static List<string> OptionLabels(FallEvent fe)
@@ -467,7 +494,11 @@ namespace Ringside.Career
             _s.FinalRun = new FinalRunState { TimesStarted = 0 };
             _s.MarkedMan = new MarkedManState();
             _s.Dream = new DreamMatchState();
+            _s.YoungLion = new YoungLionState();
+            _s.Excursion = new ExcursionState();
             _s.Partner = new TagPartnerState();
+            _s.Stable = new StableState();
+            _s.Goal = new GoalState();
             _s.Protege = new ProtegeState();
             _s.Rivalries.Clear();
             _s.NotableHistory.Clear();
@@ -476,14 +507,14 @@ namespace Ringside.Career
             _s.Fall = new FallState { LastFallWeek = _s.Week };
             _s.CurrentTitleId = ""; _s.CurrentTagTitleId = "";
 
-            // A new generation gets a new rival (Silas Crane always finds another Golden Boy).
+            // A new generation gets a new rival and somebody new behind them; Silas Crane is gone.
             var oldRival = _s.World.Npc(_s.Rival.NpcId);
             if (oldRival != null) oldRival.IsRival = false;
             var tmpl = PresetWrestlers.Generate(rng, 0);
             var rnpc = WorldState.FromTemplate(tmpl, 0, "backyard", false);
             rnpc.Id = "rival" + _s.Generation; rnpc.IsRival = true;
             _s.World.Roster.Add(rnpc);
-            _s.Rival = new RivalState { NpcId = rnpc.Id, Name = rnpc.Name, ManagerName = PresetWrestlers.RivalManagerName, Tier = 0 };
+            _s.Rival = new RivalState { NpcId = rnpc.Id, Name = rnpc.Name, ManagerName = PresetWrestlers.LaterManagerName, Tier = 0 };
             _s.Rival.TierHistory.Add(0);
             _s.ShowdownPlayed = false; _s.ShowdownWeeksReady = 0; _s.ShowdownResult = 0; // a new Rival gets their own Showdown
 

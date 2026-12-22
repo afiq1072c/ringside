@@ -38,6 +38,7 @@ namespace Ringside.UI
         protected override void Build(VisualElement root)
         {
             root.style.backgroundColor = Color.black;
+            root.AddToClassList(PadNav.OwnPadClass);
             root.pickingMode = PickingMode.Position;
             root.style.overflow = Overflow.Hidden;
             _frame = UiKit.Fill(new VisualElement { name = "IntroFrame", pickingMode = PickingMode.Ignore });
@@ -66,7 +67,7 @@ namespace Ringside.UI
             col.style.justifyContent = Justify.Center;
             col.style.alignItems = Align.Center;
             _logo = UiKit.Headline("RINGSIDE", Balance.UiIntroLogoSize, UiKit.Yellow);
-            _logo.style.unityTextOutlineWidth = 7;
+            _logo.style.unityTextOutlineWidth = 3;
             _logo.style.letterSpacing = 8;
             _logo.style.unityTextAlign = TextAnchor.MiddleCenter;
             _logo.pickingMode = PickingMode.Ignore;
@@ -107,7 +108,7 @@ namespace Ringside.UI
             layer.style.opacity = 0f;
             var view = new StillView(still, shot);
             layer.Add(view);
-            if (fx != null && !Motion.Reduced)
+            if (fx != null && !Motion.Reduced && !view.Staged)
             {
                 fx.Map = view.ToLocal; // emitters ride on the image (the pyro), not the screen
                 layer.Add(fx);

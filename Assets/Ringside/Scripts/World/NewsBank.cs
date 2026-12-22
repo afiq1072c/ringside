@@ -33,21 +33,47 @@ namespace Ringside.World
             c.Register("news.title_change",
                 "{winner} wins the {title}! {loser}'s reign is over.",
                 "NEW CHAMPION: {winner} takes the {title} from {loser} at {promotion}.",
-                "{promotion} has a new {title} holder: {winner}. The locker room is {hype}.",
+                "{promotion} has a new {title} holder: {winner}. The locker room is buzzing.",
                 "{loser} drops the {title} to {winner} in a match fans will talk about for weeks.",
-                "It's official: {winner} is your {title} champion.",
-                "{winner} finally climbs the mountain in {promotion}: {title} champion.");
+                "It's official: {winner} is your {belt} champion.",
+                "{winner} finally climbs the mountain in {promotion}: {belt} champion.");
+            // A vacant title has no loser to name.
+            c.Register("news.title_filled",
+                "{winner} wins the vacant {title}!",
+                "NEW CHAMPION: {winner} claims the vacant {title} at {promotion}.",
+                "{promotion} fills the vacancy: {winner} is {belt} champion.",
+                "The {title} has an owner again, and it's {winner}.",
+                "{winner} seizes the empty throne in {promotion}: {belt} champion.");
             c.Register("news.title_defense",
                 "{winner} retains the {title} against {loser}.",
-                "{loser} came close, but {winner} is still {title} champion.",
+                "{loser} came close, but {winner} is still {belt} champion.",
                 "Another night, another defense: {winner} keeps the {title}.",
                 "{winner} turns back {loser}. The {title} stays home.",
                 "{promotion}: {winner} survives {loser} with the {title} on the line.");
+            // Tag titles: two people and plural belts.
+            c.Register("news.title_change.tag",
+                "{winner} win the {title}! The reign of {loser} is over.",
+                "NEW CHAMPIONS: {winner} take the {title} from {loser} at {promotion}.",
+                "{promotion} has new {belt} champions: {winner}.",
+                "{loser} drop the {title} to {winner} in a match fans will talk about for weeks.",
+                "It's official: {winner} are your {belt} champions.");
+            c.Register("news.title_filled.tag",
+                "{winner} win the vacant {title}!",
+                "NEW CHAMPIONS: {winner} claim the vacant {title} at {promotion}.",
+                "{promotion} fills the vacancy: {winner} are {belt} champions.",
+                "The {title} are back in business, and {winner} have them.",
+                "{winner} are the new {belt} champions in {promotion}.");
+            c.Register("news.title_defense.tag",
+                "{winner} retain the {title} against {loser}.",
+                "{loser} came close, but {winner} are still {belt} champions.",
+                "Another night, another defense for {winner}.",
+                "{winner} turn back {loser} and keep the gold.",
+                "{promotion}: {winner} survive {loser} with the {title} on the line.");
             c.Register("news.upset",
                 "UPSET at {promotion}: {winner} beats {loser}!",
                 "Nobody saw it coming: {winner} topples {loser}.",
                 "{loser} was supposed to roll. {winner} had other plans.",
-                "The {promotion} crowd was {hype} when {winner} pinned {loser}.",
+                "The crowd at {promotion} was {hype} when {winner} pinned {loser}.",
                 "Underdog story of the week: {winner} over {loser}.");
             c.Register("news.result",
                 "{winner} defeats {loser} at {promotion}.",
@@ -81,19 +107,24 @@ namespace Ringside.World
                 "{rival} is on the rise. {manager}: \"{player} who?\"");
             c.Register("news.rival_title",
                 "{rival} wins the {title}! {manager} calls it \"inevitable.\"",
-                "{rival} is the new {title} champion. {player} has some catching up to do.",
+                "{rival} is the new {belt} champion. {player} has some catching up to do.",
                 "Gold for the Golden Boy: {rival} takes the {title}.",
-                "{manager} raises {rival}'s hand: {title} champion.",
+                "{manager} raises {rival}'s hand: {belt} champion.",
                 "{rival} wins the {title} and calls out {player} on the mic.");
-            c.Register("news.rival_taunt",
-                "{manager} on {player}: \"A nice little story. Stories end.\"",
-                "{manager} says {rival} is \"already where {player} is trying to go.\"",
-                "{rival} mocks {player}'s {hometown} roots in a backstage promo.",
-                "{manager} offers {player} \"a job carrying {rival}'s bags.\"",
-                "{rival} tells the press {player} is \"a backyard act with a nice manager.\"");
+            c.Register("news.rival_taunt", // Silas Crane never jokes: he does something, or he says very little
+                "{manager} watched {player}'s last match from the back row. He left before the end.",
+                "{manager} buys another small promotion. Everybody who worked there is let go.",
+                "Asked about {player}, {manager} looks at his watch. \"There is time.\"",
+                "{rival} works a third night in a row. {manager}: \"He asked for it.\"",
+                "{manager} is seen in {hometown}, asking old neighbours about {player}.");
+            c.Register("news.rival_taunt.later", // the next rivals' manager is a salesman, not a second Crane
+                "{manager} tells the local paper that {rival} has already beaten {player}. They haven't met.",
+                "{manager} sends {player} a signed photograph of {rival}. Frame included.",
+                "{manager} books the biggest table in {hometown} and leaves one seat empty for {player}.",
+                "{rival} trains in the rain. {manager} holds the umbrella over the camera.");
             c.Register("news.player_title",
                 "{player} wins the {title}! {formerChampionLine}",
-                "{player} is the new {title} champion. {returningLine}",
+                "{player} is the new {belt} champion. {returningLine}",
                 "From {hometown} to the {title}: {player} wins gold.",
                 "{player} takes the {title}. {manager} is nowhere to be found.",
                 "Champion: {player}, {title}.");

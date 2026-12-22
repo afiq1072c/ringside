@@ -16,7 +16,7 @@ namespace Ringside.Presentation
     /// </summary>
     public sealed partial class MatchDirector
     {
-        bool _pixel, _inEntrance, _skipEntrance, _bellRung;
+        bool _pixel, _inEntrance, _skipEntrance, _bellRung, _comebackMusic;
         PixelArenaView _pixArena;
         PixelFx _pfx;
         float _entranceCrowd = 50f;
@@ -29,6 +29,8 @@ namespace Ringside.Presentation
             public float Strain;
             /// <summary>Do not let go before this sequence frame (a hold whose set-up passes through unpaired poses).</summary>
             public int KeepUntilFrame;
+            /// <summary>The animation frame the man in the hold was last placed on.</summary>
+            public long At;
         }
         GrappleLock _lock;
 
@@ -100,7 +102,7 @@ namespace Ringside.Presentation
         void LockGrapple(ImpactInfo info)
         {
             ReleaseGrapple();
-            _lock = new GrappleLock { Info = info };
+            _lock = new GrappleLock { Info = info, At = _tagFrame };
         }
 
         void ReleaseGrapple()
@@ -137,19 +139,22 @@ namespace Ringside.Presentation
                 if (atk.Core.IsPlaying && atk.Core.SequenceFrame < _lock.KeepUntilFrame)
                 {
                     def.SpriteOverride = null; def.LiftPx = 0; def.ShowShadow = true;
+                    _lock.At = _tagFrame;
                     return;
                 }
                 if (_lock.Engaged || !atk.Core.IsPlaying) ReleaseGrapple();
+                else StepIntoGrapple();
                 return;
             }
             _lock.Engaged = true;
             float atkPx = PixelLayout.ScreenX(PixelLayout.Snap(atk.FeetX));
             PixelGrapplePairs.Place(pair, atkPx, atk.Facing, out float defPx, out int defFacing);
+            defPx = PullToward(defPx, Balance.PixelGrapplePullPxPerFrame);
             if (_lock.Strain > 0.01f && ((_stage.Frame / Balance.SubmissionShakeFrames) & 1) == 0) defPx += atk.Facing; // pained: one pixel, never more
             def.CancelKnockback();
             def.WalkTarget = null;
             def.HomeX = Mathf.Clamp(PixelLayout.WorldX(defPx), -RingHalf - 1f, RingHalf + 1f);
-            def.Core.RootX = 0f;
+            def.Core.HoldRoot();
             def.Facing = defFacing;
             def.SpriteOverride = pair.Defender;
             def.LiftPx = pair.Lift + atk.LiftPx; // a carried body rides with the man carrying him (a superplex falls from the top)
@@ -158,11 +163,46 @@ namespace Ringside.Presentation
             atk.SetSortingBase(SortFor(atk, pair.DefenderInFront ? 150 : 160));
         }
 
+        /// <summary>The man in the hold closes on <paramref name="targetPx"/> at no more than <paramref name="maxPerFrame"/>
+        /// px for every animation frame since he was last placed (none during hit-stop).</summary>
+        float PullToward(float targetPx, float maxPerFrame)
+        {
+            long frames = _tagFrame - _lock.At;
+            _lock.At = _tagFrame;
+            // from where he really is: a path may have carried him since (the same frames never move him twice)
+            return Mathf.MoveTowards(Sx(_lock.Info.Def.Anim), targetPx, maxPerFrame * frames);
+        }
+
+        /// <summary>Before the attacker's first paired frame: the defender steps to where the hold will take him,
+        /// timed to arrive on that frame.</summary>
+        void StepIntoGrapple()
+        {
+            var atk = _lock.Info.Atk.Anim; var def = _lock.Info.Def.Anim;
+            var seq = atk.Core.Current;
+            if (seq == null || _lock.Info.Def.Path != null) { _lock.At = _tagFrame; return; }
+            int f = 0;
+            foreach (var k in seq.Keys)
+            {
+                if (PixelGrapplePairs.TryGet(PixelPoseMap.SpriteFor(k.PoseName), out var first))
+                {
+                    PixelGrapplePairs.Place(first, Sx(atk), atk.Facing, out float target, out _);
+                    int left = Mathf.Max(1, f - atk.Core.SequenceFrame);
+                    float speed = Mathf.Min(Balance.PixelGrapplePullPxPerFrame, Mathf.Abs(target - Sx(def)) / left);
+                    def.HomeX = PixelLayout.WorldX(PullToward(target, speed));
+                    def.Core.HoldRoot();
+                    return;
+                }
+                f += k.Frames;
+            }
+        }
+
         // ------------------------------------------------------------------ entrances
 
         void UpdateEntranceInput()
         {
-            if (MatchPauseMenu.IsOpen) return;
+            if (MatchPauseMenu.IsOpen || Ringside.UI.PadNav.ConsumedFrame == Time.frameCount) return;
+            var pad = Gamepad.current;
+            if (pad != null && pad.buttonSouth.wasPressedThisFrame) SkipEntrance();
             var kb = Keyboard.current;
             if (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) SkipEntrance();
             var mouse = Mouse.current;
@@ -185,7 +225,7 @@ namespace Ringside.Presentation
 
         string EntranceLine2(WrestlerView v)
         {
-            string arch = v.W.Archetype.ToString().ToUpperInvariant();
+            string arch = Ringside.UI.UiFormat.ArchetypeName(v.W.Archetype).ToUpperInvariant();
             return string.IsNullOrEmpty(v.W.Hometown) ? arch : arch + "  ·  from " + v.W.Hometown;
         }
 
@@ -206,7 +246,11 @@ namespace Ringside.Presentation
             float pop01 = Mathf.Clamp01(pop / 100f);
             var accent = lead.Look != null ? lead.Look.Primary : (team == 0 ? UiKit.TeamA : UiKit.TeamB);
             _hud.ShowEntranceCard(name.ToUpperInvariant(), EntranceLine2(lead), tag ? "Tag team  ·  " + EntranceLine3(lead) : EntranceLine3(lead), accent);
-            if (!_opts.KeepMusicThroughEntrances) Music.PlayEntrance(lead.W.Archetype); // their own entrance song (procedural sting: _audio.Theme)
+            if (!_opts.KeepMusicThroughEntrances)
+            {
+                if (team == _opts.RivalTeam) Music.PlayRivalEntrance(); // The Rival: the Showdown song's climax, heard again at the end
+                else Music.PlayEntrance(lead.W.Archetype); // their own entrance song (procedural sting: _audio.Theme)
+            }
             float strength = Mathf.Lerp(Balance.EntrancePopMin, Balance.EntrancePopMax, pop01);
             _audio.Roar(strength);
             _arena.Pop(strength);
@@ -228,7 +272,7 @@ namespace Ringside.Presentation
             var tl = EntranceTimeline.Build(_opts.PlayerTeam, _cfg.IsTag);
             _inEntrance = true; _skipEntrance = false;
             _hud.SetEntranceMode(true);
-            _hud.ShowControls(true, false);
+            _hud.ShowControls(true);
             var announced = new bool[2];
             float frame = 0f;
             for (int i = 0; i < 4; i++) if (_views[i] != null) { _views[i].Anim.Visible = false; _views[i].Anim.WalkTarget = null; }
@@ -305,10 +349,11 @@ namespace Ringside.Presentation
             }
             _hud.HideEntranceCard();
             _hud.SetEntranceMode(false);
-            _hud.ShowControls(true, _opts.AllowInterventions);
+            _hud.ShowControls(true);
             if (!_bellRung) { _bellRung = true; _audio.RingBell(); }
             _inEntrance = false;
-            PlaceReferee();
+            // Skipped, everything is put where the bell finds it; watched to the end, he walks there himself.
+            if (_skipEntrance || _skipRequested) PlaceReferee();
             _skipEntrance = false;
         }
     }

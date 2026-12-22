@@ -1,0 +1,230 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using Ringside.Data;
+using Ringside.Presentation;
+using Ringside.Sim;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.Rendering;
+using UnityEngine.UIElements;
+
+namespace Ringside.UI
+{
+    /// <summary>
+    /// Editor-only playtest commands for play mode started with "play", sent through Temp/ringside-cmd.txt:
+    /// click TEXT | advance | key esc|enter|space|left|right|up|down | list | burst COUNT MS NAME | timescale N | weeks N |
+    /// match singles|tag|title|2of3|hardcore|ironman TIER [poster] | scene ID|off. Output in Temp/ringside-qa/.
+    /// </summary>
+    public sealed class QaHook : MonoBehaviour
+    {
+        static QaHook _i;
+        VisualElement _scene;
+
+        static string Dir
+        {
+            get
+            {
+                var d = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Temp", "ringside-qa"));
+                Directory.CreateDirectory(d);
+                return d;
+            }
+        }
+
+        public static void Do(string command)
+        {
+            if (!Application.isPlaying) return;
+            if (_i == null)
+            {
+                var go = new GameObject("QaHook");
+                DontDestroyOnLoad(go);
+                _i = go.AddComponent<QaHook>();
+            }
+            Application.runInBackground = true;
+            try { _i.Run(command.Trim()); }
+            catch (Exception e) { Debug.LogException(e); Note("FAILED " + command + ": " + e.Message); }
+        }
+
+        static void Note(string s)
+        {
+            Debug.Log("[Ringside] qa: " + s);
+            File.AppendAllText(Path.Combine(Dir, "qa.txt"), DateTime.Now.ToString("HH:mm:ss.fff") + " " + s + "\n");
+        }
+
+        void Run(string command)
+        {
+            int sp = command.IndexOf(' ');
+            string verb = sp < 0 ? command : command.Substring(0, sp), arg = sp < 0 ? "" : command.Substring(sp + 1).Trim();
+            var parts = arg.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            var app = GameRoot.Instance;
+            switch (verb)
+            {
+                case "click": ClickText(arg); break;
+                case "advance": StartCoroutine(Press(Key.Space)); break;
+                case "key": if (TryKey(arg, out var key)) StartCoroutine(Press(key)); else Note("unknown key " + arg); break;
+                case "list": List(); break;
+                case "timescale": Time.timeScale = float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture); break;
+                case "burst": StartCoroutine(Burst(int.Parse(parts[0]), int.Parse(parts[1]), parts[2])); break;
+                case "weeks": Weeks(app, int.Parse(parts[0])); break;
+                case "match": Match(app, parts[0], parts.Length > 1 ? int.Parse(parts[1]) : 1, parts.Length > 2 && parts[2] == "poster"); break;
+                case "scene": Scene(app, arg); break;
+                default: Note("unknown command " + verb); return;
+            }
+            Note("ran " + command);
+        }
+
+        static void ClickText(string text)
+        {
+            var buttons = new List<Button>(); var texts = new List<string>();
+            Autoplayer.Collect(buttons, texts);
+            var hit = buttons.FirstOrDefault(b => Autoplayer.Label(b).Trim().StartsWith(text, StringComparison.OrdinalIgnoreCase));
+            if (hit == null) Note("NO BUTTON " + text + " in: " + string.Join(" | ", buttons.Select(b => Autoplayer.Label(b))));
+            else Autoplayer.Click(hit);
+        }
+
+        static bool TryKey(string name, out Key key)
+        {
+            switch (name.ToLowerInvariant())
+            {
+                case "esc": key = Key.Escape; return true;
+                case "enter": key = Key.Enter; return true;
+                case "space": key = Key.Space; return true;
+                case "left": key = Key.LeftArrow; return true;
+                case "right": key = Key.RightArrow; return true;
+                case "up": key = Key.UpArrow; return true;
+                case "down": key = Key.DownArrow; return true;
+                default: key = Key.None; return false;
+            }
+        }
+
+        static IEnumerator Press(Key key)
+        {
+            var kb = Keyboard.current;
+            if (kb == null) { Note("no keyboard"); yield break; }
+            InputSystem.QueueStateEvent(kb, new KeyboardState(key));
+            yield return null;
+            yield return null;
+            InputSystem.QueueStateEvent(kb, new KeyboardState());
+        }
+
+        static void List()
+        {
+            var buttons = new List<Button>(); var texts = new List<string>();
+            Autoplayer.Collect(buttons, texts);
+            var s = new StringBuilder();
+            s.AppendLine("timescale " + Time.timeScale);
+            s.AppendLine("TEXT: " + string.Join(" / ", texts.Distinct()));
+            s.AppendLine("BUTTONS: " + string.Join(" | ", buttons.Select(b => "[" + Autoplayer.Label(b) + "]")));
+            foreach (var a in FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
+                if (a.isPlaying && a.clip != null && a.volume > 0.005f)
+                    s.AppendLine("AUDIO: " + a.clip.name + " at " + a.time.ToString("0.0") + "/" + a.clip.length.ToString("0.0") + " vol " + a.volume.ToString("0.00"));
+            s.AppendLine("SCENES: " + string.Join(" ", Ringside.Animation.Pixel.CineScenes.Names));
+            File.WriteAllText(Path.Combine(Dir, "screen.txt"), s.ToString());
+        }
+
+        /// <summary>Frames are read back and encoded off the main thread, so the game neither slows nor stutters.</summary>
+        static IEnumerator Burst(int count, int ms, string name)
+        {
+            var dir = Dir;
+            var log = Path.Combine(dir, name + ".txt");
+            File.WriteAllText(log, "");
+            float next = Time.realtimeSinceStartup;
+            for (int i = 0; i < count; i++)
+            {
+                while (Time.realtimeSinceStartup < next) yield return null;
+                next += ms / 1000f;
+                yield return new WaitForEndOfFrame();
+                int w = 960, h = Mathf.Max(2, Screen.height * 960 / Mathf.Max(1, Screen.width));
+                var full = RenderTexture.GetTemporary(Screen.width, Screen.height, 0, RenderTextureFormat.ARGB32);
+                var small = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
+                ScreenCapture.CaptureScreenshotIntoRenderTexture(full);
+                if (SystemInfo.graphicsUVStartsAtTop) Graphics.Blit(full, small, new Vector2(1, -1), new Vector2(0, 1));
+                else Graphics.Blit(full, small);
+                string file = Path.Combine(dir, name + "_" + i.ToString("000") + ".jpg");
+                AsyncGPUReadback.Request(small, 0, TextureFormat.RGBA32, r =>
+                {
+                    if (r.hasError) return;
+                    var data = r.GetData<byte>().ToArray();
+                    ThreadPool.QueueUserWorkItem(_ => File.WriteAllBytes(file,
+                        ImageConversion.EncodeArrayToJPG(data, UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_SRGB, (uint)w, (uint)h, 0, 85)));
+                });
+                RenderTexture.ReleaseTemporary(full);
+                RenderTexture.ReleaseTemporary(small);
+                var buttons = new List<Button>(); var texts = new List<string>();
+                Autoplayer.Collect(buttons, texts);
+                var sim = MatchDirector.Instance != null ? MatchDirector.Instance.Simulator : null;
+                File.AppendAllText(log, i.ToString("000") + " tick " + (sim != null ? sim.CurrentTick.ToString() : "-") +
+                    " clock " + (sim != null ? (sim.CurrentTick * Balance.SecondsPerTick).ToString("0") + "s" : "-") +
+                    " | " + string.Join(" / ", texts.Distinct().Take(16)).Replace("\n", " ") + "\n");
+            }
+            Note("burst " + name + " done");
+        }
+
+        static void Weeks(GameRoot app, int n)
+        {
+            var c = app != null ? app.Career : null;
+            if (c == null || app.Busy) { Note("no open career, or a week is playing"); return; }
+            int done = 0;
+            for (; done < n; done++)
+            {
+                if (c.PendingFall != null) { Note("stopped: a Fall is waiting"); break; }
+                var report = c.QuickWeek();
+                if (report != null && report.AwaitingMatch && c.PendingMatch != null) c.SimulatePendingMatch();
+            }
+            c.ClearMissedEvents();
+            if (c.PendingTierIntro != null) c.AcknowledgeTierIntro();
+            app.Autosave();
+            app.ShowHub();
+            Note("weeks run " + done + ", now week " + c.Week);
+        }
+
+        static void Match(GameRoot app, string kind, int tier, bool poster)
+        {
+            if (app == null || app.Busy) { Note("a week is playing"); return; }
+            tier = Mathf.Clamp(tier, 0, 3);
+            int seed = UnityEngine.Random.Range(1, int.MaxValue);
+            var rng = new System.Random(seed);
+            var pool = PlaceholderRoster.All().OrderBy(_ => rng.Next()).ToList();
+            var picks = new List<WrestlerSnapshot>();
+            foreach (var w in pool) if (picks.Count < 4 && picks.All(p => p.Archetype != w.Archetype)) picks.Add(w);
+            foreach (var w in pool) if (picks.Count < 4 && !picks.Contains(w)) picks.Add(w);
+            var cfg = kind == "tag"
+                ? MatchConfig.Tag(picks[0], picks[1], picks[2], picks[3], tier, seed)
+                : MatchConfig.Singles(picks[0], picks[1], tier, seed, kind == "title" ? Stakes.Title : Stakes.Standard);
+            if (kind == "2of3") cfg.Stipulation = MatchStipulation.TwoOutOfThreeFalls;
+            if (kind == "hardcore") cfg.Stipulation = MatchStipulation.Hardcore;
+            if (kind == "ironman") cfg.Stipulation = MatchStipulation.IronMan;
+            cfg.ArenaName = "Playtest";
+            var opts = new MatchPresentationOptions { AvgPopularity = 50, ArenaName = cfg.ArenaName, IsTitle = kind == "title" };
+            MatchDirector.Instance?.Teardown();
+            TaleOfTheTapeScreen.Hide();
+            app.Router.SetVisible(false);
+            Action play = () => MatchDirector.Play(cfg, opts, r =>
+            {
+                MatchDirector.Instance?.Teardown();
+                app.Router.SetVisible(true);
+                if (app.Career != null) app.ShowHub(); else app.ShowTitle();
+                Note("match over, team " + r.WinningTeam);
+            });
+            if (poster) TaleOfTheTapeScreen.Show(cfg, 50, "", play); else play();
+        }
+
+        void Scene(GameRoot app, string id)
+        {
+            _scene?.RemoveFromHierarchy();
+            _scene = null;
+            if (id == "off" || app == null) return;
+            var view = Cinematics.Backdrop(id, new Shot(1f, 0.5f, 0.5f, 1.06f, 0.5f, 0.5f), 8f, 0f);
+            if (view == null) { Note("no scene " + id); return; }
+            app.GetComponentsInChildren<UIDocument>().First().rootVisualElement.Add(view);
+            _scene = view;
+        }
+    }
+}
+#endif

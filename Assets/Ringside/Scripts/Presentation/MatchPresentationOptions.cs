@@ -31,7 +31,6 @@ namespace Ringside.Presentation
         public float? Speed;
         /// <summary>Which team the player manages (interventions apply to it).</summary>
         public int PlayerTeam = 0;
-        public bool AllowInterventions = Ringside.Balance.MatchCornerEnabled;
         /// <summary>Show the results panel at the end (Watch Highlights / Replay / Continue). Continue calls onFinished.</summary>
         public bool ShowResultsPanel = true;
         /// <summary>Looks by slot (0,1 team A; 2,3 team B). Null entries = derived from the name.</summary>
@@ -45,10 +44,20 @@ namespace Ringside.Presentation
         public bool PixelArt = true;
         /// <summary>Entrances + walk to the ring before the bell (skippable; highlights never show them).</summary>
         public bool Entrances = true;
+        /// <summary>Blood in hardcore matches (the settings screen's switch). Off hides it and its commentary.</summary>
+        public bool ShowBlood = BloodPreference;
+        /// <summary>The player's blood setting, for screens that build their own options (highlight replays).</summary>
+        public static bool BloodPreference = true;
         /// <summary>Optional extra name-card line per slot (e.g. "Record 12-3"). Null entries = popularity line.</summary>
         public string[] EntranceTaglines = new string[4];
         /// <summary>THE SHOWDOWN: the cutscene's song keeps playing through the entrances instead of each wrestler's theme.</summary>
         public bool KeepMusicThroughEntrances;
+        /// <summary>The team The Rival walks out for (-1 = none): they get their own song, a cut of afiq's "Before It Has Begun".</summary>
+        public int RivalTeam = -1;
+
+        /// <summary>The story at ringside (the chair, the boots, kites in the crowd) and what the booth may say about it. Null = none.</summary>
+        public Ringside.Career.StoryCorner StoryCorner;
+        public List<string> StoryLines = new List<string>();
 
         public bool ResolveIsTitle(MatchConfig cfg) => IsTitle ?? cfg.Stakes == Stakes.Title;
 

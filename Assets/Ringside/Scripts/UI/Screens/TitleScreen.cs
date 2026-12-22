@@ -3,38 +3,22 @@ using UnityEngine.UIElements;
 
 namespace Ringside.UI
 {
-    /// <summary>Title: New Career / Continue / Load / Hall of Fame / Settings.</summary>
+    /// <summary>Title: Start Game / Continue / Load / Hall of Fame / Settings.</summary>
     public sealed class TitleScreen : UiScreen
     {
         protected override void Build(VisualElement root)
         {
             root.style.alignItems = Align.Center;
-            root.style.justifyContent = Justify.Center;
+            root.style.justifyContent = Justify.SpaceBetween;
 
             // The arena still, drifting slowly under a dark wash (same shot the boot intro ends on).
-            var still = new StillView(Cinematics.TitleArena, new Shot(1.22f, 0.46f, 0.42f, 1.30f, 0.58f, 0.50f));
+            var still = new StillView(Cinematics.TitleArena, new Shot(1.0f, 0.50f, 0.50f, 1.05f, 0.50f, 0.50f));
             if (still.HasImage)
             {
                 _still = still;
                 root.Add(still);
                 root.Add(Cinematics.Dim(Balance.UiTitleStillDim));
             }
-
-            // Ring ropes: three bold stripes behind the logo.
-            var ropes = UiKit.Fill(new VisualElement());
-            ropes.pickingMode = PickingMode.Ignore;
-            ropes.style.justifyContent = Justify.Center;
-            Color[] ropeColors = { UiKit.Red, UiKit.Paper, UiKit.Blue };
-            foreach (var c in ropeColors)
-            {
-                var rope = new VisualElement();
-                rope.style.height = 14; rope.style.marginTop = 70;
-                rope.style.backgroundColor = c;
-                UiKit.Border(rope, 4, UiKit.Ink);
-                rope.style.opacity = _still != null ? 0.2f : 0.35f;
-                ropes.Add(rope);
-            }
-            root.Add(ropes);
 
             // Two soft spotlights drifting across the backdrop (stacked translucent discs fake the falloff).
             var spots = UiKit.Fill(new VisualElement { pickingMode = PickingMode.Ignore });
@@ -47,22 +31,36 @@ namespace Ringside.UI
 
             var col = UiKit.Column();
             col.style.alignItems = Align.Center;
+            col.style.marginTop = 16;
             root.Add(col);
 
-            var logo = UiKit.Headline("RINGSIDE", 132, UiKit.Yellow);
-            logo.style.unityTextOutlineWidth = 6;
+            var logo = UiKit.Headline("RINGSIDE", 110, UiKit.Yellow);
+            logo.style.unityTextOutlineWidth = 3;
             logo.style.letterSpacing = 8;
+            logo.style.marginBottom = 0;
             _logo = logo;
             logo.style.unityTextAlign = TextAnchor.MiddleCenter;
             col.Add(logo);
-            var tag = UiKit.Text("Manage one wrestler. Rise. Fall. Rise again.", 26, UiKit.Paper, true);
+            var tag = UiKit.Text("Manage one wrestler. Rise. Fall. Rise again.", 22, UiKit.Paper, true);
             tag.style.unityTextAlign = TextAnchor.MiddleCenter;
-            tag.style.marginBottom = 30;
+            tag.style.unityTextOutlineColor = UiKit.Ink;
+            tag.style.unityTextOutlineWidth = 1f;
             col.Add(tag);
+            // On its own dark strip: thin small text over the arena picture cannot be read.
+            _tip = UiKit.Text("", 17, UiKit.Paper, true);
+            _tip.style.unityTextAlign = TextAnchor.MiddleCenter;
+            _tip.style.backgroundColor = new Color(UiKit.Ink.r, UiKit.Ink.g, UiKit.Ink.b, 0.88f);
+            _tip.style.paddingLeft = 14; _tip.style.paddingRight = 14; _tip.style.paddingTop = 6; _tip.style.paddingBottom = 6;
+            _tip.style.marginTop = 10;
+            UiKit.Radius(_tip, 8);
+            _tip.pickingMode = PickingMode.Ignore;
+            col.Add(_tip);
 
-            var menu = UiKit.Column();
-            menu.style.width = 460;
-            col.Add(menu);
+            // Along the bottom edge, so the wrestlers behind stay in view. Clear of the controller hint strip.
+            var menu = UiKit.Row();
+            menu.style.justifyContent = Justify.Center;
+            menu.style.marginBottom = 22;
+            root.Add(menu);
 
             SaveSummary latest = null;
             if (App.Saves != null)
@@ -74,24 +72,25 @@ namespace Ringside.UI
             if (latest != null && latest.Ok)
             {
                 var slot = latest.Slot;
-                menu.Add(Big("CONTINUE  ·  " + latest.Name + ", " + UiFormat.Week(latest.Week), () => App.LoadSlot(slot), UiKit.Red, UiKit.Paper));
+                var go = Big("CONTINUE  ·  " + latest.Name, () => App.LoadSlot(slot), UiKit.Red, UiKit.Paper);
+                go.tooltip = UiFormat.Week(latest.Week);
+                menu.Add(go);
             }
-            menu.Add(Big("NEW CAREER", App.ShowNewCareer, latest != null && latest.Ok ? UiKit.Yellow : UiKit.Red, latest != null && latest.Ok ? UiKit.Ink : UiKit.Paper));
+            menu.Add(Big("START GAME", App.StartGame, latest != null && latest.Ok ? UiKit.Yellow : UiKit.Red, latest != null && latest.Ok ? UiKit.Ink : UiKit.Paper));
             menu.Add(Big("LOAD", App.ShowLoad, UiKit.Paper, UiKit.Ink));
             menu.Add(Big("HALL OF FAME", App.ShowGlobalHallOfFame, UiKit.Paper, UiKit.Ink));
             menu.Add(Big("SETTINGS", () => App.ShowSettings(App.ShowTitle), UiKit.Paper, UiKit.Ink));
             menu.Add(Big("QUIT", Application.Quit, UiKit.PaperDim, UiKit.Muted));
 
             _menu = menu;
-            _tip = UiKit.Text("", 15, UiKit.PaperDim);
-            _tip.style.position = Position.Absolute; _tip.style.left = 0; _tip.style.right = 0; _tip.style.bottom = 14;
-            _tip.style.unityTextAlign = TextAnchor.MiddleCenter;
-            _tip.pickingMode = PickingMode.Ignore;
-            root.Add(_tip);
             NextTip();
 
-            var ver = UiKit.Text("Balance v" + Balance.Version, 13, UiKit.PaperDim);
-            ver.style.position = Position.Absolute; ver.style.right = 16; ver.style.bottom = 10;
+            var credits = UiKit.Button("Credits", () => App.ShowCredits(App.ShowTitle), UiKit.PaperDim, null, 14);
+            credits.style.position = Position.Absolute; credits.style.right = 16; credits.style.top = 12;
+            root.Add(credits);
+
+            var ver = UiKit.Text("v" + Balance.Version, 13, UiKit.PaperDim);
+            ver.style.position = Position.Absolute; ver.style.left = 16; ver.style.top = 12;
             root.Add(ver);
         }
 
@@ -103,7 +102,7 @@ namespace Ringside.UI
 
         static readonly string[] Tips =
         {
-            "TIP: Space plays a quick week from the career hub. Keys 1-9 and 0 switch tabs, arrows move between buttons.",
+            "TIP: Space plays a quick week from the career hub. Keys 1-5 switch tabs, arrows move between buttons.",
             "TIP: Offers never show odds. The Tale of the Tape does, after you book.",
             "TIP: Every career has a fall. It's the second act, not a game over.",
             "TIP: Finishers only land when momentum is high. Watch the bars.",
@@ -173,7 +172,7 @@ namespace Ringside.UI
         static Button Big(string text, System.Action a, Color bg, Color fg)
         {
             var b = UiKit.Button(text, a, bg, fg, 26);
-            b.style.marginRight = 0;
+            b.style.marginRight = 8; b.style.marginBottom = 0;
             b.style.minHeight = 52;
             UiKit.SetButtonBorder(b, UiKit.Ink, 4);
             return b;

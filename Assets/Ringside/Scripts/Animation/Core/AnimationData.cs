@@ -48,6 +48,16 @@ namespace Ringside.Animation
             return this;
         }
 
+        /// <summary>A copy with key <paramref name="index"/> held <paramref name="frames"/> longer.</summary>
+        public MoveSequence Longer(int index, int frames)
+        {
+            var s = new MoveSequence { Name = Name, Sell = Sell };
+            s.Keys.AddRange(Keys);
+            var k = s.Keys[index];
+            s.Keys[index] = new MoveKeyframe { PoseName = k.PoseName, Frames = k.Frames + Math.Max(0, frames), Ease = k.Ease, IsHit = k.IsHit, Lunge = k.Lunge, Stretch = k.Stretch };
+            return s;
+        }
+
         public static MoveSequence Single(string pose, int frames, EaseType ease = EaseType.EaseInOut) =>
             new MoveSequence { Name = "blend:" + pose }.Add(pose, frames, ease);
     }

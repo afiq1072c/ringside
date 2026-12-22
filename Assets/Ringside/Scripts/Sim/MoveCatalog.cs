@@ -95,6 +95,12 @@ namespace Ringside.Sim
         /// <summary>From the corner (near-fall stretch only): sit him on the top turnbuckle, climb up and suplex him off. The hit frame is its sequence's.</summary>
         public static readonly MoveDef Superplex       = new MoveDef { Name = "Superplex",         Kind = MoveKind.Slam,     HitFrame = 25, Stat = MoveStat.Power,     Value = 7, Debt = 6 };
 
+        // ---- hardcore weapons (MatchSimulator.Hardcore.cs). The chair shot has its own sequence (ExtraMoves.ChairShot);
+        // the table slam is wrestled as a slam and the presentation adds the table and the wreck sell.
+        public static readonly MoveDef ChairShot = new MoveDef { Name = "Chair Shot", Kind = MoveKind.Strike, HitFrame = 17, Stat = MoveStat.Power, Value = 6, Debt = 4 };
+        public static readonly MoveDef TableSlam = new MoveDef { Name = "Table Slam", Kind = MoveKind.Slam,   HitFrame = 27, Stat = MoveStat.Power, Value = 8, Debt = 5 };
+        public static readonly MoveDef[] Weapons = { ChairShot, TableSlam };
+
         /// <summary>The sequence moves (position-graph links and named counters).</summary>
         public static readonly MoveDef[] Sequence =
         {
@@ -112,6 +118,7 @@ namespace Ringside.Sim
                 foreach (var m in Chain) yield return m;
                 yield return Forearm;
                 foreach (var m in Sequence) yield return m;
+                yield return ChairShot;
             }
         }
 
@@ -123,6 +130,7 @@ namespace Ringside.Sim
                 case "Lock-Up": case "Side Headlock": case "Wristlock": return Grapple.Name;
                 case "Arm Drag": case "Hip Toss": return Slam.Name;
                 case "Shoulder Block": return Clothesline.Name;
+                case "Table Slam": return Slam.Name;
                 case "Clean Break": case "Standoff": return Taunt.Name;
                 case "Forearm": return Punch.Name;
                 // Named signature animations (SignatureMoves) until moves.json has their own sequences.
@@ -137,6 +145,7 @@ namespace Ringside.Sim
         public static MoveDef ByName(string name)
         {
             foreach (var m in Everything) if (m.Name == name) return m;
+            foreach (var m in Weapons) if (m.Name == name) return m;
             return null;
         }
 

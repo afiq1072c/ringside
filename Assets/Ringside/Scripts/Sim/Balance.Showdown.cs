@@ -10,7 +10,23 @@ namespace Ringside
         /// <summary>A title match against The Rival at this tier or higher is the Showdown.</summary>
         public const int ShowdownTitleMinTier = 3;
         /// <summary>The rivalry's one-time Grudge Match against The Rival at this tier or higher is the Showdown (if it comes first).</summary>
-        public const int ShowdownGrudgeMinTier = 2;
+        public const int ShowdownGrudgeMinTier = 3; // the story ends at the Grand Dome, not on the way there
+        /// <summary>The story: quiet weeks between two chapters, and from the night at the Dome to the phone call.</summary>
+        public const int StoryGapWeeks = 2, StoryPhoneCallWeeks = 6;
+        /// <summary>From the phone call to the last night: the countdown to the Showdown, with a line from somebody every week of it.</summary>
+        public const int StoryLastNightWeeks = 7, StoryNoteEveryCountdown = 1;
+        /// <summary>Before that, the player meets The Rival this often in ordinary matches, and never at the Grand Dome.</summary>
+        public const int StoryRivalMeetings = 2;
+        /// <summary>From the empty chair to the night the manager says no: after a lost match, or at the latest.</summary>
+        public const int StoryBadNightWeeks = 7, StoryBadNightLatestWeeks = 12;
+        /// <summary>Weeks from a chapter or a short scene to the next short scene: normally, while the two aren't speaking, and after the end.</summary>
+        public const int StoryBeatGapWeeks = 6, StoryBeatGapTense = 4, StoryBeatGapAfterEnd = 10;
+        /// <summary>The bond between the manager and the wrestler: from 0 to this, and where it starts.</summary>
+        public const int StoryBondMax = 10, StoryBondStart = 4;
+        /// <summary>Between chapters: the first note this many weeks after one, then one every so many weeks.</summary>
+        public const int StoryNoteFirstWeek = 1, StoryNoteEveryWeeks = 3;
+        /// <summary>The booth's story lines: no more than this many a match, the first after this sim tick and then this far apart.</summary>
+        public const int StoryBoothLines = 2, StoryBoothFirstTick = 24, StoryBoothGapTicks = 70;
         /// <summary>A natural Tier 3 title meeting counts as the Showdown only after this many weeks at Tier 3 (it should not land the week you arrive).</summary>
         public const int ShowdownMinWeeksAtTier3 = 10;
         /// <summary>The Rival must have climbed to this tier before the Showdown is forced onto the calendar.</summary>

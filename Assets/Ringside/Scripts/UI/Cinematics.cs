@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
+using Ringside.Animation;
+using Ringside.Animation.Pixel;
 using Ringside.Career;
+using Ringside.Data;
+using Ringside.Sim;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -24,9 +28,9 @@ namespace Ringside.UI
     }
 
     /// <summary>
-    /// The 480x270 pixel-art cinematic stills (Assets/Ringside/Resources/Ringside/Cinematics): loading (Point filter),
-    /// which still goes with which moment, where each one's watermark sits, and small helpers (loop driver,
-    /// training flash card). StillView draws one; PixelParticles adds embers, camera flashes or rain over it.
+    /// Which cutscene scene goes with which moment, who acts in it, and small helpers (loop driver, training flash
+    /// card). Every scene is drawn by the game's own pixel art (CineScenes); no picture files ship. StillView draws
+    /// one; PixelParticles adds embers, camera flashes or rain over it.
     /// </summary>
     public static class Cinematics
     {
@@ -37,26 +41,34 @@ namespace Ringside.UI
         public const string Tier0 = "tier0_backyard", Tier1 = "tier1_indie_hall", Tier2 = "tier2_tv_studio", Tier3 = "tier3_stadium";
         public const string TheFall = "the_fall", TitleWinRaise = "title_win_raise", TitleWinKneel = "title_win_kneel";
 
-        static readonly Dictionary<string, Texture2D> Cache = new Dictionary<string, Texture2D>();
+        // ------------------------------------------------------------------ who is in the staged scenes
 
-        /// <summary>The still as a texture (cached), Point-filtered so it stays crisp at any scale. Null if missing.</summary>
-        public static Texture2D Load(string name)
+        /// <summary>The career whose wrestler and rival act the scenes (null on the title screen: stock wrestlers).</summary>
+        public static Func<CareerManager> CareerSource;
+        /// <summary>The opponent of the moment being shown (the last match's), in place of The Rival.</summary>
+        public static string FoeName;
+        public static Archetype FoeArchetype;
+        /// <summary>The tag partner or protege of the moment (null: a stock friend).</summary>
+        public static string FriendName;
+
+        public static CineCast Cast()
         {
-            if (string.IsNullOrEmpty(name)) return null;
-            // Kling outputs may only be shown with a Kling credit; with them switched off, every screen falls back to its painted art.
-            if (!Balance.UiCineShowKlingStills && IsKling(name)) return null;
-            if (Cache.TryGetValue(name, out var t)) return t;
-            try { t = Resources.Load<Texture2D>(Folder + name); }
-            catch (Exception e) { Debug.LogException(e); t = null; }
-            if (t != null)
+            var cast = new CineCast();
+            try
             {
-                // Import settings come from CinematicsImporter, but without .meta files they can't be relied on.
-                t.filterMode = FilterMode.Point;
-                t.wrapMode = TextureWrapMode.Clamp;
+                var career = CareerSource?.Invoke();
+                if (career == null) return cast;
+                var p = career.Player;
+                cast.Player = PixelSprites.LookFrom(WrestlerLook.Of(p), p.Archetype, p.Name);
+                string foe = !string.IsNullOrEmpty(FoeName) ? FoeName : career.Rival?.Name;
+                // The same archetype as in their matches, or the name would be dressed differently here.
+                var arch = !string.IsNullOrEmpty(FoeName) ? FoeArchetype : career.World.Roster.Find(n => n.Name == foe)?.Archetype ?? Archetype.Technician;
+                if (!string.IsNullOrEmpty(foe)) cast.Rival = PixelSprites.LookFrom(WrestlerLook.FromName(foe, arch), arch, foe);
+                string friend = string.IsNullOrEmpty(FriendName) ? "Old Friend" : FriendName;
+                cast.Other = PixelSprites.LookFrom(WrestlerLook.FromName(friend, Archetype.Powerhouse), Archetype.Powerhouse, friend);
             }
-            else Debug.LogWarning("[Ringside] Cinematic still missing: Resources/" + Folder + name);
-            Cache[name] = t;
-            return t;
+            catch (Exception e) { Debug.LogException(e); }
+            return cast;
         }
 
         // ------------------------------------------------------------------ which still for which moment
@@ -91,53 +103,6 @@ namespace Ringside.UI
             if (a == null) return "TRAINING";
             if (a.Type == CareerActionType.Presence) return "PRESENCE · SPARRING";
             return "TRAINING · " + UiFormat.StatName(a.Stat).ToUpperInvariant();
-        }
-
-        // ------------------------------------------------------------------ watermarks
-
-        // The free Kling tier stamps a small "AI" tag top-left and/or a "KlingAI" logo bottom-right on some stills.
-        // Rects in still pixels (x, y, w, h; top-left origin), with a couple of pixels of margin. StillView keeps
-        // every rect outside the visible window, whatever the shot asks for.
-        static readonly RectInt AiTag = new RectInt(0, 0, 36, 36);
-        static readonly RectInt KlingLogo = new RectInt(356, 228, 124, 42);
-
-        // Every still is now Kling-free (all Google Flow), so no marks remain. AiTag / KlingLogo stay for reference.
-        static readonly Dictionary<string, RectInt[]> Marks = new Dictionary<string, RectInt[]>();
-
-        /// <summary>Stills whose corner marks are cleared by cropping top/bottom even where the side crop would be thinner
-        /// (intro_entrance: the pyro columns sit on both edges, the roof above is expendable).</summary>
-        static readonly HashSet<string> ClearVertically = new HashSet<string> { IntroEntrance };
-
-        /// <summary>Stills made with Google Flow (20 Dec) instead of Kling: no marks and no Kling credit.
-        /// That is now every still.</summary>
-        static readonly HashSet<string> NotKling = new HashSet<string>
-        {
-            WalkToCurtain, IntroEntrance, TitleArena,
-            TrainWeights, TrainRopes, TrainSparring, Tier0, Tier1, Tier2, Tier3, TheFall, TitleWinRaise, TitleWinKneel,
-        };
-
-        public static bool IsKling(string still) => still != null && !NotKling.Contains(still);
-
-        public static bool HasWatermark(string still) => still != null && Marks.ContainsKey(still);
-
-        /// <summary>
-        /// How much of each edge (0..1 of the still) must stay outside the window. Each corner mark is cleared along
-        /// the axis where it's thinner (one fixed choice per still, so moves stay smooth).
-        /// </summary>
-        public static void Margins(string still, out float left, out float right, out float top, out float bottom)
-        {
-            left = right = top = bottom = 0f;
-            if (still == null || !Marks.TryGetValue(still, out var rects)) return;
-            float W = Balance.UiCineWidth, H = Balance.UiCineHeight;
-            bool forceV = ClearVertically.Contains(still);
-            foreach (var r in rects)
-            {
-                bool isLeft = r.x + r.width * 0.5f < W * 0.5f, isTop = r.y + r.height * 0.5f < H * 0.5f;
-                float hx = isLeft ? r.xMax / W : 1f - r.x / W;
-                float vy = isTop ? r.yMax / H : 1f - r.y / H;
-                if (hx <= vy && !forceV) { if (isLeft) left = Mathf.Max(left, hx); else right = Mathf.Max(right, hx); }
-                else { if (isTop) top = Mathf.Max(top, vy); else bottom = Mathf.Max(bottom, vy); }
-            }
         }
 
         // ------------------------------------------------------------------ helpers
@@ -211,7 +176,7 @@ namespace Ringside.UI
             tag.style.position = Position.Absolute;
             tag.style.left = 28; tag.style.bottom = 16;
             tag.style.unityTextOutlineColor = UiKit.Ink;
-            tag.style.unityTextOutlineWidth = 3;
+            tag.style.unityTextOutlineWidth = 1.5f;
             tag.style.letterSpacing = 4;
             tag.pickingMode = PickingMode.Ignore;
             strip.Add(tag);
@@ -257,7 +222,7 @@ namespace Ringside.UI
                 tag.style.position = Position.Absolute;
                 tag.style.left = 18; tag.style.bottom = 10;
                 tag.style.unityTextOutlineColor = UiKit.Ink;
-                tag.style.unityTextOutlineWidth = 3;
+                tag.style.unityTextOutlineWidth = 1.5f;
                 tag.style.letterSpacing = 3;
                 b.Add(tag);
             }
@@ -267,23 +232,28 @@ namespace Ringside.UI
     }
 
     /// <summary>
-    /// One cinematic still filling its parent: scaled to cover (whole-number scale when that over-crops only a little,
+    /// One cutscene scene filling its parent: scaled to cover (whole-number scale when that over-crops only a little,
     /// otherwise scale-to-fill; Point filtering keeps pixels square), moved along a Shot, with soft corner vignettes.
-    /// Every frame is solved so the still's watermark corners stay outside the window (zooming in a touch if needed).
     /// </summary>
     public sealed class StillView : VisualElement
     {
         readonly VisualElement _img, _vignette;
-        readonly Texture2D _tex;
-        readonly float _mL, _mR, _mT, _mB;
+        Texture2D _tex;
+        readonly CineScene _scene;
+        PixelCanvas _canvas;
+        Color32[] _pixels;
+        float _sceneStart;
+        IVisualElementScheduledItem _act;
         Shot _shot;
         float _t;
         float _vignetteH = -1f;
         float _left, _top, _iw, _ih;
         IVisualElementScheduledItem _run;
 
-        public bool HasImage => _tex != null;
+        public bool HasImage => _scene != null;
         public string Still { get; }
+        /// <summary>Acted by the stage (its own pyro and weather).</summary>
+        public bool Staged => _scene != null;
 
         public StillView(string still, Shot shot, bool vignette = true)
         {
@@ -294,37 +264,84 @@ namespace Ringside.UI
             UiKit.Fill(this);
             style.overflow = Overflow.Hidden;
             style.backgroundColor = Color.black;
-            _tex = Cinematics.Load(still);
+            // Acted live by the match's wrestlers.
+            if (CineScenes.Has(still))
+            {
+                try
+                {
+                    PixelMotionAssets.EnsureLoaded();
+                    _scene = CineScenes.Build(still, Cinematics.Cast());
+                }
+                catch (Exception e) { Debug.LogException(e); _scene = null; }
+            }
             _img = new VisualElement { name = "StillImage", pickingMode = PickingMode.Ignore };
             _img.style.position = Position.Absolute;
-            if (_tex != null)
-            {
-                _img.style.backgroundImage = Background.FromTexture2D(_tex);
-                _img.style.backgroundSize = new BackgroundSize(Length.Percent(100), Length.Percent(100));
-            }
             Add(_img);
-            // Kling's terms require its outputs to keep their marks or carry a credit, so marks are not cropped out
-            // (UiCineCropWatermarks = false) and every Kling still carries a visible "Made with Kling AI" credit.
-            if (Balance.UiCineCropWatermarks) Cinematics.Margins(still, out _mL, out _mR, out _mT, out _mB);
-            else { _mL = _mR = _mT = _mB = 0f; }
             if (vignette)
             {
                 _vignette = UiKit.Fill(new VisualElement { name = "Vignette", pickingMode = PickingMode.Ignore });
                 Add(_vignette);
             }
-            if (_tex != null && Cinematics.IsKling(still))
+            if (_scene != null)
             {
-                var credit = UiKit.Text(Balance.UiCineCreditText, Balance.UiCineCreditSize, new Color(1f, 1f, 1f, 0.85f));
-                credit.name = "KlingCredit";
-                credit.pickingMode = PickingMode.Ignore;
-                credit.style.position = Position.Absolute;
-                credit.style.left = 10; credit.style.bottom = 6;
-                credit.style.backgroundColor = new Color(0f, 0f, 0f, 0.45f);
-                credit.style.paddingLeft = 6; credit.style.paddingRight = 6; credit.style.paddingTop = 1; credit.style.paddingBottom = 1;
-                credit.style.borderTopLeftRadius = credit.style.borderTopRightRadius = credit.style.borderBottomLeftRadius = credit.style.borderBottomRightRadius = 4;
-                Add(credit);
+                RegisterCallback<AttachToPanelEvent>(_ => StartScene());
+                RegisterCallback<DetachFromPanelEvent>(_ => StopScene());
             }
             RegisterCallback<GeometryChangedEvent>(_ => Apply());
+        }
+
+        void StartScene()
+        {
+            if (_tex == null)
+            {
+                _tex = new Texture2D(CineStage.Width, CineStage.Height, TextureFormat.RGBA32, false)
+                    { name = "Scene_" + Still, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+                _img.style.backgroundImage = Background.FromTexture2D(_tex);
+                _img.style.backgroundSize = new BackgroundSize(Length.Percent(100), Length.Percent(100));
+            }
+            _sceneStart = Time.realtimeSinceStartup;
+            _act?.Pause();
+            if (Motion.Reduced) { DrawScene(_scene.Hero); return; }
+            DrawScene(0f);
+            _act = schedule.Execute(() => DrawScene(Time.realtimeSinceStartup - _sceneStart)).Every(50);
+            Apply();
+        }
+
+        void StopScene()
+        {
+            _act?.Pause();
+            _act = null;
+            if (_tex == null) return;
+            _img.style.backgroundImage = StyleKeyword.None;
+            UnityEngine.Object.Destroy(_tex);
+            _tex = null;
+        }
+
+        void DrawScene(float t)
+        {
+            if (_tex == null) return;
+            try
+            {
+                if (_canvas == null) _canvas = new PixelCanvas(CineStage.Width, CineStage.Height);
+                CineStage.Render(_scene, t, _canvas);
+                int w = _canvas.Width, h = _canvas.Height;
+                if (_pixels == null) _pixels = new Color32[w * h];
+                for (int y = 0; y < h; y++)
+                {
+                    int src = y * w, dst = (h - 1 - y) * w; // texture rows run bottom-up
+                    for (int x = 0; x < w; x++) { var c = _canvas.Pixels[src + x]; _pixels[dst + x] = new Color32(c.R, c.G, c.B, c.A); }
+                }
+                _tex.SetPixels32(_pixels);
+                _tex.Apply(false);
+                _img.MarkDirtyRepaint();
+            }
+            catch (Exception e) { Debug.LogException(e); _act?.Pause(); }
+        }
+
+        /// <summary>Start the acting again from the top (a layer that only now comes into view).</summary>
+        public void Restart()
+        {
+            if (_scene != null) _sceneStart = Time.realtimeSinceStartup;
         }
 
         /// <summary>Jump to a point of the shot (0 = start, 1 = end).</summary>
@@ -336,6 +353,8 @@ namespace Ringside.UI
         public void Play(float ms, Func<float, float> ease = null)
         {
             _run?.Pause();
+            // The shot and the acting start together.
+            if (_scene != null) _sceneStart = Time.realtimeSinceStartup;
             if (Motion.Reduced || ms <= 0f) { Set(1f); return; }
             ease = ease ?? Motion.Linear;
             float secs = ms / 1000f;
@@ -359,7 +378,7 @@ namespace Ringside.UI
 
         void Apply()
         {
-            if (_tex == null) return;
+            if (!HasImage) return;
             float w = layout.width, h = layout.height;
             if (float.IsNaN(w) || float.IsNaN(h) || w <= 1f || h <= 1f) return;
             float W = Balance.UiCineWidth, H = Balance.UiCineHeight;
@@ -374,13 +393,19 @@ namespace Ringside.UI
             float t = Mathf.Clamp01(_t);
             float z = Mathf.Max(Balance.UiCineMinZoom, Mathf.Lerp(_shot.Zoom0, _shot.Zoom1, t));
             float u = Mathf.Lerp(_shot.U0, _shot.U1, t), v = Mathf.Lerp(_shot.V0, _shot.V1, t);
+            if (_scene != null && !_scene.ExactFrame)
+            {
+                // Keep their push and drift, centred on the scene's action.
+                z *= _scene.Zoom / 1.15f;
+                u = _scene.FocusU + (u - 0.5f) * 0.3f;
+                v = _scene.FocusV + (v - 0.5f) * 0.15f;
+            }
 
-            // Watermarks: the window must fit between the edge margins (zoom in if it can't), then clamp its centre.
-            float spanU = Mathf.Max(0.2f, 1f - _mL - _mR), spanV = Mathf.Max(0.2f, 1f - _mT - _mB);
-            z = Mathf.Max(z, w / (W * f * spanU), h / (H * f * spanV));
+            // The window never leaves the picture (zoom in if it must).
+            z = Mathf.Max(z, w / (W * f), h / (H * f));
             float cw = w / (W * f * z), ch = h / (H * f * z);
-            u = Mathf.Clamp(u, _mL + cw * 0.5f, 1f - _mR - cw * 0.5f);
-            v = Mathf.Clamp(v, _mT + ch * 0.5f, 1f - _mB - ch * 0.5f);
+            u = Mathf.Clamp(u, cw * 0.5f, 1f - cw * 0.5f);
+            v = Mathf.Clamp(v, ch * 0.5f, 1f - ch * 0.5f);
 
             float iw = W * f * z, ih = H * f * z;
             _img.style.width = iw;

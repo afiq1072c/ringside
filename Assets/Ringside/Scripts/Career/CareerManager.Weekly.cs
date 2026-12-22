@@ -15,7 +15,7 @@ namespace Ringside.Career
         {
             var p = _s.Player;
             string last = _s.MatchHistory.Count > 0 ? _s.MatchHistory[_s.MatchHistory.Count - 1].Label : "";
-            var top = p.Tier >= 1 ? _s.World.TopTitle(pd.Id) : null;
+            var top = _s.World.TopTitle(pd.Id);
             string partnerId = _s.Partner.Active ? _s.Partner.NpcId : "";
             var recent = RecentOpponentIds(Balance.OpponentRecentAvoid);
 
@@ -26,20 +26,20 @@ namespace Ringside.Career
             if (top != null && string.IsNullOrEmpty(_s.CurrentTitleId))
             {
                 // Close to the top: a match for the next shot.
-                if (last != Balance.LabelContender && !HasEarnedShot() && p.TierPopularity[p.Tier] >= Balance.ContenderPopularity[p.Tier] - Balance.WeeklyContenderPopularityMargin
-                    && rng.NextDouble() < Balance.WeeklyContenderChance)
+                if (last != Balance.LabelContender && !HeldBack(top.ChampionId, true) && !HasEarnedShot() && p.TierPopularity[p.Tier] >= Balance.ContenderPopularity[p.Tier] - Balance.WeeklyContenderPopularityMargin
+                    && rng.NextDouble() < Balance.WeeklyContenderChance + (Chasing("champion") ? Balance.GoalContenderBonus : 0))
                 {
                     _s.World.RefreshContenders(top);
                     foreach (var id in top.Contenders)
                     {
                         var n = _s.World.Npc(id);
-                        if (n == null || n.Retired || n.InjuredWeeks > 0 || n.Id == partnerId || n.Id == _s.Rival.NpcId || recent.Contains(n.Id)) continue;
+                        if (n == null || n.Retired || n.InjuredWeeks > 0 || n.Id == partnerId || Stablemate(n.Id) || n.Id == _s.Rival.NpcId || recent.Contains(n.Id)) continue;
                         return PlanSingles(rng, pd, n, Stakes.Standard, MatchKind.Singles, Balance.LabelContender);
                     }
                 }
                 // The champion takes a challenger on, belt at home.
                 var champ = _s.World.Npc(top.ChampionId);
-                if (champ != null && last != Balance.LabelChallenge && !champ.Retired && champ.InjuredWeeks <= 0 && champ.Id != partnerId
+                if (champ != null && last != Balance.LabelChallenge && !champ.Retired && champ.InjuredWeeks <= 0 && champ.Id != partnerId && !Stablemate(champ.Id) && !HeldBack(champ.Id)
                     && !recent.Contains(champ.Id) && rng.NextDouble() < Balance.WeeklyChallengeChance)
                     return PlanSingles(rng, pd, champ, Stakes.Standard, MatchKind.Singles, Balance.LabelChallenge);
             }
@@ -48,7 +48,9 @@ namespace Ringside.Career
             var r = Rivalry(opp.Id);
             bool lostLast = r != null && r.History.Count > 0 && !r.History[r.History.Count - 1].PlayerWon;
             string label = lostLast && last != Balance.LabelRevenge && rng.NextDouble() < Balance.WeeklyRevengeChance ? Balance.LabelRevenge : "";
-            return PlanSingles(rng, pd, opp, Stakes.Standard, MatchKind.Singles, label);
+            var pm = PlanSingles(rng, pd, opp, Stakes.Standard, MatchKind.Singles, label);
+            if (label == Balance.LabelRevenge && p.Tier == 0 && RuleRoll(64) < Balance.HardcoreBackyardRevengeChance) SetStipulation(pm, MatchStipulation.Hardcore);
+            return pm;
         }
 
         bool HasEarnedShot() => _s.Offers.Exists(o => o.Earned);

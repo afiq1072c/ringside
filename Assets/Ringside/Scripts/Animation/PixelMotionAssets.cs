@@ -19,11 +19,23 @@ namespace Ringside.Animation
             if (_tried) return;
             _tried = true;
             PixelMotionLibrary.Active = null;
+            LoadLarge();
             if (!Balance.PixelUseBlenderMotion) return;
             var manifest = Resources.Load<TextAsset>(Folder + "pixel_motion");
             if (manifest == null) return;
             var errors = new List<string>();
             PixelMotionLibrary.Active = PixelMotionLibrary.Load(manifest.text, LoadAtlas, errors);
+            foreach (var e in errors) Debug.LogWarning("[Ringside] " + e);
+        }
+
+        /// <summary>The large cutscene wrestlers (pixel_large.json); absent or bad = cutscenes use the match sprites.</summary>
+        static void LoadLarge()
+        {
+            PixelLargePainter.Library = null;
+            var manifest = Resources.Load<TextAsset>(Folder + "pixel_large");
+            if (manifest == null) return;
+            var errors = new List<string>();
+            PixelLargePainter.Library = PixelMotionLibrary.Load(manifest.text, LoadAtlas, errors);
             foreach (var e in errors) Debug.LogWarning("[Ringside] " + e);
         }
 
@@ -51,6 +63,7 @@ namespace Ringside.Animation
                     rgba[o] = p.r; rgba[o + 1] = p.g; rgba[o + 2] = p.b; rgba[o + 3] = p.a;
                 }
             }
+            Resources.UnloadAsset(tex); // the bytes are copied; the texture itself is never drawn
             return new PixelMotionAtlas { Width = w, Height = h, Rgba = rgba };
         }
     }

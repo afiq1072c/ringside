@@ -74,6 +74,8 @@ namespace Ringside
         /// <summary>Chance per week of a downtime flavor event.</summary>
         public const double FlavorEventChance = 0.18;
         public const int MaxNewsItems = 80;
+        /// <summary>How many used news and event lines the save remembers so they do not come round again soon.</summary>
+        public const int TextHistorySize = 600;
         /// <summary>Tier 2 sponsor events and tier 3 media events (added on top of the flavor roll).</summary>
         public const double SponsorEventChance = 0.06;
         public const int SponsorMoney = 500;
@@ -132,6 +134,8 @@ namespace Ringside
         /// <summary>Opponent stat reduction per loss past the threshold (stacks).</summary>
         public const int CareerStreakBreakerStatDrop = 8;
         public const int CareerStreakBreakerMaxDrop = 40;
+        /// <summary>The same above the backyard: the booker helps less once it is a living.</summary>
+        public const int CareerStreakBreakerMaxDropPro = 16;
         /// <summary>Losing streaks stop costing confidence/popularity after this many.</summary>
         public const int LosingStreakPenaltyCap = 3;
         /// <summary>Career-RNG breaker: after this many weeks with a bad roll (injury) the next roll is forced good.</summary>
@@ -141,7 +145,7 @@ namespace Ringside
         // ADVANCEMENT
         // =====================================================================
         /// <summary>Popularity needed at tier T to get offers from tier T+1 (index = current tier).</summary>
-        public static readonly int[] AdvancePopularity = { 62, 68, 72, 100 };
+        public static readonly int[] AdvancePopularity = { 40, 68, 72, 100 };
         /// <summary>Global prestige needed for offers from tier T (index = target tier).</summary>
         public static readonly double[] AdvancePrestige = { 0, 15, 55, 120 };
         /// <summary>Tier 3 requires a title or tournament win at tier 2.</summary>
@@ -175,7 +179,7 @@ namespace Ringside
         public const double TitleShotOfferRate = 0.06;
         public const int TitleShotCooldownWeeks = 10;
         /// <summary>Popularity at a tier that makes you the #1 contender.</summary>
-        public static readonly int[] ContenderPopularity = { 30, 40, 45, 50 };
+        public static readonly int[] ContenderPopularity = { 18, 40, 45, 50 };
         public const double TagTitleShotOfferRate = 0.25;
         public const double OldRivalOfferRate = 0.18;
         public const double ProveItOfferRate = 0.14;
@@ -208,6 +212,8 @@ namespace Ringside
         public const int InjuryWeeksMin = 2;
         public const int InjuryWeeksMax = 5;
         public const int InjuryStatPenalty = 5;
+        /// <summary>A champion out this long or longer has to give the belt up.</summary>
+        public const int InjuryVacateWeeks = 5;
         /// <summary>The first match of a career is the scripted-ish tutorial.</summary>
         public const bool TutorialFirstMatch = true;
         public const int HighlightCount = 8;
@@ -251,7 +257,7 @@ namespace Ringside
         public const int TitleWeakDefenseOpponentPopularity = 30;
         /// <summary>Next champion after a vacated reign starts this much lower.</summary>
         public const int TitleVacatedStartPenalty = 10;
-        public const int TitleDefenseIntervalWeeks = 3;
+        public const int TitleDefenseIntervalWeeks = 5;
         public const int NpcTitleMatchIntervalWeeks = 5;
 
         // =====================================================================

@@ -24,23 +24,36 @@ namespace Ringside.Career
         /// <summary>Adds an offer with a 1–2 week expiry. Enforces the max-3 cap. Returns null when full.</summary>
         Offer AddOffer(Offer o, Random rng)
         {
+            if (_s.YoungLion.Active || _s.Excursion.Active) return null; // the dojo (or the tour) books its own
             if (_s.Offers.Count >= Balance.MaxConcurrentOffers) return null;
             o.Id = NextId("offer");
             o.CreatedWeek = _s.Week;
             if (o.ExpiresWeek <= 0) o.ExpiresWeek = _s.Week + rng.Next(Balance.OfferExpiryMinWeeks, Balance.OfferExpiryMaxWeeks + 1);
             _s.Offers.Add(o);
-            Log("OFFER", o.Headline + " (" + o.PromotionName + ", Tier " + o.Tier + ", difficulty T" + o.DifficultyTier + ", expires wk " + o.ExpiresWeek + ")" + (o.IsSafetyNet ? " [safety net]" : ""));
+            Log("OFFER", o.Headline + " (" + o.PromotionName + ")");
             return o;
         }
 
+        static readonly string[] IndiePitches =
+        {
+            "A one-off date. Gas money and reps.",
+            "Somebody cancelled. The spot is yours if you can drive tonight.",
+            "Folding chairs, a raffle and a real ring.",
+            "The promoter pays in cash and hot dogs.",
+            "A small crowd that will remember a good one.",
+            "Bring your own gear. Bring your own tape.",
+            "A school gym fundraiser. Keep it loud and clean.",
+        };
+
         Offer MakeTitleShotOffer(TitleState t, BookingKind kind, string headline)
         {
+            if (Stablemate(t.ChampionId) || HeldBack(t.ChampionId, true)) return null;
             var pd = PresetWrestlers.Promotion(t.PromotionId);
             return AddOffer(new Offer
             {
                 Kind = OfferKind.Booking, Booking = kind, PromotionId = pd.Id, PromotionName = pd.Name, Tier = pd.Tier, DifficultyTier = pd.Tier,
                 Stakes = Ringside.Sim.Stakes.Title, OpponentId = t.ChampionId, OpponentName = t.Vacant ? "Top contender" : t.ChampionName,
-                Pay = Balance.TierPay[pd.Tier] * 2, Headline = headline, Description = "A shot at the " + t.Name + ". Winner walks out champion.",
+                Pay = Balance.TierPay[pd.Tier] * 2, Stipulation = t.ChampionId == _s.Rival.NpcId ? Ringside.Sim.MatchStipulation.Standard : TitleRules(pd.Tier, Balance.IronManTitleShotChance, Balance.TwoFallsTitleShotChance, 61), Headline = headline, Description = "A shot at the " + t.Name + ". Winner walks out champion.",
             }, CareerRng.For(_s.Seed, _s.Week, CareerRng.StreamOffers, 13));
         }
 
@@ -69,7 +82,7 @@ namespace Ringside.Career
             var prog = GetTierProgress();
 
             // Next-tier contracts (higher tiers send offers when you qualify).
-            if (prog.Qualified && !prog.AtTop)
+            if (prog.Qualified && !prog.AtTop && InForm && !ReignJustStarted())
             {
                 foreach (var pd in PresetWrestlers.PromotionsAt(p.Tier + 1))
                 {
@@ -96,15 +109,15 @@ namespace Ringside.Career
                 // Grudge: unlocked at 100, one-time.
                 foreach (var r in _s.Rivalries)
                 {
-                    if (!r.GrudgeAvailable || HasBooking(BookingKind.Grudge, r.OpponentId)) continue;
+                    if (!r.GrudgeAvailable || Stablemate(r.OpponentId) || HasBooking(BookingKind.Grudge, r.OpponentId)) continue;
                     var npc = _s.World.Npc(r.OpponentId);
-                    if (npc == null || npc.Retired) continue;
+                    if (npc == null || npc.Retired || (StoryRunning && npc.Id == _s.Rival.NpcId)) continue; // that one is settled on the last night
                     var pd = PresetWrestlers.Promotion(npc.PromotionId) ?? home;
                     AddOffer(new Offer
                     {
                         Kind = OfferKind.Booking, Booking = BookingKind.Grudge, PromotionId = home.Id, PromotionName = home.Name, Tier = p.Tier, DifficultyTier = npc.Tier,
                         Stakes = Ringside.Sim.Stakes.Grudge, OpponentId = npc.Id, OpponentName = npc.Name, Pay = Balance.TierPay[p.Tier] * 2,
-                        Headline = "GRUDGE MATCH vs " + npc.Name, Description = "One time only. Settle it for good.", ExpiresWeek = _s.Week + Balance.OfferExpiryMaxWeeks,
+                        Stipulation = npc.Id == _s.Rival.NpcId ? Ringside.Sim.MatchStipulation.Standard : GrudgeRules(p.Tier, 62), Headline = "GRUDGE MATCH vs " + npc.Name, Description = "One time only. Settle it for good.", ExpiresWeek = _s.Week + Balance.OfferExpiryMaxWeeks,
                     }, rng);
                 }
                 // Title shot when #1 contender.
@@ -117,7 +130,7 @@ namespace Ringside.Career
                 if (_s.Partner.Active && _s.Partner.LoyalRunOffered && _s.Partner.InjuredWeeks <= 0 && _s.Week - _s.LastTagTitleShotWeek >= Balance.TitleShotCooldownWeeks && string.IsNullOrEmpty(_s.CurrentTagTitleId) && !HasBooking(BookingKind.TagTitleShot, null) && rng.NextDouble() < Balance.TagTitleShotOfferRate)
                 {
                     var t = _s.World.TagTitle(home.Id);
-                    if (t != null)
+                    if (t != null && t.ChampionId != _s.Partner.NpcId && t.PartnerId != _s.Partner.NpcId && !Stablemate(t.ChampionId) && !Stablemate(t.PartnerId))
                         AddOffer(new Offer
                         {
                             Kind = OfferKind.Booking, Booking = BookingKind.TagTitleShot, PromotionId = home.Id, PromotionName = home.Name, Tier = home.Tier, DifficultyTier = home.Tier,
@@ -134,7 +147,7 @@ namespace Ringside.Career
                         foreach (var r in _s.Rivalries)
                         {
                             var npc = _s.World.Npc(r.OpponentId);
-                            if (r.HasHistory && npc != null && !npc.Retired && npc.InjuredWeeks <= 0 && !npc.IsLegend) old.Add(r);
+                            if (r.HasHistory && npc != null && !HeldBack(npc.Id) && !Stablemate(npc.Id) && !npc.Retired && npc.InjuredWeeks <= 0 && !npc.IsLegend) old.Add(r);
                         }
                         if (old.Count > 0)
                         {
@@ -170,7 +183,14 @@ namespace Ringside.Career
                 }
             }
 
-            // SAFETY NET: only when zero offers exist. Priority: (1) Tier-1-or-lower indie booking, then (2) training, (3) rest, (4) flavor event are always actions.
+            SafetyNet(rng);
+        }
+
+        /// <summary>SAFETY NET: only when zero offers exist. Also run at the end of the week, since a release can clear the list.</summary>
+        void SafetyNet(Random rng)
+        {
+            var p = _s.Player;
+            // Priority: (1) Tier-1-or-lower indie booking, then (2) training, (3) rest, (4) flavor event are always actions.
             if (_s.Offers.Count == 0 && !IsInjured)
             {
                 int tier = Math.Min(Balance.SafetyNetMaxTier, p.Tier + 1);
@@ -182,7 +202,7 @@ namespace Ringside.Career
                 {
                     Kind = OfferKind.Booking, Booking = BookingKind.IndieSpot, IsSafetyNet = true, PromotionId = pd.Id, PromotionName = pd.Name, Tier = tier, DifficultyTier = tier,
                     OpponentName = oppName, Pay = Balance.TierPay[tier],
-                    Headline = "Indie spot show: " + pd.Name, Description = "A one-off date. Gas money and reps.",
+                    Headline = "Indie spot show: " + pd.Name, Description = IndiePitches[_s.Week % IndiePitches.Length],
                 }, rng);
             }
         }
@@ -194,6 +214,14 @@ namespace Ringside.Career
             return false;
         }
 
+        /// <summary>A new champion is left alone to be one before anybody bigger calls (the belt is given up on leaving).</summary>
+        bool ReignJustStarted()
+        {
+            if (string.IsNullOrEmpty(_s.CurrentTitleId)) return false;
+            var reign = CurrentReign(_s.CurrentTitleId);
+            return reign != null && _s.Week - reign.StartWeek < Balance.ReignBeforeCallsWeeks && reign.Defenses < Balance.ReignBeforeCallsDefenses;
+        }
+
         void AddContractOffer(PromotionDef pd, Random rng, bool resign)
         {
             int weeks = rng.Next(Balance.ContractWeeksMin[pd.Tier], Balance.ContractWeeksMax[pd.Tier] + 1);
@@ -203,7 +231,7 @@ namespace Ringside.Career
             {
                 Kind = OfferKind.Contract, PromotionId = pd.Id, PromotionName = pd.Name, Tier = pd.Tier, DifficultyTier = pd.Tier, ContractWeeks = weeks, Pay = pay, IsReSign = resign,
                 Headline = (resign ? "Re-sign with " : "Contract: ") + pd.Name + " (" + weeks + " weeks)",
-                Description = pd.Tier == 1 ? pd.Promoter + " wants you on the card. Personally." : pd.Tier == 2 ? "TV exposure, sponsors and scrutiny." : "The big stage: media, politics, expectations.",
+                Description = pd.Tier == 1 ? PromoterOf(pd) + " wants you on the card. Personally." : pd.Tier == 2 ? "TV exposure, sponsors and scrutiny." : "The big stage: media, politics, expectations.",
                 ExpiresWeek = resign ? _s.Week + Balance.ReSignOfferWeeks : 0,
             }, rng);
         }

@@ -8,8 +8,7 @@ namespace Ringside.Presentation
 {
     /// <summary>
     /// In-match HUD (UI Toolkit, code-built): per-team momentum bars, match clock, crowd meter,
-    /// scrolling commentary feed, banner for big moments, impact flash, speed controls + Skip, and the
-    /// optional corner (<see cref="CornerPanel"/>: shouts and a stance). Never required to finish a match.
+    /// one or two lines of commentary under the action, banner for big moments, impact flash and speed controls + Skip.
     /// </summary>
     public sealed class MatchHud
     {
@@ -20,12 +19,11 @@ namespace Ringside.Presentation
         public Action OnSkip, OnSkipEntrance;
 
         readonly VisualElement _root, _feed, _flash, _banner, _controls, _speedBar;
+        readonly Label _falls;
         readonly Label _nameA, _nameB, _clock, _title, _bannerText, _bannerSub, _mode;
         readonly VisualElement _momA, _momB, _crowdFill;
         readonly Button _skip, _skipEntrance;
-        readonly CornerPanel _corner;
         readonly SubmissionCue _submission;
-        bool _cornerAllowed = true;
         readonly VisualElement _card, _cardAccent;
         readonly Label _cardName, _cardLine2, _cardLine3;
         readonly Dictionary<float, Button> _speedButtons = new Dictionary<float, Button>();
@@ -38,8 +36,6 @@ namespace Ringside.Presentation
         float _captionUntil;
 
         public VisualElement Root => _root;
-        /// <summary>The corner panel: wire its OnFireUp / OnFinish / OnBrace / OnWork / OnStance.</summary>
-        public CornerPanel Corner => _corner;
         /// <summary>The struggle meter shown while a submission hold is on (SubmissionCue).</summary>
         public SubmissionCue Submission => _submission;
 
@@ -61,6 +57,7 @@ namespace Ringside.Presentation
             _root.Add(top);
 
             var left = UiKit.Column(Align.FlexStart);
+            left.style.flexShrink = 0;
             _nameA = UiKit.Label("A", 26, Color.white, true);
             OutlineText(_nameA);
             left.Add(_nameA);
@@ -73,7 +70,9 @@ namespace Ringside.Presentation
             UiKit.Border(clockBox, 3, UiKit.Ink);
             _title = UiKit.Label("", 18, UiKit.Gold, true);
             _clock = UiKit.Label("00:00", 32, Color.white, true);
-            clockBox.Add(_title); clockBox.Add(_clock);
+            _falls = UiKit.Label("", 24, UiKit.Gold, true);
+            _falls.style.display = DisplayStyle.None;
+            clockBox.Add(_title); clockBox.Add(_clock); clockBox.Add(_falls);
             var crowdRow = UiKit.Row(Justify.Center);
             crowdRow.Add(UiKit.Label("CROWD ", 14, UiKit.Muted, true));
             crowdRow.Add(UiKit.Bar(150, 14, new Color(1f, 0.6f, 0.2f), out _crowdFill));
@@ -100,6 +99,8 @@ namespace Ringside.Presentation
             }
             _skip = UiKit.Button("Skip  [S]", () => OnSkip?.Invoke(), new Color(0.45f, 0.18f, 0.5f), 20, 120);
             _skip.tooltip = "Skip to the result";
+            // The label also says "Match over" / "Skip highlights" at times: only swap the plain one.
+            _skip.schedule.Execute(() => { if (_skip.text.StartsWith("Skip  [")) _skip.text = Ringside.UI.InputHints.For("Skip  [S]", "Skip  [Y]"); }).Every(200);
             _speedBar.Add(_skip);
             mid.Add(_speedBar);
 
@@ -109,6 +110,7 @@ namespace Ringside.Presentation
             top.Add(mid);
 
             var right = UiKit.Column(Align.FlexEnd);
+            right.style.flexShrink = 0;
             _nameB = UiKit.Label("B", 26, Color.white, true);
             OutlineText(_nameB);
             right.Add(_nameB);
@@ -120,7 +122,7 @@ namespace Ringside.Presentation
             // ---- banner
             _banner = UiKit.Column(Align.Center);
             _banner.style.position = Position.Absolute;
-            _banner.style.left = 0; _banner.style.right = 0; _banner.style.top = 205; // below the clock and the speed bar
+            _banner.style.left = 0; _banner.style.right = 0; _banner.style.top = 232; // below the clock, falls score and speed bar
             _bannerText = UiKit.Label("", 84, Color.white, true);
             _bannerText.style.unityTextAlign = TextAnchor.MiddleCenter;
             _bannerText.style.unityTextOutlineColor = UiKit.Ink;
@@ -153,17 +155,14 @@ namespace Ringside.Presentation
             _root.Add(_caption);
 
             // ---- commentary feed
-            _feed = UiKit.Box(new Color(0.05f, 0.04f, 0.08f, 0.78f), 10, 10);
+            // one or two lines at the bottom of the picture, each on its own strip, gone again after a few seconds
+            _feed = UiKit.Column(Align.Center);
             _feed.style.position = Position.Absolute;
-            _feed.style.bottom = 12; _feed.style.left = 460; _feed.style.right = 460;
-            _feed.style.minHeight = 128; _feed.style.maxHeight = 150;
-            _feed.style.overflow = Overflow.Hidden;
+            _feed.style.bottom = 28; _feed.style.left = 220; _feed.style.right = 220;
             _feed.style.justifyContent = Justify.FlexEnd;
-            UiKit.Border(_feed, 3, UiKit.Ink);
+            _feed.pickingMode = PickingMode.Ignore;
             _root.Add(_feed);
 
-            // ---- the corner (bottom-left): shouts + stance, speech bubble, "what changed" floaters
-            _corner = new CornerPanel(_root);
             _submission = new SubmissionCue(_root);
 
             // ---- skip entrance (bottom-right; the speed bar and Skip live in the top bar)
@@ -172,10 +171,11 @@ namespace Ringside.Presentation
             _controls.style.right = 16; _controls.style.bottom = 12; _controls.style.width = 400;
             _skipEntrance = UiKit.Button("Skip entrance  [Space]", () => OnSkipEntrance?.Invoke(), new Color(0.2f, 0.42f, 0.7f), 22, 300);
             _skipEntrance.style.display = DisplayStyle.None;
+            Ringside.UI.InputHints.Bind(_skipEntrance, () => Ringside.UI.InputHints.For("Skip entrance  [Space]", "Skip entrance  [A]"));
             _controls.Insert(0, _skipEntrance);
             _root.Add(_controls);
 
-            // ---- entrance lower-third (bottom-left, above the corner buttons)
+            // ---- entrance lower-third (bottom-left, )
             _card = UiKit.Row(Justify.FlexStart, Align.Stretch);
             _card.style.position = Position.Absolute;
             _card.style.left = 16; _card.style.bottom = 176;
@@ -199,6 +199,11 @@ namespace Ringside.Presentation
 
         static void OutlineText(Label l)
         {
+            // Long and tag-team names are cut with "..." at the momentum bar's width.
+            l.style.maxWidth = 520;
+            l.style.whiteSpace = WhiteSpace.NoWrap;
+            l.style.overflow = Overflow.Hidden;
+            l.style.textOverflow = TextOverflow.Ellipsis;
             l.style.unityTextOutlineColor = UiKit.Ink;
             l.style.unityTextOutlineWidth = 2;
         }
@@ -225,7 +230,6 @@ namespace Ringside.Presentation
         public void SetEntranceMode(bool on)
         {
             _skipEntrance.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
-            _corner.SetEntrance(on);
             _skip.style.display = on ? DisplayStyle.None : DisplayStyle.Flex;
             if (!on) HideEntranceCard();
         }
@@ -235,6 +239,13 @@ namespace Ringside.Presentation
         public void SetMode(string mode) => _mode.text = mode ?? "";
         public void SetMomentum(double a, double b) { UiKit.SetBar(_momA, (float)a / 100f); UiKit.SetBar(_momB, (float)b / 100f); }
         public void SetCrowd(double crowd) => UiKit.SetBar(_crowdFill, (float)crowd / 100f);
+
+        /// <summary>The falls score under the clock ("" hides it).</summary>
+        public void SetFalls(string score)
+        {
+            _falls.text = score;
+            _falls.style.display = string.IsNullOrEmpty(score) ? DisplayStyle.None : DisplayStyle.Flex;
+        }
 
         public void SetClock(double seconds)
         {
@@ -257,31 +268,29 @@ namespace Ringside.Presentation
             foreach (var kv in _speedButtons) UiKit.SetButtonColor(kv.Value, Mathf.Approximately(kv.Key, _currentSpeed) ? UiKit.ButtonHot : UiKit.ButtonBg);
         }
 
-        public void ShowControls(bool speed, bool interventions)
+        public void ShowControls(bool speed)
         {
             _speedVisible = speed;
             foreach (var b in _speedButtons.Values) b.style.display = speed ? DisplayStyle.Flex : DisplayStyle.None;
-            _cornerAllowed = interventions;
-            if (!interventions) _corner.Set(default);
         }
 
-        /// <summary>Per frame: the corner's state (hidden when not allowed, on Skip, in replays and highlights).</summary>
-        public void SetCorner(CornerState state)
-        {
-            if (!_cornerAllowed) state.Visible = false;
-            _corner.Set(state);
-        }
+        float _feedUntil;
 
         public void AddCommentary(string line, Color? color = null)
         {
             if (string.IsNullOrEmpty(line)) return;
-            var l = UiKit.Label(line, 22, color ?? Color.white, false);
-            l.style.marginTop = 2;
+            var l = UiKit.Label(line, 28, color ?? Color.white, true);
+            l.style.unityTextAlign = TextAnchor.MiddleCenter;
+            l.style.backgroundColor = new Color(0.05f, 0.04f, 0.08f, 0.82f);
+            l.style.marginTop = 4;
+            l.style.paddingLeft = 16; l.style.paddingRight = 16; l.style.paddingTop = 4; l.style.paddingBottom = 6;
+            l.pickingMode = PickingMode.Ignore;
             _feed.Add(l);
             _lines.Add(l);
+            _feedUntil = Time.unscaledTime + Balance.CommentaryLineSeconds;
             while (_lines.Count > Balance.CommentaryFeedLines) { _feed.Remove(_lines[0]); _lines.RemoveAt(0); }
             for (int i = 0; i < _lines.Count; i++)
-                _lines[i].style.opacity = Mathf.Lerp(0.35f, 1f, (i + 1f) / _lines.Count);
+                _lines[i].style.opacity = i == _lines.Count - 1 ? 1f : 0.55f;
             UiKit.Pop(l, 0.18f);
         }
 
@@ -358,6 +367,7 @@ namespace Ringside.Presentation
                 _bannerUntil = 0;
                 UiKit.FadeOut(_banner, 0.25f);
             }
+            if (_feedUntil > 0f && Time.unscaledTime > _feedUntil) { _feedUntil = 0f; ClearCommentary(); }
             if (_captionUntil > 0 && Time.unscaledTime > _captionUntil)
             {
                 _captionUntil = 0;
@@ -369,7 +379,9 @@ namespace Ringside.Presentation
         void UpdateKeys()
         {
             var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (kb == null || _root.panel == null || _root.resolvedStyle.display == DisplayStyle.None) return;
+            if (_root.panel == null || _root.resolvedStyle.display == DisplayStyle.None) return;
+            UpdatePad();
+            if (kb == null) return;
             if (_pause != null && (kb.escapeKey.wasPressedThisFrame || kb.pKey.wasPressedThisFrame)) { _pause.Toggle(); return; }
             if (MatchPauseMenu.IsOpen) return;
             if (_speedVisible)
@@ -379,7 +391,26 @@ namespace Ringside.Presentation
                 else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) OnSpeed?.Invoke(MatchSpeeds.FromDigit(3));
             }
             if (kb.sKey.wasPressedThisFrame && _skip.resolvedStyle.display != DisplayStyle.None && _skip.enabledInHierarchy) OnSkip?.Invoke();
-            _corner.UpdateKeys(kb);
+        }
+
+        /// <summary>Controller: Start pauses (B also resumes), LB / RB change speed, Y skips to the result.</summary>
+        void UpdatePad()
+        {
+            var pad = UnityEngine.InputSystem.Gamepad.current;
+            if (pad == null || Ringside.UI.PadNav.ConsumedFrame == Time.frameCount) return;
+            if (_pause != null && (pad.startButton.wasPressedThisFrame || (MatchPauseMenu.IsOpen && pad.buttonEast.wasPressedThisFrame))) { _pause.Toggle(); return; }
+            if (MatchPauseMenu.IsOpen || UiKit.Root.Q("ResultsPanel") != null || UiKit.Root.Q("TaleOfTheTape") != null) return;
+            if (_speedVisible)
+            {
+                int step = pad.rightShoulder.wasPressedThisFrame ? 1 : pad.leftShoulder.wasPressedThisFrame ? -1 : 0;
+                if (step != 0)
+                {
+                    int at = 0;
+                    for (int i = 0; i < MatchSpeeds.Options.Length; i++) if (Mathf.Approximately(MatchSpeeds.Options[i], _currentSpeed)) at = i;
+                    OnSpeed?.Invoke(MatchSpeeds.Options[Mathf.Clamp(at + step, 0, MatchSpeeds.Options.Length - 1)]);
+                }
+            }
+            if (pad.buttonNorth.wasPressedThisFrame && _skip.resolvedStyle.display != DisplayStyle.None && _skip.enabledInHierarchy) OnSkip?.Invoke();
         }
 
         public void SetVisible(bool v) => _root.style.display = v ? DisplayStyle.Flex : DisplayStyle.None;

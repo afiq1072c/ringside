@@ -114,6 +114,9 @@ namespace Ringside.Career
             Hometown = "Greenwich", Dream = "be the youngest world champion ever", Fear = "being second to you", Taunt = "polishes an imaginary belt", Chemistry = 40,
         };
         public const string RivalManagerName = "Silas Crane";
+        /// <summary>Who has Apex, and the next rivals, once the story is over and Crane is gone from ringside for good.</summary>
+        public const string LaterManagerName = "Desmond Pike";
+        public const string LaterApexVibe = "Slick, cold and under new management. " + LaterManagerName + " kept the contracts and changed the name on them.";
 
         public static readonly PromotionDef[] Promotions =
         {
@@ -222,18 +225,43 @@ namespace Ringside.Career
         // Generated roster names (implied rosters)
         public static readonly string[] FirstNames =
         {
-            "Rocco", "Dusty", "Marcus", "Tomas", "Jax", "Eli", "Brock", "Silas", "Dante", "Hector", "Ivan", "Cal", "Rex", "Milo", "Otis",
+            "Rocco", "Dusty", "Marcus", "Tomas", "Jax", "Eli", "Brock", "Silvio", "Dante", "Hector", "Ivan", "Cal", "Rex", "Milo", "Otis",
             "Vera", "Nadia", "Roxy", "Kai", "Luther", "Duke", "Ozzie", "Benny", "Quinn", "Zeke", "Ricky", "Tank", "Hank", "Cole", "Ash",
+            "Abel", "Ansel", "Archie", "Axel", "Bea", "Boone", "Bram", "Bruno", "Carmen", "Cass", "Cyrus", "Dario",
+            "Dee", "Dex", "Dominic", "Edda", "Emil", "Enzo", "Ezra", "Felix", "Finn", "Flora", "Gage", "Gino",
+            "Greta", "Gus", "Harlan", "Hugo", "Ida", "Ines", "Isaac", "Jett", "Joss", "Juno", "Kel", "Knox",
+            "Lana", "Leif", "Lew", "Lio", "Lola", "Lorne", "Mack", "Mags", "Mateo", "Mavis", "Moe", "Nash",
+            "Nico", "Nils", "Orla", "Oskar", "Pax", "Pearl", "Perry", "Rafe", "Ramona", "Remy", "Rhys", "Rollo",
+            "Rosa", "Rufus", "Sal", "Saul", "Sid", "Sonny", "Stellan", "Tad", "Teddy", "Thea", "Toby", "Trent",
+            "Vaughn", "Vic", "Vince", "Wade", "Walt", "Wes", "Wren", "Xavi", "Yara", "Yusuf", "Zane", "Zora",
+            "Augie", "Basil", "Clem", "Della", "Ebba", "Fritz", "Gil", "Hattie", "Iggy", "Jonah", "Kasper", "Lars",
+            "Mina", "Ned", "Opal", "Pim", "Ruben", "Sven", "Tova", "Uri", "Viggo", "Willa",
         };
         public static readonly string[] LastNames =
         {
             "Steele", "Cruz", "Malone", "Novak", "Briggs", "Kane", "Ortega", "Fontaine", "Brennan", "Okafor", "Petrov", "Hayes", "Vargas",
             "Sullivan", "Moreau", "Tanaka", "Kowal", "Rivers", "Blackwood", "Castillo", "Duggan", "Frost", "Holloway", "Lynch", "Marsh",
+            "Abbott", "Ashby", "Bale", "Barros", "Becker", "Bello", "Boyle", "Cardell", "Carver", "Cato", "Chase", "Colby",
+            "Corrigan", "Dacosta", "Dalton", "Daley", "Denholm", "Dorsey", "Drummond", "Eastman", "Ellery", "Esparza", "Falk", "Farrow",
+            "Finch", "Flint", "Gallo", "Garrity", "Granger", "Greer", "Haddad", "Hale", "Harker", "Haugen", "Ibarra", "Ives",
+            "Jansen", "Jarrett", "Keane", "Kessler", "Kirby", "Kuroda", "Lacey", "Larkin", "Ledger", "Lindqvist", "Lomax", "Macrae",
+            "Madsen", "Mercer", "Monroe", "Navarro", "Nakamura", "Oduya", "Orsini", "Paxton", "Pemberton", "Quill", "Quintero", "Radley",
+            "Ramsey", "Renard", "Rhodes", "Roake", "Rooke", "Sandoval", "Sato", "Sawyer", "Sefton", "Sharpe", "Slade", "Sorensen",
+            "Stroud", "Tamura", "Thorne", "Tillman", "Truelove", "Upton", "Valente", "Vickery", "Verity", "Voss", "Wakefield", "Walsh",
+            "Ward", "Whitlock", "Winslow", "Yates", "Zamora", "Zielinski", "Ambrose", "Birch", "Cullen", "Dunmore", "Ekberg", "Fairbanks",
+            "Gorski", "Hollis", "Iverson", "Kettering", "Lowry", "Marlow", "Nygaard", "Pryce", "Reyes",
         };
         public static readonly string[] Nicknames =
         {
             "The Hammer", "Wildcard", "Bulldozer", "Silk", "The Viper", "Lights Out", "Hurricane", "The Tank", "Chainsaw", "Showtime",
             "The Machine", "Iceman", "Firecracker", "Highlight", "The Wall", "Mayhem", "Gentleman", "Rattlesnake", "Thunder", "Scrapper",
+            "Anvil", "Avalanche", "Backdraft", "Bear Trap", "Big Easy", "Blackout", "Bluebird", "Bonesaw", "Boxcar", "Brickyard", "Buzzsaw", "Cannonball",
+            "Cobra", "Comet", "Crowbar", "Cyclone", "Dynamo", "Earthquake", "Fuse", "Gale Force", "Gold Tooth", "Grizzly", "Gunpowder", "Hacksaw",
+            "Halfpipe", "High Tide", "Ironside", "Jackknife", "Jukebox", "Kingpin", "Landslide", "Lumberjack", "Mad Dog", "Magpie", "Midnight", "Moose",
+            "Night Shift", "Nitro", "Outlaw", "Pile Driver", "Pistol", "Quicksand", "Ransom", "Razor", "Red Light", "Riptide", "Roadblock", "Rocket",
+            "Sandman", "Sawmill", "Scorpion", "Sidewinder", "Sledge", "Smokestack", "Snake Eyes", "Southpaw", "Spitfire", "Steamroller", "Stonewall", "Switchblade",
+            "Tidal Wave", "Torpedo", "Tombstone", "Turbo", "Undertow", "Voltage", "Warhorse", "Whiplash", "Wolverine", "Wrecking Ball", "Zigzag", "Blizzard",
+            "Bandit", "Coyote", "Diesel", "Falcon", "Howitzer", "Jackpot", "Locomotive", "Mudslide",
         };
         public static readonly string[] Hometowns =
         {
@@ -255,11 +283,18 @@ namespace Ringside.Career
             "slaps the mat three times", "cups an ear to the crowd", "tears at his shirt", "mimes a phone call", "points to his wrist",
             "throws up the horns", "salutes the hard camera",
         };
-        public static readonly string[] Finishers =
+        // A random finisher must end the way its name says: holds win by submission, everything else by three count.
+        public static readonly string[] PinFinishers =
         {
-            "Lights Out Lariat", "Final Word", "Sunset Flip Bomb", "Brainbuster", "Ankle Lock", "Spinebuster", "Shooting Star",
-            "Last Call", "Crossface", "Powerbomb", "Diving Elbow", "Rolling Cutter",
+            "Lights Out Lariat", "Final Word", "Sunset Flip Bomb", "Brainbuster", "Spinebuster", "Shooting Star",
+            "Last Call", "Powerbomb", "Diving Elbow", "Rolling Cutter",
         };
+        public static readonly string[] HoldFinishers = { "Ankle Lock", "Crossface", "Boston Crab", "Sharpshooter", "Cross Armbreaker" };
+        public static string[] FinishersFor(FinishType type) => type == FinishType.Submission ? HoldFinishers : PinFinishers;
+
+        /// <summary>The finish a listed name needs; any other name keeps what it had.</summary>
+        public static FinishType TypeFor(string name, FinishType had) =>
+            Array.IndexOf(HoldFinishers, name) >= 0 ? FinishType.Submission : Array.IndexOf(PinFinishers, name) >= 0 ? FinishType.Pinfall : had;
 
         /// <summary>Generated opponent for an implied roster. Same stat philosophy: tier base ± spread.</summary>
         public static WrestlerTemplate Generate(Random rng, int tier, double varianceMultiplier = 1.0)
@@ -274,13 +309,19 @@ namespace Ringside.Career
             var pool = new[] { Trait.ComebackKid, Trait.GlassCannon, Trait.CrowdFavorite, Trait.IronWill, Trait.Showman, Trait.Veteran };
             var t1 = pool[rng.Next(pool.Length)];
             var t2 = pool[rng.Next(pool.Length)];
+            int power = S(), speed = S(), toughness = S(), charisma = S(), stamina = S();
+            int age = 21 + rng.Next(18);
+            int finisherRoll = rng.Next(1 << 30);
+            var finishType = rng.Next(4) == 0 ? FinishType.Submission : FinishType.Pinfall;
+            var finishers = FinishersFor(finishType);
+            string finisher = finishers[finisherRoll % finishers.Length];
             return new WrestlerTemplate
             {
                 Id = "", Name = first + " \"" + nick + "\" " + last, Archetype = arch,
-                Power = S(), Speed = S(), Toughness = S(), Charisma = S(), Stamina = S(),
-                Age = 21 + rng.Next(18),
+                Power = power, Speed = speed, Toughness = toughness, Charisma = charisma, Stamina = stamina,
+                Age = age,
                 Traits = t1 == t2 ? new[] { t1 } : new[] { t1, t2 },
-                Finisher = Finishers[rng.Next(Finishers.Length)], FinisherType = rng.Next(4) == 0 ? FinishType.Submission : FinishType.Pinfall,
+                Finisher = finisher, FinisherType = finishType,
                 Hometown = Hometowns[rng.Next(Hometowns.Length)], Dream = Dreams[rng.Next(Dreams.Length)],
                 Fear = Fears[rng.Next(Fears.Length)], Taunt = Taunts[rng.Next(Taunts.Length)], Chemistry = 30 + rng.Next(50),
             };
@@ -288,15 +329,5 @@ namespace Ringside.Career
 
         public static string RookieName(Random rng) =>
             FirstNames[rng.Next(FirstNames.Length)] + " " + LastNames[rng.Next(LastNames.Length)];
-
-        public static string FramingLine(ManagerFraming f)
-        {
-            switch (f)
-            {
-                case ManagerFraming.LittleBrother: return "He's your little brother.";
-                case ManagerFraming.PromotersKid: return "You're a promoter's kid with something to prove.";
-                default: return "You were never good enough. He might be.";
-            }
-        }
     }
 }

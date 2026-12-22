@@ -32,6 +32,7 @@ namespace Ringside.UI
         public static VisualElement Intro(GameRoot app, ShowdownIntro data, Action done)
         {
             var root = UiKit.Fill(new VisualElement { name = "ShowdownIntro" });
+            root.AddToClassList(PadNav.OwnPadClass);
             root.style.backgroundColor = Color.black;
             root.pickingMode = PickingMode.Position;
             root.style.overflow = Overflow.Hidden;
@@ -181,7 +182,7 @@ namespace Ringside.UI
                     still = Cinematics.Tier3; shot = new Shot(1.0f, 0.5f, 0.5f, 1.3f, 0.5f, 0.55f);
                     fx = new PixelParticles(ParticleKind.Flashes, new Rect(0.04f, 0.2f, 0.92f, 0.4f)); break;
                 case ShowdownBeatKind.RivalTaunt:
-                    still = Cinematics.IntroEntrance; shot = new Shot(1.15f, 0.5f, 0.55f, 1.55f, 0.28f, 0.52f);
+                    still = "rival_taunt"; shot = new Shot(1.15f, 0.5f, 0.55f, 1.55f, 0.28f, 0.52f);
                     fx = new PixelParticles(ParticleKind.Embers, new Rect(0, 0, 1, 1), new Vector2(0.07f, 0.62f), new Vector2(0.93f, 0.62f)); break;
                 case ShowdownBeatKind.RivalManager:
                     still = Cinematics.Tier3; shot = new Shot(1.5f, 0.8f, 0.4f, 1.25f, 0.25f, 0.4f); dim = 0.4f; break;
@@ -192,11 +193,18 @@ namespace Ringside.UI
                 default:
                     still = Cinematics.TitleArena; shot = new Shot(1.45f, 0.5f, 0.5f, 1.15f, 0.5f, 0.45f); dim = 0.62f; break;
             }
+            if (intro.Story)
+            {
+                // The people of the story, at the camera distances their scenes are drawn for.
+                if (b.Kind == ShowdownBeatKind.RivalTaunt) { still = "story_grant_ready"; shot = new Shot(1.2f, 0.5f, 0.5f, 1.5f, 0.5f, 0.42f); fx = null; }
+                else if (b.Kind == ShowdownBeatKind.RivalManager) { still = "story_crane_close"; shot = new Shot(1.45f, 0.5f, 0.45f, 1.85f, 0.5f, 0.4f); dim = 0.1f; }
+                else if (b.Kind == ShowdownBeatKind.Corner) { still = "story_two_chairs"; shot = new Shot(1.35f, 0.5f, 0.6f, 1.1f, 0.5f, 0.55f); dim = 0.1f; }
+            }
             var layer = UiKit.Fill(new VisualElement { pickingMode = PickingMode.Ignore });
             layer.style.opacity = 0f;
             var view = new StillView(still, shot);
             layer.Add(view);
-            if (fx != null && !Motion.Reduced) { fx.Map = view.ToLocal; if (b.Kind == ShowdownBeatKind.Arena) fx.Map = null; layer.Add(fx); }
+            if (fx != null && !Motion.Reduced && !view.Staged) { fx.Map = view.ToLocal; if (b.Kind == ShowdownBeatKind.Arena) fx.Map = null; layer.Add(fx); }
             layer.Add(Cinematics.Dim(dim));
 
             var bv = new BeatView { Data = b, Layer = layer, View = view, Start = start, Length = length, Full = b.Line ?? "" };
@@ -218,7 +226,7 @@ namespace Ringside.UI
             if (arena)
             {
                 var title = UiKit.Headline("THE SHOWDOWN", 120, UiKit.Yellow);
-                title.style.unityTextOutlineWidth = 8; title.style.letterSpacing = 8;
+                title.style.unityTextOutlineWidth = 3; title.style.letterSpacing = 8;
                 title.style.unityTextAlign = TextAnchor.MiddleCenter;
                 wrap.Add(title);
             }
@@ -235,7 +243,7 @@ namespace Ringside.UI
             if (!string.IsNullOrEmpty(b.Speaker) && b.Kind != ShowdownBeatKind.Corner)
             {
                 var sp = UiKit.Title(b.Speaker.ToUpperInvariant(), 40, accent);
-                sp.style.unityTextOutlineColor = UiKit.Ink; sp.style.unityTextOutlineWidth = 3; panel.Add(sp);
+                sp.style.unityTextOutlineColor = UiKit.Ink; sp.style.unityTextOutlineWidth = 1.5f; panel.Add(sp);
             }
             bool quote = !arena;
             var line = UiKit.Text("", 30, UiKit.Paper, false);
@@ -261,7 +269,7 @@ namespace Ringside.UI
             row.style.marginTop = 16; row.style.marginBottom = 16;
             row.Add(Side(d.PlayerName, d.PlayerRecord, PlayerColor, true));
             var vs = UiKit.Headline("VS", 130, UiKit.Red);
-            vs.style.unityTextOutlineWidth = 8; vs.style.marginLeft = 30; vs.style.marginRight = 30;
+            vs.style.unityTextOutlineWidth = 3; vs.style.marginLeft = 30; vs.style.marginRight = 30;
             row.Add(vs);
             row.Add(Side(d.RivalName, d.RivalRecord, RivalColor, false));
             wrap.Add(row);
@@ -308,6 +316,7 @@ namespace Ringside.UI
         public static VisualElement Ending(GameRoot app, ShowdownEnding e, Action done)
         {
             var root = UiKit.Fill(new VisualElement { name = "ShowdownEnding" });
+            root.AddToClassList(PadNav.OwnPadClass);
             root.style.backgroundColor = Color.black;
             root.pickingMode = PickingMode.Position;
             root.style.overflow = Overflow.Hidden;
@@ -326,7 +335,7 @@ namespace Ringside.UI
             col.style.justifyContent = Justify.FlexEnd; col.style.alignItems = Align.Center;
             col.style.paddingBottom = 70;
             var head = UiKit.Headline(e.Headline, 104, e.Won ? UiKit.Yellow : RivalColor);
-            head.style.unityTextOutlineWidth = 8; head.style.letterSpacing = 6; head.style.unityTextAlign = TextAnchor.MiddleCenter;
+            head.style.unityTextOutlineWidth = 3; head.style.letterSpacing = 6; head.style.unityTextAlign = TextAnchor.MiddleCenter;
             col.Add(head);
             var panel = new VisualElement { pickingMode = PickingMode.Ignore };
             panel.style.maxWidth = 1000; panel.style.width = Length.Percent(90);
@@ -377,9 +386,9 @@ namespace Ringside.UI
 
         // ------------------------------------------------------------------ input (New Input System only)
 
-        enum Press { None, Next, Skip }
+        internal enum Press { None, Next, Skip }
 
-        static Press ReadInput()
+        internal static Press ReadInput()
         {
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null)

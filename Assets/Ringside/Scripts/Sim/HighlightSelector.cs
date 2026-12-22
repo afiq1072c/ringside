@@ -56,7 +56,17 @@ namespace Ringside.Sim
                         break;
                     case MatchEventType.Pin:
                     case MatchEventType.Submission:
+                    case MatchEventType.TimeLimit:
                         Offer(byTick, e, Category.Finisher, 2.0);
+                        break;
+                    case MatchEventType.Weapon:
+                        if (e.Detail == "table broken") Offer(byTick, e, Category.Drama, 3.0);
+                        break;
+                    case MatchEventType.Fall:
+                        Offer(byTick, e, Category.Finisher, 1.5);
+                        break;
+                    case MatchEventType.PinSave:
+                        if (e.Detail != MatchSimulator.PinSaveCutOff) Offer(byTick, e, Category.NearFall, 2.0);
                         break;
                     case MatchEventType.NearFall:
                         // Finisher kickouts first, then the 2.9s, clear twos, roll-up one-counts.
