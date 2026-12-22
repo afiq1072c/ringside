@@ -48,6 +48,8 @@ namespace Ringside.UI
         /// <summary>The opponent of the moment being shown (the last match's), in place of The Rival.</summary>
         public static string FoeName;
         public static Archetype FoeArchetype;
+        /// <summary>The tag partner or protege of the moment (null: a stock friend).</summary>
+        public static string FriendName;
 
         public static CineCast Cast()
         {
@@ -61,7 +63,8 @@ namespace Ringside.UI
                 string foe = !string.IsNullOrEmpty(FoeName) ? FoeName : career.Rival?.Name;
                 var arch = !string.IsNullOrEmpty(FoeName) ? FoeArchetype : Archetype.Technician;
                 if (!string.IsNullOrEmpty(foe)) cast.Rival = PixelSprites.LookFrom(WrestlerLook.FromName(foe, arch), arch, foe);
-                cast.Other = PixelSprites.LookFrom(WrestlerLook.FromName("Old Friend", Archetype.Powerhouse), Archetype.Powerhouse, "Old Friend");
+                string friend = string.IsNullOrEmpty(FriendName) ? "Old Friend" : FriendName;
+                cast.Other = PixelSprites.LookFrom(WrestlerLook.FromName(friend, Archetype.Powerhouse), Archetype.Powerhouse, friend);
             }
             catch (Exception e) { Debug.LogException(e); }
             return cast;

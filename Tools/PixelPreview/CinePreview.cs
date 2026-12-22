@@ -20,9 +20,23 @@ namespace PixelPreview
             return dst;
         }
 
+        /// <summary>One scene as a looping GIF at 10 fps, through its camera: -- outDir cine gif:name</summary>
+        static void Gif(string outDir, string name)
+        {
+            var s = CineScenes.Build(name, new CineCast());
+            var frames = new System.Collections.Generic.List<PixelCanvas>();
+            for (float t = 0f; t < s.Duration; t += 0.1f) frames.Add(Framed(s, CineStage.Render(s, t)));
+            MovesPreview.SaveGif(frames, Path.Combine(outDir, name), Path.Combine(outDir, name + ".gif"), 10);
+        }
+
         public static void Run(string outDir, string only)
         {
             MovesPreview.UseMotionAssets();
+            if (only != null && only.StartsWith("gif:", StringComparison.Ordinal))
+            {
+                foreach (var n in only.Substring(4).Split(',')) Gif(outDir, n);
+                return;
+            }
             var cast = new CineCast();
             string[] names = only != null ? only.Split(',') : CineScenes.Names;
             const int perSheet = 7;

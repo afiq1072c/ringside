@@ -26,6 +26,9 @@ namespace Ringside.Animation.Pixel
             "tier0_backyard", "tier1_indie_hall", "tier2_tv_studio", "tier3_stadium", "the_fall", "title_win_raise", "title_win_kneel",
             "debut", "first_win", "graduation", "depart", "return_home", "rival_face_off", "contender", "title_loss",
             "injury", "comeback", "tier_down", "tournament", "signed", "farewell",
+            "breakthrough", "breakthrough_dojo", "upset", "slump", "rival_ambush", "rival_ring", "injury_locker",
+            "title_loss_alone", "tag_formed", "tag_split", "anniversary", "dream_announce", "marked", "mentor",
+            "title_defense", "released", "cleared",
         };
 
         public static bool Has(string name) => Array.IndexOf(Names, name) >= 0;
@@ -177,6 +180,95 @@ namespace Ringside.Animation.Pixel
                     s.Add(foe).At(0f, 376f, 150f, "walk", true).At(3f, 300f, 150f, "idle", true).At(5f, 300f, 150f, "point", true);
                     s.Add(friend).At(0f, 104f, 150f, "walk").At(3f, 180f, 150f, "idle").At(4.4f, 180f, 150f, "hands-up");
                     break;
+                case "breakthrough":
+                    s.Place = CinePlace.Gym; s.Duration = 5f; s.Hero = 3f;
+                    var bar = s.Add(me); bar.Barbell = true;
+                    bar.At(0f, Mid, 222f, "idle").At(0.8f, Mid, 222f, "hit-react").At(1.6f, Mid, 222f, "hands-up").At(5f, Mid, 222f, "hands-up");
+                    s.Add(friend).At(0f, 330f, 226f, "walk", true).At(1.4f, 298f, 226f, "idle", true).At(2.4f, 298f, 226f, PixelCutsceneArt.ActPoint, true);
+                    break;
+                case "breakthrough_dojo":
+                    s.Place = CinePlace.Dojo; s.Duration = 5f; s.Hero = 3f;
+                    s.Add(me).At(0f, 160f, Mat, "run").At(1.2f, 236f, Mat, "strike").At(1.8f, 236f, Mat, "idle").At(2.8f, 236f, Mat, PixelCutsceneArt.ActProud);
+                    s.Add(friend).At(0f, 272f, Mat, "ready", true).At(1.25f, 272f, Mat, "hit-react", true).At(1.55f, 296f, Mat, "down", true);
+                    break;
+                case "upset":
+                    s.Place = CinePlace.TvStudio; s.Duration = 6f; s.Crowd = 2; s.Fx = CineFx.Flashes; s.Hero = 3f;
+                    s.Add(me).At(0f, Mid, Mat, PixelCutsceneArt.ActKneel).At(1.6f, Mid, Mat, "idle.down").At(2.4f, Mid, Mat, "hands-up").At(4.4f, Mid, Mat, PixelCutsceneArt.ActProud);
+                    s.Add(refLook).At(0f, 282f, Mat, PixelRefereePoses.Idle, true);
+                    s.Add(foe).At(0f, 164f, 180f, "down").At(3f, 164f, 180f, PixelCutsceneArt.ActSit);
+                    break;
+                case "slump":
+                    s.Place = CinePlace.LockerRoom; s.Duration = 7f; s.Hero = 5f; s.Bench = ((int)Mid, 214);
+                    s.Add(me).At(0f, Mid, 218f, PixelCutsceneArt.ActSit);
+                    s.Add(friend).At(0f, 400f, 224f, "walk", true).At(2.8f, 284f, 224f, "idle", true).At(3.8f, 284f, 224f, PixelCutsceneArt.ActHelpUp, true);
+                    break;
+                case "rival_ambush":
+                    s.Place = CinePlace.Corridor; s.Duration = 6f; s.Hero = 3.5f;
+                    s.Add(me).At(0f, Mid, 250f, "walk.up").At(1.8f, Mid, 222f, "idle.up").At(2.1f, Mid, 222f, "stagger").At(2.5f, 236f, 224f, "down");
+                    s.Add(foe).At(0f, 420f, 222f, "run", true).At(1.8f, 268f, 222f, "strike", true).At(2.6f, 268f, 222f, "idle", true)
+                        .At(3.4f, 268f, 222f, PixelCutsceneArt.ActStare, true);
+                    break;
+                case "rival_ring":
+                    s.Place = CinePlace.IndieHall; s.Duration = 6f; s.Crowd = 2; s.Hero = 3f;
+                    s.Add(me).At(0f, 150f, Mat, "walk").At(2f, 222f, Mat, PixelCutsceneArt.ActStare).At(3.8f, 222f, Mat, "forearm").At(4.6f, 222f, Mat, "ready");
+                    s.Add(foe).At(0f, 330f, Mat, "walk", true).At(2f, 256f, Mat, PixelCutsceneArt.ActStare, true).At(3.95f, 262f, Mat, "hit-react", true).At(4.6f, 258f, Mat, "forearm", true);
+                    s.Add(refLook).At(0f, Mid, 132f, PixelRefereePoses.Watch).At(4f, Mid, Mat - 6f, PixelRefereePoses.Watch);
+                    break;
+                case "injury_locker":
+                    s.Place = CinePlace.LockerRoom; s.Duration = 6f; s.Hero = 4f; s.Bench = (210, 214);
+                    s.Add(me).At(0f, 210f, 218f, PixelCutsceneArt.ActSit);
+                    s.Add(refLook).At(0f, 330f, 224f, "walk", true).At(1.8f, 262f, 224f, PixelRefereePoses.Idle, true).At(3f, 252f, 222f, PixelRefereePoses.Kneel, true);
+                    break;
+                case "title_loss_alone":
+                    s.Place = CinePlace.LockerRoom; s.Duration = 6f; s.Hero = 3f; s.Fx = CineFx.Spotlight; s.Bench = ((int)Mid, 214);
+                    s.Add(me).At(0f, 120f, 230f, "walk").At(2.2f, Mid, 222f, "idle.down").At(3.2f, Mid, 218f, PixelCutsceneArt.ActSit);
+                    break;
+                case "tag_formed":
+                    s.Place = CinePlace.Gym; s.Duration = 5f; s.Hero = 3f;
+                    s.Add(me).At(0f, 150f, 224f, "walk").At(1.6f, 222f, 224f, "idle").At(2.6f, 222f, 224f, PixelCutsceneArt.ActProud);
+                    s.Add(friend).At(0f, 330f, 224f, "walk", true).At(1.6f, 258f, 224f, "idle", true).At(2.6f, 258f, 224f, PixelCutsceneArt.ActProud, true);
+                    break;
+                case "tag_split":
+                    s.Place = CinePlace.TvStudio; s.Duration = 6f; s.Crowd = 2; s.Hero = 4f;
+                    s.Add(me).At(0f, Mid, Mat, "hands-up").At(2.2f, Mid, Mat, "stagger").At(2.6f, 222f, Mat + 4f, "down");
+                    s.Add(friend).At(0f, 278f, Mat - 6f, "hands-up", true).At(1.2f, 278f, Mat - 6f, "idle", true).At(1.9f, 268f, Mat, "strike", true)
+                        .At(2.8f, 268f, Mat, "idle", true).At(3.6f, 264f, Mat, PixelCutsceneArt.ActStare, true);
+                    break;
+                case "anniversary":
+                    s.Place = CinePlace.Curtain; s.Duration = 5f; s.Hero = 3f; s.Fx = CineFx.Confetti | CineFx.Spotlight;
+                    s.Add(me).At(0f, Mid, 190f, "walk.down").At(1.4f, Mid, 218f, "idle.down").At(2f, Mid, 218f, PixelCutsceneArt.ActWave).At(3.8f, Mid, 218f, PixelCutsceneArt.ActBow);
+                    break;
+                case "dream_announce":
+                    s.Place = CinePlace.BigArena; s.Duration = 7f; s.Crowd = 2; s.Fx = CineFx.Flashes; s.Hero = 4f;
+                    s.Add(me).At(0f, 150f, Mat, "idle").At(1f, 150f, Mat, "walk").At(3f, 214f, Mat, PixelCutsceneArt.ActStare);
+                    s.Add(foe).At(0f, 330f, Mat, "idle", true).At(1f, 330f, Mat, "walk", true).At(3f, 266f, Mat, PixelCutsceneArt.ActStare, true);
+                    break;
+                case "marked":
+                    s.Place = CinePlace.Corridor; s.Duration = 6f; s.Hero = 4f;
+                    s.Add(me).At(0f, Mid, 260f, "walk.up").At(2.4f, Mid, 228f, "idle.up");
+                    s.Add(foe).At(0f, 168f, 214f, PixelCutsceneArt.ActStare);
+                    s.Add(friend).At(0f, 312f, 214f, PixelCutsceneArt.ActStare, true);
+                    break;
+                case "mentor":
+                    s.Place = CinePlace.Dojo; s.Duration = 6f; s.Hero = 3f;
+                    s.Add(me).At(0f, 214f, Mat, "idle").At(2.2f, 214f, Mat, PixelCutsceneArt.ActPoint).At(3.6f, 214f, Mat, "idle");
+                    s.Add(friend).At(0f, 340f, Mat, "walk", true).At(1.6f, 264f, Mat, PixelCutsceneArt.ActBow, true).At(4f, 264f, Mat, "ready", true);
+                    break;
+                case "title_defense":
+                    s.Place = CinePlace.BigArena; s.Duration = 6f; s.Crowd = 2; s.Fx = CineFx.Flashes | CineFx.Pyro; s.Hero = 3f;
+                    s.Add(me).Belt().At(0f, Mid, 164f, "idle.down").At(1.4f, Mid, 164f, PixelCutsceneArt.ActBeltUp);
+                    s.Add(foe).At(0f, 318f, 176f, PixelCutsceneArt.ActSit, true);
+                    s.Add(refLook).At(0f, 196f, 158f, PixelRefereePoses.Idle);
+                    break;
+                case "released":
+                    s.Place = CinePlace.Road; s.Duration = 6f; s.Hero = 2f;
+                    s.Add(me).At(0f, 180f, 226f, "idle").At(1.4f, 180f, 226f, PixelCutsceneArt.ActCarry).At(5.6f, 380f, 226f, PixelCutsceneArt.ActCarry);
+                    break;
+                case "cleared":
+                    s.Place = CinePlace.Gym; s.Duration = 5f; s.Hero = 3.5f;
+                    s.Add(me).At(0f, 110f, 224f, "run").At(1.6f, 330f, 224f, "idle", true).At(2.2f, 330f, 224f, "run", true)
+                        .At(3.2f, Mid, 224f, "idle.down").At(3.8f, Mid, 224f, PixelCutsceneArt.ActProud);
+                    break;
                 default:
                     return null;
             }
@@ -197,6 +289,8 @@ namespace Ringside.Animation.Pixel
                 case CinePlace.Road: s.FocusV = 0.70f; s.Zoom = 1.15f; break;
                 default: s.FocusV = 0.52f; s.Zoom = 1.45f; break;
             }
+            if (name == "rival_ambush" || name == "slump" || name == "cleared") s.Zoom = 1.25f;
+            if (name == "released" || name == "tier_down") s.Zoom = 1.35f;
             if (name == "rival_face_off") { s.FocusU = 0.52f; s.Zoom = 1.3f; }
             if (name == "farewell" || name == "train_ropes") s.Zoom = 1.2f;
         }

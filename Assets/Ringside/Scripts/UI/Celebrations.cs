@@ -345,7 +345,7 @@ namespace Ringside.UI
             };
             Interstitials.OnAttach(overlay, () =>
             {
-                if (cel.ColdOpen.Count == 0 || Motion.Reduced) { reveal(); return; }
+                if (cel.ColdOpen.Count == 0 || Motion.Reduced || !CareerScenes.ShouldPlay(app, cel.Still)) { reveal(); return; }
                 skipCold = PlayShots(overlay, cel.ColdOpen, () => { skipCold = null; reveal(); });
             });
             return overlay;
