@@ -257,7 +257,7 @@ namespace Ringside.Career
             }
             if (!IsInjured)
                 foreach (StatType st in Enum.GetValues(typeof(StatType)))
-                    l.Add(new CareerAction { Type = CareerActionType.Train, Stat = st, Label = "Train " + st, Description = p.Stat(st) + " (cap " + Balance.TrainStatCap[p.Tier] + ")" });
+                    l.Add(new CareerAction { Type = CareerActionType.Train, Stat = st, Label = "Train " + st, Description = p.Stat(st) + " (cap " + TrainCap(_s) + ")" });
             l.Add(new CareerAction { Type = CareerActionType.Rest, Label = "Rest", Description = "Recover wear, no match this week." });
             l.Add(new CareerAction { Type = CareerActionType.Rehab, Label = "Rehab", Description = "Heal injuries faster, clears injury stat penalty." });
             l.Add(new CareerAction { Type = CareerActionType.Presence, Label = "Presence", Description = "Promo work: a little Charisma and popularity." });
@@ -517,6 +517,7 @@ namespace Ringside.Career
                     int opt = _o.EventPolicy != null ? _o.EventPolicy(e) : e.SafeOptionIndex;
                     ApplyEventOption(e, Math.Max(0, Math.Min(e.Options.Count - 1, opt)), true);
                 }
+                QuickSpend();
                 return Perform(ChooseQuickAction());
             }
             finally { _collectMissed = prev; }
@@ -535,7 +536,7 @@ namespace Ringside.Career
             StatType weakest = StatType.Power; int lo = int.MaxValue;
             foreach (StatType st in Enum.GetValues(typeof(StatType)))
                 if (p.Stat(st) < lo) { lo = p.Stat(st); weakest = st; }
-            if (lo >= Balance.TrainStatCap[p.Tier]) return CareerAction.Presence();
+            if (lo >= TrainCap(_s)) return CareerAction.Presence();
             return CareerAction.Train(weakest);
         }
 
@@ -618,11 +619,10 @@ namespace Ringside.Career
         void DoTrain(StatType st)
         {
             var p = _s.Player;
-            int cap = Balance.TrainStatCap[p.Tier];
+            int cap = TrainCap(_s);
             int cur = p.Stat(st);
             int cost = Balance.TrainCost[p.Tier];
-            int gain = Balance.TrainBaseGain;
-            if (_s.HallOfFame.Count > 0) gain += Balance.TrainLegendTrainerBonus;
+            int gain = TrainBase(_s);
             if (p.Money < cost) gain -= Balance.TrainBrokeGainPenalty; else p.Money -= cost;
             // Diminishing returns toward the tier cap.
             if (cur >= cap) gain = 0;

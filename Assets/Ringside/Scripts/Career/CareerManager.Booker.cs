@@ -61,7 +61,7 @@ namespace Ringside.Career
                     RivalryRecord hot = null; NpcWrestler foe = null;
                     foreach (var r in _s.Rivalries)
                     {
-                        if (r.Meter < Balance.ScoreSettleHeat || r.GrudgeAvailable || r.GrudgesResolved > 0 || (hot != null && r.Meter <= hot.Meter)) continue;
+                        if (r.Meter < Balance.ScoreSettleHeat || r.GrudgeAvailable || r.GrudgesResolved > 0 || SeenEnough(r.OpponentId) || (hot != null && r.Meter <= hot.Meter)) continue;
                         var n = _s.World.Npc(r.OpponentId);
                         if (n == null || n.Retired || n.InjuredWeeks > 0 || n.Id == partnerId || Stablemate(n.Id) || n.Id == _s.Rival.NpcId) continue;
                         hot = r; foe = n;
@@ -88,7 +88,8 @@ namespace Ringside.Career
                     foreach (var id in top.Contenders)
                     {
                         var n = _s.World.Npc(id);
-                        if (n == null || n.Retired || n.InjuredWeeks > 0 || n.Id == partnerId || Stablemate(n.Id) || n.Id == _s.Rival.NpcId) continue;
+                        // A series is up to three meetings, so it starts only with somebody barely seen lately.
+                        if (n == null || n.Retired || n.InjuredWeeks > 0 || n.Id == partnerId || Stablemate(n.Id) || n.Id == _s.Rival.NpcId || SeenEnough(n.Id, 1)) continue;
                         Booker.SeriesOpponentId = n.Id;
                         Booker.SeriesWins = Booker.SeriesLosses = 0;
                         Log("BOOKER", "Best of three with " + n.Name + " for the next shot at the " + top.Name + ".");

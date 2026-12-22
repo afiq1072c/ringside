@@ -275,7 +275,8 @@ namespace Ringside.Tests.Career
                 }
                 TestContext.WriteLine(seed + ": longest gap " + longest + ", bond " + cm.StoryBond + ": " + string.Join(", ", log));
                 Assert.AreEqual(told.Count, told.Distinct().Count(), "nothing twice");
-                Assert.GreaterOrEqual(told.Count, 14, "seed " + seed);
+                // A quick climber reaches the last chapters sooner and has room for one scene fewer.
+                Assert.GreaterOrEqual(told.Count, 13, "seed " + seed);
                 Assert.LessOrEqual(longest, 18, "seed " + seed);
                 if (youngLion) Assert.GreaterOrEqual(dojo, 2, "seed " + seed);
             }

@@ -61,10 +61,10 @@ namespace Ringside.Career
         public int ProjectTraining(StatType stat, int weeks)
         {
             var p = _s.Player;
-            int cap = Balance.TrainStatCap[p.Tier], cost = Balance.TrainCost[p.Tier], money = p.Money, start = p.Stat(stat), cur = start;
+            int cap = TrainCap(_s), cost = Balance.TrainCost[p.Tier], money = p.Money, start = p.Stat(stat), cur = start;
             for (int i = 0; i < weeks && cur < cap; i++)
             {
-                int gain = Balance.TrainBaseGain + (_s.HallOfFame.Count > 0 ? Balance.TrainLegendTrainerBonus : 0);
+                int gain = TrainBase(_s);
                 if (money < cost) gain -= Balance.TrainBrokeGainPenalty; else money -= cost;
                 gain = Math.Max(Balance.TrainMinGain, (int)Math.Round(gain * Math.Min(1.0, (cap - cur) / Balance.TrainDiminishGap)));
                 cur += Math.Min(gain, cap - cur);

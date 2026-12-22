@@ -37,6 +37,8 @@ namespace Ringside.Career
         {
             var p = _s.Player;
             if (_ctx.Match == null || p.Tier == 0 || _s.YoungLion.Active || _s.Excursion.Active || _s.FinalRun.Active || PendingFall != null) return;
+            // A fall already on its way does its own dropping; being released just before it would cost two levels.
+            if (_s.Fall.Stage != FallStage.None || _s.Fall.DelayedDropActive) return;
             Form(out int wins, out int n);
             if (n < Balance.FormMatches) return;
             if (wins <= Balance.FormWinsSentDown && _s.Week - _s.LastSentDownWeek >= Balance.SentDownCooldownWeeks)

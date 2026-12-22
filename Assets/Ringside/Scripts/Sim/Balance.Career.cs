@@ -145,7 +145,7 @@ namespace Ringside
         // ADVANCEMENT
         // =====================================================================
         /// <summary>Popularity needed at tier T to get offers from tier T+1 (index = current tier).</summary>
-        public static readonly int[] AdvancePopularity = { 40, 68, 72, 100 };
+        public static readonly int[] AdvancePopularity = { 40, 68, 63, 100 };
         /// <summary>Global prestige needed for offers from tier T (index = target tier).</summary>
         public static readonly double[] AdvancePrestige = { 0, 15, 55, 120 };
         /// <summary>Tier 3 requires a title or tournament win at tier 2.</summary>
@@ -222,6 +222,11 @@ namespace Ringside
         public const double RivalMeetChance = 0.12;
         /// <summary>The last this-many opponents sit out of the weekly opponent pick (match variety).</summary>
         public const int OpponentRecentAvoid = 3;
+        /// <summary>This many meetings inside the window and a wrestler sits out until it passes.</summary>
+        public const int OpponentMeetingsLimit = 3;
+        public const int OpponentMeetingsWindow = 52;
+        /// <summary>...unless that would leave fewer than this many to choose from.</summary>
+        public const int OpponentChoiceFloor = 2;
         /// <summary>Meeting the rival after this long apart is a "rival returns" career moment.</summary>
         public const int RivalReturnGapWeeks = 20;
         /// <summary>Marked Man at Tier 3 (no tier above): opponents get this many stat points over the Tier 3 base.</summary>
@@ -310,7 +315,7 @@ namespace Ringside
         // =====================================================================
         // WORLD
         // =====================================================================
-        public const int RosterPerPromotion = 7;
+        public const int RosterPerPromotion = 9;
         public const int NpcMatchesPerPromotionPerWeek = 2;
         public const int NpcPopularityWin = 2;
         public const int NpcPopularityLoss = 1;
