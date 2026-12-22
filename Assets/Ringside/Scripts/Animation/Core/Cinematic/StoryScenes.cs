@@ -131,7 +131,7 @@ namespace Ringside.Animation.Pixel
             },
 
             // A chapter's name on black, with the kite small above it.
-            ["story_card"] = (s, k) => { s.SetName = "black"; s.Front = (c, t) => StoryArt.Kite(c, 240 + 3 * Sin(t * 1.3f), 84 + 2 * Sin(t * 1.9f), 13, 0.24f + 0.08f * Sin(t * 1.1f), t, false); },
+            ["story_card"] = (s, k) => { s.SetName = "black"; s.Front = (c, t) => StoryArt.Kite(c, 240 + 3 * Sin(t * 1.3f), 74 + 2 * Sin(t * 1.9f), 13, 0.24f + 0.08f * Sin(t * 1.1f), t, false); },
 
             // ---------------------------------------------------------------- 1 the boots
             ["story_boots"] = (s, k) =>
