@@ -48,7 +48,6 @@ namespace Ringside
                 default: return 1f; // final_showdown, and the Treblo score (ringside_theme, hub_*, match_*, sting_victory/defeat), mastered at -14 LUFS
             }
         }
-        }
 
         // ---- match effects and crowd mix ----
         public const float CrowdRoarVolumeMax = 0.5f;
