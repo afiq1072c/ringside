@@ -100,6 +100,7 @@ namespace Ringside.Sim
             _result.Billing = MatchBillingRules.Infer(cfg);
             _result.NearFallCap = MatchBillingRules.NearFallCap(cfg);
             SetFallNearFalls();
+            SetUpPlans();
             _chemistry0 = TeamChemistry(0); _chemistry1 = TeamChemistry(1);
             _result.Seed = cfg.Seed;
         }
@@ -137,6 +138,7 @@ namespace Ringside.Sim
             _tick++;
             Emit(new MatchEvent { Type = MatchEventType.Tick });
             OnTick?.Invoke(_tick);
+            if (_tick == 1) AnnouncePlans();
             if (_restartFor >= 0) StartNextFall();
 
             ApplyScheduledInterventions();
@@ -218,7 +220,7 @@ namespace Ringside.Sim
             RingPosition leaves = DefaultLeaves(move, from);
             bool callback = move.IsBig && _countered[atk] == move.Name;
             double edge = CapEdge(Stat(_w[atk], move.Stat) - _w[def].Toughness, _cap);
-            double pHit = 0.62 + _edgeScale * edge * 2.0 + BreakerBias(atkTeam) + TutorialBias(atkTeam) + StructureHitBias(atkTeam);
+            double pHit = 0.62 + _edgeScale * edge * 2.0 + BreakerBias(atkTeam) + TutorialBias(atkTeam) + StructureHitBias(atkTeam) + PlanHitBias(atkTeam);
             if (_tactics[atkTeam] == Tactics.Aggressive && move.IsBig) pHit -= 0.04;
             if (move.IsBig) pHit -= _style.BotchChance;
             bool hot = HotRun(atkTeam);
@@ -238,6 +240,7 @@ namespace Ringside.Sim
             Emit(new MatchEvent { Type = MatchEventType.Move, Actor = atk, Target = def, MoveName = move.Name, HitFrame = move.HitFrame, Hit = hit, Detail = callback ? "callback" : "" });
             OnMove?.Invoke(move.Name, move.HitFrame);
             if (callback) { _countered[atk] = null; if (hit) _result.Callbacks++; }
+            CallPlan(atkTeam, atk, def, move, hit);
 
             int tickWinnerTeam;
             if (hit)
@@ -424,7 +427,7 @@ namespace Ringside.Sim
                 if (_debt > Balance.DebtRestHoldTrigger && mv.Kind == MoveKind.RestHold) x *= Balance.DebtRestHoldWeightMultiplier; // sell the damage
                 if (_tactics[team] == Tactics.Aggressive && mv.IsBig) x *= 1.5;
                 if (_tactics[team] == Tactics.Defensive && mv.Kind == MoveKind.RestHold) x *= 1.8;
-                x *= Freshness(atk, mv);
+                x *= Freshness(atk, mv) * ChoiceWeight(atk, team, mv);
                 if (HotRun(team) && !HotMove(mv)) x = 0;
                 w[i] = x; total += x;
             }

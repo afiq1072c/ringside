@@ -1,0 +1,43 @@
+using NUnit.Framework;
+using Ringside.Sim;
+
+namespace Ringside.Tests
+{
+    public class SpatialNavTests
+    {
+        // A top row of three, then a column of two under the first one.
+        static readonly NavBox[] Page =
+        {
+            new NavBox(0, 0, 100, 40), new NavBox(120, 0, 100, 40), new NavBox(240, 0, 100, 40),
+            new NavBox(0, 100, 100, 40), new NavBox(0, 160, 100, 40),
+        };
+
+        [Test]
+        public void MovesToTheNearestInThatDirection()
+        {
+            Assert.AreEqual(1, SpatialNav.Pick(Page, 0, 1, 0));
+            Assert.AreEqual(3, SpatialNav.Pick(Page, 0, 0, 1));
+            Assert.AreEqual(4, SpatialNav.Pick(Page, 3, 0, 1));
+            Assert.AreEqual(0, SpatialNav.Pick(Page, 3, 0, -1));
+        }
+
+        [Test]
+        public void WrapsAtTheEdgeAlongTheSameRowOrColumn()
+        {
+            Assert.AreEqual(0, SpatialNav.Pick(Page, 2, 1, 0));
+            Assert.AreEqual(0, SpatialNav.Pick(Page, 4, 0, 1));
+        }
+
+        [Test]
+        public void ReachesAButtonThatIsOffToTheSide()
+        {
+            Assert.AreEqual(3, SpatialNav.Pick(Page, 1, 0, 1), "down from the middle of the top row reaches the column");
+        }
+
+        [Test]
+        public void StaysPutWithNowhereToGo()
+        {
+            Assert.AreEqual(0, SpatialNav.Pick(new[] { new NavBox(0, 0, 10, 10) }, 0, 1, 0));
+        }
+    }
+}

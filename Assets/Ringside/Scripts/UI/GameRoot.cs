@@ -62,6 +62,7 @@ namespace Ringside.UI
             _doc = UiKit.CreateDocument(uiGo, 0);
             Router = new ScreenRouter(this, _doc.rootVisualElement);
             Toasts = Toasts.Create(transform);
+            gameObject.AddComponent<PadNav>().Init(this);
 
             Settings = GameSettings.Load();
             ApplyAudioSettings();
@@ -96,7 +97,7 @@ namespace Ringside.UI
             ShowTitle();
         }
 
-        /// <summary>Keyboard shortcuts (New Input System): Space = Quick week (Play week in simple mode), 1-9 = hub tabs,
+        /// <summary>Keyboard shortcuts (New Input System; the controller is PadNav): Space = Quick week (Play week in simple mode), 1-9 = hub tabs,
         /// Esc = close a dismissable card or go back.</summary>
         void UpdateShortcuts()
         {
@@ -139,6 +140,7 @@ namespace Ringside.UI
         public void ShowLoad() => Router.Show(new LoadScreen());
         public void ShowSettings(Action back) => Router.Show(new SettingsScreen(back));
         public void ShowGlobalHallOfFame() => Router.Show(new HallOfFameScreen());
+        public void ShowCredits(Action back) => Router.Show(new CreditsScreen(back));
 
         public void ShowHub(HubTab tab = HubTab.Career)
         {

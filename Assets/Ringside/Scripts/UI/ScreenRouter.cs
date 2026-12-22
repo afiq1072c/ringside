@@ -129,7 +129,8 @@ namespace Ringside.UI
             if (scope == null || scope.panel == null) return;
             var focused = scope.panel.focusController.focusedElement as VisualElement;
             if (focused != null && scope.Contains(focused)) return;
-            var first = scope.Query<Button>().Where(b => b.enabledInHierarchy && b.resolvedStyle.display != DisplayStyle.None).First();
+            var first = scope.Q<Button>(PadNav.DefaultFocusName)
+                        ?? scope.Query<Button>().Where(b => b.enabledInHierarchy && b.resolvedStyle.display != DisplayStyle.None).First();
             first?.Focus();
         }
 
@@ -375,7 +376,9 @@ namespace Ringside.UI
                 var a = action;
                 Action click = () => { CloseModal(modal); a?.Invoke(); };
                 if (a == null) cancel = click;
-                row.Add(UiKit.Button(label, click, color));
+                var button = UiKit.Button(label, click, color);
+                if (a == null && buttons.Length > 1) button.name = PadNav.DefaultFocusName;
+                row.Add(button);
             }
             card.Add(row);
             PushModal(modal);

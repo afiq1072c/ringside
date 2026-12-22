@@ -163,6 +163,7 @@ namespace Ringside.UI
             host.SetActive(false);
             var doc = host.AddComponent<UIDocument>();
             doc.panelSettings = _panelSettings;
+            host.AddComponent<PadGuard>();
             doc.sortingOrder = sortOrder;
             host.SetActive(wasActive);
             var root = doc.rootVisualElement;
@@ -322,7 +323,7 @@ namespace Ringside.UI
             b.style.backgroundColor = bg;
             float lift = live && st.Hover && !st.Down ? -Balance.UiButtonLiftPx : live && st.Down ? 1f : 0f;
             b.style.translate = new Translate(0, lift);
-            b.style.scale = new Scale(live && st.Down ? new Vector3(Balance.UiButtonPressScaleX, Balance.UiButtonPressScaleY, 1) : Vector3.one);
+            b.style.scale = new Scale(live && st.Down ? new Vector3(Balance.UiButtonPressScaleX, Balance.UiButtonPressScaleY, 1) : st.Focus ? new Vector3(1.04f, 1.04f, 1) : Vector3.one);
             var edge = st.Focus ? Focus : st.Border;
             b.style.borderTopColor = edge; b.style.borderLeftColor = edge; b.style.borderRightColor = edge; b.style.borderBottomColor = edge;
         }

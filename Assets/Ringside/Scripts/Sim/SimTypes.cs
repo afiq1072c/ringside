@@ -43,6 +43,9 @@ namespace Ringside.Sim
     public enum TagFinishChoice { OwnFinisher, DoubleTeam }
     public enum Tactics { Balanced, Aggressive, Defensive }
 
+    /// <summary>The one choice made before the bell. APPEND ONLY: saves store these as ints.</summary>
+    public enum GamePlan { None = 0, WorkLeg, StrikeFirst, WearDown, GoForBroke }
+
     public enum Phase { Opening, Control, Comeback, NearFallWindow, FinishWindow }
 
     /// <summary>
@@ -130,6 +133,8 @@ namespace Ringside.Sim
         /// <summary>The wrestler's named signature move (display + animation only; "" = SignatureMoves default).</summary>
         public string SignatureName = "";
         public int Popularity = 50;
+        /// <summary>Move names this wrestler favors (the moveset picker). Null or empty = the archetype's usual mix.</summary>
+        public List<string> Favorites;
         /// <summary>Partner chemistry 0..100 (tag matches).</summary>
         public int Chemistry = 50;
         // Narrative traits: surfaced in commentary, never mechanical.
@@ -161,6 +166,8 @@ namespace Ringside.Sim
         public TagStrategy[] Strategy = { TagStrategy.StartStrong, TagStrategy.StartStrong };
         public TagFinishChoice[] FinishChoice = { TagFinishChoice.OwnFinisher, TagFinishChoice.OwnFinisher };
         public string ArenaName = "";
+        /// <summary>Each side's game plan, picked before the bell. None changes nothing (and costs no rolls).</summary>
+        public GamePlan PlanA, PlanB;
         /// <summary>Which building the match view paints.</summary>
         public ArenaVenue Venue;
         /// <summary>Scripted-ish first match: RNG biased toward a team A comeback, forced near-fall at
@@ -262,6 +269,9 @@ namespace Ringside.Sim
         /// Value = the slot of Target's partner, who goes to cut him off. MoveName = the finish being saved.
         /// Detail = "pin" or "submission" (saved: the match goes on) or "cutoff" (he is stopped: the finish follows).</summary>
         PinSave,
+        /// <summary>Actor's side has a game plan. Value = (int)GamePlan, Detail "start" (announced at the bell),
+        /// "pays" or "backfires" (each at most once).</summary>
+        GamePlan,
     }
 
     public static class MatchEventTypes

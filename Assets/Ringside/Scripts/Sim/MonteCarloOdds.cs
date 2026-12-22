@@ -36,6 +36,7 @@ namespace Ringside.Sim
             var t = c.TeamA; c.TeamA = c.TeamB; c.TeamB = t;
             var s = c.Strategy[0]; c.Strategy[0] = c.Strategy[1]; c.Strategy[1] = s;
             var f = c.FinishChoice[0]; c.FinishChoice[0] = c.FinishChoice[1]; c.FinishChoice[1] = f;
+            var p = c.PlanA; c.PlanA = c.PlanB; c.PlanB = p;
         }
     }
 }

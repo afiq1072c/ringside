@@ -1,0 +1,109 @@
+using System;
+using Ringside.Career;
+using Ringside.Sim;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Ringside.UI
+{
+    /// <summary>The Training tab's two choice cards: what training buys against this week's opponent, and the moveset.</summary>
+    public sealed partial class HubScreen
+    {
+        static readonly StatType[] ForecastStats = (StatType[])Enum.GetValues(typeof(StatType));
+
+        // The last forecast worked out, so redrawing the tab doesn't simulate it all again.
+        static string _forecastKey;
+        static double[] _forecastOdds;
+
+        /// <summary>"4 weeks of Power (+12): 51% → 57%". The simulations run a batch per frame.</summary>
+        VisualElement ForecastCard()
+        {
+            var card = UiKit.Card(UiKit.Paper, 16);
+            card.Add(UiKit.Section("What training buys"));
+            TrainingForecast f = null;
+            try { f = C.ForecastTraining(new JsonSaveSerializer()); }
+            catch (Exception e) { Debug.LogException(e); }
+            if (f == null)
+            {
+                card.Add(UiKit.Text("No match to measure against this week.", 15, UiKit.Muted));
+                return card;
+            }
+
+            var head = UiKit.Text("Working out your odds against " + f.OpponentName + "...", 16, null, true);
+            card.Add(head);
+            var configs = new MatchConfig[ForecastStats.Length + 1];
+            var rows = new Label[ForecastStats.Length];
+            var gains = new int[ForecastStats.Length];
+            configs[0] = f.Config;
+            var key = f.OpponentName + "|" + f.Config.Seed + "|" + StatKey(f.Config.TeamA[0]);
+            for (int i = 0; i < ForecastStats.Length; i++)
+            {
+                gains[i] = C.ProjectTraining(ForecastStats[i], Balance.ForecastWeeks);
+                configs[i + 1] = f.With(ForecastStats[i], gains[i]);
+                rows[i] = UiKit.Text("", 15);
+                card.Add(rows[i]);
+                key += "|" + gains[i];
+            }
+
+            var sums = new double[configs.Length];
+            int done = 0, total = configs.Length * Balance.ForecastBatches;
+
+            void Fill()
+            {
+                int now = Mathf.RoundToInt((float)_forecastOdds[0] * 100f);
+                head.text = "Against " + f.OpponentName + " (who training this week leads to) you win " + now + "% of the time today.";
+                for (int i = 0; i < ForecastStats.Length; i++)
+                {
+                    int then = Mathf.RoundToInt((float)_forecastOdds[i + 1] * 100f);
+                    string stat = UiFormat.StatName(ForecastStats[i]);
+                    rows[i].text = gains[i] <= 0 ? stat + ": at the tier cap."
+                        : Balance.ForecastWeeks + " weeks of " + stat + " (+" + gains[i] + "): " + now + "% → " + then + "%";
+                    rows[i].style.color = then >= now + 3 ? UiKit.Green : UiKit.Ink;
+                }
+            }
+
+            if (_forecastKey == key) { Fill(); return card; }
+            card.schedule.Execute(() =>
+            {
+                if (done >= total) return;
+                int config = done % configs.Length, batch = done / configs.Length;
+                sums[config] += TrainingForecast.Odds(configs[config], batch);
+                if (++done < total) return;
+                for (int i = 0; i < sums.Length; i++) sums[i] /= Balance.ForecastBatches;
+                _forecastKey = key; _forecastOdds = sums;
+                Fill();
+            }).Every(1).Until(() => done >= total);
+            return card;
+        }
+
+        static string StatKey(WrestlerSnapshot w) =>
+            w.Power + "," + w.Speed + "," + w.Toughness + "," + w.Charisma + "," + w.Stamina + "," + (w.Favorites == null ? "" : string.Join(",", w.Favorites));
+
+        /// <summary>Pick the moves your wrestler reaches for. Free, and can be changed any week.</summary>
+        VisualElement MovesetCard()
+        {
+            var card = UiKit.Card(UiKit.Paper, 16);
+            var favorites = C.Player.Favorites ?? (C.Player.Favorites = new System.Collections.Generic.List<string>());
+            card.Add(UiKit.Section("Your moves (" + favorites.Count + " of " + Balance.FavoriteMoveCount + ")"));
+            card.Add(UiKit.Text("Favored moves come up much more often. A move lands more when the stat beside it is high.", 15));
+            var grid = UiKit.Row();
+            grid.style.flexWrap = Wrap.Wrap;
+            foreach (var mv in Moveset.Pickable)
+            {
+                var move = mv;
+                bool on = favorites.Contains(mv.Name), full = favorites.Count >= Balance.FavoriteMoveCount;
+                string stat = UiFormat.StatName((StatType)Enum.Parse(typeof(StatType), mv.Stat.ToString()));
+                var b = UiKit.Button(mv.Name + " · " + stat, () =>
+                {
+                    if (!C.ToggleFavorite(move.Name)) return;
+                    App.Autosave();
+                    App.RefreshHub();
+                }, on ? UiKit.Yellow : UiKit.PaperDim, null, 15);
+                if (!on && full) UiKit.SetEnabled(b, false);
+                grid.Add(b);
+            }
+            card.Add(grid);
+            return card;
+        }
+    }
+}

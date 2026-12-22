@@ -333,6 +333,7 @@ namespace Ringside.Sim
                 _heatTeam = team;
                 _beat = MatchBeat.Heat;
                 _targetPart = PickBodyPart(_w[actor].Archetype);
+                if (PlanOf(team) == GamePlan.WorkLeg) _targetPart = BodyPart.Leg; // rolled anyway: same RNG stream
                 part = _targetPart;
             }
             Emit(new MatchEvent { Type = MatchEventType.CutOff, Actor = actor, Target = target, Detail = why, BodyPart = part });
@@ -383,6 +384,7 @@ namespace Ringside.Sim
                        : move.Kind == MoveKind.Strike ? Balance.BodyPartStrikeDamage : 0;
             if (dmg <= 0) return BodyPart.None;
             if (_tick <= _workPartUntil[atkTeam]) dmg *= Balance.WorkPartDamageMultiplier;
+            if (PlanOf(atkTeam) == GamePlan.WorkLeg) dmg *= Balance.PlanLegDamageMultiplier;
             _partDamage[def] += dmg;
             return _targetPart;
         }
