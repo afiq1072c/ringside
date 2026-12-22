@@ -16,7 +16,7 @@ namespace Ringside.Career
             foreach (var line in o.RivalNews) { Log("RIVAL_NEWS", line); Missed("rival", line); }
             if (o.RivalTaunt && _s.Events.Count < Balance.MaxPendingEvents)
                 AddEvent(CareerEventKind.RivalManagerTaunt, _s.Rival.ManagerName + " Runs His Mouth",
-                    _s.Rival.ManagerName + " says " + _s.Rival.Name + " is already where you're trying to go.",
+                    Flavor.Compose("event.rival_taunt", CareerSlots()),
                     new[] { Opt("Fire back on the mic", "+" + Balance.PromoCalloutRivalry + " rivalry with " + _s.Rival.Name + ", a little popularity."), Opt("Ignore him", "Nothing happens.") }, 1, _s.Rival.NpcId);
 
             var m = o.Marquee;
@@ -636,12 +636,12 @@ namespace Ringside.Career
             AddRivalry(r, add);
             bool crossed = before / Balance.RivalryLogStep != r.Meter / Balance.RivalryLogStep;
             if ((r.Meetings == 2 || crossed) && r.Meter < Balance.RivalryGrudgeAt)
-                Log("RIVALRY", Flavor.Compose("career.rivalry", new Dictionary<string, string> { ["name"] = _s.Player.Name, ["opponent"] = opp.Name }) + " (meter " + r.Meter + ")");
+                Log("RIVALRY", Flavor.Compose("career.rivalry", new Dictionary<string, string> { ["name"] = _s.Player.Name, ["opponent"] = opp.Name }) + " Rivalry heat: " + r.Meter + " of " + Balance.RivalryMax + ".");
             AddNotable("rivalry:" + opp.Id);
 
             var rng = CareerRng.For(_s.Seed, _s.Week, CareerRng.StreamEvents, 31);
             if (r.Meter >= Balance.HandshakeEventMinMeter && !r.GrudgeAvailable && rng.NextDouble() < Balance.HandshakeEventChance && _s.Events.Count < Balance.MaxPendingEvents)
-                AddEvent(CareerEventKind.RivalHandshake, "A Hand Extended", opp.Name + " offers a handshake after the bell.",
+                AddEvent(CareerEventKind.RivalHandshake, "A Hand Extended", Flavor.Compose("event.handshake", new Dictionary<string, string> { ["opponent"] = opp.Name }),
                     new[] { Opt("Shake it", "-" + Balance.RivalryHandshake + " rivalry. Respect earned."), Opt("Walk away", "The heat stays.") }, 1, opp.Id);
         }
 
@@ -830,7 +830,7 @@ namespace Ringside.Career
                 mm.StartWeek = _s.Week;
                 mm.MatchesRemaining = Balance.MarkedManMatches;
                 mm.OfferBlocksRemaining = Balance.MarkedManOfferBlocks;
-                Log("MARKED_MAN", Balance.MarkedManStreak + " straight wins at Tier " + p.Tier + ": you're a marked man. Tougher opponents for " + Balance.MarkedManMatches + " matches.");
+                Log("MARKED_MAN", Balance.MarkedManStreak + " straight wins: you're a marked man. Tougher opponents for " + Balance.MarkedManMatches + " matches.");
             }
         }
 

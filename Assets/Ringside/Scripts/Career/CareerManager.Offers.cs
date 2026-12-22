@@ -30,9 +30,20 @@ namespace Ringside.Career
             o.CreatedWeek = _s.Week;
             if (o.ExpiresWeek <= 0) o.ExpiresWeek = _s.Week + rng.Next(Balance.OfferExpiryMinWeeks, Balance.OfferExpiryMaxWeeks + 1);
             _s.Offers.Add(o);
-            Log("OFFER", o.Headline + " (" + o.PromotionName + ", Tier " + o.Tier + ", difficulty T" + o.DifficultyTier + ", expires wk " + o.ExpiresWeek + ")" + (o.IsSafetyNet ? " [safety net]" : ""));
+            Log("OFFER", o.Headline + " (" + o.PromotionName + ")");
             return o;
         }
+
+        static readonly string[] IndiePitches =
+        {
+            "A one-off date. Gas money and reps.",
+            "Somebody cancelled. The spot is yours if you can drive tonight.",
+            "Folding chairs, a raffle and a real ring.",
+            "The promoter pays in cash and hot dogs.",
+            "A small crowd that will remember a good one.",
+            "Bring your own gear. Bring your own tape.",
+            "A school gym fundraiser. Keep it loud and clean.",
+        };
 
         Offer MakeTitleShotOffer(TitleState t, BookingKind kind, string headline)
         {
@@ -183,7 +194,7 @@ namespace Ringside.Career
                 {
                     Kind = OfferKind.Booking, Booking = BookingKind.IndieSpot, IsSafetyNet = true, PromotionId = pd.Id, PromotionName = pd.Name, Tier = tier, DifficultyTier = tier,
                     OpponentName = oppName, Pay = Balance.TierPay[tier],
-                    Headline = "Indie spot show: " + pd.Name, Description = "A one-off date. Gas money and reps.",
+                    Headline = "Indie spot show: " + pd.Name, Description = IndiePitches[_s.Week % IndiePitches.Length],
                 }, rng);
             }
         }
