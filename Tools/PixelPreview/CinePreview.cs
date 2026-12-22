@@ -22,6 +22,7 @@ namespace PixelPreview
 
         public static void Run(string outDir, string only)
         {
+            MovesPreview.UseMotionAssets();
             var cast = new CineCast();
             string[] names = only != null ? only.Split(',') : CineScenes.Names;
             const int perSheet = 7;

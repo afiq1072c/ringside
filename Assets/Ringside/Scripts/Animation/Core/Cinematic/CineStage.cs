@@ -73,6 +73,8 @@ namespace Ringside.Animation.Pixel
         public float Hero = 1f;
         /// <summary>Where the camera looks (0..1 across the stage) and how close it starts: screen shots move around this.</summary>
         public float FocusU = 0.5f, FocusV = 0.52f, Zoom = 1.45f;
+        /// <summary>Where a changing bench stands (its feet), or null for none.</summary>
+        public (int x, int y)? Bench;
         public readonly List<CineActor> Actors = new List<CineActor>();
 
         public CineActor Add(PixelLook look)
@@ -95,7 +97,9 @@ namespace Ringside.Animation.Pixel
         static readonly Dictionary<CinePlace, PixelArenaLayers> _arenas = new Dictionary<CinePlace, PixelArenaLayers>();
         static readonly Dictionary<CinePlace, PixelCanvas> _rooms = new Dictionary<CinePlace, PixelCanvas>();
         static readonly Dictionary<string, PixelCanvas> _sprites = new Dictionary<string, PixelCanvas>();
-        static PixelCanvas _shadow;
+        static PixelCanvas _shadow, _bench, _bag, _belt;
+
+        static void Prop(PixelCanvas c, PixelCanvas prop, int x, int y) => c.Draw(prop, x - prop.OriginX, y - prop.OriginY);
 
         static bool IsRing(CinePlace p) => p <= CinePlace.Overseas;
 
@@ -107,6 +111,7 @@ namespace Ringside.Animation.Pixel
             {
                 if (!_rooms.TryGetValue(s.Place, out var room)) _rooms[s.Place] = room = CineBackdrops.Paint(s.Place);
                 Array.Copy(room.Pixels, c.Pixels, c.Pixels.Length);
+                if (s.Bench.HasValue) Prop(c, _bench ?? (_bench = PixelCutsceneArt.Bench()), s.Bench.Value.x, s.Bench.Value.y);
                 if ((s.Fx & CineFx.Spotlight) != 0) Spotlight(c, s, t);
                 Actors(c, s, t, float.MinValue, float.MaxValue);
             }
@@ -178,8 +183,18 @@ namespace Ringside.Animation.Pixel
                 int ix = (int)Math.Round(x), iy = (int)Math.Round(y);
                 c.Draw(_shadow, ix - _shadow.Width / 2, iy - _shadow.Height / 2);
                 var sp = Sprite(actor.Look, pose);
+                if (pose == PixelCutsceneArt.ActCarry) Prop(c, _bag ?? (_bag = PixelCutsceneArt.Bag()), ix + (flip ? 7 : -7), iy - 30);
                 c.Draw(sp, ix - (flip ? sp.Width - 1 - sp.OriginX : sp.OriginX), iy - sp.OriginY, flip);
-                if (actor.BeltFrom >= 0f && t >= actor.BeltFrom) Belt(c, sp, pose, ix, iy, flip);
+                if (actor.BeltFrom >= 0f && t >= actor.BeltFrom)
+                {
+                    if (pose == PixelCutsceneArt.ActBeltUp)
+                    {
+                        PixelCutsceneArt.TopPoint(sp, out var hx, out var hy);
+                        int left = ix - (flip ? sp.Width - 1 - sp.OriginX : sp.OriginX);
+                        Prop(c, _belt ?? (_belt = PixelCutsceneArt.Belt()), left + (flip ? sp.Width - 1 - hx : hx), iy - sp.OriginY + hy);
+                    }
+                    else Belt(c, sp, pose, ix, iy, flip);
+                }
                 if (actor.Barbell) Barbell(c, sp, pose, ix, iy);
             }
         }

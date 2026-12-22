@@ -3,8 +3,8 @@ using System;
 namespace Ringside.Animation.Pixel
 {
     /// <summary>
-    /// The cutscene places away from the ring, painted in the match art's flat, hard-pixel style: 480x270, with the
-    /// floor's far edge at y 176 and room to stand down to y 240.
+    /// The cutscene places away from the ring, painted in the match art's flat, hard-pixel style at 480x270. Rooms come
+    /// from <see cref="PixelCutsceneArt"/>; the entrance ramp and the corridor are here.
     /// </summary>
     public static class CineBackdrops
     {
@@ -32,15 +32,19 @@ namespace Ringside.Animation.Pixel
 
         public static PixelCanvas Paint(CinePlace place)
         {
+            // The pixel art set's rooms; only the entrance ramp and the corridor are painted here.
+            switch (place)
+            {
+                case CinePlace.LockerRoom: return PixelCutsceneArt.Backdrop(CutsceneSet.LockerRoom);
+                case CinePlace.Gym: return PixelCutsceneArt.Backdrop(CutsceneSet.Gym);
+                case CinePlace.Airport: return PixelCutsceneArt.Backdrop(CutsceneSet.Airport);
+                case CinePlace.Road: return PixelCutsceneArt.Backdrop(CutsceneSet.CarPark);
+            }
             var c = new PixelCanvas(Balance.PixelRefWidth, Balance.PixelRefHeight);
             switch (place)
             {
                 case CinePlace.Curtain: Curtain(c); break;
-                case CinePlace.Corridor: Corridor(c); break;
-                case CinePlace.LockerRoom: LockerRoom(c); break;
-                case CinePlace.Gym: Gym(c); break;
-                case CinePlace.Airport: Airport(c); break;
-                default: Road(c); break;
+                default: Corridor(c); break;
             }
             return c;
         }
@@ -82,70 +86,5 @@ namespace Ringside.Animation.Pixel
             c.Line(0, 40, 190, 92, Rgba.Hex(0x6A6470)); c.Line(480, 40, 290, 92, Rgba.Hex(0x5A5460));
         }
 
-        static void LockerRoom(PixelCanvas c)
-        {
-            Room(c, 0x2A3448, 0x3A3440);
-            for (int i = 0; i < 9; i++)
-            {
-                int x = 22 + i * 49;
-                Box(c, x, 52, 42, 112, Rgba.Hex(i % 3 == 1 ? 0x3C5A8C : 0x34507C));
-                for (int v = 0; v < 4; v++) c.FillRect(x + 10, 62 + v * 5, 22, 2, Ink);
-                c.FillRect(x + 34, 108, 3, 9, Rgba.Hex(0xC0C0CC));
-            }
-            Box(c, 150, 204, 180, 9, Rgba.Hex(0x9E6C3C));
-            Box(c, 160, 214, 8, 20, Rgba.Hex(0x5A5460));
-            Box(c, 312, 214, 8, 20, Rgba.Hex(0x5A5460));
-            Box(c, 214, 8, 52, 8, Rgba.Hex(0xE8E8F8));
-        }
-
-        static void Gym(PixelCanvas c)
-        {
-            Room(c, 0x6A4A3A, 0x34303C);
-            for (int i = 0; i < 3; i++)
-            {
-                int x = 40 + i * 160;
-                Box(c, x, 42, 86, 52, Rgba.Hex(0x8CC8F0));
-                c.FillRect(x + 42, 42, 3, 52, Ink);
-            }
-            for (int x = 18; x < 130; x += 28) { c.FillEllipse(x, 160, 13, 13, Ink); c.FillEllipse(x, 160, 5, 5, Rgba.Hex(0x6A6470)); }
-            Box(c, 10, 172, 134, 6, Rgba.Hex(0x9A9AA8));
-            c.Line(404, 36, 404, 74, Ink); Box(c, 392, 74, 24, 66, Rgba.Hex(0xB83A30));
-            Box(c, 196, 110, 90, 30, Rgba.Hex(0xE8E0C8));
-            for (int x = 204; x < 280; x += 12) c.FillRect(x, 120, 8, 10, Rgba.Hex(0xB83A30));
-        }
-
-        /// <summary>Departures: a wall of glass, a plane out on the apron, the board.</summary>
-        static void Airport(PixelCanvas c)
-        {
-            Room(c, 0x8CC8F0, 0xB8B4C0);
-            c.FillRect(0, 138, c.Width, 28, Rgba.Hex(0x70707C));
-            c.FillEllipse(300, 112, 96, 16, Rgba.Hex(0xF4F1EA));
-            c.FillPolygon(new[] { 210f, 226f, 250f, 232f }, new[] { 112f, 66f, 66f, 112f }, Rgba.Hex(0xD92E33));
-            c.FillPolygon(new[] { 286f, 334f, 300f, 266f }, new[] { 114f, 152f, 152f, 118f }, Rgba.Hex(0xC0C0CC));
-            for (int x = 262; x < 372; x += 12) c.FillRect(x, 106, 6, 5, Rgba.Hex(0x3C6CF0));
-            for (int x = 0; x <= c.Width; x += 80) c.FillRect(x, 0, 5, Floor, Rgba.Hex(0x3A3440));
-            c.FillRect(0, 56, c.Width, 3, Rgba.Hex(0x3A3440));
-            Box(c, 26, 70, 120, 46, Rgba.Hex(0x14121E));
-            for (int r = 0; r < 4; r++) { c.FillRect(34, 78 + r * 10, 56, 3, Rgba.Hex(0xF5C842)); c.FillRect(100, 78 + r * 10, 34, 3, Rgba.Hex(0x4CB848)); }
-        }
-
-        /// <summary>A night road out of town, for leaving and going home.</summary>
-        static void Road(PixelCanvas c)
-        {
-            Room(c, 0x14102A, 0x24222E);
-            for (int i = 0; i < 70; i++) c.FillRect((i * 137) % 480, (i * 71) % 110, 1, 1, Rgba.White);
-            c.FillEllipse(392, 50, 16, 16, Rgba.Hex(0xF4F1EA));
-            for (int i = 0; i < 12; i++)
-            {
-                int x = i * 42, h = 30 + (i * 53) % 58;
-                Box(c, x, Floor - h, 34, h, Rgba.Hex(0x221C3A));
-                for (int wy = Floor - h + 8; wy < Floor - 6; wy += 12)
-                    if ((i + wy) % 3 != 0) c.FillRect(x + 8, wy, 5, 5, Rgba.Hex(0xF5C842));
-            }
-            c.FillRect(0, 196, c.Width, 48, Rgba.Hex(0x34303C));
-            for (int x = 10; x < 480; x += 56) c.FillRect(x, 218, 28, 3, Rgba.Hex(0xF5C842));
-            Box(c, 70, 96, 5, 100, Rgba.Hex(0x5A5460));
-            c.FillEllipse(73, 94, 9, 7, Rgba.Hex(0xFFF2B0));
-        }
     }
 }
