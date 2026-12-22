@@ -199,13 +199,20 @@ namespace Ringside.UI
             });
         }
 
-        /// <summary>A header-banner still (fixed height) drifting slowly back and forth.</summary>
+        /// <summary>
+        /// A header picture of a scene, the stage's full width at its own size and cropped only above and below, so that
+        /// the wrestlers stand in it from head to foot. <paramref name="height"/> is in stage rows.
+        /// </summary>
         public static VisualElement Banner(string still, float height, string label, Color accent)
         {
-            var view = new StillView(still, new Shot(1.12f, 0.40f, 0.45f, 1.18f, 0.60f, 0.55f));
+            // Centred low on the stage: what is cut off is mostly the top of the wall.
+            float v = 1f - (height * 0.5f + 4f) / Balance.UiCineHeight;
+            var view = new StillView(still, new Shot(1f, 0.5f, v, 1f, 0.5f, v)) { AsShot = true };
             if (!view.HasImage) return null;
             var b = new VisualElement { name = "CineBanner", pickingMode = PickingMode.Ignore };
-            b.style.height = height;
+            b.style.width = Balance.UiCineWidth + 8; b.style.maxWidth = Length.Percent(100);
+            b.style.alignSelf = Align.Center;
+            b.style.height = height + 10; // the borders
             b.style.flexShrink = 0;
             b.style.overflow = Overflow.Hidden;
             b.style.marginBottom = Balance.UiSpaceM;
@@ -226,7 +233,7 @@ namespace Ringside.UI
                 tag.style.letterSpacing = 3;
                 b.Add(tag);
             }
-            Interstitials.OnAttach(b, () => view.Drift(Balance.UiTrainHeaderDriftSeconds));
+            Interstitials.OnAttach(b, () => view.Set(0f));
             return b;
         }
     }
@@ -251,6 +258,8 @@ namespace Ringside.UI
         IVisualElementScheduledItem _run;
 
         public bool HasImage => _scene != null;
+        /// <summary>Keep to the shot as given: no zooming in on the scene's action.</summary>
+        public bool AsShot;
         public string Still { get; }
         /// <summary>Acted by the stage (its own pyro and weather).</summary>
         public bool Staged => _scene != null;
@@ -388,12 +397,12 @@ namespace Ringside.UI
             float ppu = PixelsPerUnit();
             float phys = cover * ppu;
             float k = Mathf.Ceil(phys - 0.001f);
-            float f = k >= 1f && k / phys <= 1f + Balance.UiCineIntegerSlack ? k / ppu : cover;
+            float f = !AsShot && k >= 1f && k / phys <= 1f + Balance.UiCineIntegerSlack ? k / ppu : cover;
 
             float t = Mathf.Clamp01(_t);
             float z = Mathf.Max(Balance.UiCineMinZoom, Mathf.Lerp(_shot.Zoom0, _shot.Zoom1, t));
             float u = Mathf.Lerp(_shot.U0, _shot.U1, t), v = Mathf.Lerp(_shot.V0, _shot.V1, t);
-            if (_scene != null && !_scene.ExactFrame)
+            if (_scene != null && !_scene.ExactFrame && !AsShot)
             {
                 // Keep their push and drift, centred on the scene's action.
                 z *= _scene.Zoom / 1.15f;
