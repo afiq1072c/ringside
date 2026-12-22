@@ -89,9 +89,9 @@ namespace Ringside.Animation.Pixel
                         (mine ? b : a).At(t + 0.3f, mine ? 262f : 214f, Mat, "hit-react", mine).At(t + 0.8f, mine ? 262f : 214f, Mat, "ready", mine);
                     }
                     break;
-                case "tier0_backyard": FaceUp(s, CinePlace.Backyard, me, friend, refLook); break;
-                case "tier1_indie_hall": FaceUp(s, CinePlace.IndieHall, me, friend, refLook); break;
-                case "tier2_tv_studio": FaceUp(s, CinePlace.TvStudio, me, friend, refLook); break;
+                case "tier0_backyard": FaceUp(s, CinePlace.Backyard, me, foe, refLook); break;
+                case "tier1_indie_hall": FaceUp(s, CinePlace.IndieHall, me, foe, refLook); break;
+                case "tier2_tv_studio": FaceUp(s, CinePlace.TvStudio, me, foe, refLook); break;
                 case "tier3_stadium": FaceUp(s, CinePlace.BigArena, me, foe, refLook); s.Fx = CineFx.Flashes; break;
                 case "the_fall":
                     s.Place = CinePlace.LockerRoom; s.Duration = 8f; s.Fx = CineFx.Spotlight;
@@ -119,7 +119,7 @@ namespace Ringside.Animation.Pixel
                     s.Place = CinePlace.Backyard; s.Duration = 5f; s.Crowd = 2; s.Hero = 2f;
                     s.Add(me).At(0f, Mid, Mat, "kneel").At(1.2f, Mid, Mat, "idle.down").At(1.8f, Mid, Mat, "hands-up");
                     s.Add(refLook).At(0f, 312f, Mat, "walk", true).At(1.4f, 270f, Mat, PixelRefereePoses.Idle, true);
-                    s.Add(friend).At(0f, 160f, 180f, "down");
+                    s.Add(foe).At(0f, 160f, 180f, "down");
                     break;
                 case "graduation":
                     s.Place = CinePlace.Dojo; s.Duration = 6f; s.Crowd = 1; s.Hero = 4f;
@@ -173,7 +173,7 @@ namespace Ringside.Animation.Pixel
                     s.Place = CinePlace.TvStudio; s.Duration = 6f; s.Crowd = 2; s.Fx = CineFx.Confetti; s.Hero = 2f;
                     s.Add(me).At(0f, Mid, Mat, "idle.down").At(0.6f, Mid, Mat, "hands-up").At(2.6f, Mid, Mat, "flex").At(4f, Mid, Mat, "hands-up");
                     s.Add(refLook).At(0f, 280f, Mat, PixelRefereePoses.Idle, true);
-                    s.Add(friend).At(0f, 162f, 180f, "down");
+                    s.Add(foe).At(0f, 162f, 180f, "down");
                     break;
                 case "signed":
                     s.Place = CinePlace.LockerRoom; s.Duration = 5f; s.Hero = 2f;

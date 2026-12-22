@@ -141,6 +141,7 @@ namespace Ringside.UI
             var story = Career.StoryBeforeMatch(pm);
             if (story.Count > 0)
             {
+                _storyThisWeek = true;
                 StoryPlayer.Play(this, story, true, () => ShowTape(pm, looks, kind));
                 return;
             }
@@ -298,6 +299,7 @@ namespace Ringside.UI
         }
 
         ShowdownEnding _showdownEnding;
+        bool _storyThisWeek;
 
         // ------------------------------------------------------------------ after the week
 
@@ -312,6 +314,10 @@ namespace Ringside.UI
             var steps = new List<Action<Action>>();
 
             bool wonIt = report?.Match != null && report.Match.Won;
+            // A story chapter (or the Showdown's ending) takes the place of this week's career scene.
+            bool storyWeek = _storyThisWeek || _showdownEnding != null ||
+                (Career.StoryRunning && Career.StoryAfterWeek(report?.Match != null && !wonIt).Count > 0);
+            _storyThisWeek = false;
             if (_showdownEnding != null && Career.StoryRunning && !Career.StorySeen(StoryChapter.Ringside))
             {
                 // The end of the story is the ending, won or lost.
@@ -343,7 +349,7 @@ namespace Ringside.UI
             }
             else if (kind != WeekKind.Normal) Career.ClearMissedEvents();
 
-            AddSceneSteps(steps, report);
+            AddSceneSteps(steps, report, storyWeek);
             AddCelebrationSteps(steps);
 
             steps.Add(next =>
@@ -424,6 +430,8 @@ namespace Ringside.UI
             foreach (var iv in rec.Interventions) ivs.Add(new RecordedIntervention { Tick = iv.Tick, Team = iv.Team, Kind = iv.Kind, Arg = iv.Arg });
             var q = new QualityReport { Stars = rec.Stars, DisplayStars = rec.DisplayStars };
             ApplyAudioSettings();
+            var looks = new WrestlerLook[4];
+            if (Career != null && Career.TryReplayLook(rec, out var worn, out var variant)) looks[0] = WrestlerLook.FromChoice(worn, variant);
             try
             {
                 HighlightsReel.Play(rec.Config, new List<int>(rec.Highlights), q, () =>
@@ -433,7 +441,7 @@ namespace Ringside.UI
                     Busy = wasBusy;
                     Router.SetVisible(true);
                     onDone?.Invoke();
-                }, ivs);
+                }, ivs, looks);
             }
             catch (Exception e)
             {

@@ -61,7 +61,8 @@ namespace Ringside.UI
                 var p = career.Player;
                 cast.Player = PixelSprites.LookFrom(WrestlerLook.Of(p), p.Archetype, p.Name);
                 string foe = !string.IsNullOrEmpty(FoeName) ? FoeName : career.Rival?.Name;
-                var arch = !string.IsNullOrEmpty(FoeName) ? FoeArchetype : Archetype.Technician;
+                // The same archetype as in their matches, or the name would be dressed differently here.
+                var arch = !string.IsNullOrEmpty(FoeName) ? FoeArchetype : career.World.Roster.Find(n => n.Name == foe)?.Archetype ?? Archetype.Technician;
                 if (!string.IsNullOrEmpty(foe)) cast.Rival = PixelSprites.LookFrom(WrestlerLook.FromName(foe, arch), arch, foe);
                 string friend = string.IsNullOrEmpty(FriendName) ? "Old Friend" : FriendName;
                 cast.Other = PixelSprites.LookFrom(WrestlerLook.FromName(friend, Archetype.Powerhouse), Archetype.Powerhouse, friend);

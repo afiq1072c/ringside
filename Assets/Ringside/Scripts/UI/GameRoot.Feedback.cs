@@ -63,10 +63,18 @@ namespace Ringside.UI
         }
 
         /// <summary>Cutscenes for this week's career moments (before the celebration cards).</summary>
-        void AddSceneSteps(List<Action<Action>> steps, WeekReport report)
+        void AddSceneSteps(List<Action<Action>> steps, WeekReport report, bool storyWeek)
         {
             if (_weekBefore == null) return;
-            try { CareerScenes.AddSteps(this, steps, _weekLog, report?.Match, _weekBefore); }
+            try
+            {
+                // A celebration that opens on its own cutscene also takes the week: never two in a row.
+                bool taken = storyWeek;
+                var cels = Celebrations.FromLog(Career, _weekLog, _weekBefore);
+                for (int i = 0; i < cels.Count && i < Balance.UiMaxCelebrationsPerWeek; i++)
+                    if (cels[i].ColdOpen.Count > 0 && !Motion.Reduced && CareerScenes.CanPlay(this, cels[i].Still)) taken = true;
+                if (CareerScenes.AddSteps(this, steps, _weekLog, report?.Match, _weekBefore, taken)) Autosave();
+            }
             catch (Exception e) { Debug.LogException(e); }
         }
 
