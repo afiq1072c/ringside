@@ -220,6 +220,7 @@ namespace Ringside.Animation.Pixel
                     i = Restyle(i, fl, look, Idx(x, y - _detail));
                     if (look.Referee && _detail > 1) i = RefereeKit(i, atlas.Rgba[o], fl, x);
                     else if (outfit == PixelOutfit.Tracksuit) i = Tracksuit(i, atlas.Rgba[o], fl);
+                    else if (outfit == PixelOutfit.Suit) i = Suit(i, atlas.Rgba[o], fl);
                     // Large singlets cover the whole body, also the back a bent wrestler shows above his chin.
                     if (_detail > 1 && look.Singlet && !look.Referee && (fl & (FlagHead | FlagSleeve | FlagLeg | FlagKneePad)) == 0)
                         i = i == Skin ? Trunk : i == SkinShade ? TrunkShade : i == SkinLight ? TrunkLight : i;
@@ -355,6 +356,16 @@ namespace Ringside.Animation.Pixel
             if (baked == Trunk || baked == TrunkShade || baked == TrunkLight) return trousers;
             if (baked == Boot || baked == BootShade || baked == Pad) return (flags & FlagShaft) != 0 ? trousers : trainer;
             return i;
+        }
+
+        /// <summary>A suit in the gear colour, one cloth from shoulder to ankle, and black shoes; only the hands stay bare.</summary>
+        static byte Suit(byte i, byte baked, byte flags)
+        {
+            if ((flags & FlagHead) != 0 || baked == Outline) return i;
+            bool shade = baked == SkinShade || baked == TrunkShade || baked == BootShade || baked == HairShade;
+            if ((flags & FlagSleeve) != 0) return (flags & FlagShaft) != 0 ? (shade ? BootShade : TrunkShade) : shade ? TrunkShade : Trunk; // dark gloves
+            bool shoe = (baked == Boot || baked == BootShade || baked == Pad) && (flags & (FlagShaft | FlagKneePad | FlagLeg | FlagTorso)) == 0;
+            return shoe ? BootShade : shade && (flags & FlagDetail) == 0 ? TrunkShade : Trunk;
         }
 
         /// <summary>

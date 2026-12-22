@@ -193,6 +193,13 @@ namespace Ringside.UI
                 default:
                     still = Cinematics.TitleArena; shot = new Shot(1.45f, 0.5f, 0.5f, 1.15f, 0.5f, 0.45f); dim = 0.62f; break;
             }
+            if (intro.Story)
+            {
+                // The people of the story, at the camera distances their scenes are drawn for.
+                if (b.Kind == ShowdownBeatKind.RivalTaunt) { still = "story_grant_ready"; shot = new Shot(1.2f, 0.5f, 0.5f, 1.5f, 0.5f, 0.42f); fx = null; }
+                else if (b.Kind == ShowdownBeatKind.RivalManager) { still = "story_crane_close"; shot = new Shot(1.45f, 0.5f, 0.45f, 1.85f, 0.5f, 0.4f); dim = 0.1f; }
+                else if (b.Kind == ShowdownBeatKind.Corner) { still = "story_two_chairs"; shot = new Shot(1.35f, 0.5f, 0.6f, 1.1f, 0.5f, 0.55f); dim = 0.1f; }
+            }
             var layer = UiKit.Fill(new VisualElement { pickingMode = PickingMode.Ignore });
             layer.style.opacity = 0f;
             var view = new StillView(still, shot);
@@ -379,9 +386,9 @@ namespace Ringside.UI
 
         // ------------------------------------------------------------------ input (New Input System only)
 
-        enum Press { None, Next, Skip }
+        internal enum Press { None, Next, Skip }
 
-        static Press ReadInput()
+        internal static Press ReadInput()
         {
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null)

@@ -5,8 +5,8 @@ namespace Ringside.Animation.Pixel
     /// <summary>A large wrestler's expression. Auto picks one from the pose.</summary>
     public enum PixelFace { Auto, Neutral, Angry, Hurt, Happy }
 
-    /// <summary>What a large wrestler wears: ring gear, or a tracksuit for scenes outside the arena.</summary>
-    public enum PixelOutfit { Gear, Tracksuit }
+    /// <summary>What a large wrestler wears: ring gear, a tracksuit for scenes outside the arena, or a dark suit and tie.</summary>
+    public enum PixelOutfit { Gear, Tracksuit, Suit }
 
     /// <summary>
     /// The match wrestlers drawn large for cutscenes: the same 3D model, gear colours, head styles and body types,
@@ -41,6 +41,7 @@ namespace Ringside.Animation.Pixel
             if (face == PixelFace.Auto) face = FaceFor(poseName);
             var flags = lib.Flags(look, shown);
             c = Pad(c, ref flags);
+            if (outfit == PixelOutfit.Suit) StoryArt.ShirtAndTie(c, flags, look, shown);
             PixelLargeHeads.Replace(c, flags, look, face, shown);
             return c;
         }

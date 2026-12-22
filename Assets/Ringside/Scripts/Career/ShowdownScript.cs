@@ -12,7 +12,8 @@ namespace Ringside.Career
         public string ArenaName = "";
         public string PromotionName = "";
         public string TitleName = "";
-        public ManagerFraming Framing;
+        /// <summary>The first career's Showdown is the end of the story (Grant Sterling and Silas Crane); later ones are their own.</summary>
+        public bool Story;
         public int Tier;
         public int Seed;
         public bool IsTitleMatch, IsFinalMatch, IsGrudge, PlayerIsChampion;
@@ -38,6 +39,7 @@ namespace Ringside.Career
     public sealed class ShowdownIntro
     {
         public string Title = "THE SHOWDOWN";
+        public bool Story;
         public string Subtitle = "";
         public List<ShowdownBeat> Beats = new List<ShowdownBeat>();
         // Face-off card
@@ -57,7 +59,8 @@ namespace Ringside.Career
     }
 
     /// <summary>
-    /// The Showdown's words: a small data-driven bank of lines per manager framing and per result, filled with slots
+    /// The Showdown's words: a small data-driven bank of lines, one for the end of the story and one for the rivals of
+    /// later generations, filled with slots
     /// ({player}, {rival}, {rivalFull}, {manager}, {arena}, {promotion}, {title}). Picks are deterministic from the match seed.
     /// Pure C# (no UnityEngine): the cutscene (UI/ShowdownCutscene.cs) only decides the stills and camera moves.
     /// </summary>
@@ -105,81 +108,38 @@ namespace Ringside.Career
             "\"Nobody climbs without us knowing,\" {manager} says. \"We let you get this far.\"",
         };
 
-        static readonly Dictionary<ManagerFraming, string[]> CornerLines = new Dictionary<ManagerFraming, string[]>
+        static readonly string[] CornerLines =
         {
-            { ManagerFraming.NeverGoodEnough, new[]
-                {
-                    "You were never good enough. He might be. Tonight we find out.",
-                    "Everyone said you'd never make it here. {player} is the proof they were wrong about at least one thing.",
-                } },
-            { ManagerFraming.LittleBrother, new[]
-                {
-                    "That's your little brother in there. Stay loud in his corner and don't you dare look away.",
-                    "He's your little brother. You'd take every bump for him if you could. You can't. So shout.",
-                } },
-            { ManagerFraming.PromotersKid, new[]
-                {
-                    "A promoter's kid with something to prove. Every seat in this building is a vote, and they came for {player}.",
-                    "You grew up counting the gate. Tonight {player} is the gate, and the whole house is counting.",
-                } },
+            "I'm in the chair, {player}. Same as always.",
+            "Look for me when it gets bad. I'll be exactly where I said.",
+        };
+        static readonly string[] PlayerReplies =
+        {
+            "I stopped needing anyone's permission a long time ago, {rival}.",
+            "You were handed the spotlight, {rival}. I took mine.",
+            "Everything I've got, I earned in the ring. Tonight I prove it.",
+        };
+        static readonly string[] WinLines =
+        {
+            "{player} looks to ringside before the crowd, before anything. The chair is full.",
+            "Every seat in {arena} is empty now. They are all standing.",
+        };
+        static readonly string[] LossLines =
+        {
+            "You are at the ropes before the medics are. That's the job.",
+            "A loss only means anything if you let it. {player} has been counted out before.",
         };
 
-        static readonly Dictionary<ManagerFraming, string[]> PlayerReplies = new Dictionary<ManagerFraming, string[]>
-        {
-            { ManagerFraming.NeverGoodEnough, new[]
-                {
-                    "Good enough? Watch me.",
-                    "I stopped needing anyone's permission a long time ago, {rival}.",
-                } },
-            { ManagerFraming.LittleBrother, new[]
-                {
-                    "I'm not doing this for the belt. I'm doing it so they see who I am.",
-                    "Hear that? That's my family out there. I'm not losing in front of them.",
-                } },
-            { ManagerFraming.PromotersKid, new[]
-                {
-                    "Everything I've got, I earned in the ring. Tonight I prove it.",
-                    "You were handed the spotlight, {rival}. I took mine.",
-                } },
-        };
-
-        static readonly Dictionary<ManagerFraming, string[]> WinLines = new Dictionary<ManagerFraming, string[]>
-        {
-            { ManagerFraming.NeverGoodEnough, new[]
-                {
-                    "Good enough? {player} was better than that. You knew it before he did.",
-                    "Never good enough. Tonight, in front of everyone, {player} was.",
-                } },
-            { ManagerFraming.LittleBrother, new[]
-                {
-                    "Your little brother stands in the middle of the ring with the crowd on its feet. You'll remember this forever.",
-                    "He looks for you at ringside and finds you. Little brother, big night.",
-                } },
-            { ManagerFraming.PromotersKid, new[]
-                {
-                    "The promoter's kid just sold out the building, and won it too. Nobody calls it nepotism now.",
-                    "Every doubter who counted the gate has to count this: {player} owns the house.",
-                } },
-        };
-
-        static readonly Dictionary<ManagerFraming, string[]> LossLines = new Dictionary<ManagerFraming, string[]>
-        {
-            { ManagerFraming.NeverGoodEnough, new[]
-                {
-                    "Maybe you weren't good enough. Maybe he wasn't either. Either way, the road doesn't end here.",
-                    "A loss only means anything if you let it. {player} has been counted out before.",
-                } },
-            { ManagerFraming.LittleBrother, new[]
-                {
-                    "You get to the ring before the medics do. He's still your little brother. That never changes.",
-                    "He lost the match, not the family. You help him up the ramp, together.",
-                } },
-            { ManagerFraming.PromotersKid, new[]
-                {
-                    "Tonight the house belongs to someone else. The promoter's kid knows how to build a comeback, too.",
-                    "Even a sold-out loss pays the bills. More importantly, it teaches what a win never could.",
-                } },
-        };
+        // The end of the story: nobody at ringside is here about the match.
+        static readonly string[] StorySetupFinal = { "The farewell ends here. Two chairs at ringside, and {rival} across the ring." };
+        static readonly string[] StorySetupTitle = { "The {title} is on the line in {arena}. Nobody at ringside is here for the belt." };
+        static readonly string[] StorySetupGrudge = { "{arena}. The same kind of night. This time, somebody is in the chair." };
+        static readonly string[] StoryTauntRivalLeads = { "I've beaten you before, {player}. I can do it again. I'm fine. I'm fine." };
+        static readonly string[] StoryTauntPlayerLeads = { "So you've beaten me before. I'm still standing, aren't I?" };
+        static readonly string[] StoryTauntEven = { "Don't go easy on me, {player}. He'll know. He always knows." };
+        static readonly string[] StoryManager = { "They have already paid, Grant. One more match, and then you can rest." };
+        static readonly string[] StoryCorner = { "I'm in the chair. I'm not going anywhere." };
+        static readonly string[] StoryReply = { "I'm not here to beat you, Grant. I'm here to take you home." };
 
         static readonly string[] WinRivalLines =
         {
@@ -199,12 +159,14 @@ namespace Ringside.Career
 
         public static ShowdownIntro BuildIntro(ShowdownContext c)
         {
-            var intro = new ShowdownIntro { PlayerName = c.PlayerName, RivalName = c.RivalName };
+            var intro = new ShowdownIntro { PlayerName = c.PlayerName, RivalName = c.RivalName, Story = c.Story };
             intro.Subtitle = Stakes(c);
             intro.Stakes = intro.Subtitle;
 
-            string[] setup = c.IsFinalMatch ? SetupFinal : c.IsTitleMatch ? SetupTitle : SetupGrudge;
-            string[] taunt = c.H2HLosses > c.H2HWins ? TauntRivalLeads : c.H2HWins > c.H2HLosses ? TauntPlayerLeads : TauntEven;
+            bool story = c.Story;
+            string[] setup = c.IsFinalMatch ? (story ? StorySetupFinal : SetupFinal) : c.IsTitleMatch ? (story ? StorySetupTitle : SetupTitle) : story ? StorySetupGrudge : SetupGrudge;
+            string[] taunt = c.H2HLosses > c.H2HWins ? (story ? StoryTauntRivalLeads : TauntRivalLeads) : c.H2HWins > c.H2HLosses ? (story ? StoryTauntPlayerLeads : TauntPlayerLeads)
+                : story ? StoryTauntEven : TauntEven;
 
             intro.Beats.Add(new ShowdownBeat
             {
@@ -214,23 +176,23 @@ namespace Ringside.Career
             });
             intro.Beats.Add(new ShowdownBeat
             {
-                Kind = ShowdownBeatKind.RivalTaunt, Speaker = c.RivalName, Caption = "THE RIVAL",
+                Kind = ShowdownBeatKind.RivalTaunt, Speaker = c.RivalName, Caption = story ? "THE BOY FROM GREENWICH" : "THE RIVAL",
                 Line = Fill(Pick(taunt, c.Seed, 2), c),
             });
             intro.Beats.Add(new ShowdownBeat
             {
-                Kind = ShowdownBeatKind.RivalManager, Speaker = c.RivalManager, Caption = "HIS MANAGER",
-                Line = Fill(Pick(ManagerJabs, c.Seed, 3), c),
+                Kind = ShowdownBeatKind.RivalManager, Speaker = c.RivalManager, Caption = story ? "THE MAN IN THE GOOD SUIT" : "THE MANAGER",
+                Line = Fill(Pick(story ? StoryManager : ManagerJabs, c.Seed, 3), c),
             });
             intro.Beats.Add(new ShowdownBeat
             {
-                Kind = ShowdownBeatKind.Corner, Speaker = "YOUR CORNER", Caption = "YOUR CORNER",
-                Line = Fill(Pick(Lines(CornerLines, c.Framing), c.Seed, 4), c),
+                Kind = ShowdownBeatKind.Corner, Speaker = "YOUR CORNER", Caption = story ? "RINGSIDE" : "YOUR CORNER",
+                Line = Fill(Pick(story ? StoryCorner : CornerLines, c.Seed, 4), c),
             });
             intro.Beats.Add(new ShowdownBeat
             {
-                Kind = ShowdownBeatKind.PlayerReply, Speaker = c.PlayerName, Caption = "THE CHALLENGER",
-                Line = Fill(Pick(Lines(PlayerReplies, c.Framing), c.Seed, 5), c),
+                Kind = ShowdownBeatKind.PlayerReply, Speaker = c.PlayerName, Caption = c.PlayerIsChampion ? "THE CHAMPION" : "THE CHALLENGER",
+                Line = Fill(Pick(story ? StoryReply : PlayerReplies, c.Seed, 5), c),
             });
             intro.PlayerRecord = Record(c.PlayerWins, c.PlayerLosses);
             intro.RivalRecord = Record(c.RivalWins, c.RivalLosses);
@@ -247,7 +209,7 @@ namespace Ringside.Career
             var e = new ShowdownEnding { Won = won };
             e.Headline = Fill(Pick(won ? WinHeadlines : LossHeadlines, c.Seed, 6), c);
             e.Speaker = won ? c.PlayerName : c.RivalName;
-            e.Line = Fill(Pick(Lines(won ? WinLines : LossLines, c.Framing), c.Seed, 7), c);
+            e.Line = Fill(Pick(won ? WinLines : LossLines, c.Seed, 7), c);
             e.Footer = Fill(Pick(won ? WinRivalLines : LossRivalLines, c.Seed, 8), c);
             return e;
         }
@@ -272,12 +234,6 @@ namespace Ringside.Career
             if (string.IsNullOrEmpty(full)) return "";
             int i = full.LastIndexOf(' ');
             return i >= 0 && i < full.Length - 1 ? full.Substring(i + 1) : full;
-        }
-
-        static string[] Lines(Dictionary<ManagerFraming, string[]> bank, ManagerFraming f)
-        {
-            if (bank.TryGetValue(f, out var l) && l != null && l.Length > 0) return l;
-            return bank[ManagerFraming.NeverGoodEnough];
         }
 
         /// <summary>Deterministic pick: the same match seed always gives the same cutscene.</summary>
@@ -309,10 +265,10 @@ namespace Ringside.Career
         // Exposed for tests: every line in the bank (to assert no unfilled slots).
         public static IEnumerable<string> AllLines()
         {
-            foreach (var b in new[] { SetupFinal, SetupTitle, SetupGrudge, TauntRivalLeads, TauntPlayerLeads, TauntEven, ManagerJabs, WinRivalLines, LossRivalLines, WinHeadlines, LossHeadlines })
+            foreach (var b in new[] { SetupFinal, SetupTitle, SetupGrudge, TauntRivalLeads, TauntPlayerLeads, TauntEven, ManagerJabs, CornerLines, PlayerReplies, WinLines, LossLines,
+                WinRivalLines, LossRivalLines, WinHeadlines, LossHeadlines, StorySetupFinal, StorySetupTitle, StorySetupGrudge, StoryTauntRivalLeads, StoryTauntPlayerLeads,
+                StoryTauntEven, StoryManager, StoryCorner, StoryReply })
                 foreach (var s in b) yield return s;
-            foreach (var d in new[] { CornerLines, PlayerReplies, WinLines, LossLines })
-                foreach (var kv in d) foreach (var s in kv.Value) yield return s;
         }
     }
 }

@@ -95,8 +95,6 @@ namespace Ringside.UI
             }
         }
 
-        public static string FramingLine(ManagerFraming f) => PresetWrestlers.FramingLine(f);
-
         public static string FinishName(FinishType f) =>
             f == FinishType.Submission ? "Submission" : f == FinishType.TimeLimit ? "Time limit" : "Pinfall";
 

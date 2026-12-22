@@ -89,9 +89,11 @@ namespace Ringside.Career
             if (!string.IsNullOrWhiteSpace(o.SignatureName)) s.Player.SignatureName = o.SignatureName.Trim();
             s.HomePromotionId = "backyard";
             s.YoungLion.Active = o.YoungLion;
+            s.Story.Version = 1;
+            s.Story.Seen.Add((int)StoryChapter.Prologue); // played before the wrestler had a name
             var cm = new CareerManager(s, o);
             cm.QueueTierIntro(0);
-            cm.Log("CAREER_START", s.Player.Name + " (" + s.Player.Archetype + ") from " + s.Player.Hometown + ". " + PresetWrestlers.FramingLine(o.Framing));
+            cm.Log("CAREER_START", s.Player.Name + " (" + s.Player.Archetype + ") from " + s.Player.Hometown + ".");
             if (o.YoungLion) cm.Log("DOJO", s.Player.Name + " starts as a Young Lion. Losses are expected; match quality is what counts.");
             cm.GenerateOffers(CareerRng.For(o.Seed, 0, CareerRng.StreamOffers));
             return cm;
@@ -103,6 +105,7 @@ namespace Ringside.Career
             var o = runtime ?? new CareerOptions();
             o.Seed = save.Seed; o.Difficulty = save.Difficulty; o.SimpleMode = save.SimpleMode; o.Framing = save.Framing;
             FillMissingSignatures(save);
+            BringUpToStory(save);
             return new CareerManager(save, o);
         }
 

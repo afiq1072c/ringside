@@ -41,6 +41,26 @@ namespace Ringside.UI
             return c;
         }
 
+        /// <summary>The story: what it is waiting for, and every chapter so far to watch again.</summary>
+        VisualElement StoryCard()
+        {
+            var c = UiKit.Card(UiKit.Ink, 16);
+            c.Add(UiKit.Section("The story", UiKit.Red));
+            var next = C.StoryNext();
+            c.Add(UiKit.Text(next.HasValue ? StoryScript.GoalOf(next.Value) : "\u201C" + StoryScript.KiteLine + "\u201D", 21, UiKit.Paper, true));
+            var row = UiKit.Row(); row.style.marginTop = 8; row.style.flexWrap = Wrap.Wrap;
+            foreach (var ch in StoryScript.Order)
+            {
+                if (!C.StorySeen(ch) || ch == StoryChapter.LastNight) continue;
+                var chapter = ch;
+                var b = UiKit.Button(StoryScript.TitleOf(ch), () => { if (!App.Busy) StoryPlayer.Again(App, chapter); }, UiKit.PaperDim, null, 14);
+                b.tooltip = "Watch this chapter again.";
+                row.Add(b);
+            }
+            c.Add(row);
+            return c;
+        }
+
         void CareerTab(VisualElement page)
         {
             var p = C.Player;
@@ -60,7 +80,6 @@ namespace Ringside.UI
             id.Add(UiKit.Text(UiFormat.ArchetypeName(p.Archetype) + " · age " + p.Age + " · finisher: " + p.FinisherName + " (" + p.FinisherType + ")" +
                                 (string.IsNullOrEmpty(p.SignatureName) ? "" : " · signature: " + p.SignatureName), 17, UiKit.Muted));
             id.Add(UiKit.Text(UiFormat.TierLabel(p.Tier) + (pd != null ? " · " + pd.Name : ""), 18, null, true));
-            id.Add(UiKit.Text("\u201C" + UiFormat.FramingLine(S.Framing) + "\u201D", 15, UiKit.Muted));
             if (S.Generation > 0) id.Add(UiKit.Chip("Generation " + (S.Generation + 1) + " (legacy rookie)", UiKit.Teal));
             hr.Add(id);
             hr.Add(UiKit.Grow());
@@ -77,6 +96,8 @@ namespace Ringside.UI
 
             // ---- progress to next tier (visibly SHORTER on a second climb)
             page.Add(C.IsYoungLion ? YoungLionCard() : C.IsOnExcursion ? ExcursionCard() : ProgressCard(tp));
+
+            page.Add(StoryCard());
 
             // ---- career health
             var (healthText, healthColor) = UiFormat.CareerHealth(p);

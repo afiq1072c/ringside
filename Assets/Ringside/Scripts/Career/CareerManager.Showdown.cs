@@ -72,7 +72,7 @@ namespace Ringside.Career
             Log("SHOWDOWN", "The Showdown " + (won ? "won" : "lost") + " vs " + pm.OpponentName + ". The biggest night of the rivalry is in the books.");
         }
 
-        /// <summary>Context for the Showdown cutscene: names, records, head-to-head, the manager framing.</summary>
+        /// <summary>Context for the Showdown cutscene: names, records, head-to-head, whether it ends the story.</summary>
         public ShowdownContext ShowdownContextFor(PendingMatch pm)
         {
             var p = _s.Player;
@@ -85,7 +85,7 @@ namespace Ringside.Career
             {
                 PlayerName = p.Name, RivalName = _s.Rival.Name, RivalManager = _s.Rival.ManagerName,
                 ArenaName = pm != null ? pm.ArenaName : "", PromotionName = pd != null ? pd.Name : "", TitleName = title,
-                Framing = _s.Framing, Tier = p.Tier, Seed = pm != null && pm.Config != null ? pm.Config.Seed : _s.Seed,
+                Story = StoryRunning, Tier = p.Tier, Seed = pm != null && pm.Config != null ? pm.Config.Seed : _s.Seed,
                 IsTitleMatch = pm != null && pm.IsTitleMatch, IsFinalMatch = pm != null && pm.IsFinalMatch, IsGrudge = pm != null && pm.IsGrudge,
                 PlayerIsChampion = pm != null && pm.PlayerIsChampion,
                 H2HWins = r != null ? r.PlayerWins : 0, H2HLosses = r != null ? r.PlayerLosses : 0,
