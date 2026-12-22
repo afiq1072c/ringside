@@ -2,8 +2,8 @@ using System;
 
 namespace Ringside.Animation.Pixel
 {
-    /// <summary>A large wrestler's expression. Auto picks one from the pose.</summary>
-    public enum PixelFace { Auto, Neutral, Angry, Hurt, Happy }
+    /// <summary>A large wrestler's expression. Auto picks one from the pose; the last three are for close-ups (hurting quietly, and the two blinks).</summary>
+    public enum PixelFace { Auto, Neutral, Angry, Hurt, Happy, Sad, SadShut, Shut }
 
     /// <summary>What a large wrestler wears: ring gear, a tracksuit for scenes outside the arena, or a dark suit and tie.</summary>
     public enum PixelOutfit { Gear, Tracksuit, Suit }

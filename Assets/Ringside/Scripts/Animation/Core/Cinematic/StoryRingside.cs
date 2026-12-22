@@ -3,43 +3,59 @@ using Ringside.Career;
 namespace Ringside.Animation.Pixel
 {
     /// <summary>
-    /// The story in an ordinary match: somebody in the chair at ringside, the red boots beside them (gone while the two
+    /// The story in an ordinary match: somebody in the front row, the red boots with them (gone while the two
     /// are not speaking), and more red kites in the crowd the further the story goes. Drawn once per match as two
     /// layers the size of the arena's own.
     /// </summary>
     public static class StoryRingside
     {
-        /// <summary>Where the chair stands, in screen px: on the floor in front of the ring, left of the middle.</summary>
-        public const int ChairX = 188, ChairY = 237;
+        /// <summary>Where the seat is, in screen px: the front row on the far side, right of the ring, behind the rail. Nobody
+        /// can land there, and the camera's ordinary view holds it.</summary>
+        public const int ChairX = 376, ChairY = 97;
 
         static readonly Rgba Ink = Rgba.Hex(0x140E1C), Red = StoryArt.KiteRed;
         const int Mx = Balance.PixelArenaMarginX, My = Balance.PixelArenaMarginY;
 
         static void R(PixelCanvas c, int x, int y, int w, int h, Rgba k) => c.FillRect(x + Mx, y + My, w, h, k);
 
-        /// <summary>The chair, whoever is in it, and the boots.</summary>
-        public static PixelCanvas Seat(StoryCorner s, int width, int height)
+        /// <summary>Whoever is in the seat, the people either side, and the boots hung over the rail by their laces (in the
+        /// back yard, where there is no rail, standing on the grass beside a garden chair).</summary>
+        public static PixelCanvas Seat(StoryCorner s, int tier, int width, int height)
         {
             var c = new PixelCanvas(width, height);
-            int x = ChairX, y = ChairY;
-            c.FillEllipse(x + Mx + 0.5f, y + My, 10, 2.5f, new Rgba(0, 0, 0, 90), true);
-            var steel = Rgba.Hex(0xA8A49C); var pad = Rgba.Hex(0x3A4A6A);
-            R(c, x - 6, y - 9, 2, 9, steel); R(c, x + 5, y - 9, 2, 9, steel); R(c, x - 6, y - 4, 13, 1, steel.Shade(0.7f));
-            var coat = s.Retired ? Red : Rgba.Hex(0x4C515C); var hair = s.Retired ? Rgba.Hex(0x4A3626) : Rgba.Hex(0x8A8684);
-            // coat, bent shoulders, head
-            R(c, x - 8, y - 22, 17, 14, Ink); R(c, x - 6, y - 24, 13, 3, Ink);
-            R(c, x - 7, y - 21, 15, 12, coat); R(c, x - 5, y - 23, 11, 2, coat.Lighten(0.12f)); R(c, x + 5, y - 20, 3, 11, coat.Shade(0.78f));
-            R(c, x - 4, y - 32, 9, 9, Ink); R(c, x - 3, y - 31, 7, 7, hair); R(c, x + 2, y - 30, 2, 6, hair.Shade(0.75f)); R(c, x - 2, y - 24, 5, 1, Rgba.Hex(0xC8987A));
-            // the chair's back over the coat
-            R(c, x - 6, y - 17, 13, 7, Ink); R(c, x - 5, y - 16, 11, 5, pad); R(c, x - 5, y - 16, 11, 1, pad.Lighten(0.25f));
-            if (s.Boots)
-                for (int i = 0; i < 2; i++)
-                {
-                    int bx = x + 12 + i * 6; var col = i == 0 ? Red.Shade(0.82f) : Red;
-                    R(c, bx - 1, y - 9, 5, 10, Ink); R(c, bx - 1, y - 3, 7, 4, Ink);
-                    R(c, bx, y - 8, 3, 7, col); R(c, bx, y - 2, 5, 2, col); R(c, bx + 1, y - 7, 1, 1, Rgba.White); R(c, bx + 1, y - 5, 1, 1, Rgba.White);
-                }
+            int x = ChairX, y = ChairY; bool yard = tier <= 0;
+            if (yard) { y = 121; Person(c, x + 26, y - 3, Rgba.Hex(0x6A8C4A), Rgba.Hex(0x5A3E28), true, 0.9f); }
+            else { Person(c, x - 13, y, Rgba.Hex(0x4A5C7C), Rgba.Hex(0x2C2420), false, 0.72f); Person(c, x + 14, y, Rgba.Hex(0x6A5A44), Rgba.Hex(0x5A3E28), false, 0.72f); }
+            Person(c, x, y, s.Retired ? Red : Rgba.Hex(0x5A606E), s.Retired ? Rgba.Hex(0x4A3626) : Rgba.Hex(0xB4B0AC), yard, 1f);
+            if (!s.Boots) return c;
+            int bx = x + (yard ? 10 : -4), by = yard ? y : y + 8;
+            if (!yard) { R(c, bx + 1, y - 1, 6, 1, Rgba.White); R(c, bx + 1, y - 1, 1, 3, Rgba.White); R(c, bx + 6, y - 1, 1, 3, Rgba.White); }
+            for (int i = 0; i < 2; i++)
+            {
+                int q = bx + i * 5; var col = i == 0 ? Red.Shade(0.82f) : Red;
+                R(c, q - 1, by - 8, 5, 9, Ink); R(c, q - 1, by - 3, 6, 4, Ink);
+                R(c, q, by - 7, 3, 6, col); R(c, q, by - 2, 4, 2, col); R(c, q + 1, by - 6, 1, 1, Rgba.White); R(c, q + 1, by - 4, 1, 1, Rgba.White);
+            }
             return c;
+        }
+
+        /// <summary>Somebody seated and facing us, the face in shadow. Behind a rail only the top half shows.</summary>
+        static void Person(PixelCanvas c, int x, int y, Rgba coat, Rgba hair, bool chair, float light)
+        {
+            coat = coat.Shade(light); hair = hair.Shade(light); var face = Rgba.Hex(0x8A6450).Shade(light);
+            if (chair)
+            {
+                var plastic = Rgba.Hex(0xE8E6EC);
+                c.FillEllipse(x + Mx + 0.5f, y + My, 9, 2.5f, new Rgba(0, 0, 0, 70), true);
+                R(c, x - 7, y - 16, 15, 11, Ink); R(c, x - 6, y - 15, 13, 9, plastic);
+                R(c, x - 6, y - 6, 2, 6, plastic.Shade(0.8f)); R(c, x + 5, y - 6, 2, 6, plastic.Shade(0.8f));
+                R(c, x - 4, y - 7, 4, 7, Ink); R(c, x + 1, y - 7, 4, 7, Ink); R(c, x - 3, y - 7, 2, 6, Rgba.Hex(0x34344A)); R(c, x + 2, y - 7, 2, 6, Rgba.Hex(0x34344A));
+                y -= 6;
+            }
+            R(c, x - 6, y - 10, 13, 10, Ink); R(c, x - 5, y - 11, 11, 2, Ink);
+            R(c, x - 5, y - 9, 11, 9, coat); R(c, x - 4, y - 10, 9, 1, coat.Lighten(0.15f)); R(c, x, y - 9, 1, 9, coat.Shade(0.6f)); R(c, x + 4, y - 8, 2, 8, coat.Shade(0.78f));
+            R(c, x - 4, y - 19, 9, 9, Ink); R(c, x - 3, y - 18, 7, 7, face); R(c, x - 3, y - 18, 7, 3, hair); R(c, x - 3, y - 15, 1, 2, hair); R(c, x + 3, y - 15, 1, 2, hair);
+            R(c, x - 2, y - 14, 1, 1, Ink); R(c, x + 2, y - 14, 1, 1, Ink);
         }
 
         /// <summary>Kites held up in the crowd: x and y of each, for a hall and for the bigger buildings.</summary>

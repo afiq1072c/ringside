@@ -577,7 +577,7 @@ namespace Ringside.Animation.Pixel
                         run(10, 9, "kk"); run(10, 10, "kkkk"); run(13, 11, "kkk"); run(18, 11, "kk"); run(19, 10, "kk");
                         if (heavyBrow) { run(10, 8, "kk"); run(12, 9, "kk"); }
                         break;
-                    case PixelFace.Hurt: // drawn up at the nose
+                    case PixelFace.Hurt: case PixelFace.Sad: case PixelFace.SadShut: // drawn up at the nose
                         run(10, 11, "kk"); run(11, 10, "kkk"); run(13, 9, "kk"); run(18, 9, "kk"); run(19, 10, "kk");
                         if (heavyBrow) run(12, 9, "kk");
                         break;
@@ -594,6 +594,9 @@ namespace Ringside.Animation.Pixel
             {
                 case PixelFace.Hurt: // screwed shut
                     run(10, 12, "kk"); run(12, 13, "kkk"); run(10, 14, "kk"); run(19, 12, "k"); run(18, 13, "k"); run(19, 14, "k");
+                    break;
+                case PixelFace.SadShut: case PixelFace.Shut:
+                    run(11, 12, "hhhh"); run(11, 13, "hhhh"); run(11, 14, "kkkk"); run(18, 13, "hh"); run(18, 14, "kk");
                     break;
                 case PixelFace.Happy: // creased with the grin
                     run(11, 13, "kkk"); run(10, 14, "k   k"); run(18, 13, "kk"); run(17, 14, "k  k");
@@ -615,6 +618,9 @@ namespace Ringside.Animation.Pixel
                 case PixelFace.Hurt: // open in a shout
                     run(16, 20, "kkkk"); run(15, 21, "kmmmmk"); run(15, 22, "kmmrmk"); run(16, 23, "kkkk");
                     break;
+                case PixelFace.Sad: case PixelFace.SadShut: // held shut, the corners down
+                    run(16, 21, "kkkkk"); run(15, 22, "k"); run(21, 22, "k"); run(17, 23, "hhh");
+                    break;
                 case PixelFace.Happy: // a wide grin
                     run(14, 19, "k     k"); run(15, 20, "kkkkk"); run(15, 21, "kwwwk"); run(16, 22, "krk"); run(17, 23, "k");
                     break;
@@ -632,7 +638,7 @@ namespace Ringside.Animation.Pixel
                     case PixelFace.Angry:
                         run(4, 9, "kk"); run(4, 10, "kkkk"); run(7, 11, "kkk"); run(16, 9, "kk"); run(14, 10, "kkkk"); run(12, 11, "kkk");
                         break;
-                    case PixelFace.Hurt:
+                    case PixelFace.Hurt: case PixelFace.Sad: case PixelFace.SadShut:
                         run(4, 11, "kk"); run(5, 10, "kkk"); run(7, 9, "kk"); run(16, 11, "kk"); run(14, 10, "kkk"); run(13, 9, "kk");
                         break;
                     case PixelFace.Happy:
@@ -647,6 +653,7 @@ namespace Ringside.Animation.Pixel
                 switch (face)
                 {
                     case PixelFace.Hurt: run(x, x < 11 ? 12 : 14, "kk"); run(x + 1, 13, "kk"); run(x, x < 11 ? 14 : 12, "kk"); break;
+                    case PixelFace.SadShut: case PixelFace.Shut: run(x, 12, "hhhh"); run(x, 13, "hhhh"); run(x, 14, "kkkk"); break;
                     case PixelFace.Happy: run(x + 1, 12, "kk"); run(x, 13, "k  k"); break;
                     case PixelFace.Angry: run(x, 12, "kkkk"); run(x, 13, "wkkw"); run(x, 14, "hhhh"); break;
                     default: run(x, 12, "kkkk"); run(x, 13, "wkkw"); run(x, 14, "wkkw"); break;
@@ -656,6 +663,7 @@ namespace Ringside.Animation.Pixel
             {
                 case PixelFace.Angry: run(7, 19, "kkkkkkkk"); run(6, 20, "kwwkwwkwwk"); run(6, 21, "kwkwwkwwkk"); run(7, 22, "kkkkkkkk"); break;
                 case PixelFace.Hurt: run(9, 19, "kkkk"); run(8, 20, "kmmmmk"); run(8, 21, "kmrrmk"); run(9, 22, "kkkk"); break;
+                case PixelFace.Sad: case PixelFace.SadShut: run(8, 20, "kkkkkk"); run(7, 21, "k      k"); run(9, 22, "hhhh"); break;
                 case PixelFace.Happy: run(6, 19, "k        k"); run(7, 20, "kkkkkkkk"); run(7, 21, "kwwwwwwk"); run(8, 22, "kkkkkk"); break;
                 default: run(8, 20, "kkkkkk"); run(9, 21, "rrrr"); break;
             }
