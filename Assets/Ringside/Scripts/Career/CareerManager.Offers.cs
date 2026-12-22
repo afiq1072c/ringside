@@ -231,7 +231,7 @@ namespace Ringside.Career
             {
                 Kind = OfferKind.Contract, PromotionId = pd.Id, PromotionName = pd.Name, Tier = pd.Tier, DifficultyTier = pd.Tier, ContractWeeks = weeks, Pay = pay, IsReSign = resign,
                 Headline = (resign ? "Re-sign with " : "Contract: ") + pd.Name + " (" + weeks + " weeks)",
-                Description = pd.Tier == 1 ? pd.Promoter + " wants you on the card. Personally." : pd.Tier == 2 ? "TV exposure, sponsors and scrutiny." : "The big stage: media, politics, expectations.",
+                Description = pd.Tier == 1 ? PromoterOf(pd) + " wants you on the card. Personally." : pd.Tier == 2 ? "TV exposure, sponsors and scrutiny." : "The big stage: media, politics, expectations.",
                 ExpiresWeek = resign ? _s.Week + Balance.ReSignOfferWeeks : 0,
             }, rng);
         }

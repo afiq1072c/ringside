@@ -58,7 +58,7 @@ namespace Ringside.Career
         StoryBeat NextBeatAfter(StoryChapter c)
         {
             foreach (var b in StoryScript.Beats)
-                if (b.DojoMatches < 0 && b.After == c && !_s.Story.Beats.Contains(b.Id) && (b.When == null || b.When(_s))) return b;
+                if (b.DojoMatches < 0 && b.After == c && !(b.Crane && CraneIsGone) && !_s.Story.Beats.Contains(b.Id) && (b.When == null || b.When(_s))) return b;
             return null;
         }
 

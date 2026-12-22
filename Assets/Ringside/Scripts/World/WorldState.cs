@@ -545,7 +545,7 @@ namespace Ringside.World
             if (rng.NextDouble() < Balance.RivalManagerTauntChance)
             {
                 o.RivalTaunt = true;
-                string line = news.Compose("news.rival_taunt", NewsBank.Slots("rival", rival.Name, "manager", rival.ManagerName, "player", input.PlayerName, "hometown", input.PlayerHometown));
+                string line = news.Compose(rival.ManagerName == PresetWrestlers.RivalManagerName ? "news.rival_taunt" : "news.rival_taunt.later", NewsBank.Slots("rival", rival.Name, "manager", rival.ManagerName, "player", input.PlayerName, "hometown", input.PlayerHometown));
                 o.News.Add(new NewsItem { Week = week, Tier = rival.Tier, Kind = "rival", Headline = line });
             }
         }
