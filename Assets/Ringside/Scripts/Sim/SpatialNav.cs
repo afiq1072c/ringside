@@ -16,6 +16,28 @@ namespace Ringside.Sim
     public static class SpatialNav
     {
         /// <summary>
+        /// Pressing down from a header into the column under it: the first of <paramref name="column"/> below
+        /// <paramref name="from"/>, the nearest one sideways when a row holds several. -1 when none is below.
+        /// Plain "straight ahead" would fly past a column whose buttons sit off to one side.
+        /// </summary>
+        public static int Enter(IReadOnlyList<NavBox> boxes, int from, IReadOnlyList<int> column)
+        {
+            if (boxes == null || column == null || from < 0 || from >= boxes.Count) return -1;
+            var a = boxes[from];
+            float top = float.MaxValue;
+            foreach (int i in column)
+                if (boxes[i].Y >= a.Y + a.H - 1f) top = Math.Min(top, boxes[i].Y);
+            int best = -1;
+            foreach (int i in column)
+            {
+                var b = boxes[i];
+                if (b.Y < a.Y + a.H - 1f || b.Y > top + b.H / 2f) continue;
+                if (best < 0 || Math.Abs(b.Cx - a.Cx) < Math.Abs(boxes[best].Cx - a.Cx)) best = i;
+            }
+            return best;
+        }
+
+        /// <summary>
         /// The box to move to from <paramref name="from"/> going (dx, dy), one of them -1 or 1 and the other 0.
         /// Prefers what is straight ahead and close; with nothing ahead it wraps to the far side.
         /// Returns <paramref name="from"/> when there is nowhere else to go.
