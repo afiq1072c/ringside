@@ -175,7 +175,7 @@ namespace Ringside.UI
             tag.style.position = Position.Absolute;
             tag.style.left = 28; tag.style.bottom = 16;
             tag.style.unityTextOutlineColor = UiKit.Ink;
-            tag.style.unityTextOutlineWidth = 3;
+            tag.style.unityTextOutlineWidth = 1.5f;
             tag.style.letterSpacing = 4;
             tag.pickingMode = PickingMode.Ignore;
             strip.Add(tag);
@@ -221,7 +221,7 @@ namespace Ringside.UI
                 tag.style.position = Position.Absolute;
                 tag.style.left = 18; tag.style.bottom = 10;
                 tag.style.unityTextOutlineColor = UiKit.Ink;
-                tag.style.unityTextOutlineWidth = 3;
+                tag.style.unityTextOutlineWidth = 1.5f;
                 tag.style.letterSpacing = 3;
                 b.Add(tag);
             }

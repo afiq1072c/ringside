@@ -259,7 +259,7 @@ namespace Ringside.UI
             headWrap.Add(band);
             var head = UiKit.Headline(cel.Headline, 104, UiKit.Paper);
             head.style.unityTextAlign = TextAnchor.MiddleCenter;
-            head.style.unityTextOutlineWidth = 5;
+            head.style.unityTextOutlineWidth = 2.5f;
             head.style.marginBottom = 0;
             headWrap.Add(head);
             col.Add(headWrap);
@@ -270,7 +270,7 @@ namespace Ringside.UI
                 sub = UiKit.Title(cel.Sub, 34, UiKit.Yellow);
                 sub.style.unityTextAlign = TextAnchor.MiddleCenter;
                 sub.style.unityTextOutlineColor = UiKit.Ink;
-                sub.style.unityTextOutlineWidth = 2;
+                sub.style.unityTextOutlineWidth = 1.5f;
                 sub.style.marginTop = 18;
                 col.Add(sub);
             }
@@ -385,7 +385,7 @@ namespace Ringside.UI
                     cap.style.left = 0; cap.style.right = 0; cap.style.bottom = Length.Percent(12);
                     cap.style.unityTextAlign = TextAnchor.MiddleCenter;
                     cap.style.unityTextOutlineColor = UiKit.Ink;
-                    cap.style.unityTextOutlineWidth = 4;
+                    cap.style.unityTextOutlineWidth = 2;
                     cap.style.letterSpacing = 6;
                     layer.Add(cap);
                 }

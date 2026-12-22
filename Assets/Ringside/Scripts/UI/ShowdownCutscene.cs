@@ -226,7 +226,7 @@ namespace Ringside.UI
             if (arena)
             {
                 var title = UiKit.Headline("THE SHOWDOWN", 120, UiKit.Yellow);
-                title.style.unityTextOutlineWidth = 8; title.style.letterSpacing = 8;
+                title.style.unityTextOutlineWidth = 3; title.style.letterSpacing = 8;
                 title.style.unityTextAlign = TextAnchor.MiddleCenter;
                 wrap.Add(title);
             }
@@ -243,7 +243,7 @@ namespace Ringside.UI
             if (!string.IsNullOrEmpty(b.Speaker) && b.Kind != ShowdownBeatKind.Corner)
             {
                 var sp = UiKit.Title(b.Speaker.ToUpperInvariant(), 40, accent);
-                sp.style.unityTextOutlineColor = UiKit.Ink; sp.style.unityTextOutlineWidth = 3; panel.Add(sp);
+                sp.style.unityTextOutlineColor = UiKit.Ink; sp.style.unityTextOutlineWidth = 1.5f; panel.Add(sp);
             }
             bool quote = !arena;
             var line = UiKit.Text("", 30, UiKit.Paper, false);
@@ -269,7 +269,7 @@ namespace Ringside.UI
             row.style.marginTop = 16; row.style.marginBottom = 16;
             row.Add(Side(d.PlayerName, d.PlayerRecord, PlayerColor, true));
             var vs = UiKit.Headline("VS", 130, UiKit.Red);
-            vs.style.unityTextOutlineWidth = 8; vs.style.marginLeft = 30; vs.style.marginRight = 30;
+            vs.style.unityTextOutlineWidth = 3; vs.style.marginLeft = 30; vs.style.marginRight = 30;
             row.Add(vs);
             row.Add(Side(d.RivalName, d.RivalRecord, RivalColor, false));
             wrap.Add(row);
@@ -335,7 +335,7 @@ namespace Ringside.UI
             col.style.justifyContent = Justify.FlexEnd; col.style.alignItems = Align.Center;
             col.style.paddingBottom = 70;
             var head = UiKit.Headline(e.Headline, 104, e.Won ? UiKit.Yellow : RivalColor);
-            head.style.unityTextOutlineWidth = 8; head.style.letterSpacing = 6; head.style.unityTextAlign = TextAnchor.MiddleCenter;
+            head.style.unityTextOutlineWidth = 3; head.style.letterSpacing = 6; head.style.unityTextAlign = TextAnchor.MiddleCenter;
             col.Add(head);
             var panel = new VisualElement { pickingMode = PickingMode.Ignore };
             panel.style.maxWidth = 1000; panel.style.width = Length.Percent(90);

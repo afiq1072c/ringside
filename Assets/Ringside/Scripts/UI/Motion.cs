@@ -162,7 +162,7 @@ namespace Ringside.UI
             l.style.fontSize = Mathf.RoundToInt(size * Balance.UiDisplayFontScale);
             l.style.position = Position.Absolute;
             l.style.unityTextOutlineColor = UiKit.Ink;
-            l.style.unityTextOutlineWidth = 2.5f;
+            l.style.unityTextOutlineWidth = 1.5f;
             l.style.whiteSpace = WhiteSpace.NoWrap;
             l.pickingMode = PickingMode.Ignore;
             var p = layer.WorldToLocal(worldPoint);
