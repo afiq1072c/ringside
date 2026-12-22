@@ -110,10 +110,31 @@ namespace Ringside.UI
             var focused = scope.panel?.focusController.focusedElement as VisualElement;
             int at = focused != null ? items.IndexOf(focused as Button) : -1;
             if (at < 0) { Focus(Preferred(items, Place.Hub)); return; }
+            int to = Step(items, at, dx, dy, Place.Hub);
+            if (to != at) Focus(items[to]);
+        }
+
+        static int Step(List<Button> items, int at, int dx, int dy, Place place)
+        {
             var boxes = new List<NavBox>(items.Count);
             foreach (var b in items) { var r = b.worldBound; boxes.Add(new NavBox(r.x, r.y, r.width, r.height)); }
-            int to = SpatialNav.Pick(boxes, at, dx, dy);
-            if (to != at) Focus(items[to]);
+            // Down from the hub's header goes into the middle column, not past it to the feed's last button.
+            if (place == Place.Hub && dy > 0 && (Within(items[at], HubScreen.TopBarName) || Within(items[at], HubScreen.BannerName)))
+            {
+                var column = new List<int>();
+                for (int i = 0; i < items.Count; i++)
+                    if (Within(items[i], HubScreen.PageName) || Within(items[i], HubScreen.BannerName)) column.Add(i);
+                int into = SpatialNav.Enter(boxes, at, column);
+                if (into >= 0) return into;
+            }
+            return SpatialNav.Pick(boxes, at, dx, dy);
+        }
+
+        static bool Within(VisualElement e, string name)
+        {
+            for (; e != null; e = e.parent)
+                if (e.name == name) return true;
+            return false;
         }
 
         void Update()
@@ -148,9 +169,7 @@ namespace Ringside.UI
                     if (at < 0) Focus(Preferred(items, place)); // a new page or card: put the highlight on it
                     else if (move)
                     {
-                        var boxes = new List<NavBox>(items.Count);
-                        foreach (var b in items) { var r = b.worldBound; boxes.Add(new NavBox(r.x, r.y, r.width, r.height)); }
-                        int to = SpatialNav.Pick(boxes, at, dx, dy);
+                        int to = Step(items, at, dx, dy, place);
                         if (to != at) { Focus(items[to]); UiSound.Play(UiSfx.Hover, 0.5f); }
                     }
                     if (at >= 0 && pad.buttonSouth.wasPressedThisFrame)

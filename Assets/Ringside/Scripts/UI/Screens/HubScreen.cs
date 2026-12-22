@@ -18,6 +18,9 @@ namespace Ringside.UI
     /// </summary>
     public sealed partial class HubScreen : UiScreen
     {
+        // Named so controller and arrow keys can tell the header from the middle column.
+        public const string TopBarName = "hub-top-bar", BannerName = "hub-banner", PageName = "hub-page";
+
         public HubTab Tab { get; private set; }
         int _historyPage;
         HistorySub _sub;
@@ -79,9 +82,11 @@ namespace Ringside.UI
             if (C == null) return;
             _statBars.Clear();
             root.style.flexDirection = FlexDirection.Column;
-            root.Add(TopBar());
+            var top = TopBar();
+            top.name = TopBarName;
+            root.Add(top);
             var warn = FallBanner();
-            if (warn != null) root.Add(warn);
+            if (warn != null) { warn.name = BannerName; root.Add(warn); }
 
             var body = UiKit.Row();
             body.style.flexWrap = Wrap.NoWrap;
@@ -94,6 +99,7 @@ namespace Ringside.UI
             body.Add(Nav());
 
             var page = UiKit.Scroll();
+            page.name = PageName;
             page.style.marginLeft = 12; page.style.marginRight = 12;
             _page = page;
             body.Add(page);
