@@ -598,6 +598,7 @@ namespace Ringside.Presentation
 
         IEnumerator PresentTick(List<MatchEvent> events)
         {
+            _pinSave = null;
             bool subEnd = events.Exists(ev => ev.Type == MatchEventType.Submission || (ev.Type == MatchEventType.Fall && ev.Detail == "submission"));
             _heldFinishLine = null;
             var spoken = events;
@@ -613,7 +614,7 @@ namespace Ringside.Presentation
             _signatureAnim = null; _signatureActor = -1;
             _tickEvents = events;
 
-            MatchEvent main = null, counter = null, nearFall = null, kickout = null, end = null, hotTag = null, doubleTeam = null, fall = null, fallStart = null, timeUp = null, overtime = null;
+            MatchEvent main = null, counter = null, nearFall = null, kickout = null, end = null, hotTag = null, doubleTeam = null, fall = null, fallStart = null, timeUp = null, overtime = null, pinSave = null;
             foreach (var e in events)
             {
                 switch (e.Type)
@@ -623,6 +624,7 @@ namespace Ringside.Presentation
                     case MatchEventType.NearFall: if (nearFall == null) nearFall = e; break;
                     case MatchEventType.Kickout: if (kickout == null) kickout = e; break;
                     case MatchEventType.Pin: case MatchEventType.Submission: end = e; break;
+                    case MatchEventType.PinSave: pinSave = e; break;
                     case MatchEventType.Fall: fall = e; break;
                     case MatchEventType.TimeLimit: timeUp = e; break;
                     case MatchEventType.Overtime: overtime = e; break;
@@ -669,6 +671,18 @@ namespace Ringside.Presentation
 
             if (main != null && HasOutside(events, mainIdx + 1, events.Count)) yield return PresentOutside(events, mainIdx + 1, events.Count);
 
+            if (pinSave != null)
+            {
+                // saved: nothing else happens on the finish. Cut off: the pin below plays it as it goes through.
+                if (pinSave.Detail != MatchSimulator.PinSaveCutOff)
+                {
+                    yield return PinSaveSequence(pinSave);
+                    if (timeUp != null) yield return TimeLimitSequence(timeUp); // an iron man clock can run out on the save
+                    if (overtime != null) OvertimeCall();
+                    yield break;
+                }
+                _pinSave = pinSave;
+            }
             if (end != null) { yield return PinSequence(end, nearFall != null); SyncFallScore(); yield break; }
             if (fall != null) yield return FallSequence(fall);
             if (timeUp != null) { yield return TimeLimitSequence(timeUp); yield break; }
@@ -847,12 +861,14 @@ namespace Ringside.Presentation
             bool submission = end.Type == MatchEventType.Submission;
             if (submission)
             {
+                if (_pinSave != null) yield return PinSaveCutOffRun(_pinSave);
                 yield return SubmissionScene(winner, loser, true); // MatchDirector.Submission: the hold, the struggle, the tap
             }
             else
             {
                 yield return CoverSequence(winner, loser);
                 _audio.Gasp();
+                if (_pinSave != null) yield return PinSaveCutOffRun(_pinSave);
                 if (!_highlightMode) Music.DropOut(); // silence through the three; Finish() then plays the sting or lets it go
                 yield return RefereeCount(PinCountEnd.Three);
             }

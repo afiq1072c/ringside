@@ -99,7 +99,7 @@ namespace Ringside.Sim
             if (events == null) return false;
             foreach (var e in events)
             {
-                if (e.Type == MatchEventType.NearFall || e.Type == MatchEventType.Pin || e.Type == MatchEventType.Submission || e.Type == MatchEventType.Fall || e.Type == MatchEventType.Finisher) return false;
+                if (e.Type == MatchEventType.NearFall || e.Type == MatchEventType.Pin || e.Type == MatchEventType.Submission || e.Type == MatchEventType.Fall || e.Type == MatchEventType.Finisher || e.Type == MatchEventType.PinSave) return false;
                 if (e.Type == MatchEventType.Interaction) return e.Exchange > 0 && !e.EndsExchange && e.MoveName != MoveCatalog.FinisherMoveId;
             }
             return false;
@@ -141,6 +141,7 @@ namespace Ringside.Sim
                     case MatchEventType.Pin: s += Balance.EstPinSeconds; break;
                     case MatchEventType.Submission: s += Balance.EstSubmissionSeconds; break;
                     case MatchEventType.Fall: s += Balance.EstFallSeconds; break;
+                    case MatchEventType.PinSave: s += e.Detail == MatchSimulator.PinSaveCutOff ? Balance.EstTagSeconds : Balance.EstPinSaveSeconds; break;
                     case MatchEventType.Tag: s += hot ? Balance.EstHotTagSeconds : Balance.EstTagSeconds; break;
                     case MatchEventType.Dive: case MatchEventType.FloorBrawl: case MatchEventType.BarricadeWhip: case MatchEventType.ApronSpot:
                         s += Balance.EstOutsideSpotSeconds; break;
