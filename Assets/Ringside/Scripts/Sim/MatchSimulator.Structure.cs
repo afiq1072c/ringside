@@ -279,7 +279,7 @@ namespace Ringside.Sim
                     int def = Other(_heatTeam);
                     if (winTeam == def)
                     {
-                        if (FallTick >= T * Balance.ComebackStartFraction) FireUp(def);
+                        if (FallTick >= T * Balance.ComebackStartFraction && !_cfg.IsTag) FireUp(def); // tag: the hot tag does it
                         else if (_hopeActive) { if (_hopeLeft > 0) _hopeLeft--; }
                         else if ((forcedTurnover || _tick - _lastHopeEnd >= Balance.HopeSpotMinGap) && _hopeSpotsThisFall < _style.MaxHopeSpots) StartHopeSpot(def);
                     }
@@ -312,7 +312,7 @@ namespace Ringside.Sim
                 _shineTeam = _feelOutWins[0] > _feelOutWins[1] ? 0 : _feelOutWins[1] > _feelOutWins[0] ? 1 : Math.Max(0, _streakSide);
             }
             else if (_beat == MatchBeat.Shine && FallTick >= T * Balance.ComebackStartFraction && !_exchangeOn) CutOff(Other(_shineTeam), "shine");
-            else if (_beat == MatchBeat.Heat && FallTick >= T * Balance.NearFallStretchForceFraction) FireUp(Other(_heatTeam));
+            else if (_beat == MatchBeat.Heat && FallTick >= T * (_cfg.IsTag ? Balance.FinishBeatFraction : Balance.NearFallStretchForceFraction)) FireUp(Other(_heatTeam));
             else if (_beat == MatchBeat.Comeback && FallTick >= T * Balance.NearFallStretchForceFraction) EnterStretch();
             else if (_beat == MatchBeat.NearFall && FallTick >= T * Balance.FinishBeatFraction) _beat = MatchBeat.Finish;
         }
@@ -331,6 +331,7 @@ namespace Ringside.Sim
             if (_heatTeam < 0)
             {
                 _heatTeam = team;
+                _heatStart = FallTick; _nearTags = 0;
                 _beat = MatchBeat.Heat;
                 _targetPart = PickBodyPart(_w[actor].Archetype);
                 if (PlanOf(team) == GamePlan.WorkLeg) _targetPart = BodyPart.Leg; // rolled anyway: same RNG stream

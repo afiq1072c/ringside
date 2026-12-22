@@ -132,7 +132,7 @@ namespace Ringside.Tests
                 Assert.That(w.Count(e => e.Detail == "chair"), Is.LessThanOrEqualTo(Balance.HardcoreMaxChairShots), $"seed {i}");
                 Assert.That(w.Count(e => e.Detail == "table"), Is.LessThanOrEqualTo(1), $"seed {i}");
                 Assert.That(w.Count(e => e.Detail == "table broken"), Is.LessThanOrEqualTo(w.Count(e => e.Detail == "table")), $"seed {i}");
-                if (w.Count > 0) Assert.That(w.Min(e => e.Tick), Is.GreaterThan(15), $"seed {i}: opens with wrestling");
+                if (w.Count > 0) Assert.That(w.Min(e => e.Tick), Is.GreaterThan(Balance.HardcoreEarliestWeaponTick), $"seed {i}: a few punches first");
                 foreach (var b in r.Events.Where(e => e.Type == MatchEventType.Blood))
                     Assert.That(b.Value, Is.InRange(1, Balance.HardcoreMaxBlood), $"seed {i}");
                 Assert.That(r.MaxConsecutiveTicksBySide, Is.LessThanOrEqualTo(Balance.MaxConsecutiveTicks), $"seed {i}");
