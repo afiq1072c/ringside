@@ -85,21 +85,14 @@ namespace Ringside
         public const float UiTitlePulseHz = 0.6f, UiTitlePulseScale = 0.035f, UiSpotlightDriftHz = 0.07f;
         /// <summary>UI sound volume (relative to master).</summary>
         public const float UiSfxVolume = 0.35f;
-        // ------------------------------------------------------------------ cinematic stills (Resources/Ringside/Cinematics)
+        // ------------------------------------------------------------------ cutscene scenes
 
-        /// <summary>Native size of every cinematic still (px).</summary>
+        /// <summary>Native size of every cutscene scene (px).</summary>
         public const int UiCineWidth = 480, UiCineHeight = 270;
-        /// <summary>Integer scaling: use the next whole multiple of the still's size when it over-crops by at most this fraction; else scale-to-fill.</summary>
+        /// <summary>Integer scaling: use the next whole multiple of the scene's size when it over-crops by at most this fraction; else scale-to-fill.</summary>
         public const float UiCineIntegerSlack = 0.12f;
-        /// <summary>Every shot zooms in at least this much so the corners (watermarks) sit just outside the frame.</summary>
+        /// <summary>No shot zooms out past this.</summary>
         public const float UiCineMinZoom = 1.0f;
-        /// <summary>Kling's terms (4.5, 3.1b): keep its marks on its outputs, so never crop them out; credit every still.</summary>
-        public const bool UiCineCropWatermarks = false;
-        /// <summary>Show stills made with Kling? Kling's terms need a visible credit on them, so they're off: screens use
-        /// their painted art until each still is regenerated elsewhere (then add it to Cinematics.NotKling).</summary>
-        public const bool UiCineShowKlingStills = false;
-        public const string UiCineCreditText = "Made with Kling AI";
-        public const int UiCineCreditSize = 12;
         /// <summary>Corner vignette strength (alpha of the darkest disc) and radius as a fraction of the frame height.</summary>
         public const float UiCineVignetteAlpha = 0.22f, UiCineVignetteRadius = 0.55f;
 

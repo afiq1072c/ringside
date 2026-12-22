@@ -54,6 +54,7 @@ namespace Ringside.Animation.Pixel
             FlightCase(c, 170, 100, 96); FlightCase(c, 274, 126, 70);
             foreach (int lx in new[] { 200, 300 }) { c.FillRect(lx, 24, 44, 7, Rgba.Hex(0xF2FFF6)); c.FillEllipse(lx + 22, 36, 56, 22, new Rgba(235, 255, 245, 26), true); }
             Planks(c, Rgba.Hex(0x3A3844));
+            PixelCineDressing.Corridor(c);
             return c;
         }
 
