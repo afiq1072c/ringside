@@ -30,6 +30,7 @@ namespace Ringside.Career
         static void BringUpToStory(CareerSave s)
         {
             if (s.Story == null) s.Story = new StoryState();
+            if (s.Generation > 0 && s.Rival.ManagerName == PresetWrestlers.RivalManagerName) s.Rival.ManagerName = PresetWrestlers.LaterManagerName;
             if (s.Story.Version >= 1) return;
             s.Story.Version = 1;
             void Told(StoryChapter c) { if (!s.Story.Seen.Contains((int)c)) s.Story.Seen.Add((int)c); }
