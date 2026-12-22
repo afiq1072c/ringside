@@ -60,6 +60,15 @@ namespace Ringside.UI
         static readonly StyleFontDefinition[] _defs = new StyleFontDefinition[4];
         static readonly bool[] _hasDef = new bool[4];
 
+        /// <summary>The project keeps statics between play sessions, but the font assets made below die with each one.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetFonts()
+        {
+            _fontsTried = false;
+            Array.Clear(_hasDef, 0, _hasDef.Length);
+            Array.Clear(_defs, 0, _defs.Length);
+        }
+
         /// <summary>Outfit (body: regular / semibold / bold) and Jersey 10 (display), both SIL OFL, from Resources/Ringside/Fonts.
         /// Each becomes a dynamic SDF FontAsset; missing glyphs fall back to the body face, then LegacyRuntime.</summary>
         static void LoadFonts()
