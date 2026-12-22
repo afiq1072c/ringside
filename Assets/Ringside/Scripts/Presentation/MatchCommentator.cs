@@ -56,6 +56,7 @@ namespace Ringside.Presentation
                 case MatchEventType.Intervention: return 48;
                 case MatchEventType.Counter: return 45;
                 case MatchEventType.RefCount: return 45;
+                case MatchEventType.Move: return 41;
                 case MatchEventType.Interaction: return 40;
                 case MatchEventType.PhaseChange: return 30;
                 case MatchEventType.StreakBreaker: return 10;
@@ -70,14 +71,27 @@ namespace Ringside.Presentation
             var sorted = new List<MatchEvent>(events);
             sorted.Sort((a, b) => Priority(b.Type).CompareTo(Priority(a.Type)));
             var lines = new List<string>();
+            bool hotTag = false;
+            foreach (var e in events)
+            {
+                if (e.Type == MatchEventType.HotTag) hotTag = true;
+                _bank.NoteHit(e);
+            }
+            // A finisher that ends the match is called before the count, not after it.
+            int fin = sorted.FindIndex(e => e.Type == MatchEventType.Finisher);
+            int end = sorted.FindIndex(e => e.Type == MatchEventType.Pin || e.Type == MatchEventType.Submission || e.Type == MatchEventType.Fall);
+            if (end >= 0 && fin > end) { var f = sorted[fin]; sorted.RemoveAt(fin); sorted.Insert(end, f); }
             foreach (var e in sorted)
             {
                 if (lines.Count >= max) break;
+                if (hotTag && e.Type == MatchEventType.Tag) continue;
+                // The tutorial's two hints hang on a plain tick.
+                if (e.Type == MatchEventType.Tick && _ctx.Tutorial) { string hint = FromBank(e); if (!string.IsNullOrEmpty(hint)) lines.Add(hint); continue; }
                 int pr = Priority(e.Type);
                 if (pr == 0) continue;
                 if (lines.Count > 0 && pr < 60) break; // a second line only for big beats
                 string line = FromBank(e);
-                if (string.IsNullOrEmpty(line)) line = Fallback(e);
+                if (string.IsNullOrEmpty(line)) line = CommentaryBank.CapitalizeSentences(Fallback(e));
                 if (!string.IsNullOrEmpty(line) && !lines.Contains(line)) lines.Add(line);
             }
             if (lines.Count == 0 && events.Count > 0) lines.Add(Filler(events));
@@ -107,7 +121,10 @@ namespace Ringside.Presentation
                 int i = e.Actor % 2;
                 return w != null && i < w.Count ? w[i].FinisherName : "finisher";
             }
-            return string.IsNullOrEmpty(e.MoveName) ? "move" : e.MoveName.ToLowerInvariant();
+            if (string.IsNullOrEmpty(e.MoveName)) return "a move";
+            // The bank's wording carries the article ("an elbow drop", "a DDT"); take one of its variants.
+            var forms = CommentaryBank.MoveDescription(e.MoveName).Split('|');
+            return forms[_rng.Next(forms.Length)];
         }
 
         string Fallback(MatchEvent e)
@@ -123,13 +140,13 @@ namespace Ringside.Presentation
                 case MatchEventType.Overtime: return Pick("Level at time: sudden death!");
                 case MatchEventType.Weapon: return Pick($"{a} has a weapon!");
                 case MatchEventType.Blood: return Pick($"{a} is busted open!");
-                case MatchEventType.Finisher: return Pick($"{a} hits the {e.MoveName}!", $"THE {e.MoveName.ToUpperInvariant()}! {a} connects!", $"{a} plants {t} with the {e.MoveName}!");
+                case MatchEventType.Finisher: return Pick($"{a} hits the {e.MoveName}!", $"The {e.MoveName}! {a} connects!", $"{a} plants {t} with the {e.MoveName}!");
                 case MatchEventType.NearFall: return Pick($"Cover! One... two...", $"{a} hooks the leg!", $"{a} goes for the pin!");
                 case MatchEventType.Kickout: return Pick($"{a} KICKS OUT at two!", $"No! {a} survives!", $"Two and a half! {a} is still alive!");
                 case MatchEventType.HotTag: return Pick($"HOT TAG! {a} comes in like a house on fire!", $"There's the tag! {a} is in and rolling!");
                 case MatchEventType.Tag: return Pick($"{a} tags in {t}.", $"Tag made: {t} is legal.");
                 case MatchEventType.Reversal: return Pick($"Reversal! {a} turns it around!", $"{a} reads it and reverses!");
-                case MatchEventType.Counter: return Pick($"{a} counters!", $"{a} blocks and fires back!", $"Not this time: {a} saw it coming.");
+                case MatchEventType.Counter: return Pick($"{a} counters!", $"{a} blocks and fires back!", $"Not this time: {a} saw it coming.", $"{a} turns it aside!", $"{a} is one step ahead!", $"No good: {a} had that read.", $"{a} shuts that down and answers!", $"{t} comes up empty against {a}!", $"{a} slips it and takes over!");
                 case MatchEventType.DoubleTeam: return Pick($"Double-team! {e.MoveName}!", "Both partners in on it!");
                 case MatchEventType.Signature:
                     string sig = !string.IsNullOrEmpty(e.Detail) ? e.Detail : e.MoveName.ToLowerInvariant();
@@ -146,7 +163,7 @@ namespace Ringside.Presentation
                         default: return $"{a} changes tactics.";
                     }
                 case MatchEventType.Interaction:
-                    if (!e.Hit) return Pick($"{a} misses the {MoveLabel(e)}.", $"{t} slips the {MoveLabel(e)}.");
+                    if (!e.Hit) return Pick($"{a} misses with {MoveLabel(e)}.", $"{t} slips away from {MoveLabel(e)}.");
                     if (e.MoveName == MoveCatalog.Taunt.Name) return Pick($"{a} plays to the crowd!", $"{a} soaks it in.");
                     if (e.MoveName == MoveCatalog.Grapple.Name) return Pick($"{a} grinds {t} down with a hold.", $"{a} slows the pace with a grapple.");
                     switch (e.MoveName)
@@ -160,7 +177,10 @@ namespace Ringside.Presentation
                         case "Hip Toss": return Pick($"Hip toss from {a}!", $"{a} tosses {t} over the hip.", $"{t} goes over with a hip toss.");
                         case "Shoulder Block": return Pick($"{a} runs {t} over with a shoulder block.", $"Shoulder block! {a} doesn't budge.", $"{a} drops {t} with a shoulder tackle.");
                     }
-                    return Pick($"{a} with a {MoveLabel(e)}.", $"{MoveLabel(e)} from {a}!", $"{a} lands a {MoveLabel(e)} on {t}.");
+                    {
+                        string m = MoveLabel(e);
+                        return Pick($"{a} with {m}.", $"{m} from {a}!", $"{a} lands {m} on {t}.", $"{a} goes to {m}.", $"{a} catches {t} with {m}.", $"{t} takes {m} from {a}.");
+                    }
                 case MatchEventType.PhaseChange: return e.Detail == "FinishWindow" ? "We're down to the closing stretch!" : "";
                 default: return "";
             }
@@ -168,6 +188,9 @@ namespace Ringside.Presentation
 
         string Filler(IList<MatchEvent> events)
         {
+            foreach (var e in events)
+                if (e.Type == MatchEventType.RefCount || e.Type == MatchEventType.FloorBrawl || e.Type == MatchEventType.RollOut)
+                    return Pick("They're still scrapping on the floor.", "Neither one is in a hurry to get back in.", "It's getting ugly out there.", "The referee wants this back inside.");
             return Pick("Both wrestlers circle.", "A feeling-out moment.", "The crowd waits for the next exchange.", "They lock eyes in the center of the ring.");
         }
 
