@@ -63,13 +63,14 @@ namespace Ringside.Animation.Pixel
             ["story_deal"] = (s, k) =>
             {
                 s.SetName = "grey:Corridor";
-                Suit(s.Add(Crane), true).At(0f, 420f, F, "walk", true).At(2.4f, 300f, F, "idle", true).At(3.6f, 300f, F, PixelCutsceneArt.ActHelpUp, true);
+                Suit(s.Add(Crane), true).At(0f, 420f, F, "walk", true).At(2.4f, 318f, F, "idle", true).At(3.6f, 318f, F, StoryFigures.Offer, true);
                 Memory(s.Add(Theo(k))).At(0f, 214f, F, "idle").At(5f, 214f, F, PixelCutsceneArt.ActHelpUp);
                 Shape(s.Add(new PixelLook { Body = PixelBody.Heavy })).At(0f, 74f, 236f, "idle");
             },
             ["story_phone_ring"] = (s, k) => PhoneShot(s, true),
             ["story_phone_quiet"] = (s, k) => PhoneShot(s, false),
-            ["story_onemore"] = (s, k) => Tunnel(s, Theo(k), true),
+            ["story_onemore"] = (s, k) => Tunnel(s, Theo(k), true, 0.9f),
+            ["story_onemore_asked"] = (s, k) => Tunnel(s, Theo(k), true, 9f), // the same night, a minute earlier
             ["story_dome"] = (s, k) =>
             {
                 s.SetName = "grey:dome";
@@ -128,6 +129,9 @@ namespace Ringside.Animation.Pixel
                 s.Behind = (c, t) => { for (int i = 0; i < 46; i++) { int y = 22 + (int)((i * 37 + t * 210) % 180), x = 186 + i * 53 % 108; c.Line(x, y, x - 1, Math.Min(206, y + 6), new Rgba(220, 232, 250, 110), true); } };
                 s.Front = (c, t) => { StoryArt.Boots(c, 284, 180); Lightning(c, t - 6.2f); }; // held by the laces
             },
+
+            // A chapter's name on black, with the kite small above it.
+            ["story_card"] = (s, k) => { s.SetName = "black"; s.Front = (c, t) => StoryArt.Kite(c, 240 + 3 * Sin(t * 1.3f), 84 + 2 * Sin(t * 1.9f), 13, 0.24f + 0.08f * Sin(t * 1.1f), t, false); },
 
             // ---------------------------------------------------------------- 1 the boots
             ["story_boots"] = (s, k) =>
@@ -190,7 +194,7 @@ namespace Ringside.Animation.Pixel
             {
                 s.SetName = "LockerRoom"; s.Bench = (246, (int)F);
                 var p = s.Add(k.Player); p.Face = PixelFace.Hurt; p.At(0f, 260f, F, PixelCutsceneArt.ActSit);
-                Shape(s.Add(new PixelLook { Body = PixelBody.Heavy })).At(0f, 92f, 254f, "idle");
+                Older(s).At(0f, 92f, 254f, "idle");
             },
             ["story_turned"] = (s, k) => { s.SetName = "dark:ringside_empty"; s.Front = (c, t) => { StoryArt.NearRopes(c, false); StoryArt.Chair(c, 240, 250, true); }; },
 
@@ -205,19 +209,19 @@ namespace Ringside.Animation.Pixel
             {
                 s.SetName = "LockerRoom"; s.Bench = (156, (int)F);
                 var p = s.Add(k.Player); p.Face = PixelFace.Hurt; p.At(0f, 170f, F, PixelCutsceneArt.ActSit);
-                Suit(s.Add(Crane), false).At(0f, 450f, F, "walk", true).At(1.8f, 330f, F, "idle", true);
+                Suit(s.Add(Crane), false).At(0f, 450f, F, "walk", true).At(1.8f, 330f, F, "idle", true).At(3f, 330f, F, StoryFigures.Watch, true).At(6.4f, 330f, F, "idle", true);
             },
             ["story_between"] = (s, k) =>
             {
                 s.SetName = "LockerRoom"; s.Bench = (96, (int)F);
                 var p = s.Add(k.Player); p.Face = PixelFace.Hurt; p.At(0f, 110f, F, PixelCutsceneArt.ActSit);
-                Suit(s.Add(Crane), false).At(0f, 366f, F, PixelCutsceneArt.ActStare, true);
-                Shape(s.Add(new PixelLook { Body = PixelBody.Heavy })).At(0f, 150f, 254f, "walk").At(1.6f, 250f, 254f, "idle");
+                Suit(s.Add(Crane), false).At(0f, 366f, F, "idle", true);
+                Older(s).At(0f, 150f, 254f, "walk").At(1.6f, 250f, 254f, "idle");
             },
             ["story_turned_back"] = (s, k) => ChairShot(s, "ringside_empty", false, true),
 
             // ---------------------------------------------------------------- 6 the boy from Greenwich
-            ["story_grant_tunnel"] = (s, k) => Tunnel(s, k.Rival, false),
+            ["story_grant_tunnel"] = (s, k) => Tunnel(s, k.Rival, false, 10f),
             ["story_grant_walk"] = (s, k) =>
             {
                 s.SetName = "Curtain";
@@ -230,13 +234,13 @@ namespace Ringside.Animation.Pixel
             {
                 s.SetName = "Road"; s.Fx = CineFx.Rain;
                 var g = s.Add(k.Rival); g.Outfit = PixelOutfit.Tracksuit; g.Face = PixelFace.Hurt; g.At(0f, 440f, F, "walk", true).At(2.6f, 304f, F, "idle", true);
-                Shape(s.Add(new PixelLook { Body = PixelBody.Heavy })).At(0f, 150f, F, "idle");
+                Older(s).At(0f, 150f, F, "idle");
             },
             ["story_he_asked"] = (s, k) =>
             {
                 s.SetName = "Road"; s.Fx = CineFx.Rain;
                 var p = s.Add(k.Player); p.Outfit = PixelOutfit.Tracksuit; p.Face = PixelFace.Hurt; p.At(0f, 300f, F, "idle", true);
-                Shape(s.Add(new PixelLook { Body = PixelBody.Heavy })).At(0f, 186f, F, "idle").At(4.5f, 186f, F, PixelCutsceneArt.ActKneel);
+                Older(s).At(0f, 186f, F, "idle").At(4.5f, 186f, F, StoryFigures.Kneel);
             },
 
             // ---------------------------------------------------------------- the last night
@@ -266,7 +270,7 @@ namespace Ringside.Animation.Pixel
             {
                 s.SetName = "BigArena";
                 var g = s.Add(k.Rival); g.Face = PixelFace.Hurt; g.At(0f, 200f, F, PixelCutsceneArt.ActKneel);
-                Suit(s.Add(Crane), false).At(0f, 460f, F, "walk", true).At(1.6f, 330f, F, "idle", true).At(2.6f, 330f, F, PixelCutsceneArt.ActPoint, true);
+                Suit(s.Add(Crane), false).At(0f, 460f, F, "walk", true).At(1.6f, 330f, F, "idle", true).At(2.6f, 330f, F, StoryFigures.Watch, true);
             },
             ["story_father"] = (s, k) =>
             {
@@ -281,14 +285,14 @@ namespace Ringside.Animation.Pixel
             ["story_no"] = (s, k) =>
             {
                 s.SetName = "BigArena";
-                Suit(s.Add(Crane), false).At(0f, 366f, F, PixelCutsceneArt.ActStare, true);
+                Suit(s.Add(Crane), false).At(0f, 366f, F, "idle", true);
                 s.Add(k.Rival).At(0f, 226f, F, PixelCutsceneArt.ActKneel).At(1f, 226f, F, "idle");
                 s.Add(k.Player).At(0f, 40f, F, "walk").At(5f, 40f, F, "walk").At(6.2f, 130f, F, PixelCutsceneArt.ActStare);
             },
             ["story_crane_alone"] = (s, k) =>
             {
                 s.SetName = "ringside_empty";
-                Suit(s.Add(Crane), false).At(0f, 240f, 252f, "idle.up");
+                Suit(s.Add(Crane), false).At(0f, 240f, 252f, StoryFigures.Call);
                 s.Front = (c, t) =>
                 {
                     int off = Math.Min(4, (int)(t / 1.4f)); // the lights go out one bank at a time
@@ -352,12 +356,20 @@ namespace Ringside.Animation.Pixel
 
         static CineActor Memory(CineActor a) { a.Tint = StoryArt.GreyKeepRed; a.TintName = "mem"; return a; }
 
-        /// <summary>The manager: a dark shape in a coat, never a face.</summary>
+        /// <summary>The manager in the old days, a wrestler too: a dark shape in a coat, never a face.</summary>
         static CineActor Shape(CineActor a) { a.Tint = StoryArt.Silhouette; a.TintName = "me"; a.Outfit = PixelOutfit.Suit; return a; }
+
+        /// <summary>The manager now.</summary>
+        static CineActor Older(CineScene s)
+        {
+            var a = s.Add(new PixelLook { Head = PixelHead.ShortHair });
+            a.Tint = StoryArt.Silhouette; a.TintName = "me"; a.Painter = StoryFigures.Manager; a.PainterName = "manager";
+            return a;
+        }
 
         static CineActor Suit(CineActor a, bool memory)
         {
-            a.Outfit = PixelOutfit.Suit; a.Face = PixelFace.Neutral;
+            a.Painter = StoryFigures.Crane; a.PainterName = "crane";
             if (memory) { a.Tint = StoryArt.Grey; a.TintName = "grey"; }
             return a;
         }
@@ -384,12 +396,12 @@ namespace Ringside.Animation.Pixel
         }
 
         /// <summary>Behind the curtain: somebody hurt on one knee, and Crane standing over them.</summary>
-        static void Tunnel(CineScene s, PixelLook hurt, bool memory)
+        static void Tunnel(CineScene s, PixelLook hurt, bool memory, float watchAt)
         {
             s.SetName = memory ? "grey:Curtain" : "Curtain";
             var a = s.Add(hurt); a.Face = PixelFace.Hurt; if (memory) Memory(a);
             a.At(0f, 196f, F, PixelCutsceneArt.ActKneel);
-            Suit(s.Add(Crane), memory).At(0f, 316f, F, "idle", true);
+            Suit(s.Add(Crane), memory).At(0f, 316f, F, "idle", true).At(watchAt, 316f, F, StoryFigures.Watch, true);
         }
 
         static void ChairShot(CineScene s, string set, bool me, bool boots)

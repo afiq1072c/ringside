@@ -245,6 +245,8 @@ namespace Ringside.UI
                 var slots = Career.CareerSlots();
                 foreach (var kv in slots) opts.CommentarySlots[kv.Key] = kv.Value ?? "";
                 opts.CommentarySlots["arena"] = pm.ArenaName ?? "";
+                opts.StoryCorner = Career.StoryCornerFor(pm);
+                opts.StoryLines = Career.StoryBoothLines(pm);
             }
             catch (Exception e) { Debug.LogException(e); }
 

@@ -43,6 +43,10 @@ namespace Ringside.Animation.Pixel
         /// <summary>Colours their pixels before they are drawn (a memory, a silhouette); the name keeps the sprite cache apart.</summary>
         public Func<Rgba, Rgba> Tint;
         public string TintName = "";
+        /// <summary>Somebody who is not a wrestler, painted by hand (<see cref="StoryFigures"/>): look, pose and time held to a sprite.
+        /// PainterName keeps the sprite cache apart.</summary>
+        public Func<PixelLook, string, long, PixelCanvas> Painter;
+        public string PainterName = "";
         /// <summary>No shadow on the floor (somebody up in the ring, seen from below).</summary>
         public bool NoShadow;
 
@@ -233,11 +237,11 @@ namespace Ringside.Animation.Pixel
                 // Street clothes on the road; the ring gear everywhere else.
                 var outfit = actor.Outfit ?? ((s.Place == CinePlace.Airport || s.Place == CinePlace.Road) && !actor.Look.Referee ? PixelOutfit.Tracksuit : PixelOutfit.Gear);
                 bool lit = s.SetName == null && s.Place == CinePlace.TvStudio || s.SetName == null && s.Place == CinePlace.BigArena;
-                string key = (lit ? "r" : "") + actor.Look.Key + PixelLargePainter.Resolve(actor.Look, pose, held) + "/" + pose + (int)actor.Face + (int)outfit + actor.TintName + (actor.Scale == 1f ? "" : actor.Scale.ToString());
+                string key = (lit ? "r" : "") + actor.Look.Key + (actor.Painter != null ? actor.PainterName + StoryFigures.Frame(pose, held) : PixelLargePainter.Resolve(actor.Look, pose, held)) + "/" + pose + (int)actor.Face + (int)outfit + actor.TintName + (actor.Scale == 1f ? "" : actor.Scale.ToString());
                 if (!_large.TryGetValue(key, out var sp))
                 {
                     if (_large.Count > 120) _large.Clear();
-                    sp = PixelLargePainter.Paint(actor.Look, pose, held, actor.Face, outfit);
+                    sp = actor.Painter != null ? actor.Painter(actor.Look, pose, held) : PixelLargePainter.Paint(actor.Look, pose, held, actor.Face, outfit);
                     if (sp != null && actor.Scale != 1f) sp = StoryArt.Shrink(sp, actor.Scale);
                     if (sp != null && actor.Tint != null) StoryArt.Recolour(sp, actor.Tint);
                     _large[key] = sp = lit && sp != null ? PixelCineDressing.Rim(sp, Rgba.Hex(0xFFE7B8)) : sp;

@@ -47,7 +47,16 @@ namespace Ringside.UI
             var c = UiKit.Card(UiKit.Ink, 16);
             c.Add(UiKit.Section("The story", UiKit.Red));
             var next = C.StoryNext();
-            c.Add(UiKit.Text(next.HasValue ? StoryScript.GoalOf(next.Value) : "\u201C" + StoryScript.KiteLine + "\u201D", 21, UiKit.Paper, true));
+            var note = C.StoryNoteNow(out _);
+            if (note.HasValue)
+            {
+                if (note.Value.From.Length > 0) c.Add(UiKit.Text(note.Value.From, 14, UiKit.Red, true));
+                var said = UiKit.Text(note.Value.From.Length > 0 ? "\u201C" + note.Value.Text + "\u201D" : note.Value.Text, 22, UiKit.Paper);
+                if (note.Value.From.Length == 0) said.style.unityFontStyleAndWeight = FontStyle.Italic; // the manager, telling it
+                said.style.marginBottom = 8;
+                c.Add(said);
+            }
+            c.Add(UiKit.Text(next.HasValue ? StoryScript.GoalOf(next.Value) : "\u201C" + StoryScript.KiteLine + "\u201D", note.HasValue ? 17 : 21, note.HasValue ? UiKit.Yellow : UiKit.Paper, true));
             var row = UiKit.Row(); row.style.marginTop = 8; row.style.flexWrap = Wrap.Wrap;
             foreach (var ch in StoryScript.Order)
             {

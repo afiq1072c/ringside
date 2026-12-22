@@ -16,6 +16,8 @@ namespace Ringside.Presentation
         readonly MatchCommentaryContext _ctx;
         readonly Random _rng;
         bool _bankFailed;
+        readonly List<string> _story;
+        int _storySaid, _storyTick = Balance.StoryBoothFirstTick;
 
         public MatchCommentaryContext Context => _ctx;
 
@@ -26,6 +28,7 @@ namespace Ringside.Presentation
             if (opts.CommentarySlots != null) foreach (var kv in opts.CommentarySlots) _ctx.ExtraSlots[kv.Key] = kv.Value;
             if (!string.IsNullOrEmpty(opts.ArenaName) && !_ctx.ExtraSlots.ContainsKey("arena")) _ctx.ExtraSlots["arena"] = opts.ArenaName;
             _rng = new Random(cfg.Seed * 31 + 7);
+            _story = new List<string>(opts.StoryLines ?? new List<string>());
         }
 
         public static int Priority(MatchEventType t)
@@ -94,6 +97,13 @@ namespace Ringside.Presentation
                 string line = FromBank(e);
                 if (string.IsNullOrEmpty(line)) line = CommentaryBank.CapitalizeSentences(Fallback(e));
                 if (!string.IsNullOrEmpty(line) && !lines.Contains(line)) lines.Add(line);
+            }
+            // A quiet moment: what the booth sees at ringside goes in front of one more routine hold.
+            if (_storySaid < Balance.StoryBoothLines && _story.Count > 0 && events.Count > 0 && events[0].Tick >= _storyTick && Priority(sorted[0].Type) <= 45)
+            {
+                int k = _rng.Next(_story.Count);
+                lines.Clear(); lines.Add(_story[k]);
+                _story.RemoveAt(k); _storySaid++; _storyTick = events[0].Tick + Balance.StoryBoothGapTicks;
             }
             if (lines.Count == 0 && events.Count > 0) lines.Add(Filler(events));
             return lines;

@@ -358,6 +358,7 @@ namespace Ringside.Animation.Pixel
                     if (byHead && !byBody) gone[i] = true;
                 }
             for (int i = 0; i < gone.Length; i++) if (gone[i]) c.Pixels[i] = Rgba.Clear;
+            if (turn == 0 && !front && !back) SmoothShoulder(c, x1 - 8, x1 + 16, y1 - 6, y1 + 10, ink);
 
             // The crest adds rows on top of the art, so the skull is measured from the bottom.
             int aw = art.GetLength(0), ah = art.GetLength(1), ax = (front || back ? FrontCx : SideCx) + (IsHeavy(look) ? front || back ? 2 : 3 : 1), ay = ah - Side.Length - 3 + Cy + 2;
@@ -388,6 +389,30 @@ namespace Ringside.Animation.Pixel
                 while (gap < 9 && py + gap < h && c.Pixels[(py + gap) * w + px].A == 0) gap++;
                 if (gap == 0 || gap >= 9 || py + gap >= h) continue;
                 for (int k = 0; k < gap; k++) c.Pixels[(py + k) * w + px] = col;
+            }
+        }
+
+        /// <summary>The far shoulder comes through behind the chin in the resting poses, broken into specks that read as a
+        /// hand at the mouth. Ink that is not an edge there takes the colour of the skin or cloth beside it.</summary>
+        static void SmoothShoulder(PixelCanvas c, int left, int right, int top, int bottom, Rgba ink)
+        {
+            for (int pass = 0; pass < 4; pass++)
+            {
+                var was = (Rgba[])c.Pixels.Clone();
+                Rgba At(int x, int y) => c.InBounds(x, y) ? was[y * c.Width + x] : Rgba.Clear;
+                for (int y = Math.Max(1, top); y <= Math.Min(c.Height - 2, bottom); y++)
+                    for (int x = Math.Max(1, left); x <= Math.Min(c.Width - 2, right); x++)
+                    {
+                        if (!At(x, y).Equals(ink)) continue;
+                        if (At(x + 1, y).A == 0 || At(x - 1, y).A == 0 || At(x, y - 1).A == 0 || At(x, y + 1).A == 0) continue;
+                        Rgba fill = Rgba.Clear;
+                        foreach (var (ox, oy) in new[] { (0, 1), (1, 0), (-1, 0), (0, -1) })
+                        {
+                            var n = At(x + ox, y + oy);
+                            if (!n.Equals(ink) && (fill.A == 0 || n.Luma < fill.Luma)) fill = n;
+                        }
+                        if (fill.A != 0) c.Set(x, y, fill);
+                    }
             }
         }
 

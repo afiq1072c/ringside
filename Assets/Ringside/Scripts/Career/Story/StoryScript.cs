@@ -60,6 +60,10 @@ namespace Ringside.Career
         public const string KiteTheme = "story_kite", CraneTheme = "story_crane";
         public const string KiteLine = "A kite only flies because somebody stays on the ground.";
 
+        /// <summary>The picture behind a chapter's name.</summary>
+        public const string CardScene = "story_card";
+        public const float CardSeconds = 3.4f;
+
         public static readonly StoryChapter[] Order =
         {
             StoryChapter.Prologue, StoryChapter.Boots, StoryChapter.LearnToFall, StoryChapter.GoodSuit, StoryChapter.EmptyChair, StoryChapter.OneMoreMatch,
@@ -158,8 +162,12 @@ namespace Ringside.Career
             }
             var q = b.Seq;
             q.Chapter = chapter; q.Title = TitleOf(chapter);
-            // A chapter opens with its name, as a film would; the opening and the last night do not stop for one.
-            if (chapter != StoryChapter.Prologue && chapter != StoryChapter.LastNight && chapter != StoryChapter.Ringside) q.Shots[0].Caption = q.Title.ToUpperInvariant();
+            // A chapter opens with its name on black, as a film would; the opening and the last night do not stop for one.
+            if (chapter != StoryChapter.Prologue && chapter != StoryChapter.LastNight && chapter != StoryChapter.Ringside)
+            {
+                q.Shots.Insert(0, new StoryShot { Scene = CardScene, Cut = StoryCut.Black, FadeIn = 0.4f, Seconds = CardSeconds, Zoom1 = 1f, Caption = q.Title.ToUpperInvariant(), Music = q.Shots[0].Music });
+                q.Shots[1].Music = null;
+            }
             string name = string.IsNullOrEmpty(player) ? "The kid" : player;
             foreach (var s in q.Shots)
                 foreach (var l in s.Lines)
@@ -275,7 +283,7 @@ namespace Ringside.Career
             b.Shot("story_rain", StoryCut.Black, 1.2f, 3f, "", "rain").Cam(1f, 0.5f, 0.5f, 1.25f, 0.58f, 0.52f)
                 .Say(GrantName, "I rang my dad myself. Nobody had ever called him.").Say(GrantName, "He'd been sitting by the phone.", 0.8f)
                 .Say(GrantName, "Crane laughed. He said he used the same line on the Red Kite.");
-            b.Shot("story_onemore", StoryCut.Cut, lead: 1.2f, music: CraneTheme, bed: "").Cam(1.15f, 0.48f, 0.62f, 1.3f, 0.52f, 0.58f)
+            b.Shot("story_onemore_asked", StoryCut.Cut, lead: 1.2f, music: CraneTheme, bed: "").Cam(1.15f, 0.48f, 0.62f, 1.3f, 0.52f, 0.58f)
                 .Say(TheoName, "Did you ring? There's a chair out there.").Say(CraneName, "I rang. The answer was no.", 0.9f).Say(CraneName, "One more match, Theo.");
             b.Shot("story_phone_quiet", StoryCut.Black, 1.4f, 2.6f, "").Cam(1.25f, 0.5f, 0.4f, 1.9f, 0.545f, 0.36f)
                 .Tell("I was home that night. I'd promised myself that if it rang, I would answer.", 1.8f).Tell("It never rang.", 2.4f);

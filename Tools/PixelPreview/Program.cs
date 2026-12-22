@@ -14,6 +14,7 @@ namespace PixelPreview
             Directory.CreateDirectory(outDir);
             if (args.Length > 1 && args[1] == "portraits") { PortraitPreview.Run(outDir); return 0; }
             if (args.Length > 1 && args[1] == "storyart") { StoryPreview.Art(outDir); return 0; }
+            if (args.Length > 1 && args[1] == "storyarena") { StoryPreview.Arenas(outDir); return 0; }
             if (args.Length > 2 && args[1] == "storyshots") { StoryPreview.Shots(outDir, args[2]); return 0; }
             if (args.Length > 2 && args[1] == "storyfilm") { StoryPreview.Film(outDir, args[2], args.Length <= 3 || args[3] != "lost"); return 0; }
             if (args.Length > 1 && args[1] == "poster") { PosterPreview.Run(outDir, args.Length > 2 && args[2] == "film"); return 0; }

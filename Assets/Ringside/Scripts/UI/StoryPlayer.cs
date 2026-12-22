@@ -171,7 +171,16 @@ namespace Ringside.UI
 
                     float ca = StoryTimeline.CaptionAlpha(s, m.Local);
                     caption.style.opacity = ca;
-                    if (ca > 0f && caption.text != s.Caption) caption.text = s.Caption;
+                    if (ca > 0f && caption.text != s.Caption)
+                    {
+                        // A chapter's name in the middle of its card, any other title in the corner of the picture.
+                        bool card = s.Scene == StoryScript.CardScene;
+                        caption.text = s.Caption;
+                        caption.style.left = card ? 0 : 70; caption.style.right = card ? 0 : StyleKeyword.Auto;
+                        caption.style.bottom = card ? Length.Percent(36f) : 24;
+                        caption.style.fontSize = card ? 72 : 46;
+                        caption.style.unityTextAlign = card ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
+                    }
 
                     var l = StoryTimeline.LineAt(s, m.Local, out float la);
                     who.style.opacity = la; line.style.opacity = la;
