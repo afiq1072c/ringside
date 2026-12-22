@@ -15,6 +15,7 @@ namespace Ringside.Animation.Pixel
         static readonly Rgba Ink = PixelWrestlerPainter.OutlineColor;
         static readonly Rgba Blood = Rgba.Hex(0xC4121C), BloodDark = Rgba.Hex(0x7E0A14);
         static readonly Rgba Steel = Rgba.Hex(0xAEB6C2), SteelDark = Rgba.Hex(0x6C7482), SteelLight = Rgba.Hex(0xE4E9F0);
+        static readonly Rgba Vinyl = Rgba.Hex(0x2E3450), VinylLight = Rgba.Hex(0x55608A);
         static readonly Rgba Wood = Rgba.Hex(0xB57A42), WoodDark = Rgba.Hex(0x7A4E28), WoodLight = Rgba.Hex(0xD9A066);
 
         /// <summary>
@@ -118,13 +119,16 @@ namespace Ringside.Animation.Pixel
         public static PixelCanvas ChairFolded(bool dented = false)
         {
             var c = new PixelCanvas(13, 26) { OriginX = 6, OriginY = 23 };
-            Bar(c, 2, 2, 2, 23); Bar(c, 10, 2, 10, 23); Bar(c, 2, 23, 10, 23); Bar(c, 2, 18, 10, 18);
-            Plate(c, 1, 1, 11, 6);                                                   // back rest
-            Plate(c, 3, 9, 7, 7);                                                    // folded seat
+            Bar(c, 2, 3, 2, 23); Bar(c, 10, 3, 10, 23); Bar(c, 2, 23, 10, 23);
+            // Padded back rest (rounded on top) and the folded-up seat: two solid pads, so it cannot pass for a ladder.
+            Plate(c, 1, 2, 11, 7); Plate(c, 2, 0, 9, 4);
+            c.FillRect(2, 2, 9, 2, Steel); c.FillRect(3, 3, 7, 4, Vinyl); c.FillRect(3, 3, 7, 1, VinylLight);
+            Plate(c, 0, 11, 13, 9);
+            c.FillRect(2, 13, 9, 5, Vinyl); c.FillRect(2, 13, 9, 1, VinylLight);
             if (dented)
             {
-                c.FillEllipse(6, 12, 2.5f, 2f, SteelDark);
-                c.Line(4, 10, 8, 14, Ink); c.Set(5, 11, SteelLight);
+                c.FillEllipse(6, 15, 2.5f, 2f, SteelDark);
+                c.Line(4, 13, 8, 17, Ink); c.Set(5, 14, SteelLight);
             }
             return c;
         }
