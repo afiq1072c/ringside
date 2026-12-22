@@ -21,10 +21,6 @@ namespace Ringside
         public const int UiHistoryPageSize = 40;
         /// <summary>Skip Time choices offered in the hub (weeks).</summary>
         public static readonly int[] UiSkipWeekChoices = { 2, 4, 8 };
-        /// <summary>Tutorial: how many sim ticks the "Try the pep talk now" highlight stays up after Balance.TutorialPepTalkHintTick.</summary>
-        public const int UiTutorialPepHintTicks = 30;
-        /// <summary>Tutorial highlight pulse speed (cycles per second).</summary>
-        public const float UiTutorialPulseHz = 2.2f;
         /// <summary>Smallest text the manager UI draws (px at the reference resolution): smaller sizes are raised to this.</summary>
         public const int UiMinTextSize = 14;
         /// <summary>Wear at or above this shows the career-health readout as "worn" (amber).</summary>

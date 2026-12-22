@@ -191,7 +191,7 @@ namespace Ringside.Tests
         }
 
         [Test]
-        public void Tutorial_ExplainsMomentumNearFallsFinishers_AndPromptsThePepTalk()
+        public void Tutorial_ExplainsMomentumNearFallsFinishers()
         {
             var cfg = Cfg(0, tutorial: true);
             var ctx = new MatchCommentaryContext { Config = cfg, Tutorial = true };
@@ -200,7 +200,7 @@ namespace Ringside.Tests
             Assert.That(all, Does.Contain("momentum").IgnoreCase);
             Assert.That(all, Does.Contain("near-fall").IgnoreCase);
             Assert.That(all, Does.Contain("finisher").IgnoreCase);
-            Assert.That(all, Does.Contain("pep talk").IgnoreCase);
+            Assert.That(all, Does.Not.Contain("FIRE UP!"), "the corner buttons are gone");
             Assert.That(r.WinningTeam, Is.EqualTo(0));
         }
 

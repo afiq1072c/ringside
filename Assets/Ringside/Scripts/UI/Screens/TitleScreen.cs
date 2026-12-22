@@ -103,7 +103,7 @@ namespace Ringside.UI
 
         static readonly string[] Tips =
         {
-            "TIP: Space plays a quick week from the career hub. Keys 1-9 and 0 switch tabs, arrows move between buttons.",
+            "TIP: Space plays a quick week from the career hub. Keys 1-5 switch tabs, arrows move between buttons.",
             "TIP: Offers never show odds. The Tale of the Tape does, after you book.",
             "TIP: Every career has a fall. It's the second act, not a game over.",
             "TIP: Finishers only land when momentum is high. Watch the bars.",

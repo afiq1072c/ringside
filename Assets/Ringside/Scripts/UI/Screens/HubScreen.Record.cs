@@ -110,7 +110,7 @@ namespace Ringside.UI
                 row.Add(UiKit.Text(r.Meetings + " meeting" + (r.Meetings == 1 ? "" : "s") + " · heat " + r.Meter + (r.GrudgesResolved > 0 ? " · grudge settled" : ""), 14, UiKit.Muted));
                 vc.Add(row);
             }
-            if (rivals.Count > 6) vc.Add(UiKit.Text("+" + (rivals.Count - 6) + " more on the Rivalries tab (key " + ((int)HubTab.Rivalries + 1) + ").", 14, UiKit.Muted));
+            if (rivals.Count > 6) vc.Add(UiKit.Text("+" + (rivals.Count - 6) + " more under Rivalries above.", 14, UiKit.Muted));
             page.Add(vc);
 
             // ---- tier history, falls included

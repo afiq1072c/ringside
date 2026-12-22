@@ -157,7 +157,7 @@ namespace Ringside.UI
             {
                 "Mouse: click everything. Hover a button or chip for a tip.",
                 "Esc: back / close a card. On the hub it opens the menu (save, settings, save slots, quit).",
-                "Space: quick week (play week in simple mode).    1-9 and 0: hub tabs.",
+                "Space: quick week (play week in simple mode).    1-5: hub tabs.",
                 "Tab or arrows: move between buttons.    Enter: press the highlighted one.",
                 "In a match: Esc or P pauses.  1 / 2 / 3 speed.  S skip to the result.",
                 "Entrances: Space, Enter or a click skips the walk-in.",
