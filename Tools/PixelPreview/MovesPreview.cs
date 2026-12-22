@@ -52,14 +52,17 @@ namespace PixelPreview
                     if (Directory.Exists(Path.Combine(d.FullName, rel))) dir = Path.Combine(d.FullName, rel);
             if (dir == null) throw new DirectoryNotFoundException("No " + rel + " above the program or the current folder; run the preview inside the repository.");
             var errors = new List<string>();
-            PixelMotionLibrary.Active = PixelMotionLibrary.Load(File.ReadAllText(Path.Combine(dir, "pixel_motion.json")), name =>
+            PixelMotionLibrary LoadFrom(string manifest) => PixelMotionLibrary.Load(File.ReadAllText(Path.Combine(dir, manifest)), name =>
             {
                 string p = Path.Combine(dir, name + ".png");
                 if (!File.Exists(p)) return null;
                 var rgba = Png.Load(p, out int w, out int h);
                 return new PixelMotionAtlas { Width = w, Height = h, Rgba = rgba };
             }, errors);
-            if (PixelMotionLibrary.Active == null) throw new InvalidDataException("Baked sprites in " + dir + " did not load: " + string.Join("; ", errors));
+            PixelMotionLibrary.Active = LoadFrom("pixel_motion.json");
+            PixelLargePainter.Library = LoadFrom("pixel_large.json");
+            if (PixelMotionLibrary.Active == null || PixelLargePainter.Library == null)
+                throw new InvalidDataException("Baked sprites in " + dir + " did not load: " + string.Join("; ", errors));
         }
 
         public static void SaveGif(List<PixelCanvas> frames, string dir, string gifPath, int fps = 30)
