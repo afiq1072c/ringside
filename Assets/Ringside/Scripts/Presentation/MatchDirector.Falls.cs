@@ -52,6 +52,7 @@ namespace Ringside.Presentation
                 yield return CoverSequence(winner, loser);
                 _audio.Gasp();
                 if (_pinSave != null) yield return PinSaveCutOffRun(_pinSave);
+                SetShot(FightShot.Close);
                 if (!_highlightMode) Music.DropOut(); // silent through the count, like any cover
                 yield return RefereeCount(PinCountEnd.Three);
             }
@@ -61,6 +62,8 @@ namespace Ringside.Presentation
                     var p = View(slot);
                     if (p != null && p.Loc == RingLocation.InRing) StartCoroutine(PartnerBackToApron(p, 0.5f));
                 }
+            SayRest();
+            SetShot(FightShot.Medium);
             _audio.RingBell();
             Music.SlamBack(); // the match goes on: back in on the bell
             _arena.Pop(1f);

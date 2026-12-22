@@ -16,9 +16,6 @@ namespace Ringside.Presentation
     /// </summary>
     public sealed partial class MatchDirector
     {
-        /// <summary>The commentary line for the tap, held back until the hold ends so it does not spoil the struggle.</summary>
-        string _heldFinishLine;
-
         /// <summary>The hold the winner applies: his finisher's own, else his style's.</summary>
         MoveSequence SubmissionHoldFor(WrestlerView winner)
         {
@@ -48,6 +45,7 @@ namespace Ringside.Presentation
         IEnumerator SubmissionScene(WrestlerView winner, WrestlerView loser, bool tap)
         {
             _scripted = true;
+            SetShot(FightShot.Medium);
             string a = winner.W?.Name ?? "He", t = loser.W?.Name ?? "He";
             if (_pixel && _ref != null) { _refAutoCheck = false; _ref.CheckHold(Sx(loser.Anim), Sy(loser.Anim), loser.Anim.Facing); }
             yield return WaitScaled(Balance.SubmissionLeadSeconds);
@@ -106,7 +104,7 @@ namespace Ringside.Presentation
                     winner.Anim.HomeX = Mathf.Clamp(baseX + dir * crawl * reach, -RingHalf, RingHalf);
                 }
                 if (!said1 && p >= 0.28f) { said1 = true; _hud.AddCommentary(t + " claws toward the ropes!", Color.white); }
-                if (!said2 && p >= 0.52f) { said2 = true; _hud.AddCommentary("The referee gets down by " + t + ": \"Do you quit?\"", UiKit.Gold); }
+                if (!said2 && p >= 0.52f) { said2 = true; SetShot(FightShot.Close); _hud.AddCommentary("The referee gets down by " + t + ": \"Do you quit?\"", UiKit.Gold); }
                 if (!said3 && p >= 0.78f) { said3 = true; _hud.AddCommentary(tap ? t + " is out of fight..." : t + " stretches for the bottom rope...", Color.white); }
                 yield return null;
             }
@@ -117,7 +115,7 @@ namespace Ringside.Presentation
             if (tap)
             {
                 _hud.Banner("HE TAPS!", t + " submits", new Color(1f, 0.45f, 0.3f), Real(1.2f));
-                if (_heldFinishLine != null) { _hud.AddCommentary(_heldFinishLine, UiKit.Gold); _heldFinishLine = null; }
+                SayRest();
                 _audio.Impact(true);
                 _audio.Pop(1f);
                 yield return WaitScaled(Balance.SubmissionTapBeatSeconds);
@@ -126,6 +124,7 @@ namespace Ringside.Presentation
 
             // Rope break: the referee calls it, the attacker lets go, relief.
             yield return WaitUntilIdle(winner.Core, 0.6f);
+            SetShot(FightShot.Medium);
             _hud.Banner("ROPE BREAK!", t + " reaches the ropes", new Color(0.45f, 0.85f, 0.5f), Real(1.2f));
             _hud.AddCommentary("ROPE BREAK! " + a + " has to let go.", UiKit.Gold);
             _audio.Gasp();

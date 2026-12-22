@@ -47,6 +47,7 @@ namespace UnityEngine
         public static float Round(float v) => (float)Math.Round(v);
         public static int RoundToInt(float v) => (int)Math.Round(v);
         public static int CeilToInt(float v) => (int)Math.Ceiling(v);
+        public static float Sin(float v) => (float)Math.Sin(v);
         public static float Sqrt(float v) => (float)Math.Sqrt(v);
     }
 
@@ -151,7 +152,7 @@ namespace UnityEngine
     public class SpriteRenderer : Component { public Sprite sprite; public bool enabled, flipX; public int sortingOrder; }
     public class TextAsset : Object { public string text; }
     public static class Resources { public static T Load<T>(string path) where T : class => null; }
-    public static class Screen { public static int height = 1080; }
+    public static class Screen { public static int width = 1920, height = 1080; }
 }
 
 namespace UnityEngine.Rendering.Universal

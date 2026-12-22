@@ -52,6 +52,28 @@ namespace Ringside.Animation
             return text;
         }
 
+        static readonly string[] Plural = { "CORNER CHOPS", "HEADSCISSORS" };
+
+        /// <summary>The label as words for the booth: "a body slam", "an Irish whip", "a DDT", "corner chops"; null when it has no label.</summary>
+        public static string Words(string sequence)
+        {
+            string label = For(sequence);
+            if (label == null) return null;
+            if (label == "INTO THE BARRICADE") return "a whip into the barricade";
+            var words = label.ToLowerInvariant().Split(' ');
+            for (int i = 0; i < words.Length; i++)
+                switch (words[i])
+                {
+                    case "ddt": words[i] = "DDT"; break;
+                    case "irish": words[i] = "Irish"; break;
+                    case "german": words[i] = "German"; break;
+                    case "boston": words[i] = "Boston"; break;
+                }
+            string text = string.Join(" ", words);
+            if (Array.IndexOf(Plural, label) >= 0) return text;
+            return ("aeiou".IndexOf(char.ToLowerInvariant(text[0])) >= 0 ? "an " : "a ") + text;
+        }
+
         /// <summary>The small line under the caption: why it did not land, or how a counter came.</summary>
         public static string Sub(bool landed, bool reversal = false, bool counter = false, bool aerial = false)
         {
