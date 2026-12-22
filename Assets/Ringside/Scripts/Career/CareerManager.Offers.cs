@@ -33,10 +33,10 @@ namespace Ringside.Career
             return o;
         }
 
-        void MakeTitleShotOffer(TitleState t, BookingKind kind, string headline)
+        Offer MakeTitleShotOffer(TitleState t, BookingKind kind, string headline)
         {
             var pd = PresetWrestlers.Promotion(t.PromotionId);
-            AddOffer(new Offer
+            return AddOffer(new Offer
             {
                 Kind = OfferKind.Booking, Booking = kind, PromotionId = pd.Id, PromotionName = pd.Name, Tier = pd.Tier, DifficultyTier = pd.Tier,
                 Stakes = Ringside.Sim.Stakes.Title, OpponentId = t.ChampionId, OpponentName = t.Vacant ? "Top contender" : t.ChampionName,
@@ -46,6 +46,9 @@ namespace Ringside.Career
 
         void ExpireOffers()
         {
+            // An earned shot lapses if you leave the promotion or win a title some other way, and waits while you are hurt.
+            _s.Offers.RemoveAll(x => x.Earned && (x.PromotionId != _s.HomePromotionId || !string.IsNullOrEmpty(_s.CurrentTitleId)));
+            if (IsInjured) foreach (var x in _s.Offers) if (x.Earned && x.ExpiresWeek <= _s.Week) x.ExpiresWeek = _s.Week + 1;
             var expired = _s.Offers.FindAll(x => x.ExpiresWeek <= _s.Week);
             foreach (var o in expired)
             {

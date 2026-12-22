@@ -522,7 +522,7 @@ namespace Ringside.Career
             switch (o.Booking)
             {
                 case BookingKind.Grudge: return 70;
-                case BookingKind.TitleShot: return 65;
+                case BookingKind.TitleShot: return o.Earned ? 85 : 65;
                 case BookingKind.ProveItTitleShot: return 64;
                 case BookingKind.TagTitleShot: return 60;
                 case BookingKind.TournamentSlot: return 55;

@@ -150,7 +150,7 @@ namespace Ringside.Career
                     var t = _s.World.TopTitle(b.PromotionId);
                     if (t != null && !t.ChampionIsPlayer)
                     {
-                        var pm = PlanTitleMatch(t, rng, false, b.Booking == BookingKind.ProveItTitleShot ? "Prove-it title shot" : "Title shot");
+                        var pm = PlanTitleMatch(t, rng, false, b.Booking == BookingKind.ProveItTitleShot ? "Prove-it title shot" : b.Earned ? "Earned title shot" : "Title shot");
                         if (pm != null) { pm.OfferId = b.Id; pm.Booking = b.Booking; return pm; }
                     }
                     break;
@@ -522,6 +522,7 @@ namespace Ringside.Career
 
             if (!pm.IsTag && opp != null) UpdateRivalry(opp, pm, rec, won, stars);
             if (pm.IsTitleMatch) ResolveTitle(pm, rec, won, stars);
+            if (won && pm.Label == Balance.LabelContender) EarnTitleShot(pm);
             WearAndInjury(pm);
             if (pm.IsTournament) ResolveTournament(pm, won);
             if (pm.IsTag) ResolvePartner(pm, result, won);

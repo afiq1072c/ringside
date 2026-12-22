@@ -262,6 +262,8 @@ namespace Ringside.Career
         public bool IsTag;
         public bool IsSafetyNet;
         public bool IsReSign;
+        /// <summary>A title shot won in a #1 contender match.</summary>
+        public bool Earned;
         public string Headline = "";
         public string Description = "";
     }
