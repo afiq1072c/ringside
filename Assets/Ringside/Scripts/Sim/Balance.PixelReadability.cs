@@ -35,7 +35,7 @@ namespace Ringside
         /// <summary>Caption font size (HUD px at 1080p) for a regular move / a heavy (high-value) move.</summary>
         public const int MoveCaptionFontSize = 30, MoveCaptionFontSizeHeavy = 36;
         /// <summary>Never draw the caption closer than this to the top of the screen (HUD px at 1080p: below the top bar).</summary>
-        public const float MoveCaptionMinTop = 210f;
+        public const float MoveCaptionMinTop = 228f;
         /// <summary>Keep the caption's bottom this far above the bottom of the screen (HUD px: clear of the commentary feed).</summary>
         public const float MoveCaptionMinBottom = 172f;
     }

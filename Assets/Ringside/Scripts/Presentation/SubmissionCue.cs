@@ -19,7 +19,7 @@ namespace Ringside.Presentation
         {
             _box = UiKit.Column(Align.Center);
             _box.style.position = Position.Absolute;
-            _box.style.left = 0; _box.style.right = 0; _box.style.top = 215;
+            _box.style.left = 0; _box.style.right = 0; _box.style.top = 228;
             _box.style.display = DisplayStyle.None;
             _title = UiKit.Label("SUBMISSION", 46, new Color(1f, 0.45f, 0.3f), true);
             _title.style.unityTextAlign = TextAnchor.MiddleCenter;
