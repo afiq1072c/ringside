@@ -278,6 +278,7 @@ namespace Ringside.Animation.Pixel
                     return null;
             }
             Frame(name, s);
+            if (PixelLargePainter.Ready) Enlarge(name, s);
             return s;
         }
 
@@ -298,6 +299,53 @@ namespace Ringside.Animation.Pixel
             if (name == "released" || name == "tier_down") s.Zoom = 1.35f;
             if (name == "rival_face_off") { s.FocusU = 0.52f; s.Zoom = 1.3f; }
             if (name == "farewell" || name == "train_ropes") s.Zoom = 1.2f;
+        }
+
+        /// <summary>
+        /// Moves a scene's marks from the small stage to the life-size one: a wrestler stands about 170 px tall with
+        /// their feet near y 248, so people spread out sideways and the floor's depth is squeezed.
+        /// </summary>
+        static void Enlarge(string name, CineScene s)
+        {
+            float spread = 1.8f, shift = 0f;
+            switch (name)
+            {
+                case "depart":
+                case "return_home": spread = 1.5f; shift = 50f; break;
+                case "tier_down":
+                case "released":
+                case "train_ropes": spread = 1.2f; break;
+                case "farewell":
+                case "breakthrough_dojo":
+                case "title_loss_alone":
+                case "cleared": spread = 1.5f; break;
+            }
+            float baseY = s.Place <= CinePlace.Overseas ? Mat : 224f;
+            foreach (var actor in s.Actors)
+                for (int i = 0; i < actor.Keys.Count; i++)
+                {
+                    var k = actor.Keys[i];
+                    k.X = Mid + (k.X - Mid) * spread + shift;
+                    k.Y = Math.Max(230f, Math.Min(260f, PixelLargePainter.FeetY + (k.Y - baseY) * 0.5f));
+                    // Someone lying down is as wide as a standing wrestler is tall: keep all of them on screen.
+                    if (k.Pose == "down") k.X = Math.Max(125f, Math.Min(355f, k.X));
+                    // Life-size, sitting without a bench reads as sitting on air: take a knee instead.
+                    if (k.Pose == PixelCutsceneArt.ActSit && !s.Bench.HasValue) k.Pose = PixelCutsceneArt.ActKneel;
+                    actor.Keys[i] = k;
+                }
+            if (s.Bench.HasValue)
+            {
+                // Behind the first actor's last mark when they sit on it, off to the side when they only pass it.
+                var last = s.Actors[0].Keys[s.Actors[0].Keys.Count - 1];
+                s.Bench = last.Pose == PixelCutsceneArt.ActSit
+                    ? ((int)last.X - 14, (int)last.Y)
+                    : ((int)(Mid + (s.Bench.Value.x - Mid) * spread), 236);
+            }
+            // The wrestlers already fill the frame: stay wide, and push in only for the quiet moments.
+            bool close = name == "the_fall" || name == "slump" || name == "title_loss_alone" || name == "injury_locker" || name == "title_win_kneel";
+            s.Zoom = close ? 1.2f : 1f;
+            s.FocusU = 0.5f;
+            s.FocusV = close ? 0.62f : 0.55f;
         }
 
         /// <summary>Two wrestlers walk in and square off with the referee behind them.</summary>

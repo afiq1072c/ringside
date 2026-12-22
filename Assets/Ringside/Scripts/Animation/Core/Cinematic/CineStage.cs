@@ -37,6 +37,11 @@ namespace Ringside.Animation.Pixel
 
         /// <summary>Position, sprite and facing at <paramref name="t"/>. "walk" and "run" cycle their frames.</summary>
         public void Sample(float t, out float x, out float y, out string pose, out bool flip)
+            => Sample(t, out x, out y, out pose, out flip, out _, false);
+
+        /// <summary>As above; <paramref name="large"/> keeps "walk" and "run" by name (the large painter cycles them)
+        /// and <paramref name="held"/> is the time the pose has been held, in 60ths of a second.</summary>
+        public void Sample(float t, out float x, out float y, out string pose, out bool flip, out long held, bool large)
         {
             int i = 0;
             while (i + 1 < Keys.Count && Keys[i + 1].T <= t) i++;
@@ -53,7 +58,12 @@ namespace Ringside.Animation.Pixel
             // Directional walks and runs: "walk", "walk.up" (away from the camera), "walk.down" (toward it).
             int dot = pose.IndexOf('.');
             string stem = dot < 0 ? pose : pose.Substring(0, dot), suffix = dot < 0 ? "" : pose.Substring(dot);
-            if (stem == "walk") pose = moving ? PixelPoseMap.WalkCycle[(int)(t / 0.14f) % 4] + suffix : "idle" + suffix;
+            held = (long)(Math.Max(0f, stem == "walk" || stem == "run" || stem == "idle" ? t : t - a.T) * 60f);
+            if (large)
+            {
+                if ((stem == "walk" || stem == "run") && !moving) pose = "idle" + suffix;
+            }
+            else if (stem == "walk") pose = moving ? PixelPoseMap.WalkCycle[(int)(t / 0.14f) % 4] + suffix : "idle" + suffix;
             else if (stem == "run") pose = moving ? PixelPosesExtra.RunCycle[(int)(t / 0.09f) % 4] + suffix : "idle" + suffix;
         }
     }
@@ -106,7 +116,8 @@ namespace Ringside.Animation.Pixel
         public static PixelCanvas Render(CineScene s, float t, PixelCanvas into = null)
         {
             var c = into ?? new PixelCanvas(Width, Height);
-            if (IsRing(s.Place)) RenderRing(c, s, t);
+            if (PixelLargePainter.Ready) RenderLarge(c, s, t);
+            else if (IsRing(s.Place)) RenderRing(c, s, t);
             else
             {
                 if (!_rooms.TryGetValue(s.Place, out var room)) _rooms[s.Place] = room = CineBackdrops.Paint(s.Place);
@@ -118,6 +129,88 @@ namespace Ringside.Animation.Pixel
             Effects(c, s, t);
             return c;
         }
+
+        // ------------------------------------------------------------------ life-size
+
+        static readonly Dictionary<CinePlace, PixelCanvas> _sets = new Dictionary<CinePlace, PixelCanvas>();
+        static readonly Dictionary<string, PixelCanvas> _large = new Dictionary<string, PixelCanvas>();
+        static PixelCanvas _bigBench, _bigBag, _bigBelt;
+
+        static PixelCanvas Set(CinePlace p)
+        {
+            if (_sets.TryGetValue(p, out var c)) return c;
+            switch (p)
+            {
+                case CinePlace.Dojo: c = PixelArenaPainter.CloseRing(1, ArenaVenue.Dojo); break;
+                case CinePlace.Overseas: c = PixelArenaPainter.CloseRing(1, ArenaVenue.Overseas); break;
+                case CinePlace.Curtain: c = PixelLargeScenery.Backdrop(CutsceneSet.Curtain); break;
+                case CinePlace.Corridor: c = PixelLargeScenery.Corridor(); break;
+                case CinePlace.LockerRoom: c = PixelLargeScenery.Backdrop(CutsceneSet.LockerRoom); break;
+                case CinePlace.Gym: c = PixelLargeScenery.Backdrop(CutsceneSet.Gym); break;
+                case CinePlace.Airport: c = PixelLargeScenery.Backdrop(CutsceneSet.Airport); break;
+                case CinePlace.Road: c = PixelLargeScenery.Backdrop(CutsceneSet.CarPark); break;
+                default: c = PixelArenaPainter.CloseRing((int)p); break;
+            }
+            return _sets[p] = c;
+        }
+
+        /// <summary>One frame with life-size wrestlers, drawn 1:1 (scene keys are already in large coordinates).</summary>
+        static void RenderLarge(PixelCanvas c, CineScene s, float t)
+        {
+            var set = Set(s.Place);
+            Array.Copy(set.Pixels, c.Pixels, c.Pixels.Length);
+            if ((s.Fx & CineFx.Spotlight) != 0) Spotlight(c, s, t);
+            if (s.Bench.HasValue) Prop(c, _bigBench ?? (_bigBench = PixelLargeScenery.Bench()), s.Bench.Value.x, s.Bench.Value.y);
+            var order = new List<(float y, int i)>();
+            for (int i = 0; i < s.Actors.Count; i++)
+            {
+                if (s.Actors[i].Keys.Count == 0 || t < s.Actors[i].Keys[0].T) continue;
+                s.Actors[i].Sample(t, out _, out var y, out _, out _);
+                order.Add((y, i));
+            }
+            order.Sort((a, b) => a.y != b.y ? a.y.CompareTo(b.y) : a.i.CompareTo(b.i));
+            foreach (var (_, i) in order)
+            {
+                var actor = s.Actors[i];
+                actor.Sample(t, out var x, out var y, out var pose, out var flip, out var held, true);
+                int ix = (int)Math.Round(x), iy = (int)Math.Round(y);
+                c.FillEllipse(ix, iy, 34f, 7f, new Rgba(0, 0, 0, 70), true);
+                string key = actor.Look.Key + PixelLargePainter.Resolve(actor.Look, pose, held);
+                if (!_large.TryGetValue(key, out var sp))
+                {
+                    if (_large.Count > 120) _large.Clear();
+                    _large[key] = sp = PixelLargePainter.Paint(actor.Look, pose, held);
+                }
+                if (pose == PixelCutsceneArt.ActCarry) Prop(c, _bigBag ?? (_bigBag = PixelLargeScenery.Bag()), ix + (flip ? 24 : -24), iy - 108);
+                int left = ix - (flip ? sp.Width - 1 - sp.OriginX : sp.OriginX);
+                c.Draw(sp, left, iy - sp.OriginY, flip);
+                if (actor.BeltFrom >= 0f && t >= actor.BeltFrom)
+                {
+                    int bx = ix, by = iy - (pose.EndsWith("kneel", StringComparison.Ordinal) ? 58 : 84);
+                    if (pose == PixelCutsceneArt.ActBeltUp)
+                    {
+                        PixelCutsceneArt.TopPoint(sp, out var hx, out var hy);
+                        bx = left + (flip ? sp.Width - 1 - hx : hx); by = iy - sp.OriginY + hy;
+                    }
+                    Prop(c, _bigBelt ?? (_bigBelt = PixelLargeScenery.Belt()), bx, by);
+                }
+                if (actor.Barbell)
+                {
+                    sp.OpaqueBounds(out _, out var top, out _, out _);
+                    int by = pose.StartsWith("hands-up", StringComparison.Ordinal) ? iy - sp.OriginY + top + 4 : iy - 62;
+                    c.FillRect(ix - 82, by - 2, 165, 7, Ink);
+                    c.FillRect(ix - 81, by - 1, 163, 5, Rgba.Hex(0xC0C0CC));
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        c.FillEllipse(ix + side * 76 + 0.5f, by + 1.5f, 11f, 28f, Ink);
+                        c.FillEllipse(ix + side * 76 + 0.5f, by + 1.5f, 8f, 24f, Rgba.Hex(0x3C3A48));
+                        c.FillEllipse(ix + side * 76 + 0.5f, by + 1.5f, 3f, 8f, Rgba.Hex(0x8A8694));
+                    }
+                }
+            }
+        }
+
+        static readonly Rgba Ink = Rgba.Hex(0x140E1C);
 
         static PixelArenaLayers Arena(CinePlace p)
         {
@@ -247,7 +340,8 @@ namespace Ringside.Animation.Pixel
             if ((s.Fx & CineFx.Pyro) != 0)
                 for (int side = 0; side < 2; side++)
                 {
-                    int bx = side == 0 ? 92 : Width - 92;
+                    int edge = PixelLargePainter.Ready ? 34 : 92; // clear of the life-size wrestlers
+                    int bx = side == 0 ? edge : Width - edge;
                     for (int i = 0; i < 90; i++)
                     {
                         float life = (t * 1.6f + (Hash(i, side) % 1000) / 1000f) % 1f;
