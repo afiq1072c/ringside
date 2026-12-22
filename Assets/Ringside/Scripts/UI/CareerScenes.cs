@@ -133,6 +133,7 @@ namespace Ringside.UI
                     case "STABLE_LEAD": Add(68, "marked", "YOUR STABLE NOW"); break;
                     case "STABLE_OUT": Add(78, "tag_split", "OUT IN THE COLD", friend: career.Save.Stable.LastTurnName); break;
                     case "STABLE_WAR": Add(52, "rival_ambush", "AFTER THE BELL"); break;
+                    case "GOAL_DONE": Add(58, "dream_announce", "WHAT A YEAR"); break;
                     case "RECOVERED": Add(40, "cleared", "CLEARED TO WRESTLE"); break;
                     case "MARKED_MAN": if (d.Contains("straight wins")) Add(38, "marked", "A MARKED MAN"); break;
                     case "RIVALRY": if (!d.StartsWith("You shook hands", StringComparison.Ordinal)) Rival("THIS ISN'T OVER", Between(d, "You called out ", " on the mic")); break;

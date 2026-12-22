@@ -199,6 +199,12 @@ namespace Ringside.UI
                         return "Former " + (td != null ? td.Name : parts[2]) + " holder";
                     }
                     break;
+                case "goal":
+                    if (parts.Length >= 3) return "Completed a " + Ringside.Career.CareerManager.GoalTitle(parts[1]) + " (year " + parts[2] + ")";
+                    break;
+                case "stable":
+                    if (parts.Length >= 2) return "Led " + parts[1];
+                    break;
                 case "tournament":
                     if (parts.Length >= 3) return "Won the " + parts[2] + " (" + parts[1] + ")";
                     break;

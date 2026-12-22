@@ -165,6 +165,14 @@ namespace Ringside.UI
             if (S.Protege.Active) st2.Add(UiKit.KeyValue("Protégé", S.Protege.Name + " (" + UiFormat.ArchetypeName(S.Protege.Archetype) + ")"));
             if (S.FinalRun.Active) st2.Add(UiKit.KeyValue("Farewell run", S.FinalRun.WeeksRemaining + " weeks left", UiKit.Red));
             page.Add(st2);
+            if (S.Goal.Active)
+            {
+                var gc = UiKit.Card(UiKit.Yellow, 14);
+                gc.Add(UiKit.Section(CareerManager.GoalTitle(S.Goal.Kind)));
+                gc.Add(UiKit.Text(CareerManager.GoalTask(S.Goal.Kind), 15));
+                gc.Add(UiKit.KeyValue("So far", S.Goal.Progress + " of " + S.Goal.Target + " · " + Math.Max(0, S.Goal.EndWeek - S.Week) + " weeks left"));
+                page.Add(gc);
+            }
             if (S.Stable.Active) page.Add(StableCard());
         }
 
