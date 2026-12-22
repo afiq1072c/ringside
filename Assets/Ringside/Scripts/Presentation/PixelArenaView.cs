@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Ringside.Animation;
 using Ringside.Animation.Pixel;
+using Ringside.Sim;
 using UnityEngine;
 
 namespace Ringside.Presentation
@@ -52,23 +53,23 @@ namespace Ringside.Presentation
 
         static readonly Dictionary<long, PixelArenaLayers> _cache = new Dictionary<long, PixelArenaLayers>();
 
-        public static PixelArenaView Build(Transform parent, int tier, int seed)
+        public static PixelArenaView Build(Transform parent, int tier, int seed, ArenaVenue venue = ArenaVenue.ByTier)
         {
             var go = new GameObject("PixelArena T" + tier);
             go.transform.SetParent(parent, false);
             var a = go.AddComponent<PixelArenaView>();
-            a.Construct(Mathf.Clamp(tier, 0, 3), seed);
+            a.Construct(Mathf.Clamp(tier, 0, 3), seed, venue);
             return a;
         }
 
-        void Construct(int tier, int seed)
+        void Construct(int tier, int seed, ArenaVenue venue)
         {
             Tier = tier;
-            long key = tier * 1000003L + (seed & 0xFFFF);
+            long key = ((int)venue * 4 + tier) * 1000003L + (seed & 0xFFFF);
             if (!_cache.TryGetValue(key, out var L))
             {
                 if (_cache.Count > 8) _cache.Clear();
-                _cache[key] = L = PixelArenaPainter.Paint(tier, seed & 0xFFFF);
+                _cache[key] = L = PixelArenaPainter.Paint(tier, seed & 0xFFFF, venue);
             }
             SkyColor = new Color32(L.Sky.R, L.Sky.G, L.Sky.B, 255);
             // The canvas top-left is screen px (-MarginX, -MarginY); screen (240,135) is world (0,0).

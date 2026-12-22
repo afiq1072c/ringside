@@ -5,6 +5,9 @@ namespace Ringside.Sim
 {
     public enum Archetype { Powerhouse, Technician, HighFlyer, Showman }
 
+    /// <summary>A named building that overrides the tier's look (view only; crowd and scoring still use Tier).</summary>
+    public enum ArenaVenue { ByTier = 0, Dojo, Overseas }
+
     public enum Trait
     {
         None,
@@ -158,6 +161,8 @@ namespace Ringside.Sim
         public TagStrategy[] Strategy = { TagStrategy.StartStrong, TagStrategy.StartStrong };
         public TagFinishChoice[] FinishChoice = { TagFinishChoice.OwnFinisher, TagFinishChoice.OwnFinisher };
         public string ArenaName = "";
+        /// <summary>Which building the match view paints.</summary>
+        public ArenaVenue Venue;
         /// <summary>Scripted-ish first match: RNG biased toward a team A comeback, forced near-fall at
         /// Balance.TutorialNearFallTick, forced team A finish at Balance.TutorialFinishTick.</summary>
         public bool Tutorial;
