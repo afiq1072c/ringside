@@ -14,6 +14,7 @@ namespace Ringside.Sim
     {
         readonly List<List<MatchEvent>> _events = new List<List<MatchEvent>>();
         readonly List<MatchBeat> _beats = new List<MatchBeat>();
+        readonly WrestlerStyle[] _styles = new WrestlerStyle[4];
         bool[] _shown = new bool[1];
 
         /// <summary>Ticks of the whole match.</summary>
@@ -32,6 +33,21 @@ namespace Ringside.Sim
 
         FightCut() { }
 
+        /// <summary>The style of the man whose move decided this tick (null = nobody's).</summary>
+        public WrestlerStyle StyleAt(int tick)
+        {
+            var main = MainOf(EventsAt(tick));
+            return main == null || main.Actor < 0 || main.Actor > 3 ? null : _styles[main.Actor];
+        }
+
+        /// <summary>Moves a minute in this stretch compared to normal: the men on top set the pace.</summary>
+        double TempoOf(int from, int to)
+        {
+            double sum = 0; int n = 0;
+            for (int t = from; t <= to; t++) { var s = StyleAt(t); if (s != null) { sum += s.Tempo; n++; } }
+            return n > 0 ? sum / n : 1.0;
+        }
+
         /// <param name="realSeconds">How long the match lasts on screen at 1x (its clock).</param>
         public static FightCut Build(MatchConfig cfg, Func<int, double> realSeconds, Action<MatchSimulator> prepare = null)
         {
@@ -47,6 +63,7 @@ namespace Ringside.Sim
                 sim.Step();
                 cut._events.Add(tick); cut._beats.Add(sim.CurrentBeat);
             }
+            for (int s = 0; s < 4; s++) { var team = s < 2 ? cfg.TeamA : cfg.TeamB; if (s % 2 < team.Count) cut._styles[s] = WrestlerStyle.For(team[s % 2]); }
             cut._shown = new bool[cut._events.Count];
             cut.Pick(realSeconds(cut.Ticks));
             return cut;
@@ -117,7 +134,7 @@ namespace Ringside.Sim
                 // one stretch: the same beat, at most CutStretchTicks
                 int to = from;
                 while (to < Ticks && _beats[to + 1] == _beats[from] && to - from + 1 < Balance.CutStretchTicks) to++;
-                double budget = Balance.CutMovesPerMinute[(int)_beats[from]] * seconds * (to - from + 1) / Ticks / 60.0;
+                double budget = Balance.CutMovesPerMinute[(int)_beats[from]] * TempoOf(from, to) * seconds * (to - from + 1) / Ticks / 60.0;
                 var open = new List<Unit>();
                 foreach (var u in units)
                 {
@@ -233,7 +250,7 @@ namespace Ringside.Sim
             for (int t = n; t >= 1; t--)
             {
                 bool on = cut.Shows(t);
-                _restWeight[t] = _restWeight[t + 1] + (on ? Weight(cut.EventsAt(t), cut.BeatAt(t)) : 0);
+                _restWeight[t] = _restWeight[t + 1] + (on ? WeightAt(t) : 0);
                 _restFixed[t] = _restFixed[t + 1] + (on ? MatchPacing.EstimatedSequenceSeconds(cut.EventsAt(t)) : 0);
             }
         }
@@ -245,7 +262,7 @@ namespace Ringside.Sim
             var ev = _cut.EventsAt(tick);
             double left = _target - _spent - _restFixed[tick];
             double k = Math.Max(Balance.PaceStretchMin, Math.Min(Balance.PaceStretchMax, left / Math.Max(0.1, _restWeight[tick])));
-            return Weight(ev, _cut.BeatAt(tick)) * k + MatchPacing.EstimatedSequenceSeconds(ev);
+            return WeightAt(tick) * k + MatchPacing.EstimatedSequenceSeconds(ev);
         }
 
         /// <summary>The wait after presenting <paramref name="tick"/>, which took <paramref name="spent"/>. Call once per shown tick.</summary>
@@ -259,6 +276,18 @@ namespace Ringside.Sim
 
         /// <summary>Part of the last hold was not used: it is shared out over the rest of the match.</summary>
         public void GiveBack(double seconds) => _spent -= Math.Max(0, seconds);
+
+        /// <summary>The tick's weight in the hands of the man whose move it is: a quick style hurries its links, a heavy one lets the big ones sink in.</summary>
+        double WeightAt(int tick)
+        {
+            var ev = _cut.EventsAt(tick);
+            double w = Weight(ev, _cut.BeatAt(tick));
+            var style = _cut.StyleAt(tick);
+            if (style == null) return w;
+            var main = FightCut.MainOf(ev);
+            var mv = MoveCatalog.ByName(main.MoveName);
+            return main.Hit && mv != null && mv.IsBig ? w * style.Linger : w / style.Tempo;
+        }
 
         /// <summary>What a tick deserves on screen (before the pacer scales it).</summary>
         public static double Weight(IList<MatchEvent> events, MatchBeat beat)

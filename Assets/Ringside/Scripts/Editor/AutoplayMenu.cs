@@ -141,7 +141,7 @@ namespace Ringside.EditorTools
             switch (parts[0])
             {
                 case "res": SetGameViewSize(parts.Length > 1 ? parts[1] : ""); break;
-                case "click": case "advance": case "list": case "burst": case "timescale": case "weeks": case "match": case "scene":
+                case "click": case "advance": case "key": case "list": case "burst": case "timescale": case "weeks": case "match": case "scene":
                     if (EditorApplication.isPlaying) Ringside.UI.QaHook.Do(cmd);
                     else Debug.LogWarning("[Ringside] not in play mode: " + cmd);
                     break;

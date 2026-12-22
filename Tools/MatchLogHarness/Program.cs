@@ -16,6 +16,7 @@ namespace Ringside.Tools
     ///   ... -- diag         per-match event rates (finishers, near-falls, tags, hot tags...)
     ///   ... -- quality [hot] 5-Star distribution over 1000 matches (hot = max-hype configs)
     ///   ... -- logs [n]     n readable match logs to Tools/MatchLogHarness/output/match_XX.txt
+    ///   ... -- styles [n]   how different the four types look (moves on screen, a guess from the first 30 s), who beats whom, how matches end
     ///   ... -- pace [n]     real-time length of a normal singles match at 1x (before/after MatchPacing) and the clock
     /// </summary>
     public static class Program
@@ -33,6 +34,7 @@ namespace Ringside.Tools
                 case "seqpbp": SequencePbp(args.Length > 1 ? int.Parse(args[1]) : 2, args.Length > 2 ? int.Parse(args[2]) : 7); break;
                 case "pace": Pace(args.Length > 1 && int.TryParse(args[1], out var pn) ? pn : 1000); break;
                 case "pbp": PlayByPlay(args.Length > 1 ? int.Parse(args[1]) : 1, args.Length > 2 ? int.Parse(args[2]) : 1); break;
+                case "styles": StyleReport.Run(args.Length > 1 && int.TryParse(args[1], out var sn) ? sn : 1200); break;
                 case "quality": QualityDist(args.Length > 1 && args[1] == "hot"); break;
                 case "logs": Logs(args.Length > 1 && int.TryParse(args[1], out var n) ? n : 10); break;
                 default: Stats(); Logs(10); break;
@@ -65,9 +67,9 @@ namespace Ringside.Tools
             }
             for (int tier = 0; tier < 4; tier++)
             {
-                int a = 0; int n = 1000;
+                int a = 0; int n = 6000;
                 for (int i = 0; i < n; i++) { var r = new MatchSimulator(MatchConfig.Singles(WrestlerSnapshot.Uniform("A", 60), WrestlerSnapshot.Uniform("B", 60), tier, 5000 + i)).RunToEnd(); if (r.WinningTeam == 0) a++; }
-                Console.WriteLine($"Tier {tier} even match: A wins {a / 10.0:0.0}%");
+                Console.WriteLine($"Tier {tier} even match: A wins {a * 100.0 / n:0.0}%");
             }
         }
 

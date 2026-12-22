@@ -80,6 +80,14 @@ namespace Ringside.Sim
             return FallTick > _targetTicks * Balance.PlanLateStart ? Balance.PlanLateHitBias[p] : 0;
         }
 
+        /// <summary>His style's taste for a move. A move the player picked for him is never held back by it.</summary>
+        double StyleLean(int slot, MoveDef mv)
+        {
+            double x = _styles[slot].LeanOf(mv);
+            var fav = _w[slot].Favorites;
+            return x < 1 && fav != null && fav.Contains(mv.Name) ? 1.0 : x;
+        }
+
         double ChoiceWeight(int slot, int team, MoveDef mv)
         {
             double x = GamePlans.Suits(PlanOf(team), mv) ? Balance.PlanMoveBoost : 1.0;
