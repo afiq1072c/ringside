@@ -16,7 +16,7 @@ namespace Ringside.Presentation
 {
     /// <summary>
     /// Tale of the Tape (after booking, before the bell): a fight poster with both sides standing life-size, a
-    /// measuring tape between them for the stats, and under it who they are, HONEST odds from the real sim run
+    /// video screen that plays each wrestler's signature move, a measuring tape for the stats, and under it who they are, HONEST odds from the real sim run
     /// Balance.OddsSimulations times (MonteCarloOdds.WinRateA, never a stat formula), one optional game plan and the
     /// bell. The pictures come from <see cref="FightPosterArt"/>, the measures from <see cref="FightPosterLayout"/>.
     /// </summary>
@@ -75,17 +75,21 @@ namespace Ringside.Presentation
             stage.Add(Picture(back, 0, 0, L.StageWidth, L.StageHeight));
             var tape = Picture(Texture(FightPosterArt.Tape(cfg.Stakes, cfg.Stipulation), "poster tape"),
                 (FightPosterArt.Width - FightPosterArt.TapeCanvasWidth) / 2 * L.Pixel, 0, FightPosterArt.TapeCanvasWidth * L.Pixel, L.PanelTop);
-            stage.Add(tape);
-            var left = Corner(cfg.TeamA, cfg.Stakes, looks, 0);
-            var right = Corner(cfg.TeamB, cfg.Stakes, looks, 2);
+            var looksA = Looks(cfg.TeamA, looks, 0);
+            var looksB = Looks(cfg.TeamB, looks, 2);
+            var left = Corner(looksA, cfg.Stakes, false);
+            var right = Corner(looksB, cfg.Stakes, true);
             stage.Add(left); stage.Add(right);
+            // The video screen hangs in front of raised fists, and drops in with the tape.
+            var middle = new VisualElement { pickingMode = PickingMode.Ignore };
+            Kit.Fill(middle);
+            middle.Add(tape);
+            VideoScreen(middle, cfg, looksA, looksB);
+            stage.Add(middle);
 
             var rows = new VisualElement { pickingMode = PickingMode.Ignore };
             Kit.Fill(rows);
             stage.Add(rows);
-            if (FightPosterArt.ShowsVersus(cfg.Stakes))
-                rows.Add(Words("VS", L.StageWidth / 2 - 100, FightPosterArt.CaseY * L.Pixel - 52, 200, 104, 84,
-                    cfg.Stipulation == MatchStipulation.IronMan ? Kit.Ink : Kit.Paper, TextAnchor.MiddleCenter));
             var bars = new List<(VisualElement fill, float value)>();
             int y = L.RowTop;
             foreach (var (label, a, b) in L.Rows(cfg)) { StatRow(rows, label, a, b, y, bars); y += L.RowHeight; }
@@ -131,7 +135,7 @@ namespace Ringside.Presentation
             Motion.FadeSlideIn(right, 420f, 0f, 380f);
             Motion.FadeSlideIn(nameA, -260f, 0f, 340f, 140f);
             Motion.FadeSlideIn(nameB, 260f, 0f, 340f, 140f);
-            Motion.Run(tape, 420f, t => Motion.SetTranslate(tape, 0f, -L.PanelTop * (1f - t)), () => Motion.SetTranslate(tape, 0f, 0f), null, 180f);
+            Motion.Run(middle, 420f, t => Motion.SetTranslate(middle, 0f, -L.PanelTop * (1f - t)), () => Motion.SetTranslate(middle, 0f, 0f), null, 180f);
             Motion.Run(rows, 220f, t => rows.style.opacity = t, () => rows.style.opacity = 1f, null, 520f);
             for (int i = 0; i < bars.Count; i++) Motion.FillBar(bars[i].fill, 0f, bars[i].value, 380f, 560f + i / 2 * 60f);
         }
@@ -160,7 +164,7 @@ namespace Ringside.Presentation
             return i;
         }
 
-        static Image Corner(List<WrestlerSnapshot> team, Stakes stakes, WrestlerLook[] looks, int slotBase)
+        static List<PixelLook> Looks(List<WrestlerSnapshot> team, WrestlerLook[] looks, int slotBase)
         {
             var pixel = new List<PixelLook>();
             for (int i = 0; i < team.Count; i++)
@@ -168,24 +172,108 @@ namespace Ringside.Presentation
                 var look = looks != null && slotBase + i < looks.Length && looks[slotBase + i] != null ? looks[slotBase + i] : WrestlerLook.FromName(team[i].Name, team[i].Archetype);
                 pixel.Add(PixelSprites.LookFrom(look, team[i].Archetype, team[i].Name));
             }
-            bool right = slotBase > 0;
+            return pixel;
+        }
+
+        static Image Corner(List<PixelLook> pixel, Stakes stakes, bool right)
+        {
             float w = FightPosterArt.CornerWidth * L.Pixel;
             return Picture(Texture(FightPosterArt.Corner(pixel, stakes, right), right ? "poster right" : "poster left"),
                 right ? L.StageWidth - w : 0, 0, w, L.PanelTop);
         }
 
+        /// <summary>
+        /// The video screen: a card, then each signature move acted live by the match wrestlers in this match's arena, one
+        /// at a time (see <see cref="SignatureReel"/>). Nothing is painted until the screen has settled, a picture is small
+        /// and drawn at most 30 times a second, and the arena it paints is the one the match is about to use.
+        /// </summary>
+        static void VideoScreen(VisualElement parent, MatchConfig cfg, List<PixelLook> looksA, List<PixelLook> looksB)
+        {
+            var reel = new SignatureReel(SignatureReel.ShotsFor(cfg, looksA, looksB), AnimationDataLoader.Database, cfg.Stakes, cfg.Stipulation);
+            int w = SignatureReel.Width, h = SignatureReel.Height;
+            var canvas = new PixelCanvas(w, h);
+            var pixels = new Color32[w * h];
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "signature screen", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            _textures.Add(tex);
+            var picture = Picture(tex, L.ScreenX, L.ScreenY, L.ScreenW, L.ScreenH);
+            parent.Add(picture);
+            var bar = At(Block(Kit.Ink), L.ScreenX, L.CaptionY, L.ScreenW, L.CaptionH);
+            parent.Add(bar);
+            var move = Words("", L.ScreenX + 12, L.CaptionY, L.ScreenW - 24, L.CaptionH, 36, Kit.Paper, TextAnchor.MiddleLeft);
+            var name = Line("", L.ScreenX, L.CaptionY, 0, L.CaptionH, 19, Kit.Paper, TextAnchor.MiddleRight);
+            parent.Add(move); parent.Add(name);
+
+            PixelArenaLayers Arena() => PixelArenaView.Layers(cfg.Tier, cfg.Seed, cfg.Venue);
+            int captioned = -2;
+            void Draw()
+            {
+                if (tex == null) return; // closed
+                reel.Render(canvas, Arena);
+                for (int y = 0; y < h; y++)
+                {
+                    int src = y * w, dst = (h - 1 - y) * w; // texture rows run bottom-up
+                    for (int x = 0; x < w; x++) { var p = canvas.Pixels[src + x]; pixels[dst + x] = new Color32(p.R, p.G, p.B, p.A); }
+                }
+                tex.SetPixels32(pixels);
+                tex.Apply(false);
+                float u = reel.ViewWidth / (float)w, v = reel.ViewHeight / (float)h;
+                picture.uv = new Rect(0f, 1f - v, u, v);
+                picture.MarkDirtyRepaint();
+                if (captioned == reel.Current) return;
+                captioned = reel.Current;
+                var shot = reel.Shot;
+                bar.style.backgroundColor = shot == null ? Kit.Ink : shot.Right ? UiKit.TeamB : UiKit.TeamA;
+                move.text = shot == null ? "SIGNATURE MOVES" : shot.MoveName.ToUpperInvariant();
+                // The move's name comes first; the wrestler's gets what is left of the bar.
+                name.text = shot == null ? "" : shot.Wrestler;
+                float room = Mathf.Max(0f, L.ScreenW - 40 - move.text.Length * 36 * 0.42f);
+                name.style.width = room;
+                name.style.left = L.ScreenX + L.ScreenW - 12 - room;
+            }
+            Draw();
+
+            // Start once everything has slid into place, so painting the arena can't make that stutter.
+            const long settled = 1250;
+            if (Motion.Reduced) // stills of each move landing instead of film
+            {
+                picture.schedule.Execute(() => Guard(picture, () => { reel.NextStill(); Draw(); })).StartingIn(settled).Every(4500);
+                return;
+            }
+            float last = -1f, due = 0f;
+            picture.schedule.Execute(() => Guard(picture, () =>
+            {
+                float now = Time.realtimeSinceStartup;
+                if (last < 0f) Arena();
+                else due += Mathf.Min(now - last, 0.1f) * 60f * (float)Balance.PlayRate1x; // the speed of the match at 1x
+                last = last < 0f ? Time.realtimeSinceStartup : now;
+                int frames = Mathf.FloorToInt(due);
+                if (frames <= 0) return;
+                due -= frames;
+                reel.Step(frames);
+                Draw();
+            })).StartingIn(settled).Every(33);
+        }
+
+        /// <summary>A picture that fails must not take the screen with it: log it once and leave the last one standing.</summary>
+        static void Guard(VisualElement picture, Action draw)
+        {
+            if (picture.userData != null) return;
+            try { draw(); }
+            catch (Exception e) { Debug.LogException(e); picture.userData = e; }
+        }
+
         static void StatRow(VisualElement parent, string label, int a, int b, int y, List<(VisualElement, float)> bars)
         {
             const int half = FightPosterArt.TapeWidth * L.Pixel / 2, mid = L.StageWidth / 2;
-            parent.Add(Words(label, mid - half, y, half * 2, L.RowHeight, 31, Kit.Ink, TextAnchor.MiddleCenter));
+            parent.Add(Words(label, mid - half, y, half * 2, L.RowHeight, 28, Kit.Ink, TextAnchor.MiddleCenter));
             for (int side = 0; side < 2; side++)
             {
                 int value = side == 0 ? a : b, other = side == 0 ? b : a;
                 float x = side == 0 ? mid - half - 12 - L.TapeSide : mid + half + 12;
-                parent.Add(Words(value.ToString(), x, y, L.TapeSide, 50, value > other ? 52 : 42, value > other ? Kit.Yellow : value == other ? Kit.Paper : Soft,
+                parent.Add(Words(value.ToString(), x, y - 1, L.TapeSide, 38, value > other ? 42 : 34, value > other ? Kit.Yellow : value == other ? Kit.Paper : Soft,
                     side == 0 ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft));
                 // The bar grows out of the tape toward its own corner.
-                var track = At(Block(new Color(1f, 1f, 1f, 0.16f)), x, y + 50, L.TapeSide, 9);
+                var track = At(Block(new Color(1f, 1f, 1f, 0.16f)), x, y + 36, L.TapeSide, 6);
                 track.style.flexDirection = side == 0 ? FlexDirection.RowReverse : FlexDirection.Row;
                 var fill = new VisualElement { pickingMode = PickingMode.Ignore };
                 fill.style.height = Length.Percent(100);

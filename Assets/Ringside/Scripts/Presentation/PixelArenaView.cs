@@ -64,15 +64,23 @@ namespace Ringside.Presentation
             return a;
         }
 
-        void Construct(int tier, int seed, ArenaVenue venue)
+        /// <summary>The painted arena of a match, kept for it: the screen before the bell shows it first, so the match start finds it ready.</summary>
+        public static PixelArenaLayers Layers(int tier, int seed, ArenaVenue venue)
         {
-            Tier = tier;
+            tier = Mathf.Clamp(tier, 0, 3);
             long key = ((int)venue * 4 + tier) * 1000003L + (seed & 0xFFFF);
             if (!_cache.TryGetValue(key, out var L))
             {
                 if (_cache.Count >= 2) _cache.Clear(); // ~10 MB each; only a replay of the same match hits it
                 _cache[key] = L = PixelArenaPainter.Paint(tier, seed & 0xFFFF, venue);
             }
+            return L;
+        }
+
+        void Construct(int tier, int seed, ArenaVenue venue)
+        {
+            Tier = tier;
+            var L = Layers(tier, seed, venue);
             SkyColor = new Color32(L.Sky.R, L.Sky.G, L.Sky.B, 255);
             // The canvas top-left is screen px (-MarginX, -MarginY); screen (240,135) is world (0,0).
             var pivot = new Vector2((Balance.PixelArenaMarginX + Balance.PixelRefWidth / 2f) / L.Width,
