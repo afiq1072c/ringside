@@ -14,6 +14,13 @@ namespace Ringside.Tests.Career
         static IEnumerable<StorySequence> All()
         {
             foreach (var c in StoryScript.Order) { yield return StoryScript.Build(c, "Alexandria Montgomery", true); yield return StoryScript.Build(c, "Jo", false); }
+            foreach (var b in StoryScript.Beats)
+                for (int i = Math.Min(0, b.Answers.Length - 1); i < b.Answers.Length; i++)
+                {
+                    var q = StoryScript.BuildBeat(b, "Alexandria Montgomery", "Bartholomew Higgins");
+                    if (i >= 0) StoryScript.Reply(q, b.Answers[i], "Alexandria Montgomery", "Bartholomew Higgins");
+                    q.Title = b.Id; yield return q;
+                }
         }
 
         [Test]
@@ -37,6 +44,21 @@ namespace Ringside.Tests.Career
                         Assert.LessOrEqual(l.Text.Length, 110, "fits under the picture: " + l.Text);
                     }
                 }
+            }
+        }
+
+        [Test]
+        public void EverySound_IsInTheProject()
+        {
+            string root = System.IO.Directory.GetCurrentDirectory();
+            while (root != null && !System.IO.Directory.Exists(root + "/Assets/Ringside/Resources")) root = System.IO.Path.GetDirectoryName(root);
+            if (root == null) Assert.Ignore("not run inside the project");
+            root += "/Assets/Ringside/Resources/Ringside/";
+            foreach (var s in All().SelectMany(q => q.Shots))
+            {
+                if (!string.IsNullOrEmpty(s.Bed) && s.Bed != "crowd") FileAssert.Exists(root + "Audio/story_" + s.Bed + ".ogg");
+                if (!string.IsNullOrEmpty(s.Sfx)) FileAssert.Exists(root + "Audio/" + s.Sfx + ".ogg");
+                if (!string.IsNullOrEmpty(s.Music)) FileAssert.Exists(root + "Music/" + s.Music + ".ogg");
             }
         }
 
@@ -145,7 +167,7 @@ namespace Ringside.Tests.Career
         [Test]
         public void Chapters_OpenWithTheirNameOnACard()
         {
-            foreach (var q in All())
+            foreach (var q in All().Where(x => x.Title.Contains(" ") || x.Title.Length == 0 || StoryScript.Beat(x.Title) == null))
             {
                 bool card = q.Chapter != StoryChapter.Prologue && q.Chapter != StoryChapter.LastNight && q.Chapter != StoryChapter.Ringside;
                 Assert.AreEqual(card, q.Shots[0].Scene == StoryScript.CardScene, q.Title);
@@ -198,6 +220,117 @@ namespace Ringside.Tests.Career
             }
             pm.Config.Venue = ArenaVenue.Dojo;
             Assert.IsNull(cm.StoryCornerFor(pm));
+        }
+
+        // ------------------------------------------------------------------ the short scenes
+
+        [Test]
+        public void Beats_AreShort_AndSayWhatTheyDo()
+        {
+            foreach (var b in StoryScript.Beats)
+            {
+                Assert.IsTrue(b.Answers.Length == 0 || b.Answers.Length == 2, b.Id);
+                var q = StoryScript.BuildBeat(b, "Jon Raze", "Benny Marsh");
+                Assert.AreEqual(1, q.Shots.Count, b.Id + ": one picture");
+                Assert.That(q.Shots[0].Lines.Count, Is.InRange(1, 4), b.Id);
+                if (b.Answers.Length > 0) StoryScript.Reply(q, b.Answers[0], "Jon Raze", "Benny Marsh");
+                Assert.That(q.Seconds, Is.InRange(11f, 30f), b.Id);
+                foreach (var a in b.Answers) Assert.LessOrEqual(StoryScript.AnswerLabel(a, "Jon Raze", "Benny Marsh").Length, 44, a.Label);
+            }
+            Assert.GreaterOrEqual(StoryScript.Beats.Count(b => b.Crane), 6);
+            Assert.AreEqual(3, StoryScript.Beats.Count(b => b.DojoMatches >= 0));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Beats_FillTheLongGaps_WithoutRepeating(bool youngLion)
+        {
+            foreach (int seed in new[] { 11, 2024, 515, 77, 4001 })
+            {
+                var o = CareerTestUtil.Options(seed);
+                o.YoungLion = youngLion;
+                o.InteractiveMatches = true;
+                int n = 0, dojo = 0, longest = 0, last = 0, end = 0;
+                o.SimOverride = cfg => CareerTestUtil.Result(cfg, ++n % 5 != 0);
+                var cm = CareerManager.NewCareer(o);
+                var log = new List<string>(); var told = new List<string>();
+                void Tell(IEnumerable<StoryChapter> l) { foreach (var c in l) { cm.MarkStory(c); log.Add(c.ToString().ToUpperInvariant() + "@" + cm.Week); Mark(); } }
+                void Mark() { if (end == 0 && !cm.IsYoungLion) longest = Math.Max(longest, cm.Week - last); last = cm.Week; }
+                for (int w = 0; w < 260 && cm.StoryRunning; w++)
+                {
+                    bool show = false;
+                    if (cm.PendingMatch != null) { Tell(cm.StoryBeforeMatch(cm.PendingMatch)); show = cm.PendingMatch.IsShowdown; }
+                    if (cm.IsOnExcursion || cm.PendingFall != null) last = cm.Week; // away, or fallen: another story for a while
+                    cm.QuickWeek();
+                    if (show) { Tell(new[] { StoryChapter.Ringside }); end = cm.Week; }
+                    if (cm.PendingMatch != null) continue;
+                    var chapters = cm.StoryAfterWeek();
+                    var beat = cm.StoryBeatNow();
+                    Assert.IsTrue(beat == null || chapters.Count == 0, "one thing a week");
+                    Tell(chapters);
+                    if (beat == null) continue;
+                    if (cm.IsYoungLion) dojo++;
+                    cm.MarkBeat(beat, beat.Answers.Length == 0 ? -1 : w % 2);
+                    told.Add(beat.Id); log.Add(beat.Id + "@" + cm.Week); Mark();
+                }
+                TestContext.WriteLine(seed + ": longest gap " + longest + ", bond " + cm.StoryBond + ": " + string.Join(", ", log));
+                Assert.AreEqual(told.Count, told.Distinct().Count(), "nothing twice");
+                Assert.GreaterOrEqual(told.Count, 14, "seed " + seed);
+                Assert.LessOrEqual(longest, 18, "seed " + seed);
+                if (youngLion) Assert.GreaterOrEqual(dojo, 2, "seed " + seed);
+            }
+        }
+
+        [Test]
+        public void Answers_DoExactlyWhatTheySay()
+        {
+            foreach (var b in StoryScript.Beats)
+                for (int i = 0; i < b.Answers.Length; i++)
+                {
+                    var cm = CareerManager.NewCareer(CareerTestUtil.Options(3));
+                    var s = cm.Save; var a = b.Answers[i]; var p = s.Player;
+                    p.Tier = 2; p.Money = 100000; p.Confidence = 50; p.TierPopularity[2] = 30; p.Wear = 20; s.Story.Bond = 5;
+                    var mate = s.World.Roster.First(x => x.Id != s.Rival.NpcId);
+                    s.Partner = new TagPartnerState { Active = true, NpcId = mate.Id, Name = mate.Name, Trust = 40 };
+                    int stat = p.Stat(a.Stat), legacy = p.Legacy;
+                    string says = cm.AnswerEffects(a);
+                    cm.MarkBeat(b, i);
+                    Assert.AreEqual(100000 + (int)Math.Round(a.Fees * Balance.TierPay[2]), p.Money, b.Id);
+                    Assert.AreEqual(a.Fees != 0f, says.Contains("$"), says);
+                    Assert.AreEqual(5 + a.Bond, s.Story.Bond); Assert.AreEqual(a.Bond > 0, says.Contains("closer")); Assert.AreEqual(a.Bond < 0, says.Contains("apart"));
+                    Assert.AreEqual(50 + a.Confidence, p.Confidence, b.Id); Assert.AreEqual(a.Confidence != 0, says.Contains("confidence"));
+                    Assert.AreEqual(30 + a.Popularity, p.TierPopularity[2]); Assert.AreEqual(a.Popularity != 0, says.Contains("popularity"));
+                    Assert.AreEqual(20 + a.Wear, p.Wear); Assert.AreEqual(stat + a.StatPoints, p.Stat(a.Stat)); Assert.AreEqual(legacy + a.Legacy, p.Legacy);
+                    Assert.AreEqual(a.PartnerLeaves, !s.Partner.Active); Assert.AreEqual(a.PartnerLeaves, says.Contains("partner leaves"));
+                    if (!a.PartnerLeaves) { Assert.AreEqual(a.PartnerHurtWeeks, s.Partner.InjuredWeeks); Assert.AreEqual(40 + a.PartnerTrust, s.Partner.Trust); }
+                    cm.MarkBeat(b, i); // a second time changes nothing
+                    Assert.AreEqual(1, s.Story.Beats.Count);
+                }
+        }
+
+        [Test]
+        public void ABrokeManager_IsNeverPutInDebt_AndCannotMatchCranesMoney()
+        {
+            foreach (var b in StoryScript.Beats)
+                foreach (var a in b.Answers)
+                {
+                    var cm = CareerManager.NewCareer(CareerTestUtil.Options(3)); cm.Save.Player.Money = 10;
+                    if (b.Id == "partner_signed" && a.Fees < 0f) { Assert.IsFalse(cm.CanAnswer(a)); StringAssert.Contains("need", cm.AnswerEffects(a)); continue; }
+                    Assert.IsTrue(cm.CanAnswer(a), b.Id);
+                    cm.MarkBeat(b, Array.IndexOf(b.Answers, a));
+                    Assert.GreaterOrEqual(cm.Save.Player.Money, 0);
+                }
+        }
+
+        [Test]
+        public void Crane_NeverRunsHisMouth()
+        {
+            var cm = CareerManager.NewCareer(CareerTestUtil.Options(17));
+            for (int w = 0; w < 300; w++)
+            {
+                cm.QuickWeek();
+                Assert.IsFalse(cm.Save.Events.Any(e => e.Kind == CareerEventKind.RivalManagerTaunt));
+            }
         }
     }
 }

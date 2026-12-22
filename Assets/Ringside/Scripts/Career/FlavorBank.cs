@@ -223,15 +223,6 @@ namespace Ringside.Career
                 "A two-hour episode, forty minutes of it about the best gas station food on the road.");
 
             // Choice events that come round again and again
-            c.Register("event.rival_taunt",
-                "{manager} says {player} will never be in {rival}'s class.",
-                "{manager} tells a reporter that {player} is what {rival} wrestles to stay warm.",
-                "{manager} holds up a picture of {player} and yawns for the camera.",
-                "{manager} says {rival} could beat {player} in a suit and dress shoes.",
-                "{manager} calls {player} \"a nice story with a bad ending coming.\"",
-                "{manager} promises {rival} would end this whole {player} thing in five minutes.",
-                "{manager} sends {player} a signed photo of {rival}. It is signed by {manager}.",
-                "{manager} says the only reason anyone knows {player} is {rival}.");
             c.Register("event.handshake",
                 "{opponent} offers a handshake after the bell.",
                 "{opponent} stands over you, thinks about it, and holds out a hand.",

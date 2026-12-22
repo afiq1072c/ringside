@@ -14,10 +14,6 @@ namespace Ringside.Career
         {
             foreach (var n in o.News) Missed("news", n.Headline);
             foreach (var line in o.RivalNews) { Log("RIVAL_NEWS", line); Missed("rival", line); }
-            if (o.RivalTaunt && _s.Events.Count < Balance.MaxPendingEvents)
-                AddEvent(CareerEventKind.RivalManagerTaunt, _s.Rival.ManagerName + " Runs His Mouth",
-                    Flavor.Compose("event.rival_taunt", CareerSlots()),
-                    new[] { Opt("Fire back on the mic", "+" + Balance.PromoCalloutRivalry + " rivalry with " + _s.Rival.Name + ", a little popularity."), Opt("Ignore him", "Nothing happens.") }, 1, _s.Rival.NpcId);
 
             var m = o.Marquee;
             bool away = _s.YoungLion.Active || _s.Excursion.Active; // no offers reach the dojo or the tour
@@ -551,7 +547,7 @@ namespace Ringside.Career
             if (learning && !won) prest = Math.Max(0, stars - Balance.StarsPivot) * Balance.PrestigePerStar;
             AddPrestige(prest * mult);
             if (won) AddConfidence(Balance.ConfidenceWin);
-            else if (!streakCapped && !learning) AddConfidence(-Balance.ConfidenceLoss);
+            else if (!streakCapped && !learning) AddConfidence(-Balance.ConfidenceLoss + StoryComfort);
             int pay = Balance.TierPay[pm.Tier];
             if (ComebackUnlocked && _s.NotableHistory.Count > 0) pay = (int)(pay * Balance.VeteranPayMultiplier);
             p.Money += pay;
