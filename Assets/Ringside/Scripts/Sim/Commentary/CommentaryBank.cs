@@ -71,13 +71,13 @@ namespace Ringside.Sim.Commentary
         public static readonly string[] EventKeys =
         {
             "move.big", "move.small", "counter", "reversal", "reversal.finisher", "nearfall", "kickout", "kickout.finisher",
-            "finisher", "finisher.hold", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "fall.iron.pin", "fall.iron.submission", "fall.iron.next", "weapon.chair", "weapon.table", "weapon.tablebreak", "weapon.fetch", "weapon.disarm", "weapon.ontochair", "weapon.finishchair", "weapon.finishtable", "neartag", "blood", "pinsave", "pinsave.cutoff", "timelimit", "overtime", "tag", "hottag", "comeback", "signature", "trait",
+            "finisher", "finisher.hold", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "fall.iron.pin", "fall.iron.submission", "fall.iron.next", "weapon.chair", "weapon.table", "weapon.tablebreak", "weapon.fetch", "weapon.disarm", "weapon.ontochair", "weapon.finishchair", "weapon.finishtable", "neartag", "neartag.apron", "neartag.referee", "neartag.hold", "blood", "pinsave", "pinsave.cutoff", "timelimit", "overtime", "tag", "hottag", "comeback", "signature", "trait",
             "phase.finish", "crowd.hot", "doubleteam", "intervention.PepTalk", "intervention.CallFinish", "intervention.Tactics", "intervention.Brace", "intervention.WorkPart",
             "color.control", "color.even", "color.crowd", "color.rivalry", "color.narrative", "color.late",
             "outside.rollout", "outside.dive", "outside.dive.miss", "outside.brawl", "outside.barricade", "outside.apron",
             "outside.reversal", "outside.count", "outside.return", "outside.beatcount",
             "chain.lockup", "chain.hold", "chain.takedown", "chain.reversal", "chain.break", "chain.standoff",
-            "cutoff", "cutoff.hope", "cutoff.comeback", "hopespot", "fireup", "finisher.tease",
+            "cutoff", "cutoff.hope", "cutoff.comeback", "cutoff.hottag", "hopespot", "fireup", "finisher.tease",
             "exchange.start", "exchange.forearm", "exchange.won", "fightingspirit", "plan.start", "plan.pays", "plan.backfires",
             "nearfall.rollup", "kickout.one", "kickout.close",
             "seq.counter", "seq.counter2", "seq.droptoe", "seq.duck", "seq.leapfrog", "seq.pushoff", "seq.headscissors",
@@ -201,7 +201,7 @@ namespace Ringside.Sim.Commentary
 
                 // ---- match structure: cut-offs, hope spots, the fire-up, the tease, Strong Style beats
                 case MatchEventType.CutOff:
-                    line = Say(e.Detail == "hope spot" ? "cutoff.hope" : e.Detail == "comeback" ? "cutoff.comeback" : "cutoff", e, ctx);
+                    line = Say(e.Detail == "hope spot" ? "cutoff.hope" : e.Detail == "comeback" ? "cutoff.comeback" : e.Detail == "hot tag" ? "cutoff.hottag" : "cutoff", e, ctx);
                     break;
 
                 case MatchEventType.HopeSpot:
@@ -280,6 +280,10 @@ namespace Ringside.Sim.Commentary
 
                 case MatchEventType.Overtime:
                     line = Say("overtime", e, ctx);
+                    break;
+
+                case MatchEventType.NearTag:
+                    line = Say(e.Detail == "drag" ? "neartag" : "neartag." + e.Detail, e, ctx);
                     break;
 
                 case MatchEventType.Weapon:
@@ -920,6 +924,24 @@ namespace Ringside.Sim.Commentary
                 "{a}'s partner is stretched out as far as the rope allows. Not enough!",
                 "No tag! {d} has {a} by the ankle!",
                 "{a} needs to get out of there, and {d} knows it!");
+            c.Register("neartag.apron",
+                "{d} knocks the partner clean off the apron! There is nobody to tag!",
+                "{a} gets there, and {d} has already cleared the corner!",
+                "Down goes the partner! {a} is reaching for thin air!",
+                "{d} took the corner out before {a} could get near it!",
+                "No one home! {d} saw it coming!");
+            c.Register("neartag.referee",
+                "{a} makes the tag, but the referee did not see it!",
+                "That was a tag! The referee was looking the other way!",
+                "No tag, says the referee, and {d} could not be happier!",
+                "{a}'s partner is sent straight back out. It does not count!",
+                "They had it, and the official missed the whole thing!");
+            c.Register("neartag.hold",
+                "{d} traps {a} just short of the corner!",
+                "{d} has {a} tied up, inches from help!",
+                "{a} cannot move! {d} has locked them down!",
+                "So near, and {d} will not let {a} go anywhere!",
+                "{d} hooks {a} on the way and holds them there!");
             c.Register("weapon.fetch",
                 "{a} is reaching under the ring, and that cannot be good!",
                 "{a} has gone looking for a chair!",
@@ -1329,6 +1351,12 @@ namespace Ringside.Sim.Commentary
                 "The momentum swings: {a} with {cutoffMove}! The {crowdNoun} {crowdReaction}!",
                 "{d} got greedy and {a} made him pay with {cutoffMove}. {partLine}",
                 "{a} takes control of this match, and you can see the plan. {partLine}");
+            c.Register("cutoff.hottag",
+                "{a} was ready for the fresh one! {d} runs straight into trouble!",
+                "No! {a} stops the hot tag dead!",
+                "{d} came in swinging and {a} had it scouted!",
+                "That tag changed nothing! {a} is still in charge!",
+                "{a} cuts {d} off before they can even get started!");
             c.Register("cutoff.hope",
                 "And {a} cuts him right off!",
                 "Not so fast! {a} shuts down the rally.",

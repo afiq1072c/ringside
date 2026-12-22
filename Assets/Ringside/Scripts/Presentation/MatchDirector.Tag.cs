@@ -163,7 +163,24 @@ namespace Ringside.Presentation
                 .To(shortX, spotY, WalkFramesTo(victim.Anim, shortX, spotY, Balance.PixelTagCrawlPxPerFrame), PoseNames.Stagger), idlePose: true);
             yield return WaitPaths(victim);
             _audio.Gasp();
-            _hud.Banner("SO CLOSE!", victim.W.Name, new Color(1f, 0.8f, 0.4f), Real(0.9f));
+            string call = e.Detail == "apron" ? "PARTNER DOWN!" : e.Detail == "referee" ? "REF MISSED IT!" : e.Detail == "hold" ? "TRAPPED!" : "SO CLOSE!";
+            _hud.Banner(call, victim.W.Name, new Color(1f, 0.8f, 0.4f), Real(0.9f));
+            var partner = View(team * 2 + (1 - victim.Slot % 2));
+            if (e.Detail == "referee" && partner != null) // a clean slap, behind the referee's back
+            {
+                var hand = new Vector3((victim.Anim.FeetPosition.x + partner.Anim.FeetPosition.x) * 0.5f, victim.Anim.FeetPosition.y + 30f / Balance.PixelPPU, 0f);
+                _pfx.Spawn(PixelFxKind.Spark, hand);
+                _audio.Impact(false);
+                _ref?.Enforce(shortX - toPartner * Balance.PixelRefTagStandPx * 3f, spotY + 4f);
+            }
+            else if (e.Detail == "apron" && partner != null) // he is knocked off his perch before the hand gets there
+            {
+                _tagReach[team] = false;
+                _pfx.Spawn(PixelFxKind.Spark, new Vector3(partner.Anim.FeetPosition.x, partner.Anim.FeetPosition.y + 30f / Balance.PixelPPU, 0f));
+                _audio.Impact(true);
+                partner.Anim.SpriteOverride = PoseNames.HitReact;
+                partner.Anim.LiftPx = -Balance.PixelNearTagKnockedPx;
+            }
             yield return WaitScaled(Balance.NearTagReachSeconds);
 
             // the catch and the drag back
@@ -181,6 +198,8 @@ namespace Ringside.Presentation
             _audio.Pop(0.4f);
             yield return WaitPaths(victim, heel);
             SetBounds(victim); SetBounds(heel);
+            if (e.Detail == "apron" && partner != null) { partner.Anim.LiftPx = 0; PutOnApron(partner); }
+            if (e.Detail == "referee") _ref?.Watch();
             heel.Anim.Facing = Sx(victim.Anim) >= Sx(heel.Anim) ? 1 : -1;
             victim.Anim.Facing = -heel.Anim.Facing;
             _scripted = false;
