@@ -56,6 +56,27 @@ namespace Ringside.Animation.Pixel
             if (p.A != 0 && !p.Equals(Ink)) c.Set(x, y, p.Mix(col, 0.9f));
         }
 
+        /// <summary>
+        /// The chair in the swinger's hands for <paramref name="sprite"/> (null when that sprite holds none). Draw it over
+        /// the wrestler with its origin at feet + (dx, dy) screen px; for a wrestler facing left, flip it and negate dx.
+        /// </summary>
+        public static PixelCanvas ChairInHands(string sprite, out int dx, out int dy, bool dented = false)
+        {
+            bool windup = sprite == PixelPosesExtra.ChairWindup, swing = sprite == PixelPosesExtra.ChairSwing;
+            dx = dy = 0;
+            if (!windup && !swing) return null;
+            var hands = PixelPoses.Get(sprite).HaF;
+            dx = (int)Math.Round(hands.X); dy = -(int)Math.Round(hands.Y);
+            var up = ChairFolded(dented);
+            if (windup) return up;
+            // Turned a quarter turn: the frame runs forward from the grip.
+            var flat = new PixelCanvas(up.Height, up.Width) { OriginX = up.Height - 1 - up.OriginY, OriginY = up.OriginX };
+            for (int y = 0; y < up.Height; y++)
+                for (int x = 0; x < up.Width; x++)
+                    flat.Set(up.Height - 1 - y, x, up.Get(x, y));
+            return flat;
+        }
+
         /// <summary>A splatter for the mat (flattened by the ring's perspective); draw centred, under the wrestlers.</summary>
         public static PixelCanvas Stain(int variant)
         {

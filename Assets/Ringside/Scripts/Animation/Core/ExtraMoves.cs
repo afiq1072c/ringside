@@ -40,6 +40,7 @@ namespace Ringside.Animation
         // Sells (defender) beyond moves.json's light / medium / heavy / knockdown / slammed.
         public const string SellGut = "sell-gut", SellHead = "sell-head", SellBack = "sell-back", SellCorner = "sell-corner",
             SellHold = "sell-hold", SellSlammedBack = "slammed-back", SellFaceplant = "sell-faceplant";
+        public const string ChairShot = "Chair Shot", SellWrecked = "wrecked";
 
         static readonly Dictionary<string, MoveSetup> Setups = new Dictionary<string, MoveSetup>(StringComparer.OrdinalIgnoreCase);
         static readonly List<MoveSequence> Built = new List<MoveSequence>();
@@ -264,6 +265,9 @@ namespace Ringside.Animation
             Move("Whip Shoulder Block", SellNames.Heavy, "ready 3", "shoulder 4", "shoulder 1 !", "shoulder 12", "recover 6", "idle 1");
             foreach (var n in new[] { "Whip Clothesline", "Whip Dropkick", "Back Body Drop", "Whip Hip Toss", "Spinebuster", "Whip Shoulder Block" })
                 Setups[n] = MoveSetup.IrishWhip;
+            // hardcore (the match types flow decides when; PixelHardcorePainter draws the chair and table)
+            Move(ChairShot, SellNames.Heavy, "ready 2", "chair-windup 14", "chair-swing 1 !", "chair-swing 10", "recover 8", "idle 1");
+            Sell(SellWrecked, "hit-react 2", "wrecked 60", "seated 12", "kneel 10", "get-up 12", "idle 8");
             Move("Corner Splash", SellCorner, "run-a 4", "run-b 4", "splash-leap 4", "splash-hit 1 !", "splash-hit 8", "splash-land 6", "recover 8", "idle 1");
             Move("Corner Clothesline", SellCorner, "run-a 4", "run-b 4", "lariat 4", "lariat 1 !", "lariat 14", "recover 8", "idle 1");
             Setups["Corner Splash"] = MoveSetup.CornerWhip; Setups["Corner Clothesline"] = MoveSetup.CornerWhip;
