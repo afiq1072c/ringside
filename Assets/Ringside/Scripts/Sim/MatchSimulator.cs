@@ -653,7 +653,8 @@ namespace Ringside.Sim
 
             if (subSpecialist && !forced)
                 FireTrait(atk, Trait.SubmissionSpecialist, mattered: pins && !tooEarly && _m[def] >= baseThreshold - (_w[def].Has(Trait.IronWill) ? Balance.IronWillPinThresholdReduction : 0) && canKickOut);
-            if (pins && !forced && !scripted && TryPinSave(atkTeam, atk, def, ftype, name)) return;
+            // no save on a double-team finish: both of the other side's men are already busy
+            if (pins && !forced && !scripted && pinBonus == 0 && TryPinSave(atkTeam, atk, def, ftype, name)) return;
             if (pins)
             {
                 if (_fallsWon[atkTeam] + 1 < FallsToWin)
