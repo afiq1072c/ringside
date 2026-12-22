@@ -82,7 +82,7 @@ namespace Ringside.Presentation
                 winner.Core.Play(new MoveSequence { Name = "hold" }.Add(PoseNames.GrappleStart, 8, EaseType.EaseOut).Add(PoseNames.GrappleHold, frames + 12));
 
             bool bitten = false, said1 = false, said2 = false, said3 = false, ropes = false, dragged = false;
-            float time = 0f, homeX = winner.Anim.HomeX, crawled = 0f, toRope = 0f; int lastCrank = -1, dir = 1;
+            float time = 0f, homeX = winner.Anim.HomeX, crawled = 0f, toRope = 0f, ropesAt = 0f; int lastCrank = -1, dir = 1;
             while (time < seconds && !_skipRequested)
             {
                 float dt = Time.deltaTime * PlayRate;
@@ -116,17 +116,23 @@ namespace Ringside.Presentation
                 bool atRopes = nearEscape && p >= Balance.SubmissionRopesAt && p < Balance.SubmissionDraggedFrom;
                 string line = p < 0.2f ? "Locked in tight" : atRopes ? "Inches from the ropes!" : p < 0.5f ? t + " fights for the ropes"
                     : nearEscape && p < Balance.SubmissionDraggedBy ? "Dragged back!" : p < 0.78f ? "The referee asks: do you quit?" : tap ? t + " is fading..." : "A hand on the rope!";
-                _hud.Submission.Set(tension, pulse, line);
+                if (bitten || p > 0.1f)
+                {
+                    // the cue takes the banner's place once the hold is on: never the two on top of each other
+                    if (!_hud.Submission.Visible) { _hud.HideBanner(); _hud.HideCaption(); }
+                    _hud.Submission.Set(tension, pulse, line);
+                }
                 if (_lock != null) _lock.Strain = Mathf.Clamp01(0.4f + tension * 0.6f);
                 if (_pixel && bitten)
                 {
                     // he drags the pair toward the rope between the cranks: all the way for a rope break, all but the last inches
                     // for a near-escape (then he is hauled back), a little way in a routine finish
+                    if (p < Balance.SubmissionDraggedFrom) ropesAt = crawled;
                     float goal, from = Balance.SubmissionReachFrom, until, duty = Balance.SubmissionCrawlDuty;
                     if (!tap) { goal = toRope; until = 0.86f; }
                     else if (!nearEscape) { goal = p < 0.8f ? Mathf.Min(toRope, Balance.SubmissionCrawlPx) : 0f; until = p < 0.8f ? 0.7f : 1f; }
                     else if (p < Balance.SubmissionDraggedFrom) { goal = Mathf.Max(0f, toRope - Balance.SubmissionShortPx); until = Balance.SubmissionRopesAt; }
-                    else { goal = toRope * 0.35f; until = Balance.SubmissionDraggedBy; duty = 1f; }
+                    else { goal = Mathf.Min(toRope * 0.35f, ropesAt - Balance.SubmissionDragPx); until = Balance.SubmissionDraggedBy; duty = 1f; }
                     if (p >= from && (duty >= 1f || pulse < 0.3f || p > until))
                     {
                         float left = Mathf.Max(0.02f, until - p) * (seconds - lead / (float)Balance.AnimFramesPerSecond) * duty;

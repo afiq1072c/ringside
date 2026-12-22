@@ -244,7 +244,7 @@ namespace Ringside.Sim
         HopeSpot,
         /// <summary>The heat defender (Actor) fires up: the comeback starts. BodyPart = what they're selling.</summary>
         FireUp,
-        /// <summary>The first finisher attempt of the match, always blocked or escaped. Actor tried it, Target escaped.
+        /// <summary>In a match with a tease: the first finisher attempt, always blocked or escaped. Actor tried it, Target escaped.
         /// MoveName = finisher name, Detail = "blocked" / "escaped" / "countered".</summary>
         FinisherTease,
         /// <summary>Tier 3 forearm exchange. Detail "start" (Actor starts it) or "won" (Actor won, Target dropped to a knee; Value = forearms traded).</summary>

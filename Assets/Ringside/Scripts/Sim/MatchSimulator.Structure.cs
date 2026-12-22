@@ -42,7 +42,7 @@ namespace Ringside.Sim
         bool _comebackPeaked;
         // near-falls and finishers
         int _nearFalls, _stretchNearFalls, _lateNearFalls, _stretchStartTick = -1, _finisherKickoutsUsed;
-        bool _rollUpUsed, _teaseDone;
+        bool _rollUpUsed, _teaseDone, _firstMayWin;
         int _lastFailedFinisherTick = -999;
         readonly int[] _lastTurnTick = { -999, -999 };
         // tier 3

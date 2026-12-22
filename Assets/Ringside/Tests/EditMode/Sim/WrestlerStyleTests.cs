@@ -107,7 +107,6 @@ namespace Ringside.Tests.Sim
                 Assert.That(MoveCatalog.ByName(pin.MoveName).IsBig, Is.True);
                 Assert.That(r.FinishType, Is.EqualTo(FinishType.Pinfall));
                 Assert.That(r.Ticks, Is.GreaterThanOrEqualTo(Balance.MinMatchTicks));
-                Assert.That(r.Events.Any(e => e.Type == MatchEventType.FinisherTease), Is.True);
                 Assert.That(r.Events.Any(e => e.Type == MatchEventType.Kickout && e.Tick == r.Ticks), Is.False, "nobody kicks out of the winning cover");
             }
             TestContext.WriteLine($"standard {standard}, title {title} of {n}");

@@ -65,8 +65,8 @@ namespace Ringside
         // =====================================================================
         /// <summary>He kneels beside the pinned man's shoulders: this far (px) past the head, slightly behind him.</summary>
         public const float PixelRefCoverHeadPx = 16f, PixelRefCoverBeyondPx = 12f, PixelRefCoverBackPx = 5f;
-        /// <summary>Checking a hold he is this far (px) toward the head of the man in it and this far behind the pair, so he never covers the hold...</summary>
-        public const float PixelRefCheckHeadPx = 32f, PixelRefCheckBackPx = 16f, PixelRefCheckRopesBackPx = 16f;
+        /// <summary>Checking a hold he is this far (px) toward the head of the man in it and this far behind the pair, a body width clear of the face, so he never covers it...</summary>
+        public const float PixelRefCheckHeadPx = 56f, PixelRefCheckBackPx = 16f, PixelRefCheckRopesBackPx = 24f;
         /// <summary>...and he shuffles along with them, still down, at most this fast (px per frame).</summary>
         public const float PixelRefCheckShufflePx = 1.2f;
         /// <summary>Getting down once there (frames), then ready to count.</summary>

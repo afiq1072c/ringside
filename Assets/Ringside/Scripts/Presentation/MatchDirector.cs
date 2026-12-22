@@ -612,7 +612,7 @@ namespace Ringside.Presentation
 
         IEnumerator PresentTickBody(List<MatchEvent> events)
         {
-            _pinSave = null; _intoHold = false; _tickFrom = Time.unscaledTime;
+            _pinSave = null; _intoHold = false; _tickFrom = Time.unscaledTime; _presenting = _sim.CurrentTick;
             var spoken = events;
             if (events.Exists(ev => ev.Type == MatchEventType.Kickout && ev.Detail == "ropes"))
                 spoken = events.FindAll(ev => ev.Type != MatchEventType.NearFall && ev.Type != MatchEventType.Kickout); // a rope break, not a cover
@@ -674,6 +674,7 @@ namespace Ringside.Presentation
                 if (finisher)
                 {
                     var w = View(main.Actor)?.W;
+                    _hud.HideCaption();
                     _hud.Banner(FinishName(View(main.Actor)).ToUpperInvariant() + "!", w?.Name ?? "", UiKit.Gold, Real(1.3f));
                     _audio.Sting();
                     _arena.Pop(1f);
@@ -683,7 +684,7 @@ namespace Ringside.Presentation
                 // a hold that ends it (or nearly does) goes on once and stays on: SubmissionScene plays it from the takedown
                 _intoHold = finisher && main.Hit && pinSave == null && FinishIsHold(main) && ((end != null && end.Type == MatchEventType.Submission)
                     || (fall != null && fall.Detail == "submission") || (kickout != null && kickout.Detail == "ropes"));
-                if (_intoHold) { _hud.EndCommentaryBefore(_tickFrom); }
+                if (_intoHold) { _hud.EndCommentaryBefore(_tickFrom); _hud.HideCaption(); }
                 else if (SeqHandles(events, main)) yield return PresentSequenceMove(events, main); // MatchDirector.Sequences: links flow
                 else yield return PresentMove(main, counter); // MatchDirector.Moves: variant + set-up (whip, turnbuckle...), then the exchange
                 if (finisher && !_intoHold) yield return WaitScaled(Balance.FinisherHoldSeconds);
@@ -803,12 +804,16 @@ namespace Ringside.Presentation
             }
         }
 
+        /// <summary>The next exchange has begun: a late answer to the last one would cut into it (a "DUCK" over a landing finisher).</summary>
+        bool TickIsOver(ImpactInfo info) => info.Tick > 0 && _presenting > info.Tick;
+        int _presenting;
+
         IEnumerator CounterAfterWhiff(ImpactInfo info)
         {
             yield return WaitScaled(0.12f);
             float guard = 0f;
             while (_lock != null && guard < 2f && !_skipRequested) { guard += Time.deltaTime * PlayRate; yield return null; }
-            if (_stage == null || _skipRequested) yield break;
+            if (_stage == null || _skipRequested || TickIsOver(info)) yield break;
             bool reversal = info.Counter.Type == MatchEventType.Reversal;
             var counterMove = reversal ? MoveCatalog.Clothesline : MoveCatalog.Punch;
             var seq = Db.Moves.Move(counterMove.Name);

@@ -183,22 +183,31 @@ namespace Ringside.Tests
         // ------------------------------------------------------------------ finisher: rule of three
 
         [Test]
-        public void FirstFinisherAttempt_NeverWins_ItIsAlwaysATease()
+        public void TheFirstFinisher_WinsAboutAThirdOfTheTime_OtherwiseItIsATeaseOrCountered()
         {
-            int teases = 0;
-            foreach (var cfg in Mixed(1500))
+            int won = 0, teased = 0; const int n = 1500;
+            foreach (var cfg in Mixed(n))
             {
                 var r = new MatchSimulator(cfg).RunToEnd();
                 var attempts = r.Events.Where(e => e.Type == MatchEventType.Move && e.MoveName == MoveCatalog.FinisherMoveId).ToList();
-                Assert.That(attempts.Count, Is.GreaterThanOrEqualTo(r.SurpriseFinish ? 1 : 2), $"seed {cfg.Seed}: tease, then the finish"); // (a surprise pin still comes after the tease)
-                var first = attempts[0];
-                Assert.That(first.Hit, Is.False, $"seed {cfg.Seed}: first attempt lands");
-                Assert.That(r.Events.Any(e => e.Type == MatchEventType.FinisherTease && e.Tick == first.Tick), Is.True);
-                Assert.That(r.Events.Any(e => IsEnd(e) && e.Tick == first.Tick), Is.False);
-                Assert.That(r.Events.Count(e => e.Type == MatchEventType.FinisherTease), Is.EqualTo(1));
-                teases++;
+                int teases = r.Events.Count(e => e.Type == MatchEventType.FinisherTease);
+                Assert.That(teases, Is.LessThanOrEqualTo(1));
+                if (teases == 1)
+                {
+                    teased++;
+                    Assert.That(attempts[0].Hit, Is.False, $"seed {cfg.Seed}: a tease never lands");
+                    Assert.That(r.Events.Any(e => e.Type == MatchEventType.FinisherTease && e.Tick == attempts[0].Tick), Is.True);
+                    Assert.That(r.Events.Any(e => IsEnd(e) && e.Tick == attempts[0].Tick), Is.False);
+                }
+                else if (attempts.Count == 1 && !r.SurpriseFinish)
+                {
+                    won++;
+                    Assert.That(attempts[0].Hit, Is.True);
+                    Assert.That(r.Ticks, Is.GreaterThanOrEqualTo(Balance.MinMatchTicks), $"seed {cfg.Seed}: never early");
+                }
             }
-            Assert.That(teases, Is.EqualTo(1500));
+            Assert.That(won / (double)n, Is.InRange(0.25, 0.40));
+            Assert.That(teased / (double)n, Is.InRange(0.5, 0.65));
         }
 
         [Test]

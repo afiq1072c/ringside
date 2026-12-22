@@ -181,6 +181,7 @@ namespace Ringside.Presentation
             _signatureActor = e.Actor;
             _signatureName = name;
             _signatureAnim = SignatureMoves.AnimFor(name, w != null ? w.Archetype : Archetype.Powerhouse);
+            _hud.HideCaption(); // the last move's label goes: this is the picture now
             _hud.Banner(name.ToUpperInvariant() + "!", "SIGNATURE  ·  " + (w?.Name ?? _commentator.Context.NameOf(e.Actor)), new Color(1f, 0.6f, 0.2f), Real(1.1f));
         }
 

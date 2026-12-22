@@ -139,7 +139,7 @@ namespace Ringside.Tests
                 var firstFinisher = r.Events.FirstOrDefault(e => e.Type == MatchEventType.Move && e.MoveName == MoveCatalog.FinisherMoveId);
                 if (firstFinisher != null && !firstFinisher.Hit) Assert.That(block, Is.Not.Null, "a blocked finisher is answered by a named move");
             }
-            Assert.That(blocks / (double)n, Is.InRange(1.0, 2.5), "finishers are blocked 1-2 times before one lands");
+            Assert.That(blocks / (double)n, Is.InRange(0.6, 2.0), "about a third of the first finishers land; the rest are blocked once or twice");
         }
 
         [Test]

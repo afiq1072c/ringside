@@ -32,7 +32,13 @@ namespace Ringside.Presentation
             _line.style.unityTextOutlineColor = UiKit.Ink;
             _line.style.unityTextOutlineWidth = 2;
             _line.style.marginTop = 4;
-            _box.Add(_title); _box.Add(bar); _box.Add(_line);
+            // a dark plate: the hold can be up by the back ropes, where orange text is lost in the crowd
+            var plate = UiKit.Column(Align.Center);
+            plate.style.backgroundColor = new Color(0.05f, 0.04f, 0.08f, 0.86f);
+            plate.style.paddingLeft = 28; plate.style.paddingRight = 28; plate.style.paddingTop = 6; plate.style.paddingBottom = 10;
+            plate.style.minWidth = 460; // it keeps its width while the line under the meter changes
+            plate.Add(_title); plate.Add(bar); plate.Add(_line);
+            _box.Add(plate);
             _box.pickingMode = PickingMode.Ignore;
             root.Add(_box);
         }
