@@ -176,10 +176,10 @@ namespace Ringside.UI
             // ---- stats + numbers side by side
             var two = UiKit.Row(); two.style.alignItems = Align.FlexStart; two.style.flexWrap = Wrap.NoWrap;
             var sc = UiKit.Card(UiKit.Paper, 14); sc.style.flexGrow = 1; sc.style.marginRight = 10;
-            sc.Add(UiKit.Section("Stats (tier cap " + Balance.TrainStatCap[p.Tier] + ")"));
+            sc.Add(UiKit.Section("Stats (now / your cap)"));
             foreach (StatType st in Enum.GetValues(typeof(StatType)))
             {
-                var bar = UiKit.Bar(UiFormat.StatName(st), p.Stat(st) / 100f, UiFormat.StatColor(st), 180, p.Stat(st).ToString());
+                var bar = UiKit.Bar(UiFormat.StatName(st), p.Stat(st) / 100f, UiFormat.StatColor(st), 180, p.Stat(st) + " / " + CareerManager.TrainCap(S, st));
                 bar.tooltip = UiFormat.StatName(st) + ": " + StatTip(st);
                 _statBars[st] = bar;
                 sc.Add(bar);
@@ -459,19 +459,19 @@ namespace Ringside.UI
             if (header != null) page.Add(header);
 
             var tc = UiKit.Card(UiKit.Paper, 16);
-            tc.Add(UiKit.Section("Train a stat (cost " + UiFormat.Money(Balance.TrainCost[p.Tier]) + ", cap " + CareerManager.TrainCap(S) + (C.CoachWeeksLeft > 0 ? " with your coach)" : " at this tier)")));
+            tc.Add(UiKit.Section("Train a stat (cost " + UiFormat.Money(Balance.TrainCost[p.Tier]) + )" + (C.CoachWeeksLeft > 0 ? " · caps raised by your coach" : "")));
             if (C.IsInjured) tc.Add(UiKit.Text("Injured: no training until you've healed. Rest or rehab.", 16, UiKit.Red, true));
             foreach (StatType st in Enum.GetValues(typeof(StatType)))
             {
                 int gain = UiFormat.TrainPreview(S, st, out int cap, out bool broke, out bool diminishing);
                 int cur = p.Stat(st);
                 var r = UiKit.Row(); r.style.flexWrap = Wrap.NoWrap;
-                var bar = UiKit.Bar(UiFormat.StatName(st), cur / 100f, UiFormat.StatColor(st), 200, cur.ToString());
+                var bar = UiKit.Bar(UiFormat.StatName(st), cur / 100f, UiFormat.StatColor(st), 200, cur + " / " + cap);
                 bar.style.flexShrink = 0;
                 bar.tooltip = UiFormat.StatName(st) + ": " + StatTip(st);
                 _statBars[st] = bar;
                 r.Add(bar);
-                string preview = cur >= cap ? "At the tier cap" : "→ " + (cur + gain) + "  (+" + gain + ")" + (diminishing ? "  diminishing returns" : "") + (broke ? "  (can't afford the gym: smaller gain)" : "");
+                string preview = cur >= cap ? "At your cap" : "→ " + (cur + gain) + "  (+" + gain + ")" + (diminishing ? "  diminishing returns" : "") + (broke ? "  (can't afford the gym: smaller gain)" : "");
                 var pl = UiKit.Text(preview, 15, diminishing || broke || cur >= cap ? UiKit.Orange : UiKit.Green, true);
                 pl.style.flexGrow = 1; pl.style.flexShrink = 1; pl.style.minWidth = 0; pl.style.marginLeft = 10; pl.style.marginRight = 8;
                 r.Add(pl);

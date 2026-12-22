@@ -257,7 +257,7 @@ namespace Ringside.Career
             }
             if (!IsInjured)
                 foreach (StatType st in Enum.GetValues(typeof(StatType)))
-                    l.Add(new CareerAction { Type = CareerActionType.Train, Stat = st, Label = "Train " + st, Description = p.Stat(st) + " (cap " + TrainCap(_s) + ")" });
+                    l.Add(new CareerAction { Type = CareerActionType.Train, Stat = st, Label = "Train " + st, Description = p.Stat(st) + " (cap " + TrainCap(_s, st) + ")" });
             l.Add(new CareerAction { Type = CareerActionType.Rest, Label = "Rest", Description = "Recover wear, no match this week." });
             l.Add(new CareerAction { Type = CareerActionType.Rehab, Label = "Rehab", Description = "Heal injuries faster, clears injury stat penalty." });
             l.Add(new CareerAction { Type = CareerActionType.Presence, Label = "Presence", Description = "Promo work: a little Charisma and popularity." });
@@ -539,8 +539,8 @@ namespace Ringside.Career
             if (_s.Player.FallsThisWrestler >= 1 && CanTakeProtege()) return CareerAction.TakeProtege();
             StatType weakest = StatType.Power; int lo = int.MaxValue;
             foreach (StatType st in Enum.GetValues(typeof(StatType)))
-                if (p.Stat(st) < lo) { lo = p.Stat(st); weakest = st; }
-            if (lo >= TrainCap(_s)) return CareerAction.Presence();
+                if (p.Stat(st) < TrainCap(_s, st) && p.Stat(st) < lo) { lo = p.Stat(st); weakest = st; }
+            if (lo == int.MaxValue) return CareerAction.Presence();
             return CareerAction.Train(weakest);
         }
 
@@ -623,7 +623,7 @@ namespace Ringside.Career
         void DoTrain(StatType st)
         {
             var p = _s.Player;
-            int cap = TrainCap(_s);
+            int cap = TrainCap(_s, st);
             int cur = p.Stat(st);
             int cost = Balance.TrainCost[p.Tier];
             int gain = TrainBase(_s);
@@ -641,7 +641,7 @@ namespace Ringside.Career
         void DoPresence(Random rng)
         {
             var p = _s.Player;
-            p.Charisma = Math.Min(Math.Max(p.Charisma, Balance.TrainStatCap[p.Tier]), p.Charisma + Balance.PresenceCharismaGain);
+            p.Charisma = Math.Min(Math.Max(p.Charisma, Balance.ArchetypeCap(p.Tier, (int)p.Archetype, (int)StatType.Charisma)), p.Charisma + Balance.PresenceCharismaGain);
             AddPopularity(Balance.PresencePopularityGain + rng.Next(Balance.PresencePopularityRng + 1));
             // Promo callout: heat on the hottest rivalry.
             RivalryRecord hot = null;

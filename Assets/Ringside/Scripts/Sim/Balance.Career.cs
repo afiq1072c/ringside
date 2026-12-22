@@ -22,6 +22,21 @@ namespace Ringside
         public static readonly int[] OpponentStatSpread = { 16, 8, 7, 6 };
         /// <summary>Training soft cap per tier (tier-gated training).</summary>
         public static readonly int[] TrainStatCap = { 60, 72, 86, 99 };
+        /// <summary>How far under the tier's cap each type tops out, so the types end up different. Rows in Archetype
+        /// order; columns Power, Speed, Toughness, Charisma, Stamina. Every row gives up the same total.</summary>
+        public static readonly int[][] ArchetypeCapPenalty =
+        {
+            new[] { 0, 15, 0, 0, 8 },  // Powerhouse: slow, tires
+            new[] { 8, 0, 0, 15, 0 },  // Technician: not a talker or a bruiser
+            new[] { 15, 0, 8, 0, 0 },  // High-Flyer: light and breakable
+            new[] { 0, 0, 15, 0, 8 },  // Showman: soft, tires
+        };
+        /// <summary>Share of that penalty in force at each tier: nothing at the start, all of it at the top, so the
+        /// types grow apart as the career goes on and the early weeks are unchanged.</summary>
+        public static readonly double[] ArchetypeCapPenaltyByTier = { 0, 0.33, 0.66, 1 };
+        /// <summary>The most this type can train one stat at this tier.</summary>
+        public static int ArchetypeCap(int tier, int archetype, int stat) =>
+            TrainStatCap[tier] - (int)System.Math.Round(ArchetypeCapPenalty[archetype][stat] * ArchetypeCapPenaltyByTier[tier]);
         public const int StatMin = 1;
         public const int StatMax = 100;
         /// <summary>Tier crowd 0..100 (fed into hype avg popularity and crowd investment).</summary>

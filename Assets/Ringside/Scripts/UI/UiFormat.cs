@@ -157,7 +157,7 @@ namespace Ringside.UI
         public static int TrainPreview(CareerSave s, StatType st, out int cap, out bool broke, out bool diminishing)
         {
             var p = s.Player;
-            cap = CareerManager.TrainCap(s);
+            cap = CareerManager.TrainCap(s, st);
             int cur = p.Stat(st);
             int cost = Balance.TrainCost[Mathf.Clamp(p.Tier, 0, Balance.TrainCost.Length - 1)];
             int gain = CareerManager.TrainBase(s);

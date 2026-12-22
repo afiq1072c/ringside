@@ -22,7 +22,7 @@ namespace Ringside.Career
             // Turning up worn out, or without having trained lately, impresses nobody.
             if (p.Wear >= Balance.ChosenBookingMaxWear || _s.LastTrainedWeek < 0 || _s.Week - _s.LastTrainedWeek > Balance.ChosenBookingTrainedWithin) return;
             var st = MostUsedStat(result);
-            int cur = p.Stat(st), gain = Math.Min(Balance.ChosenBookingStatGain, Math.Max(0, TrainCap(_s) - cur));
+            int cur = p.Stat(st), gain = Math.Min(Balance.ChosenBookingStatGain, Math.Max(0, TrainCap(_s, st) - cur));
             p.SetStat(st, cur + gain);
             AddPopularity(Balance.ChosenBookingPopularity);
             AddPrestige(Balance.ChosenBookingPrestige);

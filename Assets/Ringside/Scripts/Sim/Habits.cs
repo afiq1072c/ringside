@@ -33,26 +33,26 @@ namespace Ringside.Sim
             return d;
         }
 
-        /// <summary>By Situation, then by choice. Choice 0 is always "his own way" (no change).</summary>
+        /// <summary>By Situation, then by choice. Choice 0 is always "own way" (no change).</summary>
         public static readonly Habit[][] Options =
         {
             new[]
             {
-                new Habit { Name = "His own way", Sight = "Fights as his style does." },
-                new Habit { Name = "Show off", Sight = "Plays to the crowd while he is on top.", Lean = Moves(5.0, "Taunt", "Corner Chops") },
+                new Habit { Name = "Own way", Sight = "Fights in the usual style." },
+                new Habit { Name = "Show off", Sight = "Plays to the crowd while on top.", Lean = Moves(5.0, "Taunt", "Corner Chops") },
                 new Habit { Name = "Keep them down", Sight = "Stomps and works the mat.", Lean = Moves(3.0, "Stomp", "Elbow Drop", "Headlock Takeover", "Side Headlock") },
                 new Habit { Name = "Go for the kill", Sight = "Throws the big moves early and often.", BigMoves = 1.9 },
             },
             new[]
             {
-                new Habit { Name = "His own way", Sight = "Fights as his style does." },
+                new Habit { Name = "Own way", Sight = "Fights in the usual style." },
                 new Habit { Name = "Slug it out", Sight = "Comes back swinging.", Lean = Moves(2.8, "Punch", "Forearm", "Kick", "Corner Chops") },
                 new Habit { Name = "Tie them up", Sight = "Grabs a hold to slow things down.", Lean = Moves(2.8, "Grapple", "Wristlock", "Side Headlock", "Headlock Takeover", "Waistlock", "Arm Wringer") },
                 new Habit { Name = "Gamble", Sight = "Risks a big move to turn it around.", BigMoves = 2.0 },
             },
             new[]
             {
-                new Habit { Name = "His own way", Sight = "Fights as his style does." },
+                new Habit { Name = "Own way", Sight = "Fights in the usual style." },
                 new Habit { Name = "Bring the big ones", Sight = "Slams, dives and bombs down the stretch.", BigMoves = 1.9 },
                 new Habit { Name = "Look for the hold", Sight = "Works a limb and may end it by submission.", HoldFinish = 0.45,
                             Lean = Moves(2.0, "Wristlock", "Arm Wringer", "Drop Toe Hold", "Side Headlock", "Headlock Takeover") },
@@ -60,7 +60,7 @@ namespace Ringside.Sim
             },
         };
 
-        /// <summary>The choice in force for a situation; anything out of range counts as "his own way".</summary>
+        /// <summary>The choice in force for a situation; anything out of range counts as "own way".</summary>
         public static Habit Of(int[] picks, Situation s)
         {
             int i = picks != null && (int)s < picks.Length ? picks[(int)s] : 0;
