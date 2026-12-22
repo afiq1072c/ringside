@@ -63,9 +63,14 @@ namespace Ringside.Career
             string path = PathFor(slot);
             string tmp = path + ".tmp";
             File.WriteAllText(tmp, _ser.Serialize(save));
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(tmp, path);
+            // Swap in one step: deleting first would leave no save at all if the game died in between.
+            if (File.Exists(path)) File.Replace(tmp, path, null);
+            else File.Move(tmp, path);
         }
+
+        /// <summary>A real career, not an empty or unrelated file that happens to parse.</summary>
+        public static bool IsUsable(CareerSave s) =>
+            s != null && s.Player != null && !string.IsNullOrEmpty(s.CareerId) && s.World != null && s.World.Roster.Count > 0;
 
         public CareerSave Load(string slot) => LoadFile(PathFor(slot));
 
@@ -130,6 +135,14 @@ namespace Ringside.Career
             {
                 string name = Path.GetFileNameWithoutExtension(f);
                 if (name.Contains(".bak")) continue;
+                l.Add(new SaveSlotInfo { Slot = name, Path = f, LastWrite = File.GetLastWriteTimeUtc(f), BackupCount = BackupCount(name) });
+            }
+            // A career whose main file is gone still shows, so its backups can be loaded.
+            foreach (var f in Directory.GetFiles(_dir, "*.bak*" + Extension))
+            {
+                string name = Path.GetFileNameWithoutExtension(f);
+                name = name.Substring(0, name.IndexOf(".bak", StringComparison.Ordinal));
+                if (File.Exists(PathFor(name)) || l.Exists(x => x.Slot == name)) continue;
                 l.Add(new SaveSlotInfo { Slot = name, Path = f, LastWrite = File.GetLastWriteTimeUtc(f), BackupCount = BackupCount(name) });
             }
             l.Sort((a, b) => b.LastWrite.CompareTo(a.LastWrite));

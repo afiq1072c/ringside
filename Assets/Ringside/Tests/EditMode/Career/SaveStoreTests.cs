@@ -38,6 +38,23 @@ namespace Ringside.Tests.Career
         }
 
         [Test]
+        public void MissingMainFile_StillListsSlotFromBackups_AndBlankSaveIsRejected()
+        {
+            var store = new SaveStore(_dir, CareerTestUtil.Json);
+            var cm = CareerManager.NewCareer(CareerTestUtil.Options(333));
+            store.Save("slot1", cm.Save);
+            store.Backup("slot1");
+            store.Save("slot1", cm.Save); // overwriting an existing file
+            File.Delete(store.PathFor("slot1"));
+
+            var slots = store.ListSlots();
+            Assert.That(slots.Count, Is.EqualTo(1));
+            Assert.That(slots[0].Slot, Is.EqualTo("slot1"));
+            Assert.That(SaveStore.IsUsable(store.LoadBackup("slot1", 1)), Is.True);
+            Assert.That(SaveStore.IsUsable(new CareerSave()), Is.False);
+        }
+
+        [Test]
         public void Migration_HookRunsPerVersionStep()
         {
             var store = new SaveStore(_dir, CareerTestUtil.Json);
