@@ -147,6 +147,10 @@ namespace Ringside.EditorTools
                     break;
                 case "refresh": Refresh(); UnityEditor.Compilation.CompilationPipeline.RequestScriptCompilation(); break;
                 case "build": BuildMenu.Build(); break;
+                case "run-build": // start the built game, with its log where the hook can read it
+                    System.Diagnostics.Process.Start(System.IO.Path.GetFullPath("Builds/Windows/Red Boots.exe"),
+                        "-logFile \"" + System.IO.Path.GetFullPath("Temp/redboots-player.log") + "\"");
+                    break;
                 case "stop": Stop(); break;
                 case "remote": PlayerPrefs.SetInt(Ringside.UI.Autoplayer.RemoteKey, 1); Run(10); break;
                 case "backup-saves": BackupSaves(); break;
