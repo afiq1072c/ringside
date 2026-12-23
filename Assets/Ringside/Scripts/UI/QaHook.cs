@@ -20,7 +20,7 @@ namespace Ringside.UI
     /// <summary>
     /// Editor-only playtest commands for play mode started with "play", sent through Temp/ringside-cmd.txt:
     /// click TEXT | advance | key esc|enter|space|left|right|up|down | list | burst COUNT MS NAME | timescale N | weeks N |
-    /// match singles|tag|title|2of3|hardcore|ironman|countout|dq TIER [poster] | scene ID|off. Output in Temp/ringside-qa/.
+    /// match singles|tag|title|2of3|hardcore|ironman|countout|dq|sub TIER [poster] | scene ID|off. Output in Temp/ringside-qa/.
     /// </summary>
     public sealed class QaHook : MonoBehaviour
     {
@@ -200,10 +200,10 @@ namespace Ringside.UI
             if (kind == "2of3") cfg.Stipulation = MatchStipulation.TwoOutOfThreeFalls;
             if (kind == "hardcore") cfg.Stipulation = MatchStipulation.Hardcore;
             if (kind == "ironman") cfg.Stipulation = MatchStipulation.IronMan;
-            if (kind == "countout" || kind == "dq")
+            if (kind == "countout" || kind == "dq" || kind == "sub")
             {
                 // About 1 match in 25 ends this way: search the seeds for one.
-                var want = kind == "dq" ? FinishType.Disqualification : FinishType.CountOut;
+                var want = kind == "dq" ? FinishType.Disqualification : kind == "sub" ? FinishType.Submission : FinishType.CountOut;
                 int found = -1;
                 for (int i = 1; i <= 2000 && found < 0; i++)
                     if (new MatchSimulator(cfg.WithSeed(i)).RunToEnd().FinishType == want) found = i;
