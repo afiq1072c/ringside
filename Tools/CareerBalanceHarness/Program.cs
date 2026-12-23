@@ -17,6 +17,8 @@ namespace Ringside.Tools
     /// </summary>
     public static class Program
     {
+        static readonly int[] Finishes = new int[Enum.GetValues(typeof(FinishType)).Length]; static int TitlesOnATechnicality;
+
         sealed class Run
         {
             public Archetype Arch; public Difficulty Diff; public int Seed; public int Weeks;
@@ -70,6 +72,7 @@ namespace Ringside.Tools
             double interesting = 0.15 + 0.5 * policy.NextDouble();   // how often this player takes the non-safe fall option
             var opts = new CareerOptions
             {
+                SimOverride = cfg => { var r = new MatchSimulator(cfg).RunToEnd(); Finishes[(int)r.FinishType]++; if (cfg.Stakes == Stakes.Title && r.FinishType >= FinishType.CountOut) TitlesOnATechnicality++; return r; },
                 Seed = seed, Difficulty = diff, Name = "Test " + seed, Archetype = arch, Hometown = "Scranton",
                 FallPolicy = fe => fe.Type == FallCycleType.TorchPass
                     ? (policy.NextDouble() < 0.5 ? 0 : (policy.NextDouble() < 0.5 ? 1 : 2))
@@ -222,6 +225,7 @@ namespace Ringside.Tools
             foreach (var r in runs.Where(r => r.FirstReach[3] < 0 || r.LongestStallWeeks > 250)) P($"  STUCK seed {r.Seed} {r.Arch} {r.Diff}: first reach T1/T2/T3 {r.FirstReach[1]}/{r.FirstReach[2]}/{r.FirstReach[3]} longest stall {r.LongestStallWeeks} | end {r.StuckInfo}");
             P(""); P("== Results ==");
             P($"  win rate {runs.Sum(r => r.Wins) * 100.0 / Math.Max(1, runs.Sum(r => r.Matches)):0.0}%  avg stars {runs.Average(r => r.AvgStars):0.00}  titles won/career {runs.Average(r => r.TitleWins):0.0}  defenses {runs.Average(r => r.TitleDefenses):0.0}  injuries/career {runs.Average(r => r.Injuries):0.0}");
+            P("  finishes: " + string.Join(", ", Finishes.Select((n, k) => $"{(FinishType)k} {n * 100.0 / Math.Max(1, Finishes.Sum()):0.0}%")) + $"  (title matches by count-out or DQ: {TitlesOnATechnicality})");
             P($"  Tier 3 matches that are not a plain weekly show: {runs.Sum(r => r.T3Featured) * 100.0 / Math.Max(1, runs.Sum(r => r.T3Matches)):0}%   weeks between featured matches p50/p90/p99: {Pct(runs.SelectMany(r => r.FeaturedGaps).Select(x => (double)x), .5, .9, .99)}");
             {
                 int tm = runs.Sum(r => r.MatchCount);

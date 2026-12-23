@@ -224,6 +224,43 @@ namespace Ringside.StageCheck
             Assert.That(wrong, Is.Empty);
         }
 
+        static object Field(MatchDirector d, string name) => typeof(MatchDirector).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(d);
+
+        /// <summary>The first match (from <paramref name="from"/>) the runner stages that ends this way.</summary>
+        static int SeedEnding(FinishType type, int from = 1)
+        {
+            for (int s = from; ; s++) if (new MatchSimulator(StageRunner.Config(s)).RunToEnd().FinishType == type) return s;
+        }
+
+        [Test]
+        public void CountOutAndDisqualification_AreCalledOnScreen()
+        {
+            StageRunner.LoadArt();
+            foreach (var (type, call) in new[] { (FinishType.CountOut, "COUNTED OUT!"), (FinishType.Disqualification, "DISQUALIFIED!") })
+            {
+                int seed = SeedEnding(type);
+                StageLog.Lines.Clear();
+                var problems = new List<string>();
+                bool chair = false; int highest = 0;
+                StageRunner.OnFrame = (d, f) =>
+                {
+                    foreach (var c in (SpriteRenderer[])Field(d, "_chairs")) chair |= c != null && c.enabled;
+                    highest = Math.Max(highest, ((PixelRefCount)Field(d, "_refCount")).Count);
+                };
+                var jumps = StageRunner.Play(seed, false, problems, out _);
+                StageRunner.OnFrame = null;
+                if (type == FinishType.CountOut) Assert.That(highest, Is.EqualTo(Balance.CountOutLimit), "the ten is shown");
+                else Assert.That(chair, Is.True, "the chair is in his hands");
+                TestContext.WriteLine($"{type}: seed {seed}");
+                Assert.That(jumps, Is.Empty, string.Join("\n", jumps.Select(j => j.Kind + j.Detail)));
+                Assert.That(problems, Is.Empty, string.Join("\n", problems));
+                var banners = StageLog.Lines.Where(l => l.Kind == "banner").Select(l => l.Text).ToList();
+                int at = banners.FindIndex(b => b.StartsWith(call));
+                Assert.That(at, Is.GreaterThanOrEqualTo(0), $"{type}: " + string.Join(" / ", banners));
+                Assert.That(banners.Skip(at + 1).Any(b => b.StartsWith("WINNER!")), Is.True, "and then the winner");
+            }
+        }
+
         [Test, Explicit]
         public void Script()
         {

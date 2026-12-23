@@ -187,6 +187,7 @@ namespace Ringside.Presentation
         {
             Teardown();
             _cfg = cfg;
+            _steelOut = cfg.Stipulation == MatchStipulation.Hardcore;
             _opts = opts;
             _skipRequested = false;
             _scripted = false;
@@ -541,9 +542,10 @@ namespace Ringside.Presentation
             SyncHardcore();
             var winner = View(r.WinnerSlot); var loser = View(r.LoserSlot);
             loser?.Core.SetPose(PoseNames.Down);
+            PlaceIrregularLoser(r, loser);
             winner?.Core.Play(Db.Moves.Move("Celebrate"));
             PlaceRefereeWithWinner(winner);
-            foreach (var l in _commentator.LinesFor(LastEvents(r, 4), _sim.CurrentCrowd, null, 1)) _hud.AddCommentary(l.Text);
+            foreach (var l in _commentator.LinesFor(LastEvents(r, 6), _sim.CurrentCrowd, null, 1)) _hud.AddCommentary(l.Text);
             _audio.RingBell();
             _arena.Pop(1f);
             _arena.Ovation(10f); // the whole house on its feet for the finish
@@ -624,7 +626,7 @@ namespace Ringside.Presentation
             _beatFrames = _highlightMode ? 0 : Mathf.RoundToInt((float)_pacer.BeatFor(_sim.CurrentTick) * Balance.AnimFramesPerSecond);
             FrameTickShot(events);
 
-            MatchEvent main = null, counter = null, nearFall = null, kickout = null, end = null, hotTag = null, doubleTeam = null, fall = null, fallStart = null, timeUp = null, overtime = null, pinSave = null;
+            MatchEvent main = null, counter = null, nearFall = null, kickout = null, end = null, hotTag = null, doubleTeam = null, fall = null, fallStart = null, timeUp = null, overtime = null, pinSave = null, noFall = null;
             foreach (var e in events)
             {
                 switch (e.Type)
@@ -634,6 +636,7 @@ namespace Ringside.Presentation
                     case MatchEventType.NearFall: if (nearFall == null) nearFall = e; break;
                     case MatchEventType.Kickout: if (kickout == null) kickout = e; break;
                     case MatchEventType.Pin: case MatchEventType.Submission: end = e; break;
+                    case MatchEventType.CountOut: case MatchEventType.Disqualification: noFall = e; break;
                     case MatchEventType.PinSave: pinSave = e; break;
                     case MatchEventType.Fall: fall = e; break;
                     case MatchEventType.TimeLimit: timeUp = e; break;
@@ -706,6 +709,7 @@ namespace Ringside.Presentation
                 }
                 _pinSave = pinSave;
             }
+            if (noFall != null) { yield return IrregularSequence(noFall); yield break; } // MatchDirector.Irregular
             if (end != null) { yield return PinSequence(end, nearFall != null); SyncFallScore(); yield break; }
             if (fall != null) yield return FallSequence(fall);
             if (timeUp != null) { yield return TimeLimitSequence(timeUp); yield break; }

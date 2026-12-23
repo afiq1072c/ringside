@@ -99,7 +99,7 @@ namespace Ringside.Sim
                 {
                     case MatchEventType.NearFall: case MatchEventType.Kickout: case MatchEventType.Pin: case MatchEventType.Submission:
                     case MatchEventType.Fall: case MatchEventType.FallStart: case MatchEventType.TimeLimit: case MatchEventType.Overtime:
-                    case MatchEventType.PinSave: case MatchEventType.MatchEnd:
+                    case MatchEventType.PinSave: case MatchEventType.MatchEnd: case MatchEventType.CountOut: case MatchEventType.Disqualification:
                     case MatchEventType.Finisher: case MatchEventType.FinisherTease: case MatchEventType.Signature:
                     case MatchEventType.Tag: case MatchEventType.HotTag: case MatchEventType.NearTag: case MatchEventType.DoubleTeam:
                     case MatchEventType.CutOff: case MatchEventType.FireUp: case MatchEventType.HopeSpot: case MatchEventType.FightingSpirit:

@@ -182,6 +182,7 @@ namespace Ringside.Presentation
                         if (_cfg.Stipulation == MatchStipulation.Hardcore) break; // no count-outs: nothing to count
                         _ref?.OutsideCount((int)e.Value, OutsideX());
                         if (e.Value >= Balance.PixelRefCountHotFrom) _audio.Pop(0.3f);
+                        if (e.Detail == MatchSimulator.CountedAlone) yield return CountedAlone(View(e.Actor), (int)e.Value); // MatchDirector.Irregular
                         break;
                     case MatchEventType.RollOut:
                         yield return RollOut(View(e.Actor));
@@ -216,6 +217,7 @@ namespace Ringside.Presentation
             if (returners.Count > 0)
             {
                 yield return SlideBackIn(returners);
+                if (events.Exists(e => e.Type == MatchEventType.ReturnToRing && e.Detail == MatchSimulator.CountedAlone)) yield break; // the count goes on for the other man
                 _refCount?.Show(0);
                 _ref?.Watch();
             }
@@ -337,8 +339,11 @@ namespace Ringside.Presentation
             ex.Tag = info;
             if (landed && PixelGrapplePairs.IsGrappleMove(seq)) LockGrapple(info);
 
+            bool stays = spot.Detail == MatchSimulator.CountedAlone;
+            if (stays) yield return StayDown(d); // he does not get up from this one
             yield return WaitUntilIdle(a.Core, 3f);
             yield return WaitPaths(a, d);
+            if (stays) yield break;
             if (landed) yield return WaitUntilIdle(d.Core, 1.2f);
             if (dive) { SetBounds(a); if (!landed) SetBounds(d); }
 

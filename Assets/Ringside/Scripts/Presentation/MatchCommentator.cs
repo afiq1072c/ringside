@@ -42,7 +42,7 @@ namespace Ringside.Presentation
                 case MatchEventType.MatchEnd: return 99;
                 case MatchEventType.Fall: return 98;
                 case MatchEventType.FallStart: return 72;
-                case MatchEventType.TimeLimit: return 100;
+                case MatchEventType.TimeLimit: case MatchEventType.CountOut: case MatchEventType.Disqualification: return 100;
                 case MatchEventType.Overtime: return 97;
                 case MatchEventType.Blood: return 74;
                 case MatchEventType.Weapon: return 73;
@@ -82,6 +82,7 @@ namespace Ringside.Presentation
             foreach (var e in events)
             {
                 if (e.Type != MatchEventType.Counter && Priority(e.Type) >= 55) return true;
+                if (e.Detail == MatchSimulator.CountedAlone) return true; // one man is being counted out
                 if (e.Type == MatchEventType.Interaction && e.Hit && MoveCatalog.ByName(e.MoveName) is MoveDef mv && mv.IsBig) return true;
             }
             return false;
@@ -178,6 +179,8 @@ namespace Ringside.Presentation
                 case MatchEventType.Fall: return e.Detail == "submission" ? Pick($"{t} taps! {a} takes the fall!") : Pick($"Three! {a} takes the fall!");
                 case MatchEventType.FallStart: return Pick("And we go again!");
                 case MatchEventType.TimeLimit: return Pick($"Time! {a} wins on falls!");
+                case MatchEventType.CountOut: return Pick($"Ten! {t} is counted out! {a} wins!");
+                case MatchEventType.Disqualification: return Pick($"{t} is disqualified! {a} wins!");
                 case MatchEventType.Overtime: return Pick("Level at time: sudden death!");
                 case MatchEventType.Weapon: return Pick($"{a} has a weapon!");
                 case MatchEventType.Blood: return Pick($"{a} is busted open!");

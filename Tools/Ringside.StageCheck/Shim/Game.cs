@@ -142,8 +142,9 @@ namespace Ringside.Presentation
     public sealed class PixelRefCount
     {
         public static PixelRefCount Build(Transform parent, Transform camera) => new PixelRefCount();
-        public void Show(int count) { }
-        public void Hide() { }
+        public int Count { get; private set; }
+        public void Show(int count) => Count = count;
+        public void Hide() => Count = 0;
         public void FrameTick() { }
     }
 

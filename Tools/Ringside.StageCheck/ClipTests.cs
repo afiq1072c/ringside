@@ -74,6 +74,17 @@ namespace Ringside.StageCheck
                     if (!set.TryGetValue(view.CurrentSprite, out var canvas)) set[view.CurrentSprite] = canvas = PixelWrestlerPainter.Paint(Looks[slot], view.CurrentSprite);
                     sc.Actors.Add(new Scene.Actor { Sprite = canvas, Sx = (float)Math.Round(x), Sy = (float)Math.Round(y) - view.Lift, ShadowY = (float)Math.Round(y), Flip = view.Facing < 0, Shadow = true, Order = view.SortingBase, Front = view.SortingBase > 500 });
                 }
+                for (int k = 0; k < 4; k++)
+                {
+                    var chair = ((SpriteRenderer[])Get(director, "_chairs"))[k];
+                    var v = ((IList)Get(director, "_views"))[k];
+                    if (chair == null || !chair.enabled || v == null) continue;
+                    var anim = (PoseAnimator)Get(v, "Anim");
+                    bool swinging = anim.Pixel.CurrentSprite == PixelPosesExtra.ChairWindup || anim.Pixel.CurrentSprite == PixelPosesExtra.ChairSwing;
+                    var steel = swinging ? PixelHardcorePainter.ChairInHands(anim.Pixel.CurrentSprite, out _, out _) : PixelHardcorePainter.ChairFolded();
+                    var at = anim.transform.localPosition + chair.transform.localPosition;
+                    sc.Actors.Add(new Scene.Actor { Sprite = steel, Sx = (float)Math.Round(PixelLayout.ScreenX(at.x)), Sy = (float)Math.Round(PixelLayout.ScreenY(at.y)), Flip = anim.Facing < 0, Order = chair.sortingOrder, Front = chair.sortingOrder > 500 });
+                }
                 var root = (Transform)Get(director, "_refRoot");
                 if (root != null)
                 {
@@ -105,6 +116,20 @@ namespace Ringside.StageCheck
                         int o = (py * w + px) * 3;
                         buf[o] = p.R; buf[o + 1] = p.G; buf[o + 2] = p.B;
                     }
+                }
+                int count = ((PixelRefCount)Get(director, "_refCount")).Count;
+                if (count > 0)
+                {
+                    var g = PixelGlyphs.Paint(count + "!", Balance.PixelRefCountScale, count >= Balance.PixelRefCountHotFrom ? Rgba.Hex(0xF04438) : Rgba.Hex(0xF4F4F8), Rgba.Hex(0x140E1C));
+                    int gx = (w - g.Width * scale) / 2, gy = Balance.PixelRefCountY * scale;
+                    for (int py = Math.Max(0, gy); py < Math.Min(h, gy + g.Height * scale); py++)
+                        for (int px = Math.Max(0, gx); px < Math.Min(w, gx + g.Width * scale); px++)
+                        {
+                            var p = g.Pixels[(py - gy) / scale * g.Width + (px - gx) / scale];
+                            if (p.A == 0) continue;
+                            int o = (py * w + px) * 3;
+                            buf[o] = p.R; buf[o + 1] = p.G; buf[o + 2] = p.B;
+                        }
                 }
                 ff.StandardInput.BaseStream.Write(buf, 0, buf.Length);
             };

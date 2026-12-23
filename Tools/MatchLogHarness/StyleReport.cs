@@ -126,9 +126,9 @@ namespace Ringside.Tools
                     }
                     var cfg = MatchConfig.Singles(Gen(), Gen(), tier, 71000 + tier * n + i);
                     var r = new MatchSimulator(cfg).RunToEnd();
-                    var end = r.Events.Last(e => e.Type == MatchEventType.Pin || e.Type == MatchEventType.Submission);
+                    var end = r.Events.Last(e => MatchEventTypes.IsFinish(e.Type));
                     bool fin = r.Events.Any(e => e.Type == MatchEventType.Finisher && e.Tick == end.Tick);
-                    string how = end.Type == MatchEventType.Submission ? "submission" : fin ? "finisher pin" : "other pin";
+                    string how = end.Type == MatchEventType.CountOut ? "count-out" : end.Type == MatchEventType.Disqualification ? "disqualification" : end.Type == MatchEventType.Submission ? "submission" : fin ? "finisher pin" : "other pin";
                     ends[how] = ends.TryGetValue(how, out int c) ? c + 1 : 1;
                     var w = byWinner[(r.WinnerSlot < 2 ? cfg.TeamA : cfg.TeamB)[0].Archetype];
                     w[how] = w.TryGetValue(how, out c) ? c + 1 : 1;

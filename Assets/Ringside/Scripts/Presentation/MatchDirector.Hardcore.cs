@@ -23,6 +23,7 @@ namespace Ringside.Presentation
         bool _tableBreaking, _finishThroughTable;
         WrestlerView _armed; // fetched a chair and has not swung it yet
         int _stains;
+        bool _steelOut; // a hardcore match, or a man has gone for a chair in a normal one
 
         static Sprite HardcoreSprite(string key, System.Func<PixelCanvas> paint)
         {
@@ -45,7 +46,7 @@ namespace Ringside.Presentation
         /// <summary>Every frame, after the bodies are placed: the folded chair follows the hands while it is being swung.</summary>
         void ApplyWeapons()
         {
-            if (!_pixel || _cfg == null || _cfg.Stipulation != MatchStipulation.Hardcore) return;
+            if (!_pixel || _cfg == null || !_steelOut) return;
             for (int i = 0; i < 4; i++)
             {
                 var v = _views[i];
@@ -112,6 +113,7 @@ namespace Ringside.Presentation
         {
             for (int i = 0; i < 4; i++) { _chairs[i] = null; _chairShown[i] = null; }
             _table = null; _floorChair = null; _armed = null; _tableBreaking = false; _finishThroughTable = false; _stains = 0;
+            _steelOut = false;
         }
 
         void ShowTable(bool broken, float x)
@@ -143,6 +145,7 @@ namespace Ringside.Presentation
             foreach (var e in events)
             {
                 if (e.Type != MatchEventType.Weapon) continue;
+                _steelOut = true;
                 var steel = new Color(0.85f, 0.88f, 0.95f);
                 var def = View(e.Target);
                 switch (e.Detail)
@@ -232,7 +235,7 @@ namespace Ringside.Presentation
         /// <summary>Catch the picture up with the sim after a skip or a highlight seek.</summary>
         void SyncHardcore()
         {
-            if (!_pixel || _sim == null || _cfg.Stipulation != MatchStipulation.Hardcore) return;
+            if (!_pixel || _sim == null || !_steelOut) return;
             _tableBreaking = false; _finishThroughTable = false;
             _armed = null;
             ShowFloorChair(null);

@@ -96,7 +96,7 @@ namespace Ringside.UI
         }
 
         public static string FinishName(FinishType f) =>
-            f == FinishType.Submission ? "Submission" : f == FinishType.TimeLimit ? "Time limit" : "Pinfall";
+            f == FinishType.Submission ? "Submission" : f == FinishType.TimeLimit ? "Time limit" : f == FinishType.CountOut ? "Count-out" : f == FinishType.Disqualification ? "Disqualification" : "Pinfall";
 
         public static string StakesName(Stakes s)
         {
