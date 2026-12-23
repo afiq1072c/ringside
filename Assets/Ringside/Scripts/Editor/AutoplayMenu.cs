@@ -146,6 +146,7 @@ namespace Ringside.EditorTools
                     else Debug.LogWarning("[Ringside] not in play mode: " + cmd);
                     break;
                 case "refresh": Refresh(); UnityEditor.Compilation.CompilationPipeline.RequestScriptCompilation(); break;
+                case "build": BuildMenu.Build(); break;
                 case "stop": Stop(); break;
                 case "remote": PlayerPrefs.SetInt(Ringside.UI.Autoplayer.RemoteKey, 1); Run(10); break;
                 case "backup-saves": BackupSaves(); break;
