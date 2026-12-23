@@ -144,7 +144,7 @@ namespace Ringside.UI
         /// <summary>START GAME: a slow fade to black, the story's opening, then its last question: "What do I call you?"</summary>
         public void StartGame() => StoryPlayer.FromTitle(this, () =>
         {
-            Ringside.Presentation.Music.Play(StoryScript.KiteTheme, 0.6f, 2f);
+            Ringside.Presentation.Music.Play(StoryScript.OpeningTheme, 0.6f, 2f);
             ShowNewCareer();
         });
 
