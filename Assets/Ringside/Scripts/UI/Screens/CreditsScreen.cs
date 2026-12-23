@@ -1,4 +1,5 @@
 using System;
+using Ringside.Career;
 using UnityEngine.UIElements;
 
 namespace Ringside.UI
@@ -47,6 +48,12 @@ namespace Ringside.UI
             Section(col, "Tools",
                 "Made with Unity. Unity\u00AE is a trademark of Unity Technologies.",
                 "Blender (sprite rendering). Python, NumPy, SciPy and FFmpeg (sound synthesis). These are tools; they don't ship with the game.");
+
+            var help = UiKit.Card(UiKit.Paper, 18);
+            help.Add(UiKit.Section("Something broken?"));
+            help.Add(UiKit.Text("Ringside notes errors in " + CrashLogFile.FileName + " on this computer and sends nothing anywhere. Attach that file when you report a problem.", 15));
+            help.Add(UiKit.Button("Open the folder", CrashReporter.OpenFolder, UiKit.Yellow, null, 18));
+            col.Add(help);
         }
 
         static void Section(VisualElement col, string title, params string[] lines)
