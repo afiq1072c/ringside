@@ -60,7 +60,7 @@ namespace Ringside.Presentation
         static bool IsEnd(MatchEventType t) => MatchEventTypes.IsFinish(t) || t == MatchEventType.Fall || t == MatchEventType.MatchEnd || t == MatchEventType.PinSave;
 
         /// <summary>The move just landed (or was blocked): the lines about it.</summary>
-        void SayAtImpact() => Say(l => !IsCount(l.When) && !IsEnd(l.When));
+        void SayAtImpact() => Say(l => !IsCount(l.When) && !IsEnd(l.When) && !(l.When == MatchEventType.Surprise && l.Detail == MatchSimulator.SurpriseLimb));
         void SayFor(MatchEventType t) => Say(l => l.When == t);
         void SayRest() => Say(l => true);
     }

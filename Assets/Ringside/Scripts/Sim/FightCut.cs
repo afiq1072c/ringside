@@ -105,6 +105,7 @@ namespace Ringside.Sim
                     case MatchEventType.CutOff: case MatchEventType.FireUp: case MatchEventType.HopeSpot: case MatchEventType.FightingSpirit:
                     case MatchEventType.Urgency: // iron man: the man behind goes all out
                     case MatchEventType.StrikeExchange: case MatchEventType.Weapon: case MatchEventType.Blood: case MatchEventType.Intervention:
+                    case MatchEventType.StoryBeat: case MatchEventType.Surprise:
                         return true;
                 }
                 if (e.MoveName == MoveCatalog.FinisherMoveId) return true;

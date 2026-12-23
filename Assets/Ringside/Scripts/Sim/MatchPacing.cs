@@ -142,6 +142,10 @@ namespace Ringside.Sim
                     case MatchEventType.CountOut: case MatchEventType.Disqualification: s += Balance.EstPinSeconds; break;
                     case MatchEventType.Submission: s += mainEvent ? Balance.EstSubmissionMainEventSeconds : Balance.EstSubmissionSeconds; break;
                     case MatchEventType.Fall: s += Balance.EstFallSeconds; break;
+                    case MatchEventType.Surprise:
+                        if (e.Detail == MatchSimulator.SurpriseDoubleDown) s += Balance.EstDoubleDownSeconds;
+                        else if (e.Detail == MatchSimulator.SurpriseLimb) s += Balance.EstLimbGivesSeconds;
+                        break;
                     case MatchEventType.PinSave: s += e.Detail == MatchSimulator.PinSaveCutOff ? Balance.EstTagSeconds : Balance.EstPinSaveSeconds; break;
                     case MatchEventType.NearTag: s += Balance.EstNearTagSeconds; break;
                     case MatchEventType.Tag: s += hot ? Balance.EstHotTagSeconds : Balance.EstTagSeconds; break;

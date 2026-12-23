@@ -23,6 +23,7 @@ namespace Ringside.Sim
             {
                 bool swapped = (i & 1) == 1;
                 var c = cfg.WithSeed(seedBase + i / 2);
+                c.Story = MatchStory.Plain; // a story never changes who wins (MatchStories.cs), and this is quicker
                 c.Tutorial = false; // odds describe a real match, not the scripted tutorial
                 if (swapped) SwapCorners(c);
                 int winner = new MatchSimulator(c).RunToEnd().WinningTeam;

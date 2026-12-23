@@ -333,7 +333,13 @@ namespace Ringside.Career
                 cfg.RivalryMeter = r.Meter;
                 cfg.HasHistory = r.HasHistory || r.Meetings > 0;
                 if (stakes == Stakes.Grudge) cfg.RivalryMeter = Math.Max(cfg.RivalryMeter, Balance.RivalryGrudgeAt);
+                if (r.Meetings > 0 && !string.IsNullOrEmpty(r.LastFinish))
+                {
+                    cfg.LastStoryBetween = r.LastStory; cfg.LastFinishName = r.LastFinish; cfg.LastWinnerTeam = r.PlayerWonLast ? 0 : 1;
+                }
             }
+            cfg.Story = MatchStory.Auto;
+            if (_s.MatchHistory.Count > 0) cfg.LastStorySeen = _s.MatchHistory[_s.MatchHistory.Count - 1].Story;
             if (opp.IsRival && r != null && _s.Week - r.LastWeek > Balance.RivalReturnGapWeeks) SetMoment(pm, "Rival returns");
             FinishPending(pm);
             return pm;
@@ -513,7 +519,7 @@ namespace Ringside.Career
             {
                 Index = _s.MatchHistory.Count, Week = _s.Week, Tier = pm.Tier, PromotionId = pm.PromotionId, OpponentName = pm.OpponentName, OpponentId = pm.OpponentId,
                 Kind = pm.Kind, Stakes = pm.Stakes, Label = pm.Label, Won = won, Stars = stars, DisplayStars = q.DisplayStars, Seed = pm.Config.Seed,
-                Finish = result.FinishType, Ticks = result.Ticks, Config = pm.Config, Tutorial = pm.IsTutorialMatch, PlayerName = p.Name,
+                Finish = result.FinishType, FinishName = result.FinishName ?? "", Story = result.Story, Ticks = result.Ticks, Config = pm.Config, Tutorial = pm.IsTutorialMatch, PlayerName = p.Name,
                 HasPlayerLook = true, PlayerLook = (p.Look ?? new LookChoice()).Copy(), PlayerLookVariant = p.LookVariant,
             };
             if (result.Events != null && result.Events.Count > 0)
@@ -670,6 +676,7 @@ namespace Ringside.Career
             if (stars > r.BestStars || r.BestMatchIndex < 0) { r.BestStars = stars; r.BestMatchIndex = rec.Index; }
             r.LastMatchIndex = rec.Index;
             r.LastWeek = _s.Week;
+            r.LastStory = rec.Story; r.LastFinish = rec.FinishName; r.PlayerWonLast = won;
             if (r.Meetings >= Balance.RivalryHistoryMeetings) r.HasHistory = true;
 
             if (pm.IsGrudge && (pm.Booking == BookingKind.Grudge || r.GrudgeAvailable || pm.IsShowdown))

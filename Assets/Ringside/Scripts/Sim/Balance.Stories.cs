@@ -1,0 +1,50 @@
+// Balance.Stories.cs: the stories a singles match can tell, and its surprises (Sim/MatchStories.cs, MatchSimulator.Stories.cs).
+//
+// Part of Ringside.Core (noEngineReferences = true): never reference UnityEngine.
+
+namespace Ringside
+{
+    public static partial class Balance
+    {
+        /// <summary>Off = every match is laid out the same way, without surprises.</summary>
+        public const bool MatchStoriesEnabled = true;
+
+        /// <summary>A story never changes who wins: the dice are thrown again until the story ends with the winner the plain match
+        /// has. After this many tries it is told the plain way.</summary>
+        public const int StoryMaxTries = 40;
+
+        // How often each story is told (index = MatchStory; plain and auto are never drawn). Fit to the men and the stakes in MatchStories.
+        //                                                        Plain Auto Classic Ambush FalseDawn Domination War   Sprint Clinic Limb  Squash
+        public static readonly double[] StoryWeights          = { 0,    0,   1.00,   0.15,  0.90,     0.70,      0.90, 0.80,  0.55,  0.80, 0.35 };
+        public static readonly double[] StoryWeightsMainEvent = { 0,    0,   0.80,   0.20,  1.30,     0.90,      1.20, 0.00,  0.60,  0.90, 0.00 };
+
+        /// <summary>The man who lost the last meeting jumps the other at the bell: weight added at a full rivalry meter.</summary>
+        public const double StoryAmbushRivalry = 1.6;
+        /// <summary>Gap between the two stat averages that makes a favorite (for squashes and upsets).</summary>
+        public const double StoryFavoriteGap = 4.0;
+        public const double StorySquashGapWeight = 0.9, StoryUpsetWeight = 1.0;
+        public const double StoryTechnicianClinic = 0.7, StoryTechnicianLimb = 0.5, StoryQuickSprint = 0.5, StoryHeavyWar = 0.4;
+
+        /// <summary>Length of a story next to a plain match.</summary>
+        public const double StorySprintLength = 0.68, StorySquashLength = 0.60, StoryLongLength = 1.07;
+        public const double StoryLimbDamage = 1.7;
+
+        // ---- surprises: at most one a match
+        public const double SurpriseChance = 0.58, SurpriseChanceMainEvent = 0.66;
+        //                                                            None DoubleDown Stolen AtOne LimbGives BackAtNine EarlyTry FlashPin
+        public static readonly double[] SurpriseWeights          = {  0,   1.0,       0.9,   0.9,  0.9,      0.8,       0.6,     0.35 };
+        public static readonly double[] SurpriseWeightsMainEvent = {  0,   1.2,       1.2,   1.0,  1.3,      0.8,       0.5,     0.00 };
+        public const int DoubleDownCountMin = 6, DoubleDownCountMax = 9;
+        /// <summary>Damage to a body part before it can give out on him.</summary>
+        public const double LimbGivesOutDamage = 7.0;
+        public const double DefiantKickoutGain = 5.0;
+        /// <summary>The first finisher after a rematch bell, by the man who won last time with it: he has seen it before.</summary>
+        public const double ScoutedChance = 0.55;
+        public const float DoubleDownBeatSeconds = 0.62f, DoubleDownApartPx = 84f;
+        /// <summary>Time these take on screen on top of the move (for the pacer).</summary>
+        public const double EstDoubleDownSeconds = 7.0, EstLimbGivesSeconds = 2.6;
+        public const double HighlightSurpriseWeight = 2.8;
+        public const int StoryRematchLineTick = 3;
+        public const double CrowdPopAmbush = 0.8, CrowdPopSurprise = 1.0;
+    }
+}

@@ -64,7 +64,7 @@ namespace Ringside.Sim
             switch (_beat)
             {
                 case MatchBeat.Shine:
-                    if (FallTick >= T * Balance.ShineEndFraction) { fav = Other(_shineTeam); b = Balance.CutOffInitiativeBias; }
+                    if (FallTick >= T * _shape.ShineEnd) { fav = Other(_shineTeam); b = Balance.CutOffInitiativeBias; }
                     else { fav = _shineTeam; b = Balance.ShineInitiativeBias; }
                     break;
                 case MatchBeat.Heat:
@@ -73,7 +73,7 @@ namespace Ringside.Sim
                     else { fav = _heatTeam; b = Balance.HeatInitiativeBias; }
                     break;
                 case MatchBeat.Comeback:
-                    if (FallTick >= T * Balance.NearFallStretchFraction) { fav = _heatTeam; b = Balance.CutOffInitiativeBias; }
+                    if (FallTick >= T * ComebackEnd) { fav = _heatTeam; b = Balance.CutOffInitiativeBias; }
                     else { fav = _comebackTeam; b = Balance.ComebackInitiativeBias; }
                     break;
             }
@@ -94,7 +94,7 @@ namespace Ringside.Sim
                     else { fav = _heatTeam; b = Balance.HeatHitBias; }
                     break;
                 case MatchBeat.Comeback:
-                    if (FallTick < _targetTicks * Balance.NearFallStretchFraction) { fav = _comebackTeam; b = Balance.ComebackHitBias; }
+                    if (FallTick < _targetTicks * ComebackEnd) { fav = _comebackTeam; b = Balance.ComebackHitBias; }
                     break;
             }
             double second = SecondWindBias(team, Balance.SecondWindHitBias);
@@ -202,7 +202,7 @@ namespace Ringside.Sim
                 _holder = d;
                 winTeam = Other(hTeam);
             }
-            if (--_chainLinksLeft <= 0 || FallTick >= _targetTicks * Balance.FeelingOutMaxFraction) _chainEndNext = true;
+            if (--_chainLinksLeft <= 0 || FallTick >= _targetTicks * _shape.FeelingOutMax) _chainEndNext = true;
             ChainTickWon(winTeam);
         }
 
@@ -270,7 +270,7 @@ namespace Ringside.Sim
             switch (_beat)
             {
                 case MatchBeat.Shine:
-                    if (FallTick < T * Balance.ShineEndFraction || _exchangePending) break;
+                    if (FallTick < T * _shape.ShineEnd || _exchangePending) break;
                     if (_style.StrikeExchange && _exchangesDone == 0) _exchangePending = true; // Strong Style: the cut-off is a forearm war
                     else if (winTeam != _shineTeam) CutOff(winTeam, "shine");
                     break;
@@ -280,10 +280,10 @@ namespace Ringside.Sim
                     int def = Other(_heatTeam);
                     if (winTeam == def)
                     {
-                        if (FallTick >= T * Balance.ComebackStartFraction && (!_cfg.IsTag || (_hotDone && _tick - _hotFailTick >= Balance.TagStoppedTicks)))
+                        if (FallTick >= T * ComebackFrom && (!_cfg.IsTag || (_hotDone && _tick - _hotFailTick >= Balance.TagStoppedTicks)))
                             FireUp(def); // tag: the hot tag does it, unless they snuffed it out
                         else if (_hopeActive) { if (_hopeLeft > 0) _hopeLeft--; }
-                        else if ((forcedTurnover || _tick - _lastHopeEnd >= Balance.HopeSpotMinGap) && _hopeSpotsThisFall < _style.MaxHopeSpots) StartHopeSpot(def);
+                        else if ((forcedTurnover || _tick - _lastHopeEnd >= Balance.HopeSpotMinGap) && _hopeSpotsThisFall < HopeSpotsAllowed) StartHopeSpot(def);
                     }
                     else if (_hopeActive)
                     {
@@ -294,7 +294,8 @@ namespace Ringside.Sim
                 }
 
                 case MatchBeat.Comeback:
-                    if (FallTick >= T * Balance.NearFallStretchFraction && winTeam == _heatTeam)
+                    if (!LastAct) { if (FallTick >= T * ComebackEnd) EndAct(winTeam); break; }
+                    if (FallTick >= T * _shape.Stretch && winTeam == _heatTeam)
                     {
                         CutOff(_heatTeam, "comeback");
                         EnterStretch();
@@ -307,15 +308,16 @@ namespace Ringside.Sim
         void UpdateBeatClock()
         {
             double T = _targetTicks;
-            if (_beat == MatchBeat.FeelingOut && !_chainOpen && _brashPending < 0 && (_chainsDone >= _chainsTarget || FallTick >= T * Balance.FeelingOutMaxFraction))
+            if (_beat == MatchBeat.FeelingOut && !_chainOpen && _brashPending < 0 && (_chainsDone >= _chainsTarget || FallTick >= T * _shape.FeelingOutMax))
             {
                 _beat = MatchBeat.Shine;
                 // The side that won more of the chain wrestling gets the shine.
-                _shineTeam = _feelOutWins[0] > _feelOutWins[1] ? 0 : _feelOutWins[1] > _feelOutWins[0] ? 1 : Math.Max(0, _streakSide);
+                _shineTeam = _shape.FirstControl >= 0 ? Other(_shape.FirstControl) : _feelOutWins[0] > _feelOutWins[1] ? 0 : _feelOutWins[1] > _feelOutWins[0] ? 1 : Math.Max(0, _streakSide);
             }
-            else if (_beat == MatchBeat.Shine && FallTick >= T * Balance.ComebackStartFraction && !_exchangeOn) CutOff(Other(_shineTeam), "shine");
-            else if (_beat == MatchBeat.Heat && FallTick >= T * (_cfg.IsTag && !_hotDone ? Balance.FinishBeatFraction : Balance.NearFallStretchForceFraction)) FireUp(Other(_heatTeam));
-            else if (_beat == MatchBeat.Comeback && FallTick >= T * Balance.NearFallStretchForceFraction) EnterStretch();
+            else if (_beat == MatchBeat.Shine && FallTick >= T * Math.Min(ComebackFrom, Balance.ComebackStartFraction) && !_exchangeOn) CutOff(Other(_shineTeam), "shine");
+            else if (_beat == MatchBeat.Heat && FallTick >= T * (_cfg.IsTag && !_hotDone ? Balance.FinishBeatFraction : ComebackForcedAt)) FireUp(Other(_heatTeam));
+            else if (_beat == MatchBeat.Heat && _shape.NoComeback && FallTick >= T * _shape.Stretch) { _hopeActive = false; EnterStretch(); Turn(_heatTeam); }
+            else if (_beat == MatchBeat.Comeback && LastAct && FallTick >= T * _shape.StretchForce) EnterStretch();
             else if (_beat == MatchBeat.NearFall && FallTick >= T * Balance.FinishBeatFraction) _beat = MatchBeat.Finish;
         }
 
@@ -340,6 +342,7 @@ namespace Ringside.Sim
                 if (PlanOf(team) == GamePlan.WorkLeg) _targetPart = BodyPart.Leg; // rolled anyway: same RNG stream
                 part = _targetPart;
             }
+            else if (why == CutTakesOver) part = _targetPart;
             Emit(new MatchEvent { Type = MatchEventType.CutOff, Actor = actor, Target = target, Detail = why, BodyPart = part });
             Pop(Balance.CrowdPopCutOff);
             Turn(team);
@@ -387,9 +390,10 @@ namespace Ringside.Sim
                        : move.Kind == MoveKind.RestHold || move.Kind == MoveKind.Chain ? Balance.BodyPartHoldDamage
                        : move.Kind == MoveKind.Strike ? Balance.BodyPartStrikeDamage : 0;
             if (dmg <= 0) return BodyPart.None;
+            dmg *= _shape.Damage;
             if (_tick <= _workPartUntil[atkTeam]) dmg *= Balance.WorkPartDamageMultiplier;
             if (PlanOf(atkTeam) == GamePlan.WorkLeg) dmg *= Balance.PlanLegDamageMultiplier;
-            _partDamage[def] += dmg;
+            _partDamage[def] += dmg; _worked[def] = _targetPart;
             return _targetPart;
         }
 

@@ -179,6 +179,14 @@ namespace Ringside.Sim
         public bool Tutorial;
         /// <summary>This match may only end by pinfall or submission: no count-out, no disqualification.</summary>
         public bool CleanFinish;
+        /// <summary>How the match is told (MatchStories.cs). Plain = the one fixed layout; Auto = chosen for these two tonight.</summary>
+        public MatchStory Story;
+        /// <summary>What a rematch remembers: the last meeting's story, its winner (-1 = never met) and what won it.</summary>
+        public MatchStory LastStoryBetween;
+        public int LastWinnerTeam = -1;
+        public string LastFinishName = "";
+        /// <summary>The story of the last match the audience saw.</summary>
+        public MatchStory LastStorySeen;
 
         public bool IsTag => TeamA.Count == 2 && TeamB.Count == 2;
 
@@ -293,6 +301,13 @@ namespace Ringside.Sim
         CountOut,
         /// <summary>The match is over: Target hit Actor with a chair in front of the referee (Actor wins). Follows the Chair Shot.</summary>
         Disqualification,
+        // ---- stories (MatchStories.cs, MatchSimulator.Stories.cs)
+        /// <summary>What this match has become, said once: Detail = MatchSimulator.Beat... (Actor is the one doing it, Target the other).
+        /// "rematch" and "scouted" carry the finish of their last meeting in MoveName. "limb" carries the BodyPart.</summary>
+        StoryBeat,
+        /// <summary>The one thing nobody saw coming: Detail = MatchSimulator.Surprise... Actor is the one it happens for (doubledown: both
+        /// are down, Value = the count they get up at). At most one a match.</summary>
+        Surprise,
     }
 
     public static class MatchEventTypes
@@ -392,6 +407,9 @@ namespace Ringside.Sim
         public string FinishName = "";
         /// <summary>Won with a big move instead of the finisher.</summary>
         public bool SurpriseFinish;
+        /// <summary>The story this match told, and the surprise that came up in it.</summary>
+        public MatchStory Story;
+        public MatchSurprise Surprise;
         public int Ticks;
         /// <summary>Falls won by team A and team B. A one-fall match ends 1-0. Iron man can be any score.</summary>
         public int[] Falls = new int[2];

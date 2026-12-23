@@ -186,6 +186,8 @@ namespace Ringside.Career
         public double DisplayStars;
         public int Seed;
         public FinishType Finish;
+        public string FinishName = "";
+        public MatchStory Story;
         public int Ticks;
         public List<int> Highlights = new List<int>();
         public List<InterventionRecord> Interventions = new List<InterventionRecord>();
@@ -227,6 +229,10 @@ namespace Ringside.Career
         /// <summary>History flag (set after a grudge, a betrayal or 3+ meetings): drives chemistry + old-rival content.</summary>
         public bool HasHistory;
         public bool FromBetrayal;
+        /// <summary>How their last match went: its story and what won it ("" = not a pin or a hold, or an older save).</summary>
+        public MatchStory LastStory;
+        public string LastFinish = "";
+        public bool PlayerWonLast;
         public List<HeadToHeadEntry> History = new List<HeadToHeadEntry>();
     }
 

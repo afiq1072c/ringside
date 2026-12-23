@@ -39,8 +39,9 @@ namespace Ringside.Sim
             // iron man falls vary (a quick pin, then a long war), so the score at the limit isn't the same every night
             double f = !Falls ? 1.0 : IronMan ? (_fall == 1 ? Balance.IronManFirstFallLength : Balance.IronManFallLength) * (1 + Balance.IronManFallVariance * (2 * Roll() - 1))
                      : Balance.TwoFallsLength[_fall - 1];
+            f *= _shape.Length;
             _targetTicks = (int)Math.Round(_baseTargetTicks * f);
-            _minTicks = (int)Math.Round(Balance.MinMatchTicks * f);
+            _minTicks = (int)Math.Round(Balance.MinMatchTicks * Math.Min(1.0, f));
             // the ceiling is a backstop: looser than the target, so a fall seldom ends on it
             _maxTicks = (int)Math.Round(Balance.MaxMatchTicks * (!Falls ? 1.0 : IronMan ? f * 1.25 : Balance.TwoFallsLength[2]));
         }

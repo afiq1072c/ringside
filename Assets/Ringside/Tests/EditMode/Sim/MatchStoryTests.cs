@@ -1,0 +1,183 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using NUnit.Framework;
+using Ringside.Career;
+using Ringside.Sim;
+using Ringside.Sim.Commentary;
+using Ringside.Tests.Career;
+
+namespace Ringside.Tests.Sim
+{
+    /// <summary>
+    /// Every singles match tells one of nine stories and may hold one surprise, so two matches between the same men differ.
+    /// Who wins is never the story's doing.
+    /// </summary>
+    public class MatchStoryTests
+    {
+        static MatchConfig Cfg(int i, MatchStory story = MatchStory.Auto, Stakes stakes = Stakes.Standard)
+        {
+            var a = WrestlerSnapshot.Uniform("A", 40 + (i * 37) % 51, (Archetype)(i % 4));
+            var b = WrestlerSnapshot.Uniform("B", 40 + (i * 53) % 51, (Archetype)((i / 4) % 4));
+            a.FinisherName = "Junkyard Driver"; b.FinisherName = "Neon Lights";
+            var c = MatchConfig.Singles(a, b, i % 4, 60000 + i, stakes);
+            c.Story = story;
+            return c;
+        }
+
+        static MatchResult Run(MatchConfig c) => new MatchSimulator(c).RunToEnd();
+        static List<string> Lines(MatchResult r) => r.Events.Select(e => e.ToString()).ToList();
+        static int Count(MatchResult r, MatchEventType t) => r.Events.Count(e => e.Type == t);
+
+        [Test]
+        public void TheSameManWins_WhateverTheStory()
+        {
+            for (int i = 0; i < 1200; i++)
+            {
+                var stakes = i % 3 == 0 ? Stakes.Title : Stakes.Standard;
+                var plain = Run(Cfg(i, MatchStory.Plain, stakes)); var told = Run(Cfg(i, MatchStory.Auto, stakes));
+                Assert.That(told.WinningTeam, Is.EqualTo(plain.WinningTeam), $"match {i}: {told.Story}, {told.Surprise}");
+                Assert.That(told.Ticks, Is.LessThanOrEqualTo(Balance.MaxMatchTicks));
+            }
+        }
+
+        [Test]
+        public void AMatchReplaysExactly()
+        {
+            for (int i = 0; i < 60; i++) Assert.That(Lines(Run(Cfg(i))), Is.EqualTo(Lines(Run(Cfg(i)))), $"match {i}");
+        }
+
+        [Test]
+        public void EveryStoryAndEverySurpriseIsSeen_AndTitleMatchesAreNeverThrownAway()
+        {
+            var stories = new HashSet<MatchStory>(); var surprises = new HashSet<MatchSurprise>();
+            for (int i = 0; i < 900; i++)
+            {
+                var r = Run(Cfg(i)); stories.Add(r.Story); surprises.Add(r.Surprise);
+                if (i >= 400) continue;
+                var t = Run(Cfg(i, MatchStory.Auto, Stakes.Title));
+                Assert.That(t.Story, Is.Not.EqualTo(MatchStory.Squash).And.Not.EqualTo(MatchStory.Sprint), $"title {i}");
+                Assert.That(t.Surprise, Is.Not.EqualTo(MatchSurprise.FlashPin), $"title {i}");
+            }
+            foreach (MatchStory s in Enum.GetValues(typeof(MatchStory)))
+                if (s > MatchStory.Auto) Assert.That(stories, Does.Contain(s));
+            foreach (MatchSurprise s in Enum.GetValues(typeof(MatchSurprise))) Assert.That(surprises, Does.Contain(s));
+        }
+
+        [Test]
+        public void TheStoriesAreReallyDifferentMatches()
+        {
+            int[] fireUps = new int[11], fought = new int[11], ticks = new int[11];
+            const int N = 80;
+            for (int i = 0; i < N; i++)
+                for (var s = MatchStory.Classic; s <= MatchStory.Squash; s++)
+                {
+                    var r = Run(Cfg(i, s));
+                    if (r.Story != s) continue; // told the plain way
+                    int k = (int)s; fought[k]++; ticks[k] += r.Ticks; fireUps[k] += Count(r, MatchEventType.FireUp);
+                    if (s == MatchStory.Ambush) Assert.That(r.Events.Any(e => e.Type == MatchEventType.StoryBeat && e.Detail == MatchSimulator.BeatAmbush && e.Tick == 1), Is.True, $"ambush {i}");
+                    if (s == MatchStory.Squash) Assert.That(Count(r, MatchEventType.FireUp), Is.EqualTo(0), $"squash {i}");
+                }
+            double Up(MatchStory s) => fireUps[(int)s] / (double)fought[(int)s];
+            double Long(MatchStory s) => ticks[(int)s] / (double)fought[(int)s];
+            for (var s = MatchStory.Classic; s <= MatchStory.Squash; s++) Assert.That(fought[(int)s], Is.GreaterThan(N * 8 / 10), s.ToString());
+            Assert.That(Up(MatchStory.War), Is.GreaterThan(Up(MatchStory.Domination) + 0.5));
+            Assert.That(Up(MatchStory.FalseDawn), Is.GreaterThan(Up(MatchStory.Classic) + 0.5));
+            Assert.That(Long(MatchStory.Sprint), Is.LessThan(Long(MatchStory.Classic) * 0.85));
+            Assert.That(Long(MatchStory.Squash), Is.LessThan(Long(MatchStory.Classic) * 0.85));
+        }
+
+        [Test]
+        public void ARematchNeverTellsTheStoryOfTheLastOne()
+        {
+            for (int i = 0; i < 400; i++)
+            {
+                var first = Run(Cfg(i));
+                var c = Cfg(i + 5000);
+                c.TeamA = Cfg(i).TeamA; c.TeamB = Cfg(i).TeamB; c.Tier = i % 4;
+                c.LastStoryBetween = first.Story; c.LastWinnerTeam = first.WinningTeam; c.LastFinishName = "Junkyard Driver";
+                var again = Run(c);
+                if (again.Story != MatchStory.Plain) Assert.That(again.Story, Is.Not.EqualTo(first.Story), $"pair {i}");
+            }
+        }
+
+        [Test]
+        public void TagTutorialAndSpecialRulesMatchesStayPlain()
+        {
+            var tag = MatchConfig.Tag(WrestlerSnapshot.Uniform("A1", 60), WrestlerSnapshot.Uniform("A2", 60), WrestlerSnapshot.Uniform("B1", 60), WrestlerSnapshot.Uniform("B2", 60), 1, 5);
+            var tutorial = Cfg(1); tutorial.Tutorial = true;
+            var falls = Cfg(1); falls.Stipulation = MatchStipulation.TwoOutOfThreeFalls;
+            foreach (var c in new[] { tag, tutorial, falls })
+            {
+                c.Story = MatchStory.Auto;
+                Assert.That(MatchStories.CanTell(c), Is.False);
+                Assert.That(Run(c).Story, Is.EqualTo(MatchStory.Plain));
+            }
+        }
+
+        [Test]
+        public void ACareerRemembersHowTheLastMeetingEnded()
+        {
+            int rematches = 0; var stories = new HashSet<MatchStory>();
+            for (int c = 0; c < 4; c++)
+            {
+                var o = CareerTestUtil.Options(900 + c);
+                o.SimOverride = cfg =>
+                {
+                    if (cfg.LastWinnerTeam >= 0)
+                    {
+                        rematches++;
+                        Assert.That(cfg.LastFinishName, Is.Not.Empty);
+                    }
+                    var r = new MatchSimulator(cfg).RunToEnd();
+                    if (r.Story != MatchStory.Plain && cfg.LastStoryBetween > MatchStory.Auto) Assert.That(r.Story, Is.Not.EqualTo(cfg.LastStoryBetween));
+                    stories.Add(r.Story);
+                    return r;
+                };
+                CareerTestUtil.RunUntil(CareerManager.NewCareer(o), _ => false, 200);
+            }
+            Assert.That(rematches, Is.GreaterThan(10));
+            Assert.That(stories.Count, Is.GreaterThanOrEqualTo(7));
+        }
+
+        [Test]
+        public void TheBoothNeverSaysHimOrHer()
+        {
+            var bank = new CommentaryBank(3);
+            var bad = new Regex(@"\b(he|him|his|himself|she|her|hers|herself)\b", RegexOptions.IgnoreCase);
+            foreach (var key in CommentaryBank.EventKeys)
+                for (int i = 0; i < 40; i++)
+                {
+                    string line = bank.Composer.Compose(key, new Dictionary<string, string>());
+                    Assert.That(bad.IsMatch(line), Is.False, key + ": " + line);
+                }
+        }
+
+        [Test]
+        public void EverySurpriseIsCalled()
+        {
+            var bank = new CommentaryBank(3);
+            foreach (var key in new[] { "surprise.doubledown", "surprise.stolen", "surprise.limb", "surprise.nine", "surprise.early", "surprise.flash", "finisher.stolen", "kickout.defiant", "nearfall.one" })
+                Assert.That(bank.Composer.Count(key), Is.GreaterThanOrEqualTo(4), key);
+        }
+
+        [Test]
+        public void AKickoutAtOne_IsNotCountedToTwo()
+        {
+            int seen = 0;
+            for (int i = 0; i < 1500 && seen < 15; i++)
+            {
+                var cfg = Cfg(i); var r = Run(cfg);
+                if (r.Surprise != MatchSurprise.AtOne) continue;
+                seen++;
+                var bank = new CommentaryBank(i); var ctx = new MatchCommentaryContext { Config = cfg };
+                int tick = r.Events.Single(e => e.Type == MatchEventType.Surprise).Tick;
+                foreach (var e in r.Events) bank.NoteHit(e);
+                var fall = r.Events.First(e => e.Tick == tick && e.Type == MatchEventType.NearFall);
+                Assert.That(bank.ForEvent(fall, ctx).ToLowerInvariant(), Does.Not.Contain("two"));
+            }
+            Assert.That(seen, Is.EqualTo(15));
+        }
+    }
+}

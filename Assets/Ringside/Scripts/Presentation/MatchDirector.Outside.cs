@@ -206,6 +206,9 @@ namespace Ringside.Presentation
                         if (apron.Count > 0) { yield return ClimbToApron(apron); apron.Clear(); }
                         yield return Spot(e, lastMove);
                         break;
+                    case MatchEventType.Surprise:
+                        if (e.Detail == MatchSimulator.SurpriseNine) BackAtNine(e);
+                        break;
                     case MatchEventType.ReturnToRing:
                     {
                         var v = View(e.Actor);

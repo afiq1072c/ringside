@@ -389,7 +389,7 @@ namespace Ringside.Presentation
                 {
                     Music.SetMatchShape(MatchMusicMix.Level(crowd, _sim.CurrentBeat, _watched1x, !_opts.KeepMusicThroughEntrances));
                     // the turn: once per match the bed gives way to the comeback song (the Showdown keeps its own song)
-                    if (!_comebackMusic && _sim.CurrentBeat >= MatchBeat.Comeback && !_opts.KeepMusicThroughEntrances) { _comebackMusic = true; Music.PlayComeback(); }
+                    if (!_comebackMusic && _sim.CurrentBeat >= MatchBeat.Comeback && _sim.LastTurn && !_opts.KeepMusicThroughEntrances) { _comebackMusic = true; Music.PlayComeback(); }
                 }
                 if (_hud != null)
                 {
@@ -493,7 +493,8 @@ namespace Ringside.Presentation
         IEnumerator LiveLoop()
         {
             if (_opts.Entrances && _pixel && !_highlightMode) yield return EntranceSequence();
-            _hud.Banner(_cfg.IsTag ? "TAG TEAM!" : "FIGHT!", TeamName(0) + "  vs  " + TeamName(1), Color.white, Real(1.6f));
+            bool ambush = OpensWithAmbush();
+            if (!ambush) _hud.Banner(_cfg.IsTag ? "TAG TEAM!" : "FIGHT!", TeamName(0) + "  vs  " + TeamName(1), Color.white, Real(1.6f));
             if (!_bellRung) _audio.RingBell();
             _bellRung = true;
             _watched1x = 0f;
@@ -501,8 +502,12 @@ namespace Ringside.Presentation
             else Music.PlayFightBed();
             if (!_highlightMode) Music.BeginMatchShaping(!_opts.KeepMusicThroughEntrances); // crowd first, then the bed follows the match
             if (_opts.ResolveIsTitle(_cfg)) _audio.Fanfare();
-            _hud.AddCommentary(OpeningLine(), UiKit.Gold);
-            yield return WaitScaled(1.4f);
+            if (ambush) AmbushCall(AmbushIn(_cut.EventsAt(1)));
+            else
+            {
+                _hud.AddCommentary(OpeningLine(), UiKit.Gold);
+                yield return WaitScaled(1.4f);
+            }
 
             while (!_sim.IsOver)
             {
@@ -678,7 +683,7 @@ namespace Ringside.Presentation
                 {
                     var w = View(main.Actor)?.W;
                     _hud.HideCaption();
-                    _hud.Banner(FinishName(View(main.Actor)).ToUpperInvariant() + "!", w?.Name ?? "", UiKit.Gold, Real(1.3f));
+                    _hud.Banner(FinishName(View(main.Actor)).ToUpperInvariant() + "!", SurpriseOf(MatchSimulator.SurpriseStolen) != null ? View(main.Target)?.W?.Name + "'s own finisher" : w?.Name ?? "", UiKit.Gold, Real(1.3f));
                     _audio.Sting();
                     _arena.Pop(1f);
                     _arena.Ovation(2.5f);
@@ -694,6 +699,7 @@ namespace Ringside.Presentation
             }
 
             FinishHardcore(events);
+            if (_pixel && SurpriseOf(MatchSimulator.SurpriseDoubleDown) is MatchEvent both) { yield return DoubleDownSequence(both); yield break; } // MatchDirector.Stories
 
             if (main != null && HasOutside(events, mainIdx + 1, events.Count)) yield return PresentOutside(events, mainIdx + 1, events.Count);
 
@@ -862,6 +868,7 @@ namespace Ringside.Presentation
             var atk = View(nf.Actor); var def = View(nf.Target);
             if (atk == null || def == null) yield break;
             if (kickout != null && kickout.Detail == "ropes") { yield return SubmissionScene(atk, def, false); yield break; } // a submission finisher: struggle, then the rope break
+            if (_pixel && SurpriseOf(MatchSimulator.SurpriseLimb) is MatchEvent limb) yield return LimbGivesOut(limb);
             yield return CoverSequence(atk, def);
             _audio.Gasp();
             SayFor(MatchEventType.NearFall);
@@ -876,6 +883,7 @@ namespace Ringside.Presentation
             string sub = finisherKickout ? "OUT OF THE FINISHER!" : end == PinCountEnd.KickoutAtTwoNine ? "AT 2.9!" : def.W.Name;
             SayFor(MatchEventType.Kickout);
             SetShot(FightShot.Medium);
+            if (_pixel && SurpriseOf(MatchSimulator.SurpriseAtOne) != null) { yield return DefiantKickout(atk, def); yield break; }
             _hud.Banner("KICKOUT!", sub, new Color(1f, 0.45f, 0.3f), Real(1.1f));
             Music.SlamBack(); // and land on the kick-out
             _cam.Shake(Balance.ShakeMedium * Juice());
