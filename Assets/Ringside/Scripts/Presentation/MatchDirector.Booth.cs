@@ -26,9 +26,9 @@ namespace Ringside.Presentation
                 CheckRoom(main, shown);
             }
             _lines.AddRange(_commentator.LinesFor(spoken, _sim.CurrentCrowd, shown));
-            // before anything moves: the chair comes out, a new fall starts, the count outside
+            // before anything moves: the chair comes out, a new fall starts, the count outside (a roll-out waits for the hit that caused it)
             bool move = main != null;
-            Say(l => (l.When == MatchEventType.Weapon && !(move && LandsOnIt(l.Detail))) || l.When == MatchEventType.FallStart || l.When == MatchEventType.RefCount || l.When == MatchEventType.RollOut || l.When == MatchEventType.NearTag);
+            Say(l => (l.When == MatchEventType.Weapon && !(move && LandsOnIt(l.Detail))) || l.When == MatchEventType.FallStart || l.When == MatchEventType.RefCount || (l.When == MatchEventType.RollOut && !move) || l.When == MatchEventType.NearTag);
         }
 
         /// <summary>Weapon moments that are the landing itself (through the table, down onto the chair), not the threat of one.</summary>
@@ -57,7 +57,7 @@ namespace Ringside.Presentation
         }
 
         static bool IsCount(MatchEventType t) => t == MatchEventType.NearFall || t == MatchEventType.Kickout;
-        static bool IsEnd(MatchEventType t) => t == MatchEventType.Pin || t == MatchEventType.Submission || t == MatchEventType.Fall || t == MatchEventType.TimeLimit || t == MatchEventType.MatchEnd || t == MatchEventType.PinSave;
+        static bool IsEnd(MatchEventType t) => MatchEventTypes.IsFinish(t) || t == MatchEventType.Fall || t == MatchEventType.MatchEnd || t == MatchEventType.PinSave;
 
         /// <summary>The move just landed (or was blocked): the lines about it.</summary>
         void SayAtImpact() => Say(l => !IsCount(l.When) && !IsEnd(l.When));

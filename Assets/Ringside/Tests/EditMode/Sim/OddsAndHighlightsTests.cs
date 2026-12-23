@@ -48,7 +48,7 @@ namespace Ringside.Tests
 
     public class HighlightSelectorTests
     {
-        static readonly HashSet<MatchEventType> Finishers = new HashSet<MatchEventType> { MatchEventType.Finisher, MatchEventType.Pin, MatchEventType.Submission };
+        static readonly HashSet<MatchEventType> Finishers = new HashSet<MatchEventType> { MatchEventType.Finisher, MatchEventType.Pin, MatchEventType.CountOut, MatchEventType.Disqualification, MatchEventType.Submission };
 
         [Test]
         public void RealMatches_FiveToEightHighlights_Chronological_OnePerTick_IncludingTheFinish()

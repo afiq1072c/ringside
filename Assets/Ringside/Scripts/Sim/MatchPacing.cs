@@ -139,6 +139,7 @@ namespace Ringside.Sim
                 {
                     case MatchEventType.NearFall: s += ropes ? (mainEvent ? Balance.EstRopeBreakMainEventSeconds : Balance.EstRopeBreakSeconds) : Balance.EstNearFallSeconds; break;
                     case MatchEventType.Pin: s += Balance.EstPinSeconds; break;
+                    case MatchEventType.CountOut: case MatchEventType.Disqualification: s += Balance.EstPinSeconds; break;
                     case MatchEventType.Submission: s += mainEvent ? Balance.EstSubmissionMainEventSeconds : Balance.EstSubmissionSeconds; break;
                     case MatchEventType.Fall: s += Balance.EstFallSeconds; break;
                     case MatchEventType.PinSave: s += e.Detail == MatchSimulator.PinSaveCutOff ? Balance.EstTagSeconds : Balance.EstPinSaveSeconds; break;

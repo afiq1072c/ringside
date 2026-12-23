@@ -79,7 +79,7 @@ namespace Ringside.Sim
         public MatchResult Result => _result;
         /// <summary>Where the wrestler in <paramref name="slot"/> is right now. Waiting tag partners are on the Apron.</summary>
         public RingLocation Location(int slot) => _loc[slot];
-        /// <summary>The referee's outside count (0 when both legal wrestlers are in the ring). Never above Balance.OutsideCountMax.</summary>
+        /// <summary>The referee's outside count (0 when both legal wrestlers are in the ring). Above Balance.OutsideCountMax only when a man is counted out.</summary>
         public int RefCount => _count;
         /// <summary>True while an outside sequence is running (from the RollOut to the last ReturnToRing).</summary>
         public bool OutsideActive => _outside;
@@ -147,6 +147,7 @@ namespace Ringside.Sim
             if (_tick == 1) AnnouncePlans();
             if (_restartFor >= 0) StartNextFall();
 
+            if (_tick == 1) PlanIrregularFinish();
             ApplyScheduledInterventions();
             if (IronMan) CheckUrgency();
             var before = (double[])_m.Clone();
@@ -154,6 +155,7 @@ namespace Ringside.Sim
             if (_cfg.Tutorial && _tick == Balance.TutorialFinishTick && CanWinTick(0)) TutorialFinish();
             else if (_cfg.Tutorial && _tick == Balance.TutorialNearFallTick) TutorialNearFall();
             else if (_cfg.Tutorial && _tick > Balance.TutorialFinishTick && !_over) TutorialFinish();
+            else if (IrregularTick()) { /* MatchSimulator.Irregular.cs: on the way to a count-out or a disqualification */ }
             else if (!_cfg.Tutorial && !_teaseDone && FallTick >= _maxTicks - Balance.ForcedTeaseTicksBeforeCeiling) ForcedTease();
             else if (Falls && FallTick >= _maxTicks) ForceFinish();
             else if (_outside) ResolveOutsideTick();
@@ -164,7 +166,7 @@ namespace Ringside.Sim
             {
                 UpdateBeatClock();
                 ApplyDecayAndApronRecovery();
-                if (!Falls && FallTick >= _maxTicks) ForceFinish();
+                if (!Falls && FallTick >= _maxTicks && _irregularStep < 0) ForceFinish();
             }
             if (!_over) CheckIronManClock();
 
@@ -800,7 +802,7 @@ namespace Ringside.Sim
             _result.FinishType = ft; _result.Ticks = _tick; _result.DurationSeconds = _tick * Balance.SecondsPerTick;
             _result.ForcedFinish = forced;
             _result.FinalSellingDebt = _debt;
-            var pin = new MatchEvent { Type = ft == FinishType.Submission ? MatchEventType.Submission : MatchEventType.Pin, Actor = winner, Target = loser, MoveName = finishName,
+            var pin = new MatchEvent { Type = MatchEventTypes.EndOf(ft), Actor = winner, Target = loser, MoveName = finishName,
                                        Detail = surprise ? SurprisePin : _finisherKickouts.Contains(PairKey(winner, loser)) ? "callback" : "", BodyPart = part };
             Emit(pin);
             OnPin?.Invoke(pin);
@@ -960,8 +962,8 @@ namespace Ringside.Sim
         // tick: the ref's count goes up (RefCount), then exactly one outside exchange resolves with a tick
         // winner (a Dive from the ring, FloorBrawl strikes, a BarricadeWhip, or an ApronSpot on the way back
         // in), using the same capped stat edge and streak breaker as in-ring moves. Both wrestlers slide
-        // back in together, weighted to counts 7-9 and forced at Balance.OutsideCountMax: the count is drama
-        // only (SPEC rule 14 cut count-outs). No finishers, near-falls, pins or tags happen while outside.
+        // back in together, weighted to counts 7-9 and forced at Balance.OutsideCountMax. The rare match that does
+        // end in a count-out is scripted in MatchSimulator.Irregular.cs. No finishers, near-falls, pins or tags happen while outside.
 
         /// <summary>A hardcore match spills to the floor in the first exchanges, whatever the move.</summary>
         bool OpeningBrawlDue => Hardcore && _outsideSeqs == 0 && _tick >= Balance.HardcoreBrawlTick;
@@ -988,9 +990,14 @@ namespace Ringside.Sim
             if (_cfg.RivalryMeter >= Balance.OutsideHotRivalryMeter) p *= Balance.OutsideHotRivalryMultiplier;
             if (!opener && u >= p) return;
 
+            Shift(def, Balance.OutsideRollOutRecovery);
+            RollOutOf(def, atk);
+        }
+
+        void RollOutOf(int def, int atk)
+        {
             _outside = true; _count = 0; _outsider = def; _chaser = atk;
             _result.OutsideSequences = ++_outsideSeqs;
-            Shift(def, Balance.OutsideRollOutRecovery);
             _loc[def] = RingLocation.Floor;
             OutsideEvent(new MatchEvent { Type = MatchEventType.RollOut, Actor = def, Target = atk, Value = _m[def] });
             LocationChanged(def, "rollout");
@@ -1057,7 +1064,7 @@ namespace Ringside.Sim
         }
 
         /// <summary>One outside exchange: Move event, (dive: diver lands on the floor), spot event, tick winner.</summary>
-        void ResolveSpot(int atkTeam, int atk, int def, MoveDef move, MatchEventType type, double hitBase, bool forced)
+        void ResolveSpot(int atkTeam, int atk, int def, MoveDef move, MatchEventType type, double hitBase, bool forced, string detail = "")
         {
             double edge = CapEdge(Stat(_w[atk], move.Stat) - _w[def].Toughness, _cap);
             double pHit = hitBase + _edgeScale * edge * 2.0 + BreakerBias(atkTeam);
@@ -1081,7 +1088,7 @@ namespace Ringside.Sim
                 if (type == MatchEventType.Dive) Shift(atk, -Balance.OutsideDiveMissSelfDamage);
             }
             if (type == MatchEventType.Dive) { _loc[atk] = RingLocation.Floor; LocationChanged(atk, "dive"); }
-            OutsideEvent(new MatchEvent { Type = type, Actor = atk, Target = def, MoveName = move.Name, HitFrame = move.HitFrame, Hit = hit, Value = value });
+            OutsideEvent(new MatchEvent { Type = type, Actor = atk, Target = def, MoveName = move.Name, HitFrame = move.HitFrame, Hit = hit, Value = value, Detail = detail });
             if (Balance.OutsideBigSpotsPopCrowd && type != MatchEventType.FloorBrawl && (hit || type == MatchEventType.Dive)) Pop(1.0);
             RecordTickWinner(hit ? atkTeam : Other(atkTeam));
         }
@@ -1094,12 +1101,16 @@ namespace Ringside.Sim
             foreach (int s in new[] { first, second })
             {
                 if (_loc[s] == RingLocation.InRing) continue;
-                _loc[s] = RingLocation.InRing;
-                OutsideEvent(new MatchEvent { Type = MatchEventType.ReturnToRing, Actor = s, Target = s == first ? second : first, Value = _count,
-                                              Detail = _count >= Balance.CommentaryBeatCountFrom ? "beat the count" : "" });
-                LocationChanged(s, "return");
+                ReturnOne(s, s == first ? second : first, _count >= Balance.CommentaryBeatCountFrom ? "beat the count" : "");
             }
             _outside = false; _count = 0; _outsider = -1; _chaser = -1; _lastOutsideEnd = _tick;
+        }
+
+        void ReturnOne(int slot, int other, string detail)
+        {
+            _loc[slot] = RingLocation.InRing;
+            OutsideEvent(new MatchEvent { Type = MatchEventType.ReturnToRing, Actor = slot, Target = other, Value = _count, Detail = detail });
+            LocationChanged(slot, "return");
         }
 
         void OutsideEvent(MatchEvent e)
@@ -1291,6 +1302,8 @@ namespace Ringside.Sim
                 case MatchEventType.Pin:
                 case MatchEventType.Submission:
                 case MatchEventType.TimeLimit:
+                case MatchEventType.CountOut:
+                case MatchEventType.Disqualification:
                     Emit(new MatchEvent { Type = MatchEventType.MatchEnd, Actor = e.Actor, Target = e.Target, Value = _result.WinningTeam });
                     OnMatchEnd?.Invoke(_result);
                     break;

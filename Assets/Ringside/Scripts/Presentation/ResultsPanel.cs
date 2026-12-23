@@ -35,6 +35,8 @@ namespace Ringside.Presentation
             string finish = r.FinishType == FinishType.Submission ? "by submission" : "by pinfall";
             string how = scorerSnap != null ? $"{scorer} beat {loser} {finish} {(r.SurpriseFinish ? "out of nowhere" : "with the " + (string.IsNullOrEmpty(r.FinishName) ? scorerSnap.FinisherName : r.FinishName))}" : finish;
             if (r.FinishType == FinishType.TimeLimit) how = $"{winnerName} won on falls when time ran out";
+            if (r.FinishType == FinishType.CountOut) how = $"{winnerName} won by count-out. {loser} was still on the floor at ten";
+            if (r.FinishType == FinishType.Disqualification) how = $"{winnerName} won by disqualification. {loser} used a chair";
 
             panel.Add(UiKit.Label("WINNER", 26, UiKit.Muted, true));
             var w = UiKit.Label(winnerName.ToUpperInvariant(), 64, r.WinningTeam == 0 ? UiKit.TeamA : UiKit.TeamB, true);

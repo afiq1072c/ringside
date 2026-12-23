@@ -25,6 +25,8 @@ namespace Ringside.Sim
         Pinfall, Submission,
         /// <summary>Iron man: the time ran out and this side had won more falls. APPEND ONLY: saves store these as ints.</summary>
         TimeLimit,
+        /// <summary>Rare (MatchSimulator.Irregular.cs): the loser was still on the floor at ten, or hit the winner with a chair.</summary>
+        CountOut, Disqualification,
     }
 
     /// <summary>The rules of the match. APPEND ONLY: bookings and saves may store these as ints.</summary>
@@ -175,6 +177,8 @@ namespace Ringside.Sim
         /// <summary>Scripted-ish first match: RNG biased toward a team A comeback, forced near-fall at
         /// Balance.TutorialNearFallTick, forced team A finish at Balance.TutorialFinishTick.</summary>
         public bool Tutorial;
+        /// <summary>This match may only end by pinfall or submission: no count-out, no disqualification.</summary>
+        public bool CleanFinish;
 
         public bool IsTag => TeamA.Count == 2 && TeamB.Count == 2;
 
@@ -234,7 +238,8 @@ namespace Ringside.Sim
         /// <summary>Actor slides back into the ring. Value = the ref's count when they made it.</summary>
         ReturnToRing,
         /// <summary>The referee's count while a legal wrestler is outside. Value = count (1..Balance.OutsideCountMax).
-        /// Emitted once per outside tick, before that tick's spot. It never reaches Balance.CountOutLimit.</summary>
+        /// Emitted once per outside tick, before that tick's spot. It reaches Balance.CountOutLimit only when a man is counted
+        /// out; Actor is that man and Detail "alone" while he lies there and the other man waits in the ring.</summary>
         RefCount,
         // ---- match structure (docs/match_structure_research.md)
         /// <summary>Control flips: Actor takes over from Target. Detail = why ("shine", "hope spot", "comeback",
@@ -257,7 +262,7 @@ namespace Ringside.Sim
         Fall,
         /// <summary>The bell for the next fall. Value = the fall's number (2, 3); Actor won the last one, Target lost it.</summary>
         FallStart,
-        /// <summary>Hardcore only. Detail "chair" (Actor pulls one out, the Chair Shot Move follows on this tick),
+        /// <summary>Hardcore, or a man getting himself disqualified. Detail "chair" (Actor pulls one out, the Chair Shot Move follows on this tick),
         /// "table" (Actor set the table up) or "table broken" (Actor put Target through it).</summary>
         Weapon,
         /// <summary>Hardcore only. Actor is bleeding (Target drew the blood). Value = level 1..3. Always emitted by the
@@ -284,6 +289,10 @@ namespace Ringside.Sim
         Urgency,
         /// <summary>Actor is doing what the player told him to: Detail "ahead", "hurt" or "late". Each at most once a match.</summary>
         Habit,
+        /// <summary>The match is over: Target was still outside at ten (Actor wins). Follows that tick's RefCount.</summary>
+        CountOut,
+        /// <summary>The match is over: Target hit Actor with a chair in front of the referee (Actor wins). Follows the Chair Shot.</summary>
+        Disqualification,
     }
 
     public static class MatchEventTypes
@@ -295,6 +304,23 @@ namespace Ringside.Sim
         /// <summary>True for any outside-the-ring event (spots, roll-outs, returns, the count, location changes).</summary>
         public static bool IsOutside(MatchEventType t) =>
             IsOutsideSpot(t) || t == MatchEventType.RollOut || t == MatchEventType.ReturnToRing || t == MatchEventType.RefCount || t == MatchEventType.LocationChange;
+
+        /// <summary>The event that ends a match won this way.</summary>
+        public static MatchEventType EndOf(FinishType f)
+        {
+            switch (f)
+            {
+                case FinishType.Submission: return MatchEventType.Submission;
+                case FinishType.TimeLimit: return MatchEventType.TimeLimit;
+                case FinishType.CountOut: return MatchEventType.CountOut;
+                case FinishType.Disqualification: return MatchEventType.Disqualification;
+                default: return MatchEventType.Pin;
+            }
+        }
+
+        /// <summary>True for the events that end the match (MatchEnd follows each of them).</summary>
+        public static bool IsFinish(MatchEventType t) => t == MatchEventType.Pin || t == MatchEventType.Submission || t == MatchEventType.TimeLimit || IsIrregularFinish(t);
+        public static bool IsIrregularFinish(MatchEventType t) => t == MatchEventType.CountOut || t == MatchEventType.Disqualification;
 
         /// <summary>True for the match-structure beat events (cut-offs, hope spots, fire-ups, teases, strike exchanges, fighting spirit).</summary>
         public static bool IsStructure(MatchEventType t) =>
@@ -379,7 +405,7 @@ namespace Ringside.Sim
         public int MaxConsecutiveTicksBySide;
         /// <summary>Outside-the-ring sequences this match (each starts with a RollOut, ends when both legal wrestlers are back in).</summary>
         public int OutsideSequences;
-        /// <summary>Highest referee count reached (never above Balance.OutsideCountMax).</summary>
+        /// <summary>Highest referee count reached (above Balance.OutsideCountMax only in a count-out).</summary>
         public int MaxRefCount;
         /// <summary>Card position the sim inferred, and the near-fall cap it implies.</summary>
         public MatchBilling Billing;

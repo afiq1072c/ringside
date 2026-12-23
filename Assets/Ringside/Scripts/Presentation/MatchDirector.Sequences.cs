@@ -183,7 +183,7 @@ namespace Ringside.Presentation
             foreach (var e in _tickEvents)
                 switch (e.Type)
                 {
-                    case MatchEventType.NearFall: case MatchEventType.Pin: case MatchEventType.Submission: case MatchEventType.RollOut:
+                    case MatchEventType.NearFall: case MatchEventType.Pin: case MatchEventType.Submission: case MatchEventType.CountOut: case MatchEventType.Disqualification: case MatchEventType.RollOut:
                     case MatchEventType.Tag: case MatchEventType.HotTag: case MatchEventType.Finisher: return true;
                 }
             return false;

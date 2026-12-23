@@ -8,7 +8,7 @@ using Ringside.Sim.Commentary;
 
 namespace Ringside.Tests
 {
-    /// <summary>Fire Pro-style outside-the-ring action: roll-outs, dives, floor brawls, the ref's count (drama only), returns.</summary>
+    /// <summary>Fire Pro-style outside-the-ring action: roll-outs, dives, floor brawls, the ref's count (always beaten in a normal match), returns.</summary>
     public class OutsideTests
     {
         static MatchConfig Cfg(int i)
@@ -17,6 +17,7 @@ namespace Ringside.Tests
             var b = WrestlerSnapshot.Uniform("B", 40 + (i * 53) % 51, (Archetype)((i / 4) % 4));
             var c = MatchConfig.Singles(a, b, i % 4, 70000 + i);
             if (i % 10 == 0) c.Stakes = Stakes.Grudge;
+            c.CleanFinish = true; // the normal count; a man counted out is in IrregularFinishTests
             return c;
         }
 
@@ -105,7 +106,7 @@ namespace Ringside.Tests
             {
                 var r = new MatchSimulator(cfg).RunToEnd();
                 Assert.That(r.MaxRefCount, Is.LessThanOrEqualTo(Balance.OutsideCountMax));
-                Assert.That(Balance.OutsideCountMax, Is.LessThan(Balance.CountOutLimit), "the count is drama only: never a count-out");
+                Assert.That(Balance.OutsideCountMax, Is.LessThan(Balance.CountOutLimit), "a normal match never gets as far as a count-out");
                 Assert.That(r.WinnerSlot, Is.Not.EqualTo(r.LoserSlot));
 
                 int expected = 0, backIn = 0; bool outside = false; int rollTick = -1;

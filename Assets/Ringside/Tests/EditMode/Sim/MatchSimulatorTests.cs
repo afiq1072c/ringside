@@ -105,6 +105,7 @@ namespace Ringside.Tests
             {
                 var cfg = i % 6 == 5 ? TagCfg(i) : RandomSingles(i);
                 if (i % 3 == 0) { cfg.TeamA[0].Power = 100; cfg.TeamA[0].Speed = 100; cfg.TeamB[0].Toughness = 1; cfg.Tier = 0; } // lopsided
+                cfg.CleanFinish = true; // while a man is counted out nobody wins the tick
                 var r = new MatchSimulator(cfg).RunToEnd();
                 Assert.That(r.MaxConsecutiveTicksBySide, Is.LessThanOrEqualTo(Balance.MaxConsecutiveTicks));
 
@@ -151,14 +152,14 @@ namespace Ringside.Tests
         }
 
         [Test]
-        public void EveryMatchEndsByPinfallOrSubmission()
+        public void EveryMatchHasExactlyOneFinish()
         {
             for (int i = 0; i < 200; i++)
             {
                 var r = new MatchSimulator(RandomSingles(i)).RunToEnd();
-                var end = r.Events.Where(e => e.Type == MatchEventType.Pin || e.Type == MatchEventType.Submission).ToList();
+                var end = r.Events.Where(e => MatchEventTypes.IsFinish(e.Type)).ToList();
                 Assert.That(end.Count, Is.EqualTo(1));
-                Assert.That(r.Events[r.Events.Count - 1].Type, Is.Not.EqualTo(MatchEventType.Pin)); // MatchEnd follows
+                Assert.That(r.Events[r.Events.Count - 1].Type, Is.Not.EqualTo(end[0].Type)); // MatchEnd follows
                 Assert.That(r.Events.Count(e => e.Type == MatchEventType.MatchEnd), Is.EqualTo(1));
                 Assert.That(MatchSimulator.TeamOf(end[0].Actor), Is.EqualTo(r.WinningTeam));
             }

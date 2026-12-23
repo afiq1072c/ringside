@@ -188,6 +188,7 @@ namespace Ringside.Tests
             int won = 0, teased = 0; const int n = 1500;
             foreach (var cfg in Mixed(n))
             {
+                cfg.CleanFinish = true;
                 var r = new MatchSimulator(cfg).RunToEnd();
                 var attempts = r.Events.Where(e => e.Type == MatchEventType.Move && e.MoveName == MoveCatalog.FinisherMoveId).ToList();
                 int teases = r.Events.Count(e => e.Type == MatchEventType.FinisherTease);
@@ -216,6 +217,7 @@ namespace Ringside.Tests
             int checkedN = 0;
             foreach (var cfg in Mixed(1000))
             {
+                cfg.CleanFinish = true;
                 var r = new MatchSimulator(cfg).RunToEnd();
                 if (r.ForcedFinish) continue;
                 int team = r.WinningTeam, t = r.Ticks;

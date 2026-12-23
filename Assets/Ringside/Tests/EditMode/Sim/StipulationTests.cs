@@ -153,6 +153,7 @@ namespace Ringside.Tests
                 var r = new MatchSimulator(cfg).RunToEnd();
                 Assert.That(MatchQualityScorer.RecomputeSellingDebt(cfg, r.Events), Is.EqualTo(r.FinalSellingDebt).Within(1e-9), $"seed {i}");
                 cfg.Stipulation = MatchStipulation.Standard;
+                cfg.CleanFinish = true; // (a man who gets himself disqualified does use a chair)
                 var plain = new MatchSimulator(cfg).RunToEnd();
                 Assert.That(plain.Events.Any(e => e.Type == MatchEventType.Weapon || e.Type == MatchEventType.Blood), Is.False, $"seed {i}");
             }

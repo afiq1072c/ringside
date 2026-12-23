@@ -96,6 +96,7 @@ namespace Ringside.Tests.Sim
             for (int i = 0; i < n; i++)
             {
                 var r = new MatchSimulator(Match(i, Types[i % 4], Types[i / 4 % 4], i / 16 % 4)).RunToEnd();
+                if (r.FinishType == FinishType.CountOut || r.FinishType == FinishType.Disqualification) continue;
                 Assert.That(r.FinishName, Is.Not.Empty);
                 bool finisher = r.Events.Any(e => e.Type == MatchEventType.Finisher && e.Tick == r.Ticks);
                 Assert.That(finisher, Is.EqualTo(!r.SurpriseFinish), $"seed {i}");
@@ -115,12 +116,14 @@ namespace Ringside.Tests.Sim
         }
 
         [Test]
-        public void MatchesOnlyEndByPinOrSubmission()
+        public void MatchesEndByPinOrSubmission_UnlessCountedOutOrDisqualified()
         {
             for (int i = 0; i < 400; i++)
             {
                 var r = new MatchSimulator(Match(i, Types[i % 4], Types[i / 4 % 4], i / 16 % 4)).RunToEnd();
-                Assert.That(r.Events.Count(e => e.Type == MatchEventType.Pin || e.Type == MatchEventType.Submission), Is.EqualTo(1));
+                Assert.That(r.Events.Count(e => MatchEventTypes.IsFinish(e.Type)), Is.EqualTo(1));
+                bool pinned = r.FinishType == FinishType.Pinfall || r.FinishType == FinishType.Submission;
+                Assert.That(r.Events.Count(e => e.Type == MatchEventType.Pin || e.Type == MatchEventType.Submission), Is.EqualTo(pinned ? 1 : 0));
             }
         }
     }

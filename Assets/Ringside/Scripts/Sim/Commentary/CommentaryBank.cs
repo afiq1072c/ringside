@@ -90,7 +90,7 @@ namespace Ringside.Sim.Commentary
             "move.shot",
             "pin.surprise",
             "move.big", "move.small", "counter", "reversal", "reversal.finisher", "nearfall", "kickout", "kickout.finisher",
-            "finisher", "finisher.hold", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "fall.iron.pin", "fall.iron.submission", "fall.iron.next", "weapon.chair", "weapon.table", "weapon.tablebreak", "weapon.fetch", "weapon.disarm", "weapon.ontochair", "weapon.finishchair", "weapon.finishtable", "neartag", "neartag.apron", "neartag.referee", "neartag.hold", "blood", "pinsave", "pinsave.cutoff", "timelimit", "overtime", "tag", "hottag", "comeback", "signature", "trait",
+            "finisher", "finisher.hold", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "fall.iron.pin", "fall.iron.submission", "fall.iron.next", "weapon.chair", "weapon.table", "weapon.tablebreak", "weapon.fetch", "weapon.disarm", "weapon.ontochair", "weapon.finishchair", "weapon.finishtable", "neartag", "neartag.apron", "neartag.referee", "neartag.hold", "blood", "pinsave", "pinsave.cutoff", "timelimit", "overtime", "countout", "disqualified", "weapon.illegal", "outside.alone", "outside.lonereturn", "tag", "hottag", "comeback", "signature", "trait",
             "phase.finish", "crowd.hot", "doubleteam", "intervention.PepTalk", "intervention.CallFinish", "intervention.Tactics", "intervention.Brace", "intervention.WorkPart",
             "color.control", "color.even", "color.behind", "urgency", "fall.iron.next.ahead", "color.crowd", "color.rivalry", "color.narrative", "color.late",
             "outside.rollout", "outside.dive", "outside.dive.miss", "outside.brawl", "outside.barricade", "outside.apron",
@@ -113,7 +113,7 @@ namespace Ringside.Sim.Commentary
             {
                 case MatchEventType.Fall: return 98;
                 case MatchEventType.FallStart: return 72;
-                case MatchEventType.TimeLimit: return 100;
+                case MatchEventType.TimeLimit: case MatchEventType.CountOut: case MatchEventType.Disqualification: return 100;
                 case MatchEventType.Overtime: return 97;
                 case MatchEventType.Blood: return 74;
                 case MatchEventType.Weapon: return 73;
@@ -327,6 +327,16 @@ namespace Ringside.Sim.Commentary
                     line = Say("timelimit", e, ctx);
                     break;
 
+                case MatchEventType.CountOut:
+                    _matchOver = true;
+                    line = Say("countout", e, ctx);
+                    break;
+
+                case MatchEventType.Disqualification:
+                    _matchOver = true;
+                    line = Say("disqualified", e, ctx);
+                    break;
+
                 case MatchEventType.Overtime:
                     line = Say("overtime", e, ctx);
                     break;
@@ -336,7 +346,7 @@ namespace Ringside.Sim.Commentary
                     break;
 
                 case MatchEventType.Weapon:
-                    line = Say(WeaponKey(e.Detail), e, ctx);
+                    line = Say(e.Detail == "chair" && ctx.Config != null && ctx.Config.Stipulation != MatchStipulation.Hardcore ? "weapon.illegal" : WeaponKey(e.Detail), e, ctx);
                     break;
 
                 case MatchEventType.Blood:
@@ -401,14 +411,18 @@ namespace Ringside.Sim.Commentary
                     break;
 
                 case MatchEventType.RefCount:
-                    if ((int)e.Value == Balance.CommentaryCountCallFirst || (int)e.Value == Balance.CommentaryCountCallSecond) line = Say("outside.count", e, ctx);
+                    if (e.Detail == MatchSimulator.CountedAlone)
+                    {
+                        if ((int)e.Value == Balance.CommentaryCountCallSecond || (int)e.Value == Balance.OutsideCountMax) line = Say("outside.alone", e, ctx);
+                    }
+                    else if ((int)e.Value == Balance.CommentaryCountCallFirst || (int)e.Value == Balance.CommentaryCountCallSecond) line = Say("outside.count", e, ctx);
                     break;
 
                 case MatchEventType.ReturnToRing:
                     // Both slide in on the same tick: one line for the pair.
                     if (e.Tick == _lastReturnLineTick) break;
                     _lastReturnLineTick = e.Tick;
-                    line = Say((int)e.Value >= Balance.CommentaryBeatCountFrom ? "outside.beatcount" : "outside.return", e, ctx);
+                    line = Say(e.Detail == MatchSimulator.CountedAlone ? "outside.lonereturn" : (int)e.Value >= Balance.CommentaryBeatCountFrom ? "outside.beatcount" : "outside.return", e, ctx);
                     break;
 
                 case MatchEventType.CrowdIntensity:
@@ -518,7 +532,7 @@ namespace Ringside.Sim.Commentary
                 slots["loser"] = ctx.NameOf(target);
                 slots["why"] = Capitalize(LossReason(e, ctx, slots, skipCallback: key == "pin.callback" || key == "pin.surprise"));
             }
-            if (e.Type == MatchEventType.Fall || e.Type == MatchEventType.FallStart || e.Type == MatchEventType.Weapon || e.Type == MatchEventType.Blood || e.Type == MatchEventType.TimeLimit || e.Type == MatchEventType.NearTag || e.Type == MatchEventType.Urgency)
+            if (e.Type == MatchEventType.Fall || e.Type == MatchEventType.FallStart || e.Type == MatchEventType.Weapon || e.Type == MatchEventType.Blood || e.Type == MatchEventType.TimeLimit || MatchEventTypes.IsIrregularFinish(e.Type) || e.Type == MatchEventType.NearTag || e.Type == MatchEventType.Urgency)
             {
                 slots["winner"] = ctx.NameOf(actor);
                 slots["loser"] = ctx.NameOf(target);
@@ -992,6 +1006,36 @@ namespace Ringside.Sim.Commentary
                 "Time! {winner} held on, and {loser} is left looking at the clock.",
                 "It is over on time. {winner} did enough, and {loser} ran out of minutes.",
                 "The bell! {winner} takes it on falls!");
+            c.Register("countout",
+                "TEN! {loser} is counted out! {winner} wins it!",
+                "That's ten! {loser} could not get back in, and {winner} takes it by count-out!",
+                "Counted out! {winner} wins, and {loser} is still on the floor!",
+                "It's over! The referee has reached ten, and {winner} is the only one in the ring!",
+                "No! {loser} did not make it! {winner} wins by count-out!");
+            c.Register("disqualified",
+                "The referee has seen enough! {loser} is disqualified!",
+                "Ring the bell! {winner} wins by disqualification!",
+                "That is a disqualification! {loser} threw this match away!",
+                "The chair costs {loser} everything! {winner} wins by disqualification!",
+                "Right in front of the referee! {loser} is thrown out of this match!");
+            c.Register("weapon.illegal",
+                "{winner} has a steel chair! This is not a hardcore match!",
+                "No, {winner}, put it down! The referee is right there!",
+                "{winner} has lost all control! Look out, {loser}!",
+                "A chair! {winner} is going to get thrown out of here!",
+                "The referee is begging {winner} to drop that chair!");
+            c.Register("outside.lonereturn",
+                "{a} rolls back in at {count}, and {d} is not moving!",
+                "{a} is back inside. {d} is still down against the barricade!",
+                "Only one of them is up! {a} is in at {count}, {d} is not!",
+                "{a} leaves {d} lying out there and slides in at {count}!",
+                "{a} makes it back in. Can {d}?");
+            c.Register("outside.alone",
+                "{count}! Get up, {a}!",
+                "The count is at {count} and {a} can barely move!",
+                "{count}! {a} is crawling, but that ring is a long way off!",
+                "{a} has to get up now! That is {count}!",
+                "{count}! The {crowdNoun} {crowdReaction}! {a} is still out there!");
             c.Register("neartag",
                 "{a} is crawling for that corner... so close... dragged back by {d}!",
                 "Fingertips! {a} was an inch from the tag, and {d} hauls them away!",

@@ -1,8 +1,8 @@
 // Balance.Outside.cs: tuning for Fire Pro-style outside-the-ring action (roll-outs, dives,
 // floor brawling, barricade whips, apron spots, the referee's count).
 //
-// SPEC rule 14 cuts count-outs: the count is DRAMA ONLY. Wrestlers always beat it (a return is
-// forced at OutsideCountMax), and matches still end only by pinfall or submission.
+// In a normal match the count is drama only: wrestlers always beat it (a return is forced at
+// OutsideCountMax). The rare count-out finish has its own script and numbers (Balance.Irregular.cs).
 // Tuning goal: about 0-2 outside sequences per match, more in big-tier, grudge and brawler matches,
 // while the underdog/tier-cap calibration tests stay green.
 //
@@ -40,11 +40,11 @@ namespace Ringside
         public const int OutsideNoStartBeforeCeilingTicks = 20;
 
         // =====================================================================
-        // OUTSIDE: THE REFEREE'S COUNT (drama only: no count-out finishes, SPEC rule 14)
+        // OUTSIDE: THE REFEREE'S COUNT
         // =====================================================================
-        /// <summary>The count that WOULD be a count-out. Never reached: returns are forced at OutsideCountMax.</summary>
+        /// <summary>The count-out. Reached only by the scripted finish: otherwise returns are forced at OutsideCountMax.</summary>
         public const int CountOutLimit = 10;
-        /// <summary>Highest count the ref ever reaches; anyone still outside slides in at this count.</summary>
+        /// <summary>Highest count in a normal match; anyone still outside slides in at this count.</summary>
         public const int OutsideCountMax = 9;
         /// <summary>Per-tick chance both wrestlers head back in, by count (index = count). Weighted to 7-9.</summary>
         public static readonly double[] OutsideReturnChanceByCount = { 0, 0, 0, 0, 0.02, 0.06, 0.15, 0.35, 0.6, 1.0 };
