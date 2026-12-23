@@ -38,50 +38,9 @@ namespace Ringside.UI
             }
         }
 
-        public static string TraitName(Trait t)
-        {
-            switch (t)
-            {
-                case Trait.ComebackKid: return "Comeback Kid";
-                case Trait.GlassCannon: return "Glass Cannon";
-                case Trait.CrowdFavorite: return "Crowd Favorite";
-                case Trait.IronWill: return "Iron Will";
-                case Trait.OldLion: return "Old Lion";
-                case Trait.RingGeneral: return "Ring General";
-                case Trait.BruteForce: return "Brute Force";
-                case Trait.Juggernaut: return "Juggernaut";
-                case Trait.SubmissionSpecialist: return "Submission Specialist";
-                case Trait.CounterWrestler: return "Counter Wrestler";
-                case Trait.Daredevil: return "Daredevil";
-                case Trait.SpringboardArtist: return "Springboard Artist";
-                case Trait.MicWorker: return "Mic Worker";
-                default: return t.ToString();
-            }
-        }
+        public static string TraitName(Trait t) => StartingTraits.Name(t);
 
-        public static string TraitBlurb(Trait t)
-        {
-            switch (t)
-            {
-                case Trait.ComebackKid: return "Rallies hardest when behind.";
-                case Trait.GlassCannon: return "Hits harder, breaks easier.";
-                case Trait.CrowdFavorite: return "The crowd carries them.";
-                case Trait.IronWill: return "Kicks out when others stay down.";
-                case Trait.Showman: return "Big moments get bigger.";
-                case Trait.Veteran: return "Ring smarts: wastes nothing.";
-                case Trait.Mentor: return "Makes partners and students better.";
-                case Trait.OldLion: return "Veteran trait: +momentum when nearly beaten.";
-                case Trait.RingGeneral: return "Veteran trait: opponents struggle to land finishers.";
-                case Trait.BruteForce: return "Power moves knock the fight out of people.";
-                case Trait.Juggernaut: return "Shrugs off hits while in control.";
-                case Trait.SubmissionSpecialist: return "Once the hold is locked in, the ropes are a long way off.";
-                case Trait.CounterWrestler: return "Makes you pay for every miss.";
-                case Trait.Daredevil: return "Big risks, big rewards. Big misses hurt.";
-                case Trait.SpringboardArtist: return "Speed moves land more often.";
-                case Trait.MicWorker: return "Taunts get under the opponent's skin.";
-                default: return "";
-            }
-        }
+        public static string TraitBlurb(Trait t) => StartingTraits.Blurb(t);
 
         public static bool IsVeteranTrait(Trait t) => t == Trait.OldLion || t == Trait.RingGeneral;
 
