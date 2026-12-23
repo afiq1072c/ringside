@@ -36,6 +36,7 @@ namespace Ringside.UI
 
         public SaveService()
         {
+            GameTitle.AdoptOldSaves(Application.persistentDataPath);
             string dir = System.IO.Path.Combine(Application.persistentDataPath, "Ringside", "saves");
             Store = new SaveStore(dir, new JsonSaveSerializer());
         }
@@ -115,7 +116,7 @@ namespace Ringside.UI
                 sum.Matches = s.Player.Matches;
                 sum.Wins = s.Player.Wins;
                 if (s.HallOfFame != null) sum.HallOfFame.AddRange(s.HallOfFame);
-                if (s.SaveVersion > SaveStore.CurrentVersion) { sum.Ok = false; sum.Error = "Saved by a newer version of Ringside (v" + s.SaveVersion + ")"; }
+                if (s.SaveVersion > SaveStore.CurrentVersion) { sum.Ok = false; sum.Error = "Saved by a newer version of Red Boots (v" + s.SaveVersion + ")"; }
             }
             catch (Exception e) { sum.Error = "Damaged save: " + e.Message; }
             return sum;

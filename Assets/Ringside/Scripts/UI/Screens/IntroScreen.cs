@@ -66,7 +66,7 @@ namespace Ringside.UI
             var col = UiKit.Fill(new VisualElement { pickingMode = PickingMode.Ignore });
             col.style.justifyContent = Justify.Center;
             col.style.alignItems = Align.Center;
-            _logo = UiKit.Headline("RINGSIDE", Balance.UiIntroLogoSize, UiKit.Yellow);
+            _logo = UiKit.Headline(Ringside.Career.GameTitle.Logo, Balance.UiIntroLogoSize, UiKit.Yellow);
             _logo.style.unityTextOutlineWidth = 3;
             _logo.style.letterSpacing = 8;
             _logo.style.unityTextAlign = TextAnchor.MiddleCenter;

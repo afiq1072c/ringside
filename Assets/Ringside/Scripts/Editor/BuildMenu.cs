@@ -16,7 +16,7 @@ namespace Ringside.EditorTools
     /// </summary>
     public static class BuildMenu
     {
-        const string Exe = "Builds/Windows/Ringside.exe";
+        const string Exe = "Builds/Windows/Red Boots.exe";
         const string Report = "Temp/ringside-build.txt";
 
         /// <summary>Old files that were removed from the game but may still sit in a project copy. They must not ship.</summary>
@@ -42,7 +42,7 @@ namespace Ringside.EditorTools
 
                 SetAside(moved, lines);
                 IncludeShader("Universal Render Pipeline/2D/Sprite-Unlit-Default");
-                PlayerSettings.productName = "Ringside";
+                PlayerSettings.productName = Ringside.Career.GameTitle.Name;
                 PlayerSettings.resizableWindow = true;
 
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions

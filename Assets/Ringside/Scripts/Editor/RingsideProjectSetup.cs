@@ -34,7 +34,7 @@ namespace Ringside.EditorTools
             {
                 if (EditorApplication.isPlayingOrWillChangePlaymode) return;
                 if (!File.Exists(ScenePath)) Run();
-                else SyncDotweenDefine();
+                else { SyncName(); SyncDotweenDefine(); }
             };
         }
 
@@ -44,7 +44,7 @@ namespace Ringside.EditorTools
             SetupUrp2D();
             CreateScene();
             SyncDotweenDefine();
-            PlayerSettings.productName = "Ringside";
+            PlayerSettings.productName = Ringside.Career.GameTitle.Name;
             AssetDatabase.SaveAssets();
             Debug.Log("[Ringside] Project setup complete. " + ScenePath + " is open and first in Build Settings: press Play.");
         }
@@ -94,6 +94,14 @@ namespace Ringside.EditorTools
             }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             GameSceneMenu.Create();
+        }
+
+        /// <summary>A project set up before the game was renamed takes the new name; the game then moves its saves.</summary>
+        static void SyncName()
+        {
+            if (PlayerSettings.productName == Ringside.Career.GameTitle.Name) return;
+            PlayerSettings.productName = Ringside.Career.GameTitle.Name;
+            AssetDatabase.SaveAssets();
         }
 
         static void SyncDotweenDefine()

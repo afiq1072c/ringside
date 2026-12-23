@@ -20,7 +20,7 @@ namespace Ringside.UI
             // Statics outlive a play session in this project, so take the old hooks off first.
             Application.logMessageReceivedThreaded -= OnLog;
             Application.quitting -= OnQuit;
-            _log = new CrashLogFile(Folder, "Ringside " + Application.version + " | Unity " + Application.unityVersion + " | " +
+            _log = new CrashLogFile(Folder, GameTitle.Name + " " + Application.version + " | Unity " + Application.unityVersion + " | " +
                 SystemInfo.operatingSystem + " | " + SystemInfo.graphicsDeviceName + " | " + SystemInfo.systemMemorySize + " MB");
             _log.Open();
             Application.logMessageReceivedThreaded += OnLog;

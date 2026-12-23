@@ -34,7 +34,7 @@ namespace Ringside.UI
             col.style.marginTop = 16;
             root.Add(col);
 
-            var logo = UiKit.Headline("RINGSIDE", 110, UiKit.Yellow);
+            var logo = UiKit.Headline(Ringside.Career.GameTitle.Logo, 110, UiKit.Yellow);
             logo.style.unityTextOutlineWidth = 3;
             logo.style.letterSpacing = 8;
             logo.style.marginBottom = 0;
