@@ -41,7 +41,7 @@ namespace Ringside.Career
     public enum CareerEventKind
     {
         Flavor, RivalHandshake, VeteranTrait, Sponsor, Media, RivalManagerTaunt, PartnerBetrayal, FinalMatchDecision, PromoterDinner, ExcursionOffer, ExcursionReturn,
-        StableInvite, StableChallenge, YearGoal,
+        StableInvite, StableChallenge, YearGoal, FeudOpening, FeudAttack, FeudStakes, FeudLesson,
     }
 
     public enum MilestoneType { FirstTitle, HundredthMatch, FirstFiveStar, FirstGrudgeMatch, ComebackFromRetirement, Comeback }
@@ -331,6 +331,19 @@ namespace Ringside.Career
     }
 
     /// <summary>Non-fall choice event (flavor events have one no-mechanic option).</summary>
+    /// <summary>The running feud (CareerManager.Feud.cs).</summary>
+    [Serializable]
+    public sealed class FeudState
+    {
+        public bool Active;
+        public string OpponentId = "";
+        public string Name = "";
+        public int Stage, Wins, Losses, Stakes, Count, LessonsTaken;
+        public int LastMatchWeek, LastBeatWeek, EndedWeek;
+        /// <summary>A scene is due and waits for a week without a story scene.</summary>
+        public bool Waiting;
+    }
+
     [Serializable]
     public sealed class CareerEvent
     {
@@ -633,6 +646,7 @@ namespace Ringside.Career
         public BookerState Booker = new BookerState();
         public SeasonState Season = new SeasonState();
         public int LastSentDownWeek = -1000;
+        public FeudState Feud = new FeudState();
         /// <summary>The last week spent training (-1: never), for the reward for a picked booking.</summary>
         public int LastTrainedWeek = -1;
         public int CoachUntilWeek;

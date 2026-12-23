@@ -61,7 +61,7 @@ namespace Ringside.Career
                     RivalryRecord hot = null; NpcWrestler foe = null;
                     foreach (var r in _s.Rivalries)
                     {
-                        if (r.Meter < Balance.ScoreSettleHeat || r.GrudgeAvailable || r.GrudgesResolved > 0 || SeenEnough(r.OpponentId) || (hot != null && r.Meter <= hot.Meter)) continue;
+                        if (r.Meter < Balance.ScoreSettleHeat || r.GrudgeAvailable || r.GrudgesResolved > 0 || SeenEnough(r.OpponentId) || InFeudWith(r.OpponentId) || (hot != null && r.Meter <= hot.Meter)) continue;
                         var n = _s.World.Npc(r.OpponentId);
                         if (n == null || n.Retired || n.InjuredWeeks > 0 || n.Id == partnerId || Stablemate(n.Id) || n.Id == _s.Rival.NpcId) continue;
                         hot = r; foe = n;
@@ -78,7 +78,7 @@ namespace Ringside.Career
                     if (_s.Tournament.Active) return null;
                     string name = pd.Name + " Invitational";
                     _s.Tournament = new TournamentState { Active = true, Name = name, PromotionId = pd.Id, Tier = p.Tier };
-                    Log("TOURNAMENT", "Entered the " + name + ": three rounds, one winner.");
+                    Log("TOURNAMENT", "Entered " + The(name) + ": three rounds, one winner.");
                     return PlanTournamentMatch(rng, pd);
                 }
                 case Idea.Series:

@@ -489,6 +489,7 @@ namespace Ringside.Career
         void StartOfWeek()
         {
             if (_s.Fall.Stage == FallStage.Foreshadowed && _s.Week >= _s.Fall.DueWeek) PresentFall();
+            FeudWeek();
         }
 
         // ------------------------------------------------------------------ quick week / simple mode
@@ -527,7 +528,8 @@ namespace Ringside.Career
             finally { _collectMissed = prev; _quick = false; }
         }
 
-        static bool IsPersonalChoice(CareerEventKind k) => k == CareerEventKind.ExcursionOffer || k == CareerEventKind.ExcursionReturn || k == CareerEventKind.YearGoal;
+        static bool IsPersonalChoice(CareerEventKind k) => k == CareerEventKind.ExcursionOffer || k == CareerEventKind.ExcursionReturn || k == CareerEventKind.YearGoal
+            || k == CareerEventKind.FeudOpening || k == CareerEventKind.FeudStakes || k == CareerEventKind.FeudLesson;
 
         CareerAction ChooseQuickAction()
         {

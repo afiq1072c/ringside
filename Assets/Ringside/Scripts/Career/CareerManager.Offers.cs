@@ -30,7 +30,7 @@ namespace Ringside.Career
             o.CreatedWeek = _s.Week;
             if (o.ExpiresWeek <= 0) o.ExpiresWeek = _s.Week + rng.Next(Balance.OfferExpiryMinWeeks, Balance.OfferExpiryMaxWeeks + 1);
             _s.Offers.Add(o);
-            Log("OFFER", o.Headline + " (" + o.PromotionName + ")");
+            if (!o.IsSafetyNet) Log("OFFER", o.Headline + " (" + o.PromotionName + ")"); // the spot show is nearly always there
             return o;
         }
 
@@ -109,7 +109,7 @@ namespace Ringside.Career
                 // Grudge: unlocked at 100, one-time.
                 foreach (var r in _s.Rivalries)
                 {
-                    if (!r.GrudgeAvailable || Stablemate(r.OpponentId) || HasBooking(BookingKind.Grudge, r.OpponentId)) continue;
+                    if (!r.GrudgeAvailable || InFeudWith(r.OpponentId) || Stablemate(r.OpponentId) || HasBooking(BookingKind.Grudge, r.OpponentId)) continue;
                     var npc = _s.World.Npc(r.OpponentId);
                     if (npc == null || npc.Retired || (StoryRunning && npc.Id == _s.Rival.NpcId)) continue; // that one is settled on the last night
                     var pd = PresetWrestlers.Promotion(npc.PromotionId) ?? home;

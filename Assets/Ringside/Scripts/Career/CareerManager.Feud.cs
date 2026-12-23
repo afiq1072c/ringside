@@ -1,0 +1,297 @@
+using System;
+using System.Collections.Generic;
+using Ringside.Sim;
+using Ringside.World;
+
+namespace Ringside.Career
+{
+    /// <summary>
+    /// Something to care about between the big nights: one feud at a time with somebody from the locker room. It opens
+    /// with words, turns ugly after the first match, and ends in a match whose stakes the player sets. Winning it teaches
+    /// something that stays. The story's own people (Crane and his client) are never drawn into it. Tunables:
+    /// Balance.Feud.cs.
+    /// </summary>
+    public sealed partial class CareerManager
+    {
+        const int FeudStakesPride = 0, FeudStakesHardcore = 1, FeudStakesExile = 2;
+        const string FeudBlowOffLabel = "Feud blow-off", FeudMatchLabel = "Feud match";
+
+        FeudState Feud => _s.Feud ?? (_s.Feud = new FeudState()); // saves from before feuds
+
+        /// <summary>One line on the running feud for the hub; empty when there is none.</summary>
+        public string FeudLine
+        {
+            get
+            {
+                var f = Feud;
+                if (!f.Active) return "";
+                string next = f.Stage == 1 ? "Words so far. You have not met over it yet." : f.Stage == 2 ? "It has turned ugly. One more match, then you settle it."
+                    : "The next time you meet, it ends" + (f.Stakes == FeudStakesExile ? ": the loser leaves the company." : f.Stakes == FeudStakesHardcore ? " in a hardcore match." : ".");
+                return "Feud with " + f.Name + " (" + f.Wins + "-" + f.Losses + "). " + next;
+            }
+        }
+
+        public bool InFeudWith(string npcId) => Feud.Active && Feud.OpponentId == npcId;
+
+        NpcWrestler FeudFoe()
+        {
+            var n = _s.World.Npc(Feud.OpponentId);
+            return n == null || n.Retired || n.IsLegend || n.PromotionId != _s.HomePromotionId ? null : n;
+        }
+
+        bool FeudPaused => _s.YoungLion.Active || _s.Excursion.Active || _s.FinalRun.Active || PendingFall != null || _s.Fall.Stage != FallStage.None;
+
+        /// <summary>The story's last weeks are its own: no feud opens or ends between The Phone Call and the Showdown.</summary>
+        bool FeudHeldByStory => StoryRunning && StorySeen(StoryChapter.PhoneCall) && !_s.ShowdownPlayed;
+
+        /// <summary>A week with a story scene gets no feud scene on top of it.</summary>
+        bool StorySceneThisWeek => StoryRunning && (StoryAfterWeek().Count > 0 || StoryBeatNow() != null);
+
+        /// <summary>At the start of a week: start a feud when things are quiet, show what comes next, and drop one that has
+        /// nowhere left to go.</summary>
+        void FeudWeek()
+        {
+            var f = Feud;
+            if (StorySceneThisWeek) return;
+            if (f.Active)
+            {
+                if (FeudFoe() == null || _s.Week - f.LastBeatWeek >= Balance.FeudGivesUpWeeks)
+                    EndFeud("The thing with " + f.Name + " goes cold: your paths have stopped crossing.");
+                else ShowNextFeudScene();
+                return;
+            }
+            if (FeudPaused || FeudHeldByStory || _s.Week < Balance.FeudFirstWeek || _s.Week - f.EndedWeek < Balance.FeudRestWeeks || _s.Events.Count >= Balance.MaxPendingEvents) return;
+            var foe = FeudCandidate(out var record);
+            if (foe == null) return;
+            f.Active = true;
+            f.OpponentId = foe.Id; f.Name = foe.Name; f.Stage = 1; f.Wins = f.Losses = 0; f.Stakes = FeudStakesPride; 
+            f.LastBeatWeek = _s.Week; f.LastMatchWeek = _s.Week; f.Count++; f.Waiting = false;
+            string title, text;
+            if (record != null && record.PlayerWins > record.PlayerLosses) { title = "A sore loser"; text = foe.Name + " tells a camera that " + _s.Player.Name + " got lucky, and will not get lucky twice."; }
+            else if (record != null && record.PlayerLosses > record.PlayerWins) { title = "Rubbing it in"; text = foe.Name + " walks past in the corridor wearing a shirt with the finish of your last match printed on it."; }
+            else if (f.Count % 2 == 1) { title = "A stolen move"; text = foe.Name + " wins with " + _s.Player.Name + "'s favourite move, then bows to the camera."; }
+            else { title = "Bad blood"; text = foe.Name + " says on the mic that this locker room was better before " + _s.Player.Name + " walked into it."; }
+            Log("FEUD", title + ": " + foe.Name + " wants a fight.");
+            AddEvent(CareerEventKind.FeudOpening, title, text, new[]
+            {
+                Opt("Answer on the mic", "+" + Balance.FeudLoudPopularity + " popularity, more heat."),
+                Opt("Let the ring talk", "+" + Balance.FeudQuietConfidence + " confidence."),
+            }, 1, foe.Id);
+        }
+
+        NpcWrestler FeudCandidate(out RivalryRecord record)
+        {
+            record = null;
+            string partnerId = _s.Partner.Active ? _s.Partner.NpcId : "";
+            NpcWrestler best = null; int heat = -1;
+            for (int i = _s.MatchHistory.Count - 1; i >= 0; i--)
+            {
+                var m = _s.MatchHistory[i];
+                if (_s.Week - m.Week > Balance.FeudRecentWeeks) break;
+                if (m.Kind == MatchKind.Tag || m.OpponentId == partnerId || m.OpponentId == _s.Rival.NpcId || m.OpponentId == Feud.OpponentId || Stablemate(m.OpponentId)) continue;
+                var n = _s.World.Npc(m.OpponentId);
+                if (n == null || n.Retired || n.IsLegend || n.InjuredWeeks > 0 || n.PromotionId != _s.HomePromotionId) continue;
+                var r = Rivalry(n.Id);
+                if (r != null && (r.GrudgeAvailable || r.GrudgesResolved > 0)) continue; // that one has had its night
+                int h = r == null ? 0 : r.Meter;
+                if (h > heat) { heat = h; best = n; record = r; }
+            }
+            return best;
+        }
+
+        /// <summary>This week's feud match, if one is due.</summary>
+        PendingMatch PlanFeud(Random rng, PromotionDef pd)
+        {
+            var f = Feud;
+            if (!f.Active || FeudPaused || IsInjured || (f.Stage >= 3 && FeudHeldByStory) || _s.Week - f.LastMatchWeek < Balance.FeudMatchEveryWeeks) return null;
+            var foe = FeudFoe();
+            if (foe == null || foe.InjuredWeeks > 0) return null;
+            bool last = f.Stage >= 3;
+            var pm = PlanSingles(rng, pd, foe, last ? Stakes.Grudge : Stakes.Standard, last ? MatchKind.Grudge : MatchKind.Singles, last ? FeudBlowOffLabel : FeudMatchLabel);
+            if (last)
+            {
+                pm.IsGrudge = true; pm.Booking = BookingKind.Grudge;
+                if (f.Stakes == FeudStakesHardcore) SetStipulation(pm, MatchStipulation.Hardcore);
+            }
+            Log("FEUD", last ? "Tonight it ends: " + _s.Player.Name + " against " + foe.Name + "." : _s.Player.Name + " and " + foe.Name + " are booked against each other.");
+            return pm;
+        }
+
+        void FeudAfterMatch(PendingMatch pm, bool won)
+        {
+            var f = Feud;
+            if (!f.Active || pm.IsTag || pm.OpponentId != f.OpponentId) return;
+            f.LastMatchWeek = f.LastBeatWeek = _s.Week;
+            if (won)
+            {
+                f.Wins++;
+                if (!pm.IsQuick) { AddPopularity(Balance.FeudMatchWinPopularity); AddPrestige(Balance.FeudMatchWinPrestige); } // people pay to see it
+            }
+            else f.Losses++;
+            if (f.Stage >= 3) { SettleFeud(won); return; }
+            f.Stage++;
+            f.Waiting = true; // the next scene comes when the week has room for it
+        }
+
+        void ShowNextFeudScene()
+        {
+            var f = Feud;
+            if (!f.Waiting || _s.Events.Count >= Balance.MaxPendingEvents) return;
+            f.Waiting = false;
+            bool won = f.Wins > f.Losses;
+            if (f.Stage == 2)
+                AddEvent(CareerEventKind.FeudAttack, "After the bell", f.Name + (won ? " cannot take the loss and jumps you" : " is not finished and keeps swinging") + " after the bell. Officials pull you apart.", new[]
+                {
+                    Opt("Go after " + f.Name + " backstage", "+" + Balance.FeudStrikePopularity + " popularity, +" + Balance.FeudStrikeWear + " wear, much more heat."),
+                    Opt("Walk away and heal", "-" + Balance.FeudWaitWear + " wear, +" + Balance.FeudWaitConfidence + " confidence."),
+                }, 1, f.OpponentId);
+            else
+                AddEvent(CareerEventKind.FeudStakes, "Name the stakes", "The office asks how " + _s.Player.Name + " wants to finish it with " + f.Name + ".", new[]
+                {
+                    Opt("Just the two of us", "A straight grudge match."),
+                    Opt("Hardcore", "+" + Balance.FeudHardcorePopularity + " popularity if you win, +" + Balance.FeudHardcoreWear + " wear either way."),
+                    Opt("Loser leaves", "Win: +" + Balance.FeudExilePopularity + " popularity and they are gone. Lose: -" + Balance.FeudExileLossPopularity + " popularity."),
+                }, 0, f.OpponentId);
+        }
+
+        void SettleFeud(bool won)
+        {
+            var f = Feud;
+            var p = _s.Player;
+            var foe = _s.World.Npc(f.OpponentId);
+            if (f.Stakes == FeudStakesHardcore) p.Wear = Math.Min(Balance.WearMax, p.Wear + Balance.FeudHardcoreWear);
+            if (won)
+            {
+                double pop = Balance.FeudWinPopularity;
+                if (f.Stakes == FeudStakesHardcore) pop += Balance.FeudHardcorePopularity;
+                if (f.Stakes == FeudStakesExile)
+                {
+                    pop += Balance.FeudExilePopularity;
+                    AddPrestige(Balance.FeudExilePrestige);
+                    SendAway(foe);
+                }
+                AddPopularity(pop);
+                AddPrestige(Balance.FeudWinPrestige);
+                AddNotable("feud:" + f.OpponentId);
+                OfferLesson(foe);
+            }
+            else
+            {
+                if (f.Stakes == FeudStakesExile) AddPopularity(-Balance.FeudExileLossPopularity);
+                AddConfidence(-Balance.FeudLossConfidence);
+                Log("FEUD", f.Name + " wins the last one, and will be telling people about it for years.");
+            }
+            EndFeud(won ? "The feud with " + f.Name + " is over, and it is yours." : "The feud with " + f.Name + " is over.");
+        }
+
+        /// <summary>A loser-leaves match means it: the beaten wrestler moves to another company.</summary>
+        void SendAway(NpcWrestler foe)
+        {
+            if (foe == null) return;
+            var places = new List<PromotionDef>();
+            foreach (var pd in PresetWrestlers.PromotionsAt(foe.Tier))
+                if (pd.Id != _s.HomePromotionId) places.Add(pd);
+            if (places.Count == 0 && foe.Tier > 0)
+                foreach (var pd in PresetWrestlers.PromotionsAt(foe.Tier - 1)) places.Add(pd);
+            if (places.Count == 0) return;
+            var to = places[CareerRng.Hash(_s.Seed, _s.Week, CareerRng.StreamEvents, 47) % places.Count];
+            foe.PromotionId = to.Id; foe.Tier = to.Tier;
+            _s.World.AddNews(new NewsItem { Week = _s.Week, Tier = _s.Player.Tier, Kind = "player_tier", Headline = foe.Name + " is gone: beaten by " + _s.Player.Name + " with a job on the line" });
+        }
+
+        static readonly Trait[] LessonTraits = { Trait.IronWill, Trait.CounterWrestler, Trait.CrowdFavorite, Trait.ComebackKid, Trait.MicWorker, Trait.Showman, Trait.SubmissionSpecialist, Trait.Daredevil, Trait.Juggernaut, Trait.BruteForce, Trait.SpringboardArtist };
+
+        /// <summary>Winning a feud teaches one thing that stays, picked by the player: no two careers end up the same.</summary>
+        void OfferLesson(NpcWrestler foe)
+        {
+            var p = _s.Player;
+            var pool = new List<Trait>();
+            if (Feud.LessonsTaken < Balance.FeudMaxTraits)
+                foreach (var t in LessonTraits) if (!p.Has(t)) pool.Add(t);
+            var opts = new List<EventOption>();
+            var keys = new List<string>();
+            if (pool.Count >= 2)
+            {
+                int a = CareerRng.Hash(_s.Seed, _s.Week, CareerRng.StreamEvents, 53) % pool.Count;
+                var first = pool[a]; pool.RemoveAt(a);
+                var second = pool[CareerRng.Hash(_s.Seed, _s.Week, CareerRng.StreamEvents, 59) % pool.Count];
+                foreach (var t in new[] { first, second })
+                {
+                    opts.Add(Opt(StartingTraits.Name(t), StartingTraits.Blurb(t)));
+                    keys.Add(t.ToString());
+                }
+            }
+            else
+            {
+                foreach (var st in new[] { StrongestStat(), WeakestStat() })
+                {
+                    opts.Add(Opt("Sharpen " + st.ToString().ToLowerInvariant(), "+" + Balance.FeudWinStat + " " + st.ToString().ToLowerInvariant() + "."));
+                    keys.Add(st.ToString());
+                }
+            }
+            AddEvent(CareerEventKind.FeudLesson, "What it taught you", "Beating " + (foe?.Name ?? Feud.Name) + " leaves something behind. What do you keep?", opts.ToArray(), 0, string.Join(",", keys));
+        }
+
+        StatType WeakestStat()
+        {
+            var best = StatType.Power;
+            foreach (StatType s in Enum.GetValues(typeof(StatType))) if (_s.Player.Stat(s) < _s.Player.Stat(best)) best = s;
+            return best;
+        }
+
+        StatType StrongestStat()
+        {
+            var best = StatType.Power;
+            foreach (StatType s in Enum.GetValues(typeof(StatType))) if (_s.Player.Stat(s) > _s.Player.Stat(best)) best = s;
+            return best;
+        }
+
+        void ResolveFeudEvent(CareerEvent e, int idx)
+        {
+            var f = Feud;
+            var p = _s.Player;
+            if (e.Kind == CareerEventKind.FeudLesson)
+            {
+                var keys = e.SubjectId.Split(',');
+                if (idx >= keys.Length) return;
+                if (Enum.TryParse(keys[idx], out StatType st))
+                {
+                    int gain = Math.Max(0, Math.Min(Balance.FeudWinStat, TrainCap(_s, st) - p.Stat(st)));
+                    p.SetStat(st, p.Stat(st) + gain);
+                }
+                else if (Enum.TryParse(keys[idx], out Trait t) && !p.Has(t))
+                {
+                    p.Traits.Add(t);
+                    f.LessonsTaken++;
+                    Log("TRAIT", p.Name + " comes out of it a different wrestler: " + StartingTraits.Name(t) + ".");
+                }
+                return;
+            }
+            if (!InFeudWith(e.SubjectId)) return; // the moment passed
+            var rivalry = GetOrCreateRivalry(f.OpponentId, f.Name);
+            switch (e.Kind)
+            {
+                case CareerEventKind.FeudOpening:
+                    if (idx == 0) { AddPopularity(Balance.FeudLoudPopularity); AddRivalry(rivalry, Balance.FeudLoudHeat); }
+                    else AddConfidence(Balance.FeudQuietConfidence);
+                    break;
+                case CareerEventKind.FeudAttack:
+                    if (idx == 0) { AddPopularity(Balance.FeudStrikePopularity); p.Wear = Math.Min(Balance.WearMax, p.Wear + Balance.FeudStrikeWear); AddRivalry(rivalry, Balance.FeudStrikeHeat); }
+                    else { p.Wear = Math.Max(0, p.Wear - Balance.FeudWaitWear); AddConfidence(Balance.FeudWaitConfidence); }
+                    break;
+                case CareerEventKind.FeudStakes:
+                    f.Stakes = idx == 1 ? FeudStakesHardcore : idx == 2 ? FeudStakesExile : FeudStakesPride;
+                    break;
+            }
+            f.LastBeatWeek = _s.Week;
+        }
+
+        void EndFeud(string why)
+        {
+            var f = Feud;
+            f.Active = false; f.EndedWeek = _s.Week;
+            _s.Events.RemoveAll(e => e.Kind == CareerEventKind.FeudOpening || e.Kind == CareerEventKind.FeudAttack || e.Kind == CareerEventKind.FeudStakes);
+            Log("FEUD", why);
+        }
+    }
+}
