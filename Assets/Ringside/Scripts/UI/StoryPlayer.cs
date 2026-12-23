@@ -184,7 +184,9 @@ namespace Ringside.UI
             root.RegisterCallback<PointerMoveEvent>(e => { if (e.deltaPosition.sqrMagnitude > 4f) hintUntil = Mathf.Max(hintUntil, now + 2.5f); });
             int film = 0, shot = -1, sfxShot = -1;
             var open = new Dictionary<int, StillView>();
-            if (fadeOut > 0f) Music.Stop(fadeOut);
+            // A film that opens on the song already playing (Start Game: the menu theme) lets it run on through the black.
+            var opens = films[0].Shots[0].Music;
+            if (fadeOut > 0f && !(opens != null && Music.Playing(opens))) Music.Stop(fadeOut);
 
             Interstitials.OnAttach(root, () =>
             {
@@ -394,7 +396,7 @@ namespace Ringside.UI
             public void End()
             {
                 if (_crowd) Music.StopCrowdBed(0.8f);
-                Music.Stop(1.2f); // the caller starts what comes next
+                if (!Music.Playing(StoryScript.OpeningTheme)) Music.Stop(1.2f); // the caller starts what comes next; the opening's song carries into the naming screen
                 UnityEngine.Object.Destroy(_go);
             }
         }

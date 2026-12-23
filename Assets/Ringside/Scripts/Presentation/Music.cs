@@ -192,6 +192,19 @@ namespace Ringside.Presentation
 
         static bool Resumable(string track) => track == MenuTitle || System.Array.IndexOf(HubByTier, track) >= 0;
 
+        /// <summary>True while this track is the current one and audible.</summary>
+        public static bool Playing(string track) => _i != null && _i._current == track && _i._active >= 0 && _i._src[_i._active].isPlaying;
+
+        /// <summary>For the playtest hook: every source that is sounding, with its place in the song and its volume.</summary>
+        public static string DebugState()
+        {
+            if (_i == null) return "silent";
+            var t = "";
+            foreach (var a in _i._src)
+                if (a.isPlaying && a.clip != null) t += a.clip.name + "@" + a.time.ToString("0.00") + " v" + a.volume.ToString("0.00") + " ";
+            return t.Length == 0 ? "silent" : t.TrimEnd();
+        }
+
         public static void Play(string track, float level = 1f, float fade = -1f, bool loop = true)
         {
             try
