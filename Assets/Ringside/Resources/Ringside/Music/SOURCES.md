@@ -14,7 +14,7 @@ Generated from the prompts in the soundtrack plan (https://claude.ai/artifact/2q
 into seamless loops (bar-aligned loop points, 120 ms crossfade at the join) and levelled to -14 LUFS, peaks under -0.3 dBFS.
 Untrimmed originals: C:\Users\afiq\Desktop\Claude Assets\Treblo\raw\.
 
-- ringside_theme.ogg <- Treblo "Championship Grapple Stage", 27.86-123.86 s (96 s loop). Title screen.
+- ringside_theme.ogg <- Treblo "Championship Grapple Stage", 27.86-123.86 s (96 s loop), rotated so the file starts one beat before the big hit at 62.3 s of the take. Boot intro (hit on the logo slam), title, the story opening and the naming screen.
 - hub_training_days.ogg <- Treblo "Training Days in 16-Bit", 31.79-88.22 s (56 s loop). Hub and every hub tab.
 - hub_career.ogg <- Treblo "Career Menu", 29.47-69.86 s (40 s loop). Spare hub arrangement, not played yet.
 - match_bed_brawl.ogg <- Treblo "The Brawl", 22.27-88.73 s (66 s loop). Match bed, every other match.

@@ -149,7 +149,7 @@ namespace Ringside.UI
                 if (!_musicStarted && t >= musicAt)
                 {
                     _musicStarted = true;
-                    Ringside.Presentation.Music.Play(Ringside.Presentation.Music.FightIntro, 1f, 0.05f);
+                    Ringside.Presentation.Music.Play(Ringside.Presentation.Music.MenuTitle, 1f, 0.05f); // the title carries the same song on
                     Ringside.Presentation.Music.StopCrowdBed(1.2f);
                 }
                 // A whoosh on each cut (the shot change).
