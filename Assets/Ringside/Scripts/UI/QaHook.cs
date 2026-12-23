@@ -161,6 +161,7 @@ namespace Ringside.UI
                 var sim = MatchDirector.Instance != null ? MatchDirector.Instance.Simulator : null;
                 File.AppendAllText(log, i.ToString("000") + " tick " + (sim != null ? sim.CurrentTick.ToString() : "-") +
                     " clock " + (sim != null ? (sim.CurrentTick * Balance.SecondsPerTick).ToString("0") + "s" : "-") +
+                    " | music " + Ringside.Presentation.Music.DebugState() +
                     " | " + string.Join(" / ", texts.Distinct().Take(16)).Replace("\n", " ") + "\n");
             }
             Note("burst " + name + " done");
