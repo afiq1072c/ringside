@@ -60,6 +60,8 @@ namespace Ringside.Career
     public static partial class StoryScript
     {
         public const string KiteTheme = "story_kite", CraneTheme = "story_crane";
+        /// <summary>The opening and the naming screen keep the main menu's song (ringside_theme) running: afiq asked for one song there.</summary>
+        public const string OpeningTheme = "ringside_theme";
         public const string KiteLine = "A kite only flies because somebody stays on the ground.";
 
         /// <summary>The picture behind a chapter's name.</summary>
@@ -227,7 +229,7 @@ namespace Ringside.Career
 
         static void Prologue(B b)
         {
-            b.Shot("story_kite", StoryCut.Black, 3.2f, 5.2f, KiteTheme, "wind").Cam(1.35f, 0.55f, 0.42f, 1.1f, 0.5f, 0.5f);
+            b.Shot("story_kite", StoryCut.Black, 3.2f, 5.2f, OpeningTheme, "wind").Cam(1.35f, 0.55f, 0.42f, 1.1f, 0.5f, 0.5f);
             b.Shot("story_hill", StoryCut.Dissolve, 1.4f, 1.6f).Cam(1f, 0.5f, 0.55f, 1.1f, 0.5f, 0.46f)
                 .Say(TheoName, "You know what keeps it up there?").Say("LITTLE KID", "The wind.")
                 .Say(TheoName, "The wind only pushes. " + KiteLine, 1f);
