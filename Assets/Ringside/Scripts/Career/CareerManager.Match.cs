@@ -326,7 +326,7 @@ namespace Ringside.Career
             var oppSnap = OpponentSnapshot(opp, marked);
             var cfg = MatchConfig.Singles(PlayerSnapshot(), oppSnap, _s.Player.Tier, MatchSeed(), stakes);
             cfg.ArenaName = ArenaName(pd);
-            var pm = NewPending(cfg, pd, opp, kind, string.IsNullOrEmpty(label) ? (_ctx.BigShow ? _ctx.BigShowName : "Weekly show") : label);
+            var pm = NewPending(cfg, pd, opp, kind, string.IsNullOrEmpty(label) ? (_ctx.BigShow ? _ctx.BigShowName : ShowReason()) : label);
             pm.IsMarkedManMatch = marked;
             pm.IsGrudge = stakes == Stakes.Grudge;
             var r = Rivalry(opp.Id);
@@ -587,6 +587,7 @@ namespace Ringside.Career
             StableAfterMatch(pm, won);
             GoalAfterMatch(pm, won, stars, badBlood);
             FeudAfterMatch(pm, won);
+            ReasonAfterMatch(pm, won);
             if (pm.IsTag) ResolvePartner(pm, result, won);
             MarkedManAfterMatch(pm, won);
             if (pm.LegendMatch) _milestones.TryAward(MilestoneType.ComebackFromRetirement, pm.OpponentName + " came out of retirement to face " + p.Name);

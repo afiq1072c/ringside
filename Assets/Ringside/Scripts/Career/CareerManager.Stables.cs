@@ -130,7 +130,7 @@ namespace Ringside.Career
             st.RivalName = StableNames[(name + 1 + rng.Next(StableNames.Length - 1)) % StableNames.Length];
             st.PlayerLeads = false;
             AddEvent(CareerEventKind.StableInvite, "An Invitation: " + st.Name, Flavor.Compose("stable.invite", StableSlots()),
-                new[] { Opt("Join " + st.Name, "Stablemates as tag partners, and a feud with " + st.RivalName + "."), Opt("Stay on your own", "Nothing changes.") }, 1, leader.Id);
+                new[] { Opt("Join " + st.Name, "Stablemates as tag partners, and a feud with " + st.RivalName + "."), Opt("Stay on your own", "They will take it personally.") }, 1, leader.Id);
         }
 
         void JoinStable()

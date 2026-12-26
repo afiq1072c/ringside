@@ -52,6 +52,7 @@ namespace Ringside.Career
         void FeudWeek()
         {
             var f = Feud;
+            FavourWeek();
             // (a scene already held back three weeks no longer waits)
             if (StorySceneThisWeek && !(f.Active && f.Waiting && _s.Week - f.LastBeatWeek >= 3)) return;
             if (f.Active)
@@ -83,6 +84,7 @@ namespace Ringside.Career
         {
             var f = Feud;
             string me = _s.Player.Name, them = foe.Name;
+            if (!f.Rematch && foe.Id == f.GrudgeId) { f.GrudgeId = ""; title = "You said no"; text = them + " offered " + me + " a hand and got nothing back. Tonight " + them + " says so, into a live microphone."; f.LastOpening = title; return; }
             if (f.Rematch) { title = "Unfinished business"; text = them + " still wears the win over " + me + " like a medal. It is time to take it back."; return; }
             var open = new List<(string, string)>
             {
@@ -111,6 +113,13 @@ namespace Ringside.Career
             var again = string.IsNullOrEmpty(Feud.RematchId) ? null : _s.World.Npc(Feud.RematchId);
             Feud.Rematch = again != null && !again.Retired && !again.IsLegend && again.InjuredWeeks <= 0 && again.PromotionId == _s.HomePromotionId && again.Id != partnerId && !Stablemate(again.Id);
             if (Feud.Rematch) { record = Rivalry(again.Id); return again; }
+            // Somebody turned down comes looking.
+            var sore = string.IsNullOrEmpty(Feud.GrudgeId) ? null : _s.World.Npc(Feud.GrudgeId);
+            if (sore != null && !sore.Retired && !sore.IsLegend && sore.InjuredWeeks <= 0 && sore.PromotionId == _s.HomePromotionId && sore.Id != partnerId && sore.Id != _s.Rival.NpcId && !Stablemate(sore.Id))
+            {
+                record = Rivalry(sore.Id);
+                return sore;
+            }
             NpcWrestler best = null; int heat = -1;
             for (int i = _s.MatchHistory.Count - 1; i >= 0; i--)
             {
