@@ -117,7 +117,7 @@ namespace Ringside.Animation.Pixel
                 else CrowdLayer(L.Crowd, st, tier, seed);
             }
             else PaintVenueRoom(L, st, venue, seed);
-            Ring(L.RingBack, L.RingFront, st, tier);
+            Ring(L.RingBack, L.RingFront, st, tier, venue, seed);
             L.RopeColor = st.Rope; L.RopeShade = st.RopeShade;
             L.RopesBack = new PixelCanvas(PixelRopes.Width, PixelRopes.Height);
             L.RopesFront = new PixelCanvas(PixelRopes.Width, PixelRopes.Height);
@@ -784,7 +784,7 @@ namespace Ringside.Animation.Pixel
             }
         }
 
-        static void Ring(PixelCanvas back, PixelCanvas front, Style st, int tier)
+        static void Ring(PixelCanvas back, PixelCanvas front, Style st, int tier, ArenaVenue venue, int seed)
         {
             float cx = Balance.PixelRingCenterX;
             float by = Balance.PixelRingBackY, fy = Balance.PixelRingFrontY;
@@ -832,15 +832,10 @@ namespace Ringside.Animation.Pixel
             int ins = Balance.PixelApronInset;
             float ihb = Balance.PixelRingBackHalf - ins, ihf = Balance.PixelRingFrontHalf - ins;
             Poly(back, st.Mat, cx - ihf, fy - ins / 2f, cx + ihf, fy - ins / 2f, cx + ihb, by + ins / 2f, cx - ihb, by + ins / 2f);
-            // Subtle mat texture: a few dithered seams + center logo.
+            // Subtle mat texture: a few dithered seams, then the venue's own paint and wear.
             for (int y = (int)by + 12; y < fy - 6; y += 22)
                 for (int x = (int)(cx - PixelLayout.MatHalfAt(y) + 10); x < cx + PixelLayout.MatHalfAt(y) - 10; x += 2) Px(back, x, y, st.Mat.Shade(0.93f));
-            if (tier >= 2)
-            {
-                var logo = tier == 3 ? Rgba.Hex(0xE8D0D4) : Rgba.Hex(0xB0BAD4);
-                back.FillEllipse(cx + Mx, (by + fy) / 2f + 4 + My, 30, 14, logo);
-                back.FillEllipse(cx + Mx, (by + fy) / 2f + 4 + My, 24, 10, st.Mat);
-            }
+            MatDressing(back, st, tier, venue, seed);
 
             // Posts: 0 BL, 1 BR (back layer), 2 FL, 3 FR (front layer). Ropes between post tops.
             int[] ropeH = Balance.PixelRopeHeights;
