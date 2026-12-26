@@ -14,6 +14,8 @@ namespace Ringside.Tests.Career
             for (int i = 0; i < weeks; i++)
             {
                 foreach (var c in cm.StoryAfterWeek()) cm.MarkStory(c);
+                var beat = cm.StoryBeatNow();
+                if (beat != null) cm.MarkBeat(beat, beat.Answers.Length == 0 ? -1 : 0);
                 while (cm.PendingFall == null && cm.Events.Count > 0) cm.ResolveEvent(cm.Events[0].Id, cm.Events[0].Options.Count - 1);
                 cm.QuickWeek();
                 Assert.That(cm.Save.Feud.Active && cm.Save.Feud.OpponentId == cm.Rival.NpcId, Is.False, "the story's man is never drawn into a feud");
@@ -35,6 +37,18 @@ namespace Ringside.Tests.Career
             }
             Assert.That(settled, Is.GreaterThanOrEqualTo(8), "about two settled feuds a career by week 80");
             Assert.That(lessons, Is.GreaterThanOrEqualTo(3), "winning them changes the wrestler");
+        }
+
+        [Test]
+        public void TheStakesAreAlwaysNamed_BeforeTheBlowOff()
+        {
+            for (int seed = 1; seed <= 5; seed++)
+            {
+                var cm = Play(seed, 100);
+                int blowOffs = CareerTestUtil.Logs(cm, "FEUD").Count(e => e.Detail.StartsWith("Tonight it ends"));
+                int named = cm.Save.History.Count(e => e.Type == "EVENT_CHOICE" && e.Detail.StartsWith("Name the stakes"));
+                Assert.That(named, Is.GreaterThanOrEqualTo(blowOffs), "seed " + seed);
+            }
         }
 
         [Test]
