@@ -194,6 +194,7 @@ namespace Ringside.Presentation
                 }
                 f += k.Frames;
             }
+            _lock = null; // he is doing something else by now (cut off before the hold went on): nothing left to step into
         }
 
         // ------------------------------------------------------------------ entrances

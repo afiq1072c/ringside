@@ -11,7 +11,7 @@ namespace Ringside.StageCheck
         /// A step this long in one frame (px) reads as a teleport. Quick legitimate moves (a charge, a dive, a fast first
         /// stride) stay under 24 px; the faults this guards against were 40 to 160 px.
         /// </summary>
-        const float TeleportPx = 24f;
+        internal const float TeleportPx = 24f;
 
         [Test]
         public void NobodyTeleports()
