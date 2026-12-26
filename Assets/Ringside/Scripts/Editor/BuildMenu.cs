@@ -16,7 +16,6 @@ namespace Ringside.EditorTools
     /// </summary>
     public static class BuildMenu
     {
-        const string Exe = "Builds/Windows/Red Boots.exe";
         const string Report = "Temp/ringside-build.txt";
 
         /// <summary>Old files that were removed from the game but may still sit in a project copy. They must not ship.</summary>
@@ -31,8 +30,12 @@ namespace Ringside.EditorTools
         };
 
         [MenuItem("Ringside/Build Windows Game")]
-        public static void Build()
+        public static void Build() => BuildTo("Windows");
+
+        /// <summary>Builds into Builds/&lt;folder&gt;/, so a new copy can be made while the last one is being played.</summary>
+        public static void BuildTo(string folder)
         {
+            string Exe = "Builds/" + folder + "/Red Boots.exe";
             var moved = new List<(string from, string to)>();
             var lines = new List<string>();
             try

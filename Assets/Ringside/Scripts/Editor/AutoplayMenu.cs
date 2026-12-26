@@ -146,7 +146,7 @@ namespace Ringside.EditorTools
                     else Debug.LogWarning("[Ringside] not in play mode: " + cmd);
                     break;
                 case "refresh": Refresh(); UnityEditor.Compilation.CompilationPipeline.RequestScriptCompilation(); break;
-                case "build": BuildMenu.Build(); break;
+                case "build": BuildMenu.BuildTo(parts.Length > 1 ? parts[1] : "Windows"); break;
                 case "run-build": // start the built game, with its log where the hook can read it
                     System.Diagnostics.Process.Start(System.IO.Path.GetFullPath("Builds/Windows/Red Boots.exe"),
                         "-logFile \"" + System.IO.Path.GetFullPath("Temp/redboots-player.log") + "\"");
