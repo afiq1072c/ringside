@@ -29,6 +29,9 @@ namespace Ringside
         public const double StorySprintLength = 0.68, StorySquashLength = 0.60, StoryLongLength = 1.07;
         public const double StoryLimbDamage = 1.7;
 
+        /// <summary>How often the winner's comeback is never stopped again (only counts when it is the winner who comes back).</summary>
+        public const double ComebackHoldsChance = 0.6;
+
         // ---- surprises: at most one a match
         public const double SurpriseChance = 0.58, SurpriseChanceMainEvent = 0.66;
         //                                                            None DoubleDown Stolen AtOne LimbGives BackAtNine EarlyTry FlashPin
@@ -45,6 +48,9 @@ namespace Ringside
         public const double EstDoubleDownSeconds = 7.0, EstLimbGivesSeconds = 2.6;
         public const double HighlightSurpriseWeight = 2.8;
         public const int StoryRematchLineTick = 3;
+        /// <summary>A new pool of booth lines opens after this many matches of a career, and again after twice as many.</summary>
+        public const int CommentaryLaterMatches = 25;
+        public const double CommentaryLaterShare = 0.6;
         public const double CrowdPopAmbush = 0.8, CrowdPopSurprise = 1.0;
     }
 }

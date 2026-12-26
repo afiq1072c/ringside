@@ -102,7 +102,7 @@ namespace Ringside.Sim.Commentary
             "chain.lockup", "chain.hold", "chain.takedown", "chain.reversal", "chain.break", "chain.standoff",
             "cutoff", "cutoff.hope", "cutoff.comeback", "cutoff.hottag", "cutoff.falsedawn", "cutoff.swap", "hopespot", "fireup", "finisher.tease",
             "exchange.start", "exchange.forearm", "exchange.won", "fightingspirit", "plan.start", "plan.pays", "plan.backfires", "stat.gas", "stat.crowd", "habit.ahead", "habit.hurt", "habit.late",
-            "finisher.stolen", "kickout.defiant", "surprise.doubledown", "surprise.stolen", "surprise.limb", "surprise.nine", "surprise.early", "surprise.flash", "story.ambush", "story.rematch", "story.scouted", "story.squash", "story.clinic", "story.sprint", "story.limb", "story.domination", "story.war",
+            "hopespot.later", "hopespot.latest", "cutoff.hope.later", "cutoff.hope.latest", "fireup.later", "fireup.latest", "cutoff.comeback.later", "cutoff.comeback.latest", "story.holds", "finisher.stolen", "kickout.defiant", "surprise.doubledown", "surprise.stolen", "surprise.limb", "surprise.nine", "surprise.early", "surprise.flash", "story.ambush", "story.rematch", "story.scouted", "story.squash", "story.clinic", "story.sprint", "story.limb", "story.domination", "story.war",
             "nearfall.rollup", "nearfall.one", "kickout.one", "kickout.close",
             "seq.counter", "seq.counter2", "seq.droptoe", "seq.duck", "seq.leapfrog", "seq.pushoff", "seq.headscissors",
             "seq.sidestep", "seq.quick", "seq.callback", "seq.recipe", "seq.mirror",
@@ -506,7 +506,18 @@ namespace Ringside.Sim.Commentary
 
         // ================================================================== slot filling
 
-        string Say(string key, MatchEvent e, MatchCommentaryContext ctx, double crowdOverride = -1) => CapitalizeSentences(SayRaw(key, e, ctx, crowdOverride));
+        string Say(string key, MatchEvent e, MatchCommentaryContext ctx, double crowdOverride = -1) => CapitalizeSentences(SayRaw(Later(key, ctx), e, ctx, crowdOverride));
+
+        /// <summary>The lines heard most often have two more pools, opened as a career goes on: half the calls come from the newest one.</summary>
+        string Later(string key, MatchCommentaryContext ctx)
+        {
+            int open = (ctx.Config?.CareerMatches ?? 0) / Balance.CommentaryLaterMatches;
+            for (int wave = Math.Min(open, 2); wave > 0; wave--)
+                if (_composer.Has(key + LaterKeys[wave - 1]) && _rng.NextDouble() < Balance.CommentaryLaterShare) return key + LaterKeys[wave - 1];
+            return key;
+        }
+        static readonly string[] LaterKeys = { ".later", ".latest" };
+
 
         /// <summary>Slot values like "a scoop slam" can open a sentence: capitalize after . ! ? and at the start.</summary>
         public static string CapitalizeSentences(string s)
@@ -1531,7 +1542,7 @@ namespace Ringside.Sim.Commentary
                 "{d} had two seconds of daylight, and {a} slammed the door.",
                 "No! {a} was only a step behind, and {d} is down again.",
                 "That is all {d} gets. {a} is right back on top.",
-                "The {crowdNoun} were just getting loud, and {a} silences them!",
+                "The {crowdNoun} had just found a voice, and {a} silences it!",
                 "{a} has an answer. {a} has had an answer every time.",
                 "Good try from {d}. {a} was ready for it.",
                 "{d} swings, {a} doesn't even flinch, and we are back where we were.",
@@ -1554,7 +1565,7 @@ namespace Ringside.Sim.Commentary
                 "{a} fires back from the knees! The {crowdNoun} {crowdReaction}!",
                 "There's a spark from {a}!",
                 "{a} fights out of it! Is there more where that came from?",
-                "{a} with a flurry! The {crowdNoun} are trying to lift the roof!",
+                "{a} with a flurry! The noise from the {crowdNoun} could lift the roof!",
                 "{a} sees an opening... a sliver of hope!",
                 "Out of nowhere, {a} fires off some offense!",
                 "{a} is not done! There's still some fight in there!",
@@ -1567,6 +1578,105 @@ namespace Ringside.Sim.Commentary
                 "{a} catches {d} clean! That got some attention!",
                 "Pure instinct from {a}! {d} did not expect anything back!",
                 "{a} buys a moment to breathe, and every moment counts now.");
+            c.Register("hopespot.later",
+                "{a} grabs a handful of {d} and just starts swinging!",
+                "{d} posed one second too long, and {a} was watching!",
+                "You can hear {a} breathing from here, and there is still a punch in it!",
+                "{a} has been here before, and {a} knows the way out!",
+                "A right hand from {a}! And another! Where is this coming from?",
+                "{a} catches the arm, and for a moment {d} is the one retreating!",
+                "{a} would rather go down swinging, and here comes the swing!",
+                "{d} leaned in to gloat. {a} made it a costly lean!",
+                "There is a pulse! {a} is back in this for a second!",
+                "{a} finds {d}'s ribs, and {d} felt that one!",
+                "{a} is up on one knee and throwing! Do not write this off!",
+                "The front row is begging {a} to get up, and {a} is listening!");
+            c.Register("hopespot.latest",
+                "{a} spits on both hands and goes to work!",
+                "{d} asked for more. {a} is happy to oblige!",
+                "Whatever keeps {a} going, they should bottle it!",
+                "{a} slips under the next one and makes {d} miss badly!",
+                "That is stubbornness, pure and simple! {a} hits back!",
+                "{a} headbutts free! That hurt both of them!",
+                "Three quick ones from {a}! {d} is blinking!",
+                "{a} has watched {d} for this exact habit, and there it was!",
+                "{d} is talking when {d} should be guarding! {a} makes it sting!",
+                "Somebody forgot to tell {a} this was over!",
+                "{a} steals a second here, a second there. That is how you survive!",
+                "{a} rips free and lets one go from the hip!");
+            c.Register("cutoff.hope.later",
+                "{a} takes that punch and gives back a worse one.",
+                "{d} reached for the rope of hope, and {a} cut it.",
+                "A thumb to the eye of that rally! {a} is in charge.",
+                "{a} saw it building and stepped right into it.",
+                "{d}'s legs weren't there. {a} was.",
+                "That was brave from {d}. It was also slow, and {a} punished it.",
+                "{a} shakes it off as if it were rain.",
+                "One good shot was all {d} had. {a} has plenty.",
+                "{a} smothers it! There is no room to breathe in there!",
+                "{d} walks right into the trap. {a} had set it all along.",
+                "Down again! {a} is not in a giving mood.",
+                "{a} answers before the cheer is even finished.");
+            c.Register("cutoff.hope.latest",
+                "{a} yawns, or near enough, and flattens {d}.",
+                "You cannot trade with {a} on empty legs. {d} just tried.",
+                "{a} turns the lights back off.",
+                "Experience beats hope there. {a} was two moves ahead.",
+                "{d} swung at a ghost, and {a} was already behind.",
+                "{a} pays that back with interest!",
+                "So much for that idea. {a} is standing over {d} again.",
+                "{a} waited for {d} to believe it, and then took it away.",
+                "Back to the mat goes {d}. {a} never even hurried.",
+                "{d} is running into the same wall, and the wall is {a}.",
+                "{a} tightens the grip on this match one more notch.",
+                "The door opened an inch. {a} leaned on it.");
+            c.Register("fireup.later",
+                "{d} throws the best shot in the bag, and {a} asks for another!",
+                "{a} is shaking, and it is not from the pain!",
+                "Hit {a} again, I dare you! {d} does, and it does nothing!",
+                "The tide is turning! {a} is walking {d} backwards!",
+                "{a} drags those legs up from somewhere! Here we go!",
+                "You wanted a fight, {d}? Here is {a}!",
+                "{a} roars, and {arena} roars right back!",
+                "That is it! {a} has stopped feeling anything!",
+                "{a} tears loose and the whole match flips over!",
+                "All night {a} has waited for this! {d} has nowhere to stand!");
+            c.Register("fireup.latest",
+                "{a} stares at {d}, and {d} blinks first!",
+                "This is why they buy the ticket! {a} is coming!",
+                "{a} just smiled! After all of that, {a} SMILED!",
+                "{d} can hit {a} with the ring steps now, and it would not matter!",
+                "The old engine turns over! {a} is running hot!",
+                "{a} bangs the mat, once, twice, and {arena} joins in!",
+                "There goes the plan, {d}! {a} is off the leash!",
+                "From flat on the mat to full speed! {a} is alive!",
+                "{a} has one of these in every big fight, and here it comes!",
+                "Count the punches! {a} is not going to stop at ten!");
+            c.Register("cutoff.comeback.later",
+                "{a} cuts across the charge, and they both end up holding the ropes!",
+                "{d} had the whole building, and {a} just took it back!",
+                "Two tired fighters, one ring, and {a} lands the next one!",
+                "{a} pulls it out of the fire! We go to the last chapter!",
+                "{d} looked at the crowd. {a} looked at {d}.",
+                "That comeback cost {d} everything, and {a} knows it!",
+                "Right on the button from {a}! It is all level again!",
+                "{a} refuses to be the one who loses this!");
+            c.Register("cutoff.comeback.latest",
+                "{a} has survived the worst of it! Now what have you got left, {d}?",
+                "One shot from {a}, and the scales are even!",
+                "The rally ends in {a}'s hands! It is anybody's now!",
+                "{d} was three steps from winning this, and {a} took the floor away!",
+                "Neither has much left! {a} spends some of it there!",
+                "{a} drags {d} into deep water! Who can still swim?",
+                "That is a champion's answer from {a}! Belt or no belt!",
+                "{a} hangs on, and hits back! Settle in for the ending!");
+            c.Register("story.holds",
+                "There is no stopping {a} now! {d} has no answer!",
+                "{d} reaches for a way back in, and {a} slams it shut!",
+                "{a} is not giving this back! It is all {a}!",
+                "This comeback is not running out! {a} smells the finish!",
+                "{d} is out of ideas, and {a} has only just started!",
+                "{a} keeps coming, and coming, and coming!");
             c.Register("cutoff.falsedawn",
                 "{a} CRUSHES the comeback! {d} is right back at the bottom, and there is a long way to go!",
                 "It was too early! {d} spent everything, and {a} is still standing!",

@@ -74,6 +74,8 @@ namespace Ringside.Sim
         /// <summary>Who takes control first (-1 = the match decides).</summary>
         public int FirstControl = -1;
         public bool NoComeback, HoldFinish;
+        /// <summary>If it is the winner who comes back, nobody stops him: straight from the comeback into the finish.</summary>
+        public bool ComebackHolds;
         public static readonly StoryShape Plain = new StoryShape();
     }
 
@@ -102,7 +104,7 @@ namespace Ringside.Sim
     /// </summary>
     public static class MatchStories
     {
-        const int Salt = 0x51A7E1, DiceStep = 15485863;
+        const int Salt = 0x51A7E1, DiceStep = 15485863, HoldsSalt = 0x2C0B3;
 
         public static bool CanTell(MatchConfig c) =>
             Balance.MatchStoriesEnabled && !c.IsTag && !c.Tutorial && c.Stipulation == MatchStipulation.Standard;
@@ -120,6 +122,7 @@ namespace Ringside.Sim
             pick.Winner = winner;
             if (cfg.Story == MatchStory.Auto) pick.Story = Choose(cfg, winner, main, dice);
             pick.Shape = ShapeOf(pick.Story, cfg, winner, dice);
+            pick.Shape.ComebackHolds = !pick.Shape.NoComeback && new Random(cfg.Seed ^ HoldsSalt).NextDouble() < Balance.ComebackHoldsChance;
             pick.Surprise = pick.Story == MatchStory.Squash || MatchSimulator.WillEndIrregularly(cfg, out _) ? MatchSurprise.None : ChooseSurprise(main, pick.Story, dice);
             pick.SurpriseAt = SurpriseTime(pick.Surprise, pick.Shape, dice);
             pick.SurpriseSide = dice.Next(2);
@@ -202,7 +205,7 @@ namespace Ringside.Sim
                     double one = In(0.22, 0.32);
                     s.Acts = new[] { new StoryAct(one, one + 0.10, one + 0.10), new StoryAct(In(0.58, 0.66), 0.76) };
                     End(In(0.75, 0.79));
-                    s.HopeSpots = 2; s.HeatNearFallFrom = 0.12;
+                    s.HopeSpots = 1; s.HeatNearFallFrom = 0.12;
                     break;
                 }
                 case MatchStory.FalseDawn:
@@ -211,7 +214,7 @@ namespace Ringside.Sim
                     double one = In(0.32, 0.42);
                     s.Acts = new[] { new StoryAct(one, one + 0.08, one + 0.08), new StoryAct(In(0.64, 0.70), 0.80) };
                     End(In(0.76, 0.81));
-                    s.HopeSpots = dice.Next(1, 3); s.Length = Balance.StoryLongLength; s.HeatNearFallFrom = 0.50;
+                    s.HopeSpots = dice.Next(0, 3); s.Length = Balance.StoryLongLength; s.HeatNearFallFrom = 0.50;
                     break;
                 }
                 case MatchStory.Domination:
@@ -220,7 +223,7 @@ namespace Ringside.Sim
                     s.FeelingOutMax = In(0.05, 0.09); s.ShineEnd = In(0.08, 0.12);
                     s.Acts = new[] { new StoryAct(In(0.72, 0.77), 0.82) };
                     End(In(0.83, 0.86));
-                    s.HopeSpots = dice.Next(1, 3); s.HeatNearFallFrom = 0.35;
+                    s.HopeSpots = dice.Next(0, 3); s.HeatNearFallFrom = 0.35;
                     break;
                 case MatchStory.War:
                 {
@@ -230,7 +233,7 @@ namespace Ringside.Sim
                         ? new[] { new StoryAct(one, one + 0.06, one + 0.06, true), new StoryAct(two, two + 0.06, two + 0.06, true), new StoryAct(In(0.68, 0.73), 0.78) }
                         : new[] { new StoryAct(one + 0.08, one + 0.15, one + 0.15, true), new StoryAct(In(0.63, 0.70), 0.77) };
                     End(In(0.77, 0.81));
-                    s.HopeSpots = 1; s.HeatNearFallFrom = 0.40;
+                    s.HopeSpots = dice.Next(0, 2); s.HeatNearFallFrom = 0.40;
                     break;
                 }
                 case MatchStory.Sprint:
@@ -244,13 +247,13 @@ namespace Ringside.Sim
                     s.Chains = 5; s.FeelingOutMax = In(0.26, 0.34); s.ShineEnd = s.FeelingOutMax + In(0.05, 0.10);
                     s.Acts = new[] { new StoryAct(In(0.62, 0.70), 0.80) };
                     End(In(0.76, 0.81));
-                    s.HopeSpots = dice.Next(1, 3); s.HeatNearFallFrom = 0.5;
+                    s.HopeSpots = dice.Next(0, 3); s.HeatNearFallFrom = 0.5;
                     break;
                 case MatchStory.Limb:
                     s.FeelingOutMax = In(0.08, 0.14); s.ShineEnd = In(0.12, 0.18); s.Damage = Balance.StoryLimbDamage; s.HoldFinish = true;
                     s.Acts = new[] { new StoryAct(In(0.63, 0.70), 0.80) };
                     End(In(0.77, 0.81));
-                    s.HopeSpots = dice.Next(2, 4);
+                    s.HopeSpots = dice.Next(1, 4);
                     break;
                 case MatchStory.Squash:
                     s.Length = Balance.StorySquashLength; s.Chains = 1; s.FirstControl = winner; s.NoComeback = true;
@@ -265,7 +268,7 @@ namespace Ringside.Sim
                     s.FeelingOutMax = In(0.07, 0.18); s.ShineEnd = s.FeelingOutMax + In(0.03, 0.12);
                     s.Acts = new[] { new StoryAct(back, back + 0.16) };
                     End(Math.Max(back + In(0.10, 0.18), 0.68));
-                    s.HopeSpots = dice.Next(1, 5);
+                    s.HopeSpots = dice.Next(0, 4);
                     break;
                 }
             }

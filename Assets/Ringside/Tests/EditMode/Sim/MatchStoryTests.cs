@@ -89,6 +89,39 @@ namespace Ringside.Tests.Sim
         }
 
         [Test]
+        public void SomeComebacksAreNeverStopped_AndThoseMenWin()
+        {
+            int held = 0;
+            for (int i = 0; i < 500; i++)
+            {
+                var r = Run(Cfg(i));
+                int at = r.Events.FindIndex(e => e.Type == MatchEventType.StoryBeat && e.Detail == MatchSimulator.BeatHolds);
+                if (at < 0) continue;
+                held++;
+                Assert.That(r.Events[at].Actor / 2, Is.EqualTo(r.WinningTeam), $"match {i}");
+                Assert.That(r.Events.Skip(at).Any(e => e.Type == MatchEventType.CutOff), Is.False, $"match {i}");
+            }
+            Assert.That(held, Is.GreaterThan(60));
+        }
+
+        [Test]
+        public void TheBoothKeepsLinesForLaterInACareer()
+        {
+            HashSet<string> Said(int careerMatches)
+            {
+                var said = new HashSet<string>();
+                for (int i = 0; i < 40; i++)
+                {
+                    var cfg = Cfg(i); cfg.CareerMatches = careerMatches;
+                    var bank = new CommentaryBank(i); var ctx = new MatchCommentaryContext { Config = cfg };
+                    foreach (var e in Run(cfg).Events) if (e.Type == MatchEventType.HopeSpot) said.Add(bank.ForEvent(e, ctx).Replace("A", "").Replace("B", ""));
+                }
+                return said;
+            }
+            Assert.That(Said(Balance.CommentaryLaterMatches * 2).Except(Said(0)).Count(), Is.GreaterThan(12), "calls never heard in the first matches");
+        }
+
+        [Test]
         public void ARematchNeverTellsTheStoryOfTheLastOne()
         {
             for (int i = 0; i < 400; i++)

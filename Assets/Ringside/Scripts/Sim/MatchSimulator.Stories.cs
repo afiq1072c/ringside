@@ -15,7 +15,7 @@ namespace Ringside.Sim
         int _scareStep = -1, _scareWinner;
 
         // ---- Detail of a StoryBeat (Actor does it to Target)
-        public const string BeatAmbush = "ambush", BeatRematch = "rematch", BeatScouted = "scouted", BeatSquash = "squash", BeatClinic = "clinic",
+        public const string BeatHolds = "holds", BeatAmbush = "ambush", BeatRematch = "rematch", BeatScouted = "scouted", BeatSquash = "squash", BeatClinic = "clinic",
                             BeatSprint = "sprint", BeatLimb = "limb", BeatDomination = "domination", BeatWar = "war";
         // ---- Detail of a CutOff that a story adds
         /// <summary>The first comeback is crushed: there is a lot of match left.</summary>
@@ -187,6 +187,14 @@ namespace Ringside.Sim
                 _targetPart = PickBodyPart(_w[_legal[_heatTeam]].Archetype);
             }
             CutOff(_heatTeam, takesOver ? CutTakesOver : CutFalseDawn);
+        }
+
+        /// <summary>The comeback simply works: nobody stops him, and the closing stretch is his.</summary>
+        void ComebackHolds()
+        {
+            Beat(_legal[_comebackTeam], _legal[_heatTeam], BeatHolds);
+            EnterStretch();
+            Turn(_comebackTeam);
         }
     }
 }

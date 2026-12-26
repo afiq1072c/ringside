@@ -295,7 +295,11 @@ namespace Ringside.Sim
 
                 case MatchBeat.Comeback:
                     if (!LastAct) { if (FallTick >= T * ComebackEnd) EndAct(winTeam); break; }
-                    if (FallTick >= T * _shape.Stretch && winTeam == _heatTeam)
+                    if (_shape.ComebackHolds && _comebackTeam == _pick.Winner)
+                    {
+                        if (FallTick >= T * _shape.Stretch && winTeam == _comebackTeam) ComebackHolds();
+                    }
+                    else if (FallTick >= T * _shape.Stretch && winTeam == _heatTeam)
                     {
                         CutOff(_heatTeam, "comeback");
                         EnterStretch();

@@ -187,6 +187,8 @@ namespace Ringside.Sim
         public string LastFinishName = "";
         /// <summary>The story of the last match the audience saw.</summary>
         public MatchStory LastStorySeen;
+        /// <summary>Matches of this career so far: the booth keeps some of its lines for later (commentary only).</summary>
+        public int CareerMatches;
 
         public bool IsTag => TeamA.Count == 2 && TeamB.Count == 2;
 
