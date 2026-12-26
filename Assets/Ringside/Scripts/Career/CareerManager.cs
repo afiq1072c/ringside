@@ -529,7 +529,7 @@ namespace Ringside.Career
         }
 
         static bool IsPersonalChoice(CareerEventKind k) => k == CareerEventKind.ExcursionOffer || k == CareerEventKind.ExcursionReturn || k == CareerEventKind.YearGoal
-            || k == CareerEventKind.FeudOpening || k == CareerEventKind.FeudStakes || k == CareerEventKind.FeudLesson;
+            || k == CareerEventKind.FeudOpening || k == CareerEventKind.FeudStakes || k == CareerEventKind.FeudLesson || k == CareerEventKind.FeudAftermath;
 
         CareerAction ChooseQuickAction()
         {

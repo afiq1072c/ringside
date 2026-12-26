@@ -52,7 +52,9 @@ namespace Ringside.Career
         void FeudWeek()
         {
             var f = Feud;
-            if (StorySceneThisWeek) return;
+            FavourWeek();
+            // (a scene already held back three weeks no longer waits)
+            if (StorySceneThisWeek && !(f.Active && f.Waiting && _s.Week - f.LastBeatWeek >= 3)) return;
             if (f.Active)
             {
                 if (FeudFoe() == null || _s.Week - f.LastBeatWeek >= Balance.FeudGivesUpWeeks)
@@ -66,11 +68,9 @@ namespace Ringside.Career
             f.Active = true;
             f.OpponentId = foe.Id; f.Name = foe.Name; f.Stage = 1; f.Wins = f.Losses = 0; f.Stakes = FeudStakesPride; 
             f.LastBeatWeek = _s.Week; f.LastMatchWeek = _s.Week; f.Count++; f.Waiting = false;
+            if (f.Rematch) f.RematchId = "";
             string title, text;
-            if (record != null && record.PlayerWins > record.PlayerLosses) { title = "A sore loser"; text = foe.Name + " tells a camera that " + _s.Player.Name + " got lucky, and will not get lucky twice."; }
-            else if (record != null && record.PlayerLosses > record.PlayerWins) { title = "Rubbing it in"; text = foe.Name + " walks past in the corridor wearing a shirt with the finish of your last match printed on it."; }
-            else if (f.Count % 2 == 1) { title = "A stolen move"; text = foe.Name + " wins with " + _s.Player.Name + "'s favourite move, then bows to the camera."; }
-            else { title = "Bad blood"; text = foe.Name + " says on the mic that this locker room was better before " + _s.Player.Name + " walked into it."; }
+            FeudOpeningWords(foe, record, out title, out text);
             Log("FEUD", title + ": " + foe.Name + " wants a fight.");
             AddEvent(CareerEventKind.FeudOpening, title, text, new[]
             {
@@ -79,10 +79,47 @@ namespace Ringside.Career
             }, 1, foe.Id);
         }
 
+        /// <summary>Why it starts. The same opening never comes twice running.</summary>
+        void FeudOpeningWords(NpcWrestler foe, RivalryRecord record, out string title, out string text)
+        {
+            var f = Feud;
+            string me = _s.Player.Name, them = foe.Name;
+            if (!f.Rematch && foe.Id == f.GrudgeId) { f.GrudgeId = ""; title = "You said no"; text = them + " offered " + me + " a hand and got nothing back. Tonight " + them + " says so, into a live microphone."; f.LastOpening = title; return; }
+            if (f.Rematch) { title = "Unfinished business"; text = them + " still wears the win over " + me + " like a medal. It is time to take it back."; return; }
+            var open = new List<(string, string)>
+            {
+                ("A stolen move", them + " wins with " + me + "'s favourite move, then bows to the camera."),
+                ("Bad blood", them + " says on the mic that this locker room was better before " + me + " walked into it."),
+                ("The spot on the card", them + " was promised a big night. The office gave it to " + me + " instead, and " + them + " has not stopped talking about it."),
+                ("A cheap shot", them + " sends a chair sliding into " + me + " during an entrance, then shrugs as if it slipped."),
+                ("Carrying tales", them + " has been telling the office that " + me + " is hurt and hiding it."),
+                ("Your crowd", them + " comes out to " + me + "'s music and asks the front row who they really came to see."),
+            };
+            // Once each for the record between them, so it colours some feuds and not most.
+            if (record != null && record.PlayerWins > record.PlayerLosses)
+                open.Add(("A sore loser", them + " tells a camera that " + me + " got lucky, and will not get lucky twice."));
+            if (record != null && record.PlayerLosses > record.PlayerWins)
+                open.Add(("Rubbing it in", them + " walks past in the corridor wearing a shirt with the finish of your last match printed on it."));
+            open.RemoveAll(o => o.Item1 == f.LastOpening);
+            (title, text) = open[CareerRng.Hash(_s.Seed, _s.Week, CareerRng.StreamEvents, 61) % open.Count];
+            f.LastOpening = title;
+        }
+
         NpcWrestler FeudCandidate(out RivalryRecord record)
         {
             record = null;
             string partnerId = _s.Partner.Active ? _s.Partner.NpcId : "";
+            // A rematch that was asked for comes first, whatever was settled before.
+            var again = string.IsNullOrEmpty(Feud.RematchId) ? null : _s.World.Npc(Feud.RematchId);
+            Feud.Rematch = again != null && !again.Retired && !again.IsLegend && again.InjuredWeeks <= 0 && again.PromotionId == _s.HomePromotionId && again.Id != partnerId && !Stablemate(again.Id);
+            if (Feud.Rematch) { record = Rivalry(again.Id); return again; }
+            // Somebody turned down comes looking.
+            var sore = string.IsNullOrEmpty(Feud.GrudgeId) ? null : _s.World.Npc(Feud.GrudgeId);
+            if (sore != null && !sore.Retired && !sore.IsLegend && sore.InjuredWeeks <= 0 && sore.PromotionId == _s.HomePromotionId && sore.Id != partnerId && sore.Id != _s.Rival.NpcId && !Stablemate(sore.Id))
+            {
+                record = Rivalry(sore.Id);
+                return sore;
+            }
             NpcWrestler best = null; int heat = -1;
             for (int i = _s.MatchHistory.Count - 1; i >= 0; i--)
             {
@@ -99,11 +136,14 @@ namespace Ringside.Career
             return best;
         }
 
+        bool FeudSceneDue => Feud.Waiting || _s.Events.Exists(e => e.Kind == CareerEventKind.FeudAttack || e.Kind == CareerEventKind.FeudStakes);
+
         /// <summary>This week's feud match, if one is due.</summary>
         PendingMatch PlanFeud(Random rng, PromotionDef pd)
         {
             var f = Feud;
             if (!f.Active || FeudPaused || IsInjured || (f.Stage >= 3 && FeudHeldByStory) || _s.Week - f.LastMatchWeek < Balance.FeudMatchEveryWeeks) return null;
+            if (FeudSceneDue) return null; // the card comes first: the stakes are the player's to name
             var foe = FeudFoe();
             if (foe == null || foe.InjuredWeeks > 0) return null;
             bool last = f.Stage >= 3;
@@ -128,7 +168,7 @@ namespace Ringside.Career
                 if (!pm.IsQuick) { AddPopularity(Balance.FeudMatchWinPopularity); AddPrestige(Balance.FeudMatchWinPrestige); } // people pay to see it
             }
             else f.Losses++;
-            if (f.Stage >= 3) { SettleFeud(won); return; }
+            if (f.Stage >= 3) { if (!FeudSceneDue) SettleFeud(won); return; }
             f.Stage++;
             f.Waiting = true; // the next scene comes when the week has room for it
         }
@@ -170,6 +210,7 @@ namespace Ringside.Career
                     AddPrestige(Balance.FeudExilePrestige);
                     SendAway(foe);
                 }
+                if (f.Rematch) pop += Balance.FeudRematchPopularity;
                 AddPopularity(pop);
                 AddPrestige(Balance.FeudWinPrestige);
                 AddNotable("feud:" + f.OpponentId);
@@ -180,6 +221,11 @@ namespace Ringside.Career
                 if (f.Stakes == FeudStakesExile) AddPopularity(-Balance.FeudExileLossPopularity);
                 AddConfidence(-Balance.FeudLossConfidence);
                 Log("FEUD", f.Name + " wins the last one, and will be telling people about it for years.");
+                AddEvent(CareerEventKind.FeudAftermath, "What now?", f.Name + " has the last word, for now. What do you do with it?", new[]
+                {
+                    Opt("Ask for a rematch", "It comes round again. Win it: +" + Balance.FeudRematchPopularity + " extra popularity."),
+                    Opt("Let it go", "+" + Balance.FeudLetGoConfidence + " confidence."),
+                }, 1, f.OpponentId);
             }
             EndFeud(won ? "The feud with " + f.Name + " is over, and it is yours." : "The feud with " + f.Name + " is over.");
         }
@@ -265,6 +311,12 @@ namespace Ringside.Career
                     f.LessonsTaken++;
                     Log("TRAIT", p.Name + " comes out of it a different wrestler: " + StartingTraits.Name(t) + ".");
                 }
+                return;
+            }
+            if (e.Kind == CareerEventKind.FeudAftermath)
+            {
+                if (idx == 0) f.RematchId = e.SubjectId;
+                else AddConfidence(Balance.FeudLetGoConfidence);
                 return;
             }
             if (!InFeudWith(e.SubjectId)) return; // the moment passed

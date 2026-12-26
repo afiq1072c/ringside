@@ -107,7 +107,7 @@ namespace Ringside.Career
             {
                 NoteEvent("sponsor");
                 AddEvent(CareerEventKind.Sponsor, "Sponsor Deal", Flavor.Compose("event.sponsor_deal", CareerSlots()),
-                    new[] { Opt("Take the money", "+" + Balance.SponsorMoney + " money, -" + Balance.SponsorScrutinyConfidence + " confidence (scrutiny)."), Opt("Pass", "Nothing changes.") }, 1, "");
+                    new[] { Opt("Take the money", "+" + Balance.SponsorMoney + " money, -" + Balance.SponsorScrutinyConfidence + " confidence (scrutiny)."), Opt("Pass", "+" + Balance.SponsorPassConfidence + " confidence: you answer to nobody.") }, 1, "");
             }
             else if (p.Tier == 3 && roll < Balance.FlavorEventChance + Balance.MediaEventChance && EventAllowed("media", Balance.MediaCooldownWeeks, Balance.MediaLifetime))
             {
@@ -148,6 +148,7 @@ namespace Ringside.Career
             switch (e.Kind)
             {
                 case CareerEventKind.RivalHandshake:
+                    if (idx == 0) RememberKindness(e.SubjectId); else RememberSlight(e.SubjectId);
                     if (idx == 0) { var r = Rivalry(e.SubjectId); if (r != null) { AddRivalry(r, -Balance.RivalryHandshake); Log("RIVALRY", "You shook hands with " + r.OpponentName + ". Rivalry heat: " + r.Meter + " of " + Balance.RivalryMax + "."); } }
                     break;
                 case CareerEventKind.RivalManagerTaunt:
@@ -162,6 +163,7 @@ namespace Ringside.Career
                     break;
                 case CareerEventKind.Sponsor:
                     if (idx == 0) { p.Money += Balance.SponsorMoney; AddConfidence(-Balance.SponsorScrutinyConfidence); }
+                    else AddConfidence(Balance.SponsorPassConfidence);
                     break;
                 case CareerEventKind.VeteranTrait:
                     var names = e.SubjectId.Split(',');
@@ -179,6 +181,7 @@ namespace Ringside.Career
                 case CareerEventKind.FeudAttack:
                 case CareerEventKind.FeudStakes:
                 case CareerEventKind.FeudLesson:
+                case CareerEventKind.FeudAftermath:
                     ResolveFeudEvent(e, idx);
                     break;
                 case CareerEventKind.YearGoal:
@@ -186,7 +189,7 @@ namespace Ringside.Career
                     break;
                 case CareerEventKind.StableInvite:
                     if (idx == 0) JoinStable();
-                    else { _s.Stable.LastWeek = _s.Week; _s.Stable.MemberIds.Clear(); _s.Stable.RivalIds.Clear(); }
+                    else { RememberSlight(e.SubjectId); _s.Stable.LastWeek = _s.Week; _s.Stable.MemberIds.Clear(); _s.Stable.RivalIds.Clear(); }
                     break;
                 case CareerEventKind.StableChallenge:
                     if (idx == 0) TakeStableLead(e);
