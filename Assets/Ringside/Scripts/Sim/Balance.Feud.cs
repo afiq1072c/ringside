@@ -9,6 +9,7 @@ namespace Ringside
         public const int FeudGivesUpWeeks = 20;
         /// <summary>A feud opponent is someone met in the last this-many weeks.</summary>
         public const int FeudRecentWeeks = 16;
+        public const int FeudRematchPopularity = 6, FeudLetGoConfidence = 8;
         public const int FeudMaxTraits = 3;
         /// <summary>A feud match draws: extra for winning one.</summary>
         public const int FeudMatchWinPopularity = 2;

@@ -179,6 +179,7 @@ namespace Ringside.Career
                 case CareerEventKind.FeudAttack:
                 case CareerEventKind.FeudStakes:
                 case CareerEventKind.FeudLesson:
+                case CareerEventKind.FeudAftermath:
                     ResolveFeudEvent(e, idx);
                     break;
                 case CareerEventKind.YearGoal:

@@ -41,7 +41,7 @@ namespace Ringside.Career
     public enum CareerEventKind
     {
         Flavor, RivalHandshake, VeteranTrait, Sponsor, Media, RivalManagerTaunt, PartnerBetrayal, FinalMatchDecision, PromoterDinner, ExcursionOffer, ExcursionReturn,
-        StableInvite, StableChallenge, YearGoal, FeudOpening, FeudAttack, FeudStakes, FeudLesson,
+        StableInvite, StableChallenge, YearGoal, FeudOpening, FeudAttack, FeudStakes, FeudLesson, FeudAftermath,
     }
 
     public enum MilestoneType { FirstTitle, HundredthMatch, FirstFiveStar, FirstGrudgeMatch, ComebackFromRetirement, Comeback }
@@ -342,6 +342,9 @@ namespace Ringside.Career
         public int LastMatchWeek, LastBeatWeek, EndedWeek;
         /// <summary>A scene is due and waits for a week without a story scene.</summary>
         public bool Waiting;
+        /// <summary>Who a rematch was asked of, whether this feud is that rematch, and how the last one opened.</summary>
+        public string RematchId = "", LastOpening = "";
+        public bool Rematch;
     }
 
     [Serializable]
