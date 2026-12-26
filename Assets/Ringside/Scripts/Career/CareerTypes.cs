@@ -345,6 +345,9 @@ namespace Ringside.Career
         /// <summary>Who a rematch was asked of, whether this feud is that rematch, and how the last one opened.</summary>
         public string RematchId = "", LastOpening = "";
         public bool Rematch;
+        /// <summary>Who owes a favour (and from which week), and who was turned down.</summary>
+        public string FriendId = "", GrudgeId = "";
+        public int FriendWeek;
     }
 
     [Serializable]

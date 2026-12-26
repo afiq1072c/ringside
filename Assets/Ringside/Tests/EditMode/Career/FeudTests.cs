@@ -52,6 +52,14 @@ namespace Ringside.Tests.Career
         }
 
         [Test]
+        public void NoShowIsPlain_AndRefusalsAreRemembered()
+        {
+            var cm = Play(2, 120); // takes the last option every time: walks away, stays on their own
+            Assert.That(cm.Save.MatchHistory.Any(m => m.Label == "Weekly show"), Is.False);
+            Assert.That(CareerTestUtil.HasLog(cm, "SHOW"), Is.True, "what rode on a show gets paid");
+        }
+
+        [Test]
         public void TheDoubledArticle_IsGone()
         {
             var cm = Play(3, 150);
