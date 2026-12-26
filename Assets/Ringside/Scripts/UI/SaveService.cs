@@ -37,7 +37,12 @@ namespace Ringside.UI
         public SaveService()
         {
             GameTitle.AdoptOldSaves(Application.persistentDataPath);
-            string dir = System.IO.Path.Combine(Application.persistentDataPath, "Ringside", "saves");
+#if UNITY_EDITOR
+            const string folder = "editor-saves"; // playtest careers never show up under CONTINUE in the real game
+#else
+            const string folder = "saves";
+#endif
+            string dir = System.IO.Path.Combine(Application.persistentDataPath, "Ringside", folder);
             Store = new SaveStore(dir, new JsonSaveSerializer());
         }
 

@@ -175,6 +175,7 @@ namespace Ringside.UI
             for (; done < n; done++)
             {
                 if (c.PendingFall != null) { Note("stopped: a Fall is waiting"); break; }
+                if (c.Events.Any(e => e.Kind.ToString().StartsWith("Feud"))) { Note("stopped: a feud card is waiting"); break; }
                 var report = c.QuickWeek();
                 if (report != null && report.AwaitingMatch && c.PendingMatch != null) c.SimulatePendingMatch();
             }
