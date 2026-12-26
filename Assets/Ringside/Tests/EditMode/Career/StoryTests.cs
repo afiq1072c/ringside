@@ -421,6 +421,21 @@ namespace Ringside.Tests.Career
         }
 
         [Test]
+        public void Crane_NeverBuysDinner()
+        {
+            var cm = CareerManager.NewCareer(CareerTestUtil.Options(17));
+            var apex = PresetWrestlers.Promotion("apex");
+            Assert.AreEqual(PresetWrestlers.RivalManagerName, apex.Promoter, "it is still his company");
+            Assert.AreEqual(PresetWrestlers.ApexBookerName, cm.PromoterOf(apex));
+            cm.Save.HomePromotionId = "apex";
+            Assert.AreEqual(PresetWrestlers.ApexBookerName, cm.CareerSlots()["promoter"]);
+            for (int w = 0; w < 1500; w++) { cm.Save.HomePromotionId = "apex"; cm.Save.Player.Tier = 2; cm.QuickWeek(); if (cm.CraneIsGone) break; }
+            var moments = CareerTestUtil.Logs(cm, "MOMENT");
+            Assert.IsTrue(moments.Any(e => e.Detail.StartsWith("Dinner")), "somebody bought dinner");
+            foreach (var e in moments) Assert.IsFalse(e.Detail.Contains(PresetWrestlers.RivalManagerName), e.Detail);
+        }
+
+        [Test]
         public void Crane_NeverRunsHisMouth()
         {
             var cm = CareerManager.NewCareer(CareerTestUtil.Options(17));
