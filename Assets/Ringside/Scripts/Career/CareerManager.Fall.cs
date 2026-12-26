@@ -175,6 +175,12 @@ namespace Ringside.Career
                     if (idx == 0) StartExcursion();
                     else Log("EXCURSION", "Stayed home.");
                     break;
+                case CareerEventKind.FeudOpening:
+                case CareerEventKind.FeudAttack:
+                case CareerEventKind.FeudStakes:
+                case CareerEventKind.FeudLesson:
+                    ResolveFeudEvent(e, idx);
+                    break;
                 case CareerEventKind.YearGoal:
                     ChooseGoal(e, idx);
                     break;

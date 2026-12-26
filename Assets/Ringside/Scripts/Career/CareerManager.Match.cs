@@ -77,7 +77,7 @@ namespace Ringside.Career
                         {
                             _s.Tournament = new TournamentState { Active = true, Name = e.Name, PromotionId = pd.Id, Tier = pd.Tier, RoundRobin = e.Kind == CalendarKind.RoundRobinTournament };
                             _s.TournamentInvite = "";
-                            Log("TOURNAMENT", "Entered the " + e.Name);
+                            Log("TOURNAMENT", "Entered " + The(e.Name));
                         }
                         break;
                 }
@@ -128,6 +128,8 @@ namespace Ringside.Career
                 var t = _s.World.TopTitle(pd.Id);
                 if (t != null && !t.ChampionIsPlayer && !Stablemate(t.ChampionId) && !HeldBack(t.ChampionId, true)) return PlanTitleMatch(t, rng, false, "Road to the Title");
             }
+            var feud = PlanFeud(rng, pd);
+            if (feud != null) return feud;
             var booked = PlanBooker(rng, pd);
             if (booked != null) return booked;
 
@@ -590,6 +592,7 @@ namespace Ringside.Career
             BookerAfterMatch(pm, won);
             StableAfterMatch(pm, won);
             GoalAfterMatch(pm, won, stars, badBlood);
+            FeudAfterMatch(pm, won);
             if (pm.IsTag) ResolvePartner(pm, result, won);
             MarkedManAfterMatch(pm, won);
             if (pm.LegendMatch) _milestones.TryAward(MilestoneType.ComebackFromRetirement, pm.OpponentName + " came out of retirement to face " + p.Name);
@@ -605,6 +608,9 @@ namespace Ringside.Career
         /// <summary>A charismatic player draws: purse and popularity gains scale with Charisma above the tier's usual.</summary>
         public static double CharismaDraw(int charisma, int tier) =>
             1.0 + Math.Max(0, Math.Min(Balance.CharismaPayMax, (charisma - Balance.OpponentStatBase[tier]) * Balance.CharismaPayPerPoint));
+
+        /// <summary>"the Cup", but never "the The Circuit Invitational".</summary>
+        static string The(string name) => name.StartsWith("The ", StringComparison.Ordinal) ? name : "the " + name;
 
         static string StarText(double stars) => stars.ToString("0.0") + "★";
 
@@ -696,7 +702,7 @@ namespace Ringside.Career
             int before = r.Meter;
             AddRivalry(r, add);
             bool crossed = before / Balance.RivalryLogStep != r.Meter / Balance.RivalryLogStep;
-            if ((r.Meetings == 2 || crossed) && r.Meter < Balance.RivalryGrudgeAt)
+            if (crossed && r.Meter < Balance.RivalryGrudgeAt) // every second meeting would be noise
                 Log("RIVALRY", Flavor.Compose("career.rivalry", new Dictionary<string, string> { ["name"] = _s.Player.Name, ["opponent"] = opp.Name }) + " Rivalry heat: " + r.Meter + " of " + Balance.RivalryMax + ".");
             AddNotable("rivalry:" + opp.Id);
 
@@ -802,7 +808,7 @@ namespace Ringside.Career
                     if (won) ts.Wins++; else ts.Losses++;
                     if (ts.MatchesPlayed >= Balance.RoundRobinBlockMatches)
                     {
-                        if (ts.Wins >= Balance.RoundRobinFinalWins) { ts.InFinal = true; Log("TOURNAMENT", "Won the block in the " + ts.Name + " (" + ts.Wins + "-" + ts.Losses + "): on to the final"); }
+                        if (ts.Wins >= Balance.RoundRobinFinalWins) { ts.InFinal = true; Log("TOURNAMENT", "Won the block in " + The(ts.Name) + " (" + ts.Wins + "-" + ts.Losses + "): on to the final"); }
                         else out_ = true;
                     }
                 }
@@ -815,7 +821,7 @@ namespace Ringside.Career
             if (out_)
             {
                 ts.Active = false;
-                Log("TOURNAMENT", "Eliminated from the " + ts.Name + " by " + pm.OpponentName);
+                Log("TOURNAMENT", "Eliminated from " + The(ts.Name) + " by " + pm.OpponentName);
             }
             if (champion)
             {
@@ -827,7 +833,7 @@ namespace Ringside.Career
                 p.Legacy += Balance.LegacyPerTournament;
                 var promo = _s.World.Promotion(ts.PromotionId);
                 if (promo != null) promo.LastTournamentWinner = p.Name;
-                Log("TOURNAMENT_WIN", "Won the " + ts.Name + "! Final vs " + pm.OpponentName);
+                Log("TOURNAMENT_WIN", "Won " + The(ts.Name) + "! Final vs " + pm.OpponentName);
                 var t = _s.World.TopTitle(ts.PromotionId);
                 if (t != null && !t.ChampionIsPlayer && _s.Offers.Count < Balance.MaxConcurrentOffers)
                     MakeTitleShotOffer(t, BookingKind.TitleShot, "Tournament winner's title shot: " + t.Name);

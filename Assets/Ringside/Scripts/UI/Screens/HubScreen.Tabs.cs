@@ -126,6 +126,7 @@ namespace Ringside.UI
 
 
             page.Add(StoryCard()); // first: it is what the player is here for
+            if (C.FeudLine.Length > 0) page.Add(UiKit.Text(C.FeudLine, 16, UiKit.Yellow, true));
 
             // ---- header: portrait + identity
             var head = UiKit.Card(UiKit.Paper, 16);
