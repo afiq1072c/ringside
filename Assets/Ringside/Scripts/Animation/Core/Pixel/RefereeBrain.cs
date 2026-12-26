@@ -79,6 +79,7 @@ namespace Ringside.Animation.Pixel
         int _downLeft, _slapFrame = -1, _slapHold, _stateFrames, _countShowLeft, _hopLeft, _hopCooldown, _signalLeft, _riseLeft;
         float _hopFromX, _hopFromY, _hopToX, _hopToY;
         bool _stopped;
+        bool _checkFromFeet;
         float _focusX = Balance.PixelRingCenterX, _focusY = Balance.PixelFeetY;
         int _bodyFacing = 1;
 
@@ -165,6 +166,10 @@ namespace Ringside.Animation.Pixel
         /// (never on top of the hold) and ask him.</summary>
         public void CheckHold(float x, float y, int headSide)
         {
+            // By the back ropes there is no room behind them, and they crawl head first: they would come right through him. He takes the side of the feet.
+            float feet = x - (headSide >= 0 ? 1 : -1) * Balance.PixelRefCheckHeadPx * 0.5f; // little room is enough, they crawl away from him
+            _checkFromFeet = y - Balance.PixelRefCheckBackPx < MinY && InRingX(feet, y);
+            if (_checkFromFeet) headSide = -headSide;
             CheckSpot(x, y, headSide, out float tx, out float ty);
             _bodyFacing = headSide >= 0 ? -1 : 1;
             Mode = RefMode.Check; _stateFrames = 0; _slapFrame = -1; _riseLeft = 0;
@@ -190,7 +195,7 @@ namespace Ringside.Animation.Pixel
         {
             if (Mode != RefMode.Check) return;
             _focusX = x; _focusY = y;
-            CheckSpot(x, y, headSide, out float tx, out float ty);
+            CheckSpot(x, y, _checkFromFeet ? -headSide : headSide, out float tx, out float ty);
             if (!_arrived) { _tx = tx; _ty = ty; return; } // still on his way over
             float dx = tx - X, dy = ty - Y, d = (float)Math.Sqrt(dx * dx + dy * dy);
             float step = Math.Min(d, Balance.PixelRefCheckShufflePx);

@@ -133,6 +133,7 @@ namespace Ringside.Presentation
                     else if (!nearEscape) { goal = p < 0.8f ? Mathf.Min(toRope, Balance.SubmissionCrawlPx) : 0f; until = p < 0.8f ? 0.7f : 1f; }
                     else if (p < Balance.SubmissionDraggedFrom) { goal = Mathf.Max(0f, toRope - Balance.SubmissionShortPx); until = Balance.SubmissionRopesAt; }
                     else { goal = Mathf.Min(toRope * 0.35f, ropesAt - Balance.SubmissionDragPx); until = Balance.SubmissionDraggedBy; duty = 1f; }
+                    goal = Mathf.Min(goal, (RingHalf - dir * homeX) * Balance.PixelPPU); // no further than he can be seen to go, or the drag back starts late
                     if (p >= from && (duty >= 1f || pulse < 0.3f || p > until))
                     {
                         float left = Mathf.Max(0.02f, until - p) * (seconds - lead / (float)Balance.AnimFramesPerSecond) * duty;

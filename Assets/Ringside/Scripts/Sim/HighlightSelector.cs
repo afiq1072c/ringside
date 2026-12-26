@@ -94,6 +94,9 @@ namespace Ringside.Sim
                     case MatchEventType.FinisherTease:
                         Offer(byTick, e, Category.Drama, Balance.HighlightTeaseWeight);
                         break;
+                    case MatchEventType.Surprise:
+                        Offer(byTick, e, Category.Drama, Balance.HighlightSurpriseWeight);
+                        break;
                     case MatchEventType.FightingSpirit:
                         Offer(byTick, e, Category.Drama, Balance.HighlightFightingSpiritWeight);
                         break;

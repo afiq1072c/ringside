@@ -14,6 +14,8 @@ namespace Ringside.Presentation
     /// </summary>
     public sealed class MatchCommentator
     {
+        /// <summary>What the booth has said lately, over all matches: a line is not used again until most of the others have been.</summary>
+        static readonly List<string> Heard = new List<string>();
         readonly CommentaryBank _bank;
         readonly MatchCommentaryContext _ctx;
         readonly Random _rng;
@@ -27,6 +29,7 @@ namespace Ringside.Presentation
         public MatchCommentator(MatchConfig cfg, MatchPresentationOptions opts)
         {
             _bank = new CommentaryBank(cfg.Seed ^ 0x5eed);
+            _bank.Composer.History = Heard;
             _ctx = new MatchCommentaryContext { Config = cfg, Tutorial = opts.Tutorial };
             if (opts.CommentarySlots != null) foreach (var kv in opts.CommentarySlots) _ctx.ExtraSlots[kv.Key] = kv.Value;
             if (!string.IsNullOrEmpty(opts.ArenaName) && !_ctx.ExtraSlots.ContainsKey("arena")) _ctx.ExtraSlots["arena"] = opts.ArenaName;
@@ -226,6 +229,7 @@ namespace Ringside.Presentation
                         string m = MoveLabel(e);
                         return Pick($"{a} with {m}.", $"{m} from {a}!", $"{a} lands {m} on {t}.", $"{a} goes to {m}.", $"{a} catches {t} with {m}.", $"{t} takes {m} from {a}.");
                     }
+                case MatchEventType.Surprise: return e.Detail == MatchSimulator.SurpriseAtOne ? "" : "I did not see that coming!";
                 case MatchEventType.PhaseChange: return e.Detail == "FinishWindow" ? "We're down to the closing stretch!" : "";
                 default: return "";
             }

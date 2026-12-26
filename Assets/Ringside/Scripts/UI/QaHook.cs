@@ -20,7 +20,7 @@ namespace Ringside.UI
     /// <summary>
     /// Editor-only playtest commands for play mode started with "play", sent through Temp/ringside-cmd.txt:
     /// click TEXT | advance | key esc|enter|space|left|right|up|down | list | burst COUNT MS NAME | timescale N | weeks N |
-    /// match singles|tag|title|2of3|hardcore|ironman|countout|dq|sub TIER [poster] | scene ID|off. Output in Temp/ringside-qa/.
+    /// match singles|tag|title|2of3|hardcore|ironman|countout|dq|sub|ambush|falsedawn|domination|war|sprint|clinic|limb|squash TIER [poster] | scene ID|off. Output in Temp/ringside-qa/.
     /// </summary>
     public sealed class QaHook : MonoBehaviour
     {
@@ -199,6 +199,7 @@ namespace Ringside.UI
             var cfg = kind == "tag"
                 ? MatchConfig.Tag(picks[0], picks[1], picks[2], picks[3], tier, seed)
                 : MatchConfig.Singles(picks[0], picks[1], tier, seed, kind == "title" ? Stakes.Title : Stakes.Standard);
+            cfg.Story = Enum.TryParse(kind, true, out MatchStory story) && Enum.IsDefined(typeof(MatchStory), story) ? story : MatchStory.Auto;
             if (kind == "2of3") cfg.Stipulation = MatchStipulation.TwoOutOfThreeFalls;
             if (kind == "hardcore") cfg.Stipulation = MatchStipulation.Hardcore;
             if (kind == "ironman") cfg.Stipulation = MatchStipulation.IronMan;

@@ -70,6 +70,8 @@ namespace Ringside.StageCheck
             if (seed % 5 == 2) c.Stipulation = MatchStipulation.Hardcore;
             if (seed % 10 == 3) c.Stipulation = MatchStipulation.IronMan;
             if (seed % 4 == 0) c.Stakes = Stakes.Title;
+            c.TeamA[0].FinisherName = "Junkyard Driver"; c.TeamB[0].FinisherName = "Neon Lights";
+            c.Story = MatchStory.Auto;
             return c;
         }
 

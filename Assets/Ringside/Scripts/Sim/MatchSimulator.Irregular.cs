@@ -20,17 +20,22 @@ namespace Ringside.Sim
             Balance.IrregularFinishes && !c.CleanFinish && !c.Tutorial && !c.IsTag && !c.CareerMomentFlag
             && c.Stipulation == MatchStipulation.Standard && c.Stakes != Stakes.Title && c.Stakes != Stakes.Grudge && c.Stakes != Stakes.TournamentLate;
 
+        /// <summary>Is this the one? Known before the bell.</summary>
+        internal static bool WillEndIrregularly(MatchConfig c, out Random dice)
+        {
+            dice = new Random(c.Seed ^ IrregularSalt);
+            return MayEndIrregularly(c) && dice.NextDouble() < Balance.IrregularFinishChance;
+        }
+
         /// <summary>At the bell, once the scheduled interventions are known.</summary>
         void PlanIrregularFinish()
         {
-            if (!MayEndIrregularly(_cfg)) return;
-            var dice = new Random(_cfg.Seed ^ IrregularSalt);
-            if (dice.NextDouble() >= Balance.IrregularFinishChance) return;
+            if (!WillEndIrregularly(_cfg, out var dice)) return;
             bool chair = dice.NextDouble() < Balance.DisqualificationShare;
 
             var plain = _cfg.WithSeed(_cfg.Seed);
             plain.CleanFinish = true;
-            var twin = new MatchSimulator(plain);
+            var twin = new MatchSimulator(plain, _pick);
             twin._scheduled.AddRange(_scheduled);
             var end = twin.RunToEnd();
 
@@ -65,7 +70,14 @@ namespace Ringside.Sim
         {
             if (_irregularStep == 0) { IrregularHit(w, l, BigShot(w)); RollOutOf(l, w); return; }
 
-            _count = _irregularStep;
+            LeftOutsideTick(w, l, _irregularStep);
+            if (_count >= Balance.CountOutLimit) EndMatch(_irregularWinner, w, l, FinishType.CountOut, "", BodyPart.None, forced: false);
+        }
+
+        /// <summary>One count of a man being left on the floor: a short fight out there, then the other man goes back in alone.</summary>
+        void LeftOutsideTick(int w, int l, int count)
+        {
+            _count = count;
             _result.MaxRefCount = Math.Max(_result.MaxRefCount, _count);
             bool alone = _count > Balance.CountOutReturnAt;
             Emit(new MatchEvent { Type = MatchEventType.RefCount, Actor = alone ? l : -1, Value = _count, Detail = alone ? CountedAlone : "" });
@@ -78,7 +90,6 @@ namespace Ringside.Sim
                 else FloorShot(w, l, whip: _count == Balance.CountOutReturnAt - 1);
             }
             else if (_count == Balance.CountOutReturnAt) ReturnOne(w, l, CountedAlone);
-            else if (_count >= Balance.CountOutLimit) EndMatch(_irregularWinner, w, l, FinishType.CountOut, "", BodyPart.None, forced: false);
         }
 
         /// <summary>Detail of the whip that leaves him lying there, of the other man's return, and of each RefCount (Actor = the man

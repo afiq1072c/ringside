@@ -84,11 +84,16 @@ namespace Ringside.Sim
         /// <summary>True while an outside sequence is running (from the RollOut to the last ReturnToRing).</summary>
         public bool OutsideActive => _outside;
 
-        public MatchSimulator(MatchConfig cfg)
+        public MatchSimulator(MatchConfig cfg) : this(cfg, MatchStories.For(cfg)) { }
+
+        /// <summary>The match with its story already chosen (MatchStories tries stories out with this).</summary>
+        internal MatchSimulator(MatchConfig cfg, StoryPick pick)
         {
             cfg.Validate();
             _cfg = cfg;
-            _rng = new Random(cfg.Seed);
+            _pick = pick; _shape = pick.Shape;
+            _rng = new Random(pick.Dice);
+            _result.Story = pick.Story;
             _w[0] = cfg.TeamA[0]; _w[2] = cfg.TeamB[0];
             if (cfg.IsTag) { _w[1] = cfg.TeamA[1]; _w[3] = cfg.TeamB[1]; _loc[1] = RingLocation.Apron; _loc[3] = RingLocation.Apron; }
             for (int i = 0; i < 4; i++) _m[i] = Balance.MomentumStart;
@@ -99,6 +104,7 @@ namespace Ringside.Sim
             _baseTargetTicks = _rng.Next(_style.TargetTicksMin, _style.TargetTicksMax + 1);
             SetFallLength();
             _chainsTarget = _rng.Next(_style.ChainsMin, _style.ChainsMax + 1);
+            if (_shape.Chains >= 0) _chainsTarget = _shape.Chains;
             if (Hardcore) _chainsTarget = 0; // no lock-up: they go straight at each other
             _result.Billing = MatchBillingRules.Infer(cfg);
             _result.NearFallCap = MatchBillingRules.NearFallCap(cfg);
@@ -108,6 +114,7 @@ namespace Ringside.Sim
             _result.Seed = cfg.Seed;
             // its own dice, so everything up to the first finisher plays out the same either way
             _teaseDone = !cfg.Tutorial && new Random(cfg.Seed ^ 0x5F17A3).NextDouble() < Balance.NoTeaseChance;
+            if (_shape.NoComeback) _teaseDone = true;
             _firstMayWin = _teaseDone;
         }
 
@@ -155,6 +162,7 @@ namespace Ringside.Sim
             if (_cfg.Tutorial && _tick == Balance.TutorialFinishTick && CanWinTick(0)) TutorialFinish();
             else if (_cfg.Tutorial && _tick == Balance.TutorialNearFallTick) TutorialNearFall();
             else if (_cfg.Tutorial && _tick > Balance.TutorialFinishTick && !_over) TutorialFinish();
+            else if (StoryTick()) { /* MatchSimulator.Stories.cs: the jump at the bell, or this match's surprise */ }
             else if (IrregularTick()) { /* MatchSimulator.Irregular.cs: on the way to a count-out or a disqualification */ }
             else if (!_cfg.Tutorial && !_teaseDone && FallTick >= _maxTicks - Balance.ForcedTeaseTicksBeforeCeiling) ForcedTease();
             else if (Falls && FallTick >= _maxTicks) ForceFinish();
@@ -165,6 +173,7 @@ namespace Ringside.Sim
             if (!_over && _restartFor < 0) // a fall just scored: nothing more happens until the next bell
             {
                 UpdateBeatClock();
+                SayStory();
                 ApplyDecayAndApronRecovery();
                 if (!Falls && FallTick >= _maxTicks && _irregularStep < 0) ForceFinish();
             }
@@ -494,7 +503,7 @@ namespace Ringside.Sim
             {
                 case MatchBeat.Heat:
                     // The controller's first cover after a big move: leaves room for the comeback peak and the stretch.
-                    if (FallTick < _targetTicks * Balance.HeatNearFallFromFraction || TeamOf(atk) != _heatTeam || _nearFalls + 2 >= _nearFallCap) return false;
+                    if (FallTick < _targetTicks * _shape.HeatNearFallFrom || TeamOf(atk) != _heatTeam || _nearFalls + 2 >= _nearFallCap) return false;
                     chance = Balance.NearFallChance; count = Balance.CountTwo;
                     break;
                 case MatchBeat.NearFall:
@@ -542,6 +551,13 @@ namespace Ringside.Sim
         /// <summary>NearFall + Kickout with the count in Detail ("1", "2", "2.9"); counts toward the cap.</summary>
         void EmitNearFall(int atk, int def, string moveName, string count, bool finisher, string kickoutDetail = null)
         {
+            if (!finisher && _beat >= MatchBeat.NearFall && Due(MatchSurprise.AtOne))
+            {
+                count = Balance.CountOne;
+                Shift(def, Balance.DefiantKickoutGain);
+                Surprised(def, atk, SurpriseAtOne, move: moveName);
+                Turn(TeamOf(def));
+            }
             _nearFalls++;
             if (_beat >= MatchBeat.NearFall) _stretchNearFalls++;
             if (LateStretch) _lateNearFalls++;
@@ -555,14 +571,14 @@ namespace Ringside.Sim
             Emit(new MatchEvent { Type = MatchEventType.Kickout, Actor = def, Target = atk, Value = finisher ? 1 : 0, Detail = kickoutDetail ?? count });
         }
 
-        int FinishWindowStart => (int)(_targetTicks * Balance.FinishWindowStartFraction);
+        int FinishWindowStart => (int)(_targetTicks * _shape.Stretch);
 
         /// <summary>A main event still short of the near-falls its last stretch promises.</summary>
         bool LateNearFallsOwed => _result.Billing == MatchBilling.MainEvent && !Falls && !_cfg.Tutorial
             && _lateNearFalls < Balance.MainEventLateNearFalls && FallTick <= _targetTicks + Balance.NearFallOwedOverrunTicks;
 
         /// <summary>The part of a main event that has to deliver them (it starts this late so they are not all spent before the end).</summary>
-        bool LateStretch => _beat >= MatchBeat.NearFall && FallTick >= _targetTicks * Balance.LateStretchFraction;
+        bool LateStretch => _beat >= MatchBeat.NearFall && FallTick >= _targetTicks * _shape.LateStretch;
 
         /// <summary>Near-falls that may be used now: a main event keeps the ones it owes its last stretch.</summary>
         int NearFallsAllowed => LateNearFallsOwed && !LateStretch ? _nearFallCap - Balance.MainEventLateNearFalls : _nearFallCap;
@@ -624,7 +640,7 @@ namespace Ringside.Sim
             var w = _w[atk];
             if (w.FinisherType == FinishType.Pinfall && !_cfg.Tutorial && !Hardcore
                 && TeamOf(atk) == _heatTeam && _targetPart != BodyPart.None && _partDamage[def] >= Balance.SubmissionFinishMinDamage
-                && Roll() < _styles[atk].HoldFinish + HabitHoldFinish(atk))
+                && (_shape.HoldFinish || Roll() < _styles[atk].HoldFinish + HabitHoldFinish(atk)))
                 return (SubmissionName(_targetPart), FinishType.Submission, _targetPart);
             return (w.FinisherName, w.FinisherType, TeamOf(atk) == _heatTeam ? _targetPart : BodyPart.None);
         }
@@ -644,24 +660,31 @@ namespace Ringside.Sim
         {
             if (_outside) ReturnAll(); // pins and submissions only ever happen in the ring
             var (name, ftype, part) = FinishFor(atk, def);
+            bool stolen = Due(MatchSurprise.Stolen) && _teaseDone && !forced && !_cfg.IsTag && _w[def].FinisherName != _w[atk].FinisherName;
+            if (stolen) (name, ftype, part) = (_w[def].FinisherName, _w[def].FinisherType, BodyPart.None);
             Emit(new MatchEvent { Type = MatchEventType.Move, Actor = atk, Target = def, MoveName = MoveCatalog.FinisherMoveId, HitFrame = MoveCatalog.Finisher.HitFrame, Hit = true, Detail = name });
 
+            // he won with it last time: tonight it is seen coming
+            bool scouted = _pick.Scouted && !_scoutedDone && !forced && !stolen && atkTeam == _cfg.LastWinnerTeam && name == _cfg.LastFinishName;
+            _scoutedDone |= scouted;
+            if (stolen) Surprised(atk, def, SurpriseStolen, move: name);
             bool clean = _firstMayWin && !forced; // the first attempt of a match without a tease: countered, or it is over.
             // Both men counter it equally often: a tease mostly cost the stronger man his first try, so without one the odds must not tip his way.
             _firstMayWin = false;
-            if (!forced && !_teaseDone)
+            if (!forced && (!_teaseDone || scouted))
             {
                 // Rule of three, part one: in a match with a tease the first finisher attempt is always blocked or escaped.
                 _teaseDone = true; _result.FinisherTeases++;
                 SpoilFinisher(atkTeam, atk, def);
                 Emit(new MatchEvent { Type = MatchEventType.FinisherTease, Actor = atk, Target = def, MoveName = name, Detail = TeaseFlavour(def) });
+                if (scouted) Beat(def, atk, BeatScouted);
                 Pop(Balance.CrowdPopFinisherTease);
                 Turn(Other(atkTeam));
                 RecordTickWinner(Other(atkTeam));
                 return;
             }
 
-            if (!forced)
+            if (!forced && !stolen)
             {
                 double edge = CapEdge(_w[def].StatAverage - _w[atk].StatAverage, _cap);
                 double pCounter = Balance.FinisherCounterBase + _edgeScale * edge * (clean ? 0.0 : 2.0) + BreakerBias(Other(atkTeam)) + CornerCounterBias(atkTeam);
@@ -716,6 +739,12 @@ namespace Ringside.Sim
                 FireTrait(atk, Trait.SubmissionSpecialist, mattered: pins && !tooEarly && _m[def] >= baseThreshold - (_w[def].Has(Trait.IronWill) ? Balance.IronWillPinThresholdReduction : 0) && canKickOut);
             // no save on a double-team finish: both of the other side's men are already busy
             if (pins && !forced && !scripted && pinBonus == 0 && TryPinSave(atkTeam, atk, def, ftype, name)) return;
+            if (pins && !forced && ftype == FinishType.Pinfall && Due(MatchSurprise.LimbGives) && _nearFalls < _nearFallCap + 1 && FallTick < _maxTicks - 12 && WorkedPart(atk) != BodyPart.None)
+            {
+                // it was over: the finisher landed clean, and then the leg (the arm, the back) would not carry him to the cover
+                Surprised(atk, def, SurpriseLimb, part: WorkedPart(atk), move: name);
+                pins = false;
+            }
             if (pins)
             {
                 if (_fallsWon[atkTeam] + 1 < FallsToWin)
