@@ -28,7 +28,8 @@ namespace Ringside.Career
         /// <summary>Silas Crane belongs to the first career, up to its ending: nobody sees him after that.</summary>
         public bool CraneIsGone => _s.Generation > 0 || _s.ShowdownPlayed;
 
-        public string PromoterOf(PromotionDef pd) => CraneIsGone && pd.Promoter == PresetWrestlers.RivalManagerName ? PresetWrestlers.LaterManagerName : pd.Promoter;
+        /// <summary>Who speaks for a promotion in small talk. Crane owns Apex, but these lines are friendly, so his booker has them.</summary>
+        public string PromoterOf(PromotionDef pd) => pd.Promoter != PresetWrestlers.RivalManagerName ? pd.Promoter : CraneIsGone ? PresetWrestlers.LaterManagerName : PresetWrestlers.ApexBookerName;
         public string VibeOf(PromotionDef pd) => CraneIsGone && pd.Promoter == PresetWrestlers.RivalManagerName ? PresetWrestlers.LaterApexVibe : pd.Vibe;
 
         bool RivalHeldBack(bool title = false)

@@ -114,6 +114,8 @@ namespace Ringside.Career
             Hometown = "Greenwich", Dream = "be the youngest world champion ever", Fear = "being second to you", Taunt = "polishes an imaginary belt", Chemistry = 40,
         };
         public const string RivalManagerName = "Silas Crane";
+        /// <summary>Who takes the wrestlers of Apex to dinner and asks about their dreams: never Crane, who is nobody's friend.</summary>
+        public const string ApexBookerName = "Apex booker Lorraine Tully";
         /// <summary>Who has Apex, and the next rivals, once the story is over and Crane is gone from ringside for good.</summary>
         public const string LaterManagerName = "Desmond Pike";
         public const string LaterApexVibe = "Slick, cold and under new management. " + LaterManagerName + " kept the contracts and changed the name on them.";
