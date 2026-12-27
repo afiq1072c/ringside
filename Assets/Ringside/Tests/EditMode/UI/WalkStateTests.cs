@@ -1,0 +1,199 @@
+using System;
+using System.Collections.Generic;
+using NUnit.Framework;
+using Ringside.Walk;
+
+namespace Ringside.Tests
+{
+    public class WalkStateTests
+    {
+        const float Dt = 1f / 60f;
+
+        static WalkState Gym(int x, params WalkPerson[] people)
+        {
+            var s = new WalkState();
+            s.Enter(WalkRooms.Gym, people, x);
+            return s;
+        }
+
+        static void Steps(WalkState s, int count, float dir, bool run = false)
+        {
+            for (int i = 0; i < count; i++) s.Step(Dt, dir, run);
+        }
+
+        static WalkPerson Who(string id, WalkSpotKind kind, int x, bool alert = false) =>
+            new WalkPerson { Id = id, Name = "Sam", Kind = kind, X = x, Alert = alert };
+
+        [Test]
+        public void Walk_And_Run_ReachSpeedQuickly_AndStopQuickly()
+        {
+            var s = Gym(300);
+            Steps(s, 8, 1);
+            Assert.AreEqual(WalkState.WalkSpeed, s.Speed, 0.1f);
+            Assert.AreEqual("walk", s.Pose);
+            Steps(s, 7, 0);
+            Assert.IsFalse(s.Moving);
+            Assert.AreEqual("idle", s.Pose);
+            Steps(s, 8, 1, true);
+            Assert.AreEqual(WalkState.RunSpeed, s.Speed, 0.1f);
+            Assert.AreEqual("run", s.Pose);
+        }
+
+        [Test]
+        public void Turning_IsInstant()
+        {
+            var s = Gym(300);
+            Steps(s, 20, 1);
+            float x = s.X;
+            s.Step(Dt, -1, false);
+            Assert.IsFalse(s.FacingRight);
+            Assert.Less(s.X, x);
+        }
+
+        [Test]
+        public void Walking_StopsAtTheWalls()
+        {
+            var s = Gym(100);
+            Steps(s, 120, -1, true);
+            Assert.AreEqual(WalkRooms.Gym.MinX, s.X);
+            Assert.IsFalse(s.Moving);
+            Assert.AreEqual(0, s.CameraX);
+            Steps(s, 600, 1, true);
+            Assert.AreEqual(WalkRooms.Gym.MaxX, s.X);
+            Assert.AreEqual(WalkRooms.Gym.Width - WalkRooms.ViewWidth, s.CameraX);
+        }
+
+        [Test]
+        public void WalkCycle_AdvancesWithTheGroundCovered()
+        {
+            foreach (bool run in new[] { false, true })
+            {
+                var s = Gym(100);
+                Steps(s, 10, 1, run);
+                float x = s.X;
+                long held = s.Held;
+                Steps(s, 30, 1, run);
+                float perFrame = run ? WalkState.RunFramePx : WalkState.WalkFramePx;
+                Assert.AreEqual((s.X - x) / perFrame, (s.Held - held) / (run ? 5f : 10f), 0.25f);
+            }
+        }
+
+        /// <summary>At a steady pace the sprite's place on screen only ever eases one way, a pixel at a time.</summary>
+        [Test]
+        public void Camera_DoesNotJitterTheSprite()
+        {
+            foreach (float dt in new[] { 1f / 30f, 1f / 60f, 1f / 144f, 0.0171f })
+            foreach (bool run in new[] { false, true })
+            {
+                var s = new WalkState();
+                s.Enter(WalkRooms.Corridor, null, 600, false); // turning round, so the view has to ease across
+                int Screen() => (int)Math.Round((double)s.X) - s.CameraX;
+                for (int i = 0; i < 30; i++) s.Step(dt, 1, run);
+                int last = Screen(), camera = s.CameraX;
+                while (s.X < 1000)
+                {
+                    s.Step(dt, 1, run);
+                    Assert.LessOrEqual(Screen(), last, "screen column goes back and forth");
+                    Assert.LessOrEqual(last - Screen(), (int)Math.Ceiling(60 * dt), "eases across");
+                    Assert.GreaterOrEqual(s.CameraX, camera, "background scrolls backwards");
+                    last = Screen(); camera = s.CameraX;
+                }
+                Assert.Less(last, WalkRooms.ViewWidth / 2, "looks ahead");
+                if (run) continue; // a run can get there before the view has finished easing
+                s.Step(dt, 1, run);
+                Assert.AreEqual(last, Screen(), "once across it stays put");
+            }
+        }
+
+        [Test]
+        public void Near_IsTheClosestSpotInReach_AndNullWhileActing()
+        {
+            var s = Gym(170);
+            Assert.AreEqual(WalkSpotKind.Weights, s.Near.Kind);
+            Assert.AreEqual(WalkSpotKind.Weights, Gym(210).Near.Kind);
+            Assert.IsNull(Gym(211).Near);
+            Assert.AreEqual(WalkSpotKind.Sparring, s.SpotAt(380).Kind);
+            Assert.IsNull(s.SpotAt(280));
+            s.Act = true;
+            Assert.IsNull(s.Near);
+        }
+
+        [Test]
+        public void People_OfAFixedKind_AreThatSpot_AndOthersAddOne()
+        {
+            int fixedSpots = WalkRooms.Gym.Spots.Count;
+            var s = Gym(760, Who("coach", WalkSpotKind.Coach, 0, true), Who("kade", WalkSpotKind.Person, 270, true));
+            Assert.AreEqual(2, s.People.Count);
+            Assert.AreEqual("coach", s.Near.PersonId);
+            Assert.AreEqual("Talk to the coach", s.Near.Label);
+            Assert.IsTrue(s.Near.Alert);
+            var added = s.SpotAt(270);
+            Assert.AreEqual(WalkSpotKind.Person, added.Kind);
+            Assert.AreEqual("Talk to Sam", added.Label);
+            Assert.AreEqual("kade", added.PersonId);
+            Assert.IsTrue(added.Alert);
+
+            Assert.AreEqual(fixedSpots, WalkRooms.Gym.Spots.Count, "the shared room was changed");
+            var coach = WalkRooms.Gym.Spots.Find(p => p.Kind == WalkSpotKind.Coach);
+            Assert.AreEqual("", coach.PersonId);
+            Assert.IsFalse(coach.Alert);
+
+            float x = s.X;
+            s.SetPeople(null);
+            Assert.AreEqual(x, s.X);
+            Assert.AreEqual("", s.Near.PersonId);
+            Assert.IsNull(s.SpotAt(270));
+        }
+
+        [Test]
+        public void WalkTo_StopsExactlyThere_RunningWhenFar()
+        {
+            var s = Gym(100);
+            s.WalkTo(250);
+            float top = 0;
+            for (int i = 0; i < 300 && !s.Arrived; i++) { s.Step(Dt, 0, false); top = Math.Max(top, s.Speed); }
+            Assert.IsTrue(s.Arrived);
+            Assert.AreEqual(250f, s.X);
+            Assert.LessOrEqual(top, WalkState.WalkSpeed);
+
+            s.WalkTo(900);
+            top = 0;
+            for (int i = 0; i < 300 && !s.Arrived; i++) { s.Step(Dt, 0, false); top = Math.Max(top, s.Speed); }
+            Assert.AreEqual(900f, s.X);
+            Assert.Greater(top, WalkState.WalkSpeed);
+            Steps(s, 5, 0);
+            Assert.IsTrue(s.Arrived);
+            s.Step(Dt, -1, false);
+            Assert.IsFalse(s.Arrived);
+        }
+
+        [Test]
+        public void WalkTo_IsCancelledByTheKeys()
+        {
+            var s = Gym(300);
+            s.WalkTo(900);
+            Steps(s, 10, 0);
+            s.Step(Dt, -1, false);
+            Steps(s, 120, 0);
+            Assert.IsFalse(s.Arrived);
+            Assert.Less(s.X, 400);
+        }
+
+        [Test]
+        public void Act_BlocksWalking_UntilDone()
+        {
+            var s = Gym(170);
+            var act = WalkAct.Begin(WalkSpotKind.Weights, 5f);
+            s.Act = true;
+            s.WalkTo(500);
+            Steps(s, 30, 1);
+            Assert.AreEqual(170f, s.X);
+            Assert.IsFalse(s.Moving);
+            Assert.IsFalse(act.Done(5f + act.Length - 0.01f));
+            Assert.IsTrue(act.Done(5f + act.Length + 0.01f));
+            s.Act = false;
+            Steps(s, 30, 1);
+            Assert.Greater(s.X, 170f);
+        }
+    }
+}
