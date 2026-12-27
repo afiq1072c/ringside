@@ -37,6 +37,27 @@ namespace Ringside.UI
             }
         }
 
+        InputSettings.BackgroundBehavior _background;
+        InputSettings.EditorInputBehaviorInPlayMode _editorInput;
+
+        /// <summary>Keys sent by the hook must work with another window in front; put back when play stops.</summary>
+        void OnEnable()
+        {
+            var s = InputSystem.settings;
+            _background = s.backgroundBehavior;
+            _editorInput = s.editorInputBehaviorInPlayMode;
+            s.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            s.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        }
+
+        void OnDisable()
+        {
+            var s = InputSystem.settings;
+            if (s == null) return;
+            s.backgroundBehavior = _background;
+            s.editorInputBehaviorInPlayMode = _editorInput;
+        }
+
         public static void Do(string command)
         {
             if (!Application.isPlaying) return;
