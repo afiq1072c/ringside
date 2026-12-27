@@ -148,7 +148,7 @@ namespace Ringside.UI
                 var keys = Plate();
                 keys.style.position = Position.Absolute; keys.style.right = 14; keys.style.bottom = 12;
                 var hint = Small("", 14);
-                InputHints.Bind(hint, () => InputHints.For("1  Gym    2  Locker room    Esc  menu", "START  menu"));
+                InputHints.Bind(hint, () => InputHints.For("[1] Gym  ·  [2] Locker room  ·  [Esc] Menu", "[Start] Menu"));
                 keys.Add(hint);
                 root.Add(keys);
             }
@@ -183,7 +183,7 @@ namespace Ringside.UI
             if (_numbers == null || C == null) return;
             var p = C.Player;
             _room.text = _state.Room.Name;
-            _numbers.text = UiFormat.Week(C.Week) + "    " + UiFormat.Money(p.Money) + "    Wear " + p.Wear + "/" + Balance.WearMax;
+            _numbers.text = UiFormat.Week(C.Week) + "  ·  " + UiFormat.Money(p.Money) + "  ·  Wear " + p.Wear + "/" + Balance.WearMax;
             _numbers.style.color = p.Wear >= Balance.UiWearDanger ? UiKit.Orange : UiKit.Paper;
             if (_alert != null) _alert.style.display = Place == WalkPlace.Gym && WalkTalks.LockerAlert(C) ? DisplayStyle.Flex : DisplayStyle.None;
         }

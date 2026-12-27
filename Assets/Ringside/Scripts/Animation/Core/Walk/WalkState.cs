@@ -15,9 +15,9 @@ namespace Ringside.Walk
         /// <summary>Ground covered by one drawn walk frame: the feet stand about 44 px apart and two frames make a step.
         /// Running has a moment off the floor, so it covers a little more.</summary>
         public const float WalkFramePx = 22f, RunFramePx = 28f;
-        /// <summary>A spot with somebody at it is where the player stands to talk: they stand this far to one side, so
+        /// <summary>A spot with somebody at it is where the player stands to talk: they stand this far to the right, so
         /// neither covers the other, and a click on them still reaches.</summary>
-        const int Beside = 52, PersonReach = 60;
+        const int Beside = 72, PersonReach = 76;
         /// <summary>How far the view looks ahead, and how fast it gets there (slower than walking, so it never scrolls back).</summary>
         const int LookAhead = 48;
         const float LookRate = 60f;
@@ -111,9 +111,15 @@ namespace Ringside.Walk
                 spot.PersonId = p.Id;
                 spot.Alert = p.Alert;
                 _people.Add(p);
-                // Facing left they stand to the right of the spot, looking at whoever walks up to it.
-                Stands.Add(spot.X + (p.FacesRight ? -Beside : Beside));
+                Stands.Add(spot.X + Beside);
             }
+        }
+
+        /// <summary>Turn on the spot, toward somebody.</summary>
+        public void Face(bool right)
+        {
+            FacingRight = right;
+            _way = right ? 1 : -1;
         }
 
         public void WalkTo(int x)

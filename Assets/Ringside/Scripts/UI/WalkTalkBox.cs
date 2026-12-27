@@ -25,7 +25,7 @@ namespace Ringside.UI
         readonly List<(WalkChoice choice, Button button)> _rows = new List<(WalkChoice, Button)>();
         string _full = "";
         float _since, _nextStep;
-        int _sel, _letters, _stick;
+        int _sel, _letters, _stick, _columns = 1;
         bool _closed;
 
         /// <summary>Puts the box up. <paramref name="choose"/> gets every answer given; it closes the box or says more.</summary>
@@ -53,13 +53,13 @@ namespace Ringside.UI
             var card = UiKit.Card(new Color(UiKit.Ink.r, UiKit.Ink.g, UiKit.Ink.b, 0.93f), 14);
             UiKit.Border(card, 3, UiKit.Paper);
             card.style.flexDirection = FlexDirection.Row;
-            card.style.width = Length.Percent(92); card.style.maxWidth = 1180;
-            card.style.height = Length.Percent(36); card.style.marginBottom = 10;
+            card.style.width = Length.Percent(92); card.style.maxWidth = 1640;
+            card.style.height = Length.Percent(32); card.style.marginBottom = 10;
             Add(card);
 
             var left = UiKit.Row();
             left.style.flexWrap = Wrap.NoWrap; left.style.alignItems = Align.FlexStart;
-            left.style.width = Length.Percent(52); left.style.flexShrink = 0; left.style.overflow = Overflow.Hidden;
+            left.style.width = Length.Percent(38); left.style.flexShrink = 0; left.style.overflow = Overflow.Hidden;
             _head = new VisualElement { pickingMode = PickingMode.Ignore };
             _head.style.flexShrink = 0;
             left.Add(_head);
@@ -83,6 +83,8 @@ namespace Ringside.UI
             card.Add(left);
 
             _list = UiKit.Scroll();
+            _list.contentContainer.style.flexDirection = FlexDirection.Row;
+            _list.contentContainer.style.flexWrap = Wrap.Wrap;
             card.Add(_list);
 
             schedule.Execute(Tick).Every(0);
@@ -104,6 +106,7 @@ namespace Ringside.UI
             _list.Clear();
             _rows.Clear();
             var choices = talk.Choices.Count > 0 ? talk.Choices : new List<WalkChoice> { new WalkChoice { Label = "Leave" } };
+            _columns = choices.Count > 2 ? 2 : 1; // side by side, so nothing hides below the edge
             for (int i = 0; i < choices.Count; i++) Row(choices[i], i);
             _sel = Mathf.Clamp(talk.Default, 0, _rows.Count - 1);
             if (!_rows[_sel].choice.Enabled) _sel = Mathf.Max(0, _rows.FindIndex(r => r.choice.Enabled));
@@ -114,6 +117,7 @@ namespace Ringside.UI
         {
             var row = UiKit.Row();
             row.style.flexWrap = Wrap.NoWrap;
+            row.style.width = Length.Percent(100f / _columns); row.style.paddingRight = 8;
             var number = UiKit.Text(i < 9 ? (i + 1).ToString() : "", 15, UiKit.Yellow, true);
             number.style.width = 18; number.style.flexShrink = 0;
             row.Add(number);
@@ -173,6 +177,8 @@ namespace Ringside.UI
 
         void Step(int by)
         {
+            // Down from the right of an uneven last row lands on that row's only answer.
+            if (by > 1 && _sel + by >= _rows.Count && _sel / by < (_rows.Count - 1) / by) by = _rows.Count - 1 - _sel;
             for (int i = _sel + by; i >= 0 && i < _rows.Count; i += by)
             {
                 if (!_rows[i].choice.Enabled) continue;
@@ -200,17 +206,22 @@ namespace Ringside.UI
             float y = pad != null ? pad.leftStick.ReadValue().y : 0f;
             if (pad != null && Mathf.Abs(y) < 0.5f) y = pad.dpad.ReadValue().y;
             int stick = y > 0.5f ? -1 : y < -0.5f ? 1 : 0;
-            int move = 0;
-            if (stick != 0 && (stick != _stick || now >= _nextStep)) { move = stick; _nextStep = now + (stick != _stick ? Repeat : Repeat * 0.5f); }
+            int move = 0, across = 0;
+            if (stick != 0 && (stick != _stick || now >= _nextStep)) { move = stick * _columns; _nextStep = now + (stick != _stick ? Repeat : Repeat * 0.5f); }
             _stick = stick;
             if (kb != null)
             {
-                if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) move = -1;
-                if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) move = 1;
+                if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) move = -_columns;
+                if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) move = _columns;
+                if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame) across = -1;
+                if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame) across = 1;
             }
             if (!Ready) return;
             if (pad != null && pad.buttonEast.wasPressedThisFrame) { Close(); return; }
-            if (move != 0) Step(move);
+            if (pad != null && pad.dpad.left.wasPressedThisFrame) across = -1;
+            if (pad != null && pad.dpad.right.wasPressedThisFrame) across = 1;
+            if (across != 0) Step(across);
+            else if (move != 0) Step(move);
 
             bool confirm = (kb != null && (kb.eKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame))
                            || (pad != null && pad.buttonSouth.wasPressedThisFrame);
@@ -219,7 +230,7 @@ namespace Ringside.UI
                 for (int i = 0; i < 9 && i < _rows.Count; i++)
                     if (kb[Key.Digit1 + i].wasPressedThisFrame) number = i;
             if (!confirm && number < 0) return;
-            if (!Told) { Reveal(); return; }
+            if (!Told && number < 0) { Reveal(); return; } // a number is a clear answer already
             UiSound.Play(UiSfx.Click);
             Pick(number >= 0 ? number : _sel);
         }

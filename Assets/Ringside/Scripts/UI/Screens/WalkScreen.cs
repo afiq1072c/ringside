@@ -219,15 +219,22 @@ namespace Ringside.UI
                 case WalkSpotKind.Curtain: if (IsShowNight) GoOut(); return;
                 case WalkSpotKind.Poster: if (IsShowNight) ReadPoster(); return;
             }
+            if (spot.PersonId.Length > 0)
+            {
+                // From the far side, or half in front of them: first walk to where you'd stand to talk.
+                if (Mathf.Abs(_state.X - spot.X) > 6f) { _state.WalkTo(spot.X); _clickSpot = spot; return; }
+                _state.Face(true);
+            }
             var talk = IsShowNight ? WalkTalks.ShowNight(C, _night, spot.PersonId) : WalkTalks.For(C, spot);
             if (talk == null) return;
-            WalkTalkBox.Open(App, talk, Head(talk.Speaker), (box, choice) => Choose(box, spot, choice));
+            WalkTalkBox.Open(App, talk, Head(talk, spot), (box, choice) => Choose(box, spot, choice));
         }
 
-        /// <summary>The face in the speech box, when a wrestler is the one talking (staff and things have none).</summary>
-        VisualElement Head(string speaker)
+        /// <summary>The face in the speech box, when it is about a wrestler (staff and things have none).</summary>
+        VisualElement Head(WalkTalk talk, WalkSpot spot)
         {
             var p = C.Player;
+            string speaker = talk.Speaker.Length > 0 ? talk.Speaker : C.Save.World.Npc(spot.PersonId)?.Name;
             if (speaker == p.Name) return WrestlerPortrait.Head(WrestlerLook.Of(p), p.Archetype, p.Name, WalkTalkBox.HeadSize);
             var n = C.Save.World.Roster.Find(w => w.Name == speaker);
             return n == null ? null : WrestlerPortrait.Head(WrestlerLook.FromName(n.Name, n.Archetype), n.Archetype, n.Name, WalkTalkBox.HeadSize);
@@ -237,7 +244,7 @@ namespace Ringside.UI
         {
             if (choice.Do == WalkDo.More && choice.Next != null)
             {
-                box.Say(choice.Next, Head(choice.Next.Speaker));
+                box.Say(choice.Next, Head(choice.Next, spot));
                 return;
             }
             box.Close();

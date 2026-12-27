@@ -36,10 +36,10 @@ namespace PixelPreview
             if (place == WalkPlace.LockerRoom)
                 return new List<WalkPerson>
                 {
-                    Who("a", "Benny Marsh", place, 370, Archetype.Showman, alert: true, right: true),
-                    Who("b", "Tom Vale", place, 500, Archetype.HighFlyer, outfit: PixelOutfit.Tracksuit),
-                    Who("c", "Iron Kade", place, 770, Archetype.Powerhouse, right: true),
-                    Who("physio", "Dana", place, 910, Archetype.Technician, WalkSpotKind.Physio, outfit: PixelOutfit.Tracksuit),
+                    Who("a", "Benny Marsh", place, 340, Archetype.Showman, alert: true, right: true),
+                    Who("b", "Tom Vale", place, 510, Archetype.HighFlyer, outfit: PixelOutfit.Tracksuit),
+                    Who("c", "Iron Kade", place, 680, Archetype.Powerhouse, right: true),
+                    Who("physio", "Dana", place, 890, Archetype.Technician, WalkSpotKind.Physio, outfit: PixelOutfit.Tracksuit),
                     Who("promoter", "Mr Cole", place, 1060, Archetype.Showman, WalkSpotKind.Promoter, true, outfit: PixelOutfit.Suit),
                 };
             return new List<WalkPerson>

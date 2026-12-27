@@ -83,10 +83,10 @@ namespace Ringside.Walk
 
         // door to the gym | bench | lockers with wrestlers in front | physio table | promoter | way out to the show (shut until show night)
         public static readonly WalkRoom LockerRoom = Make(WalkPlace.LockerRoom, "Locker room", 1200, 40, 1160, 90,
-            new[] { 370, 500, 640, 770 },
+            new[] { 340, 510, 680 },
             new WalkSpot { Kind = WalkSpotKind.Door, X = 80, Label = "Gym", To = WalkPlace.Gym, ToX = 940 },
             new WalkSpot { Kind = WalkSpotKind.Bench, X = 230, Label = "Sit down and rest" },
-            new WalkSpot { Kind = WalkSpotKind.Physio, X = 910, Label = "Talk to the physio" },
+            new WalkSpot { Kind = WalkSpotKind.Physio, X = 890, Label = "Talk to the physio" },
             new WalkSpot { Kind = WalkSpotKind.Promoter, X = 1060, Label = "Talk to the promoter" });
 
         // the walk on show night: poster on the wall early on, the curtain at the end

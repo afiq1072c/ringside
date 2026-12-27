@@ -195,5 +195,25 @@ namespace Ringside.Tests
             Steps(s, 30, 1);
             Assert.Greater(s.X, 170f);
         }
+
+        [Test]
+        public void EveryRoom_IsPainted_AtEveryLevel()
+        {
+            foreach (WalkPlace place in System.Enum.GetValues(typeof(WalkPlace)))
+                for (int tier = 0; tier <= Balance.MaxTier; tier++)
+                {
+                    var room = WalkScenery.Room(place, tier);
+                    Assert.AreEqual(WalkRooms.Get(place).Width, room.Width);
+                    Assert.AreEqual(WalkRooms.Height, room.Height);
+                    Assert.AreEqual(room.Width * room.Height, room.CountOpaque(), place + " " + tier);
+                }
+        }
+
+        [Test]
+        public void PeopleInTheLockerRoom_HaveRoomBetweenThem()
+        {
+            var r = WalkRooms.LockerRoom;
+            for (int i = 1; i < r.Standing.Length; i++) Assert.GreaterOrEqual(r.Standing[i] - r.Standing[i - 1], 150);
+        }
     }
 }

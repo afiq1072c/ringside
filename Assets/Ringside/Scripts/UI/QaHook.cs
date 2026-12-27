@@ -68,7 +68,7 @@ namespace Ringside.UI
                 case "click": ClickText(arg); break;
                 case "advance": StartCoroutine(Press(Key.Space)); break;
                 case "key": if (TryKey(arg, out var key)) StartCoroutine(Press(key)); else Note("unknown key " + arg); break;
-                case "hold": if (TryKey(parts[0], out var held)) StartCoroutine(Press(held, float.Parse(parts[1]) / 1000f)); else Note("unknown key " + arg); break;
+                case "hold": if (TryKey(parts[0], out var held)) StartCoroutine(Press(held, float.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture) / 1000f)); else Note("unknown key " + arg); break;
                 case "walk": app.StartWalking(); break;
                 case "list": List(); break;
                 case "timescale": Time.timeScale = float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture); break;

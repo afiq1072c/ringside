@@ -79,7 +79,7 @@ namespace Ringside.Walk
             n != null && !n.Retired && !n.IsLegend && n.InjuredWeeks <= 0 && n.PromotionId == c.Save.HomePromotionId
             && !(c.Save.Partner.Active && c.Save.Partner.NpcId == n.Id && c.Save.Partner.InjuredWeeks > 0);
 
-        /// <summary>The week's locker room: whoever has business with the player first, then others to make three or four.</summary>
+        /// <summary>The week's locker room: whoever has business with the player first, then others to fill it.</summary>
         static List<NpcWrestler> Cast(CareerManager c)
         {
             var s = c.Save;
@@ -94,11 +94,10 @@ namespace Ringside.Walk
             if (s.Feud != null && s.Feud.Active) Add(s.Feud.OpponentId);
             if (s.Partner.Active) Add(s.Partner.NpcId);
             if (!c.RivalWentHome) Add(s.Rival.NpcId);
-            int want = Math.Max(cast.Count, 3 + Pick(c, c.Week, "count", 1) % 2);
             var rest = s.World.Available(s.HomePromotionId);
             rest.RemoveAll(n => !Here(c, n) || cast.Contains(n) || n.Id == s.Rival.NpcId);
             rest.Sort((a, b) => Pick(c, c.Week, a.Id, 2).CompareTo(Pick(c, c.Week, b.Id, 2)));
-            for (int i = 0; i < rest.Count && cast.Count < want; i++) Add(rest[i].Id);
+            for (int i = 0; i < rest.Count && cast.Count < room; i++) Add(rest[i].Id);
             return cast;
         }
 
@@ -167,8 +166,10 @@ namespace Ringside.Walk
 
         static WalkTalk EventTalk(CareerManager c, string speaker, CareerEvent e, WalkChoice onward)
         {
-            var ask = new WalkTalk { Speaker = speaker, Default = e.SafeOptionIndex };
             var subject = c.Save.World.Npc(e.SubjectId);
+            // The career tells it in the third person, so a wrestler doesn't get to say it: it is what happens.
+            if (subject != null && subject.Name == speaker) speaker = "";
+            var ask = new WalkTalk { Speaker = speaker, Default = e.SafeOptionIndex };
             for (int i = 0; i < e.Options.Count; i++)
             {
                 var o = e.Options[i];

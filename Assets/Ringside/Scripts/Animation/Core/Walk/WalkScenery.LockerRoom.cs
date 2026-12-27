@@ -34,9 +34,9 @@ namespace Ringside.Walk
             if (!s.Shabby) Box(c, bench - 30, 24, 40, 16, Blue); // a bag up on the rail
 
             // ---- the lockers, in two banks with the mirror between them
-            int mirror = (stand[1] + stand[2]) / 2;
-            LockerBank(c, stand[0] - 62, mirror - 40, s, 3);
-            LockerBank(c, mirror + 40, stand[3] + 56, s, 5);
+            int mirror = (stand[1] + stand[2]) / 2 - 25;
+            LockerBank(c, stand[0] - 32, mirror - 40, s, 3);
+            LockerBank(c, mirror + 40, stand[2] + 128, s, 5);
             BulbMirror(c, mirror, s);
             BootRack(c, mirror, s);
 
@@ -60,7 +60,7 @@ namespace Ringside.Walk
             Tube(c, stand[2] + 20, 10, s.Fine ? 0 : 9); // the one nobody has fixed
             Tube(c, physio - 28, 10);
             if (s.Shabby) Pendant(c, promoter - 74, 14, s); else Tube(c, promoter - 66, 10);
-            if (s.Fine) { Tube(c, stand[1] - 22, 8); Tube(c, stand[3] + 36, 8); }
+            if (s.Fine) Tube(c, stand[1] - 22, 8);
         }
 
         static void BlockWall(PixelCanvas c, Rgba wall, Style s, Random rng)
