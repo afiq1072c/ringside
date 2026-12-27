@@ -1,5 +1,6 @@
 using System;
 using Ringside.Career;
+using Ringside.Data;
 using Ringside.Presentation;
 using Ringside.Walk;
 using UnityEngine;
