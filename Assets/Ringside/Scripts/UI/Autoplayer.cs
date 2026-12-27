@@ -30,7 +30,7 @@ namespace Ringside.UI
             "quit", "menu", "settings", "load", "quick start", "hall of fame", "delete", "restore", "go back", "back", "reroll",
             "look around first", "older", "newer", "timeline", "save", "replay", "highlights", "watch highlights",
             "all options", "tier +1", "new tag match", "new singles", "simple mode", "try backups", "skip 8", "8w", "4w",
-            "decline", "<", ">", "-", "+",
+            "decline", "walk (test)", "<", ">", "-", "+",
         };
 
         static readonly string[] Priority =

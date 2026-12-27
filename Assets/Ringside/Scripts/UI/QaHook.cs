@@ -19,7 +19,7 @@ namespace Ringside.UI
 {
     /// <summary>
     /// Editor-only playtest commands for play mode started with "play", sent through Temp/ringside-cmd.txt:
-    /// click TEXT | advance | key esc|enter|space|left|right|up|down | list | burst COUNT MS NAME | timescale N | weeks N |
+    /// click TEXT | advance | key esc|enter|space|tab|left|right|up|down|a|d|e|1|2 | hold KEY MS | walk | list | burst COUNT MS NAME | timescale N | weeks N |
     /// match singles|tag|title|2of3|hardcore|ironman|countout|dq|sub|ambush|falsedawn|domination|war|sprint|clinic|limb|squash TIER [poster] | scene ID|off. Output in Temp/ringside-qa/.
     /// </summary>
     public sealed class QaHook : MonoBehaviour
@@ -68,6 +68,8 @@ namespace Ringside.UI
                 case "click": ClickText(arg); break;
                 case "advance": StartCoroutine(Press(Key.Space)); break;
                 case "key": if (TryKey(arg, out var key)) StartCoroutine(Press(key)); else Note("unknown key " + arg); break;
+                case "hold": if (TryKey(parts[0], out var held)) StartCoroutine(Press(held, float.Parse(parts[1]) / 1000f)); else Note("unknown key " + arg); break;
+                case "walk": app.StartWalking(); break;
                 case "list": List(); break;
                 case "timescale": Time.timeScale = float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture); break;
                 case "burst": StartCoroutine(Burst(int.Parse(parts[0]), int.Parse(parts[1]), parts[2])); break;
@@ -99,17 +101,24 @@ namespace Ringside.UI
                 case "right": key = Key.RightArrow; return true;
                 case "up": key = Key.UpArrow; return true;
                 case "down": key = Key.DownArrow; return true;
+                case "tab": key = Key.Tab; return true;
+                case "a": key = Key.A; return true;
+                case "d": key = Key.D; return true;
+                case "e": key = Key.E; return true;
+                case "1": key = Key.Digit1; return true;
+                case "2": key = Key.Digit2; return true;
                 default: key = Key.None; return false;
             }
         }
 
-        static IEnumerator Press(Key key)
+        static IEnumerator Press(Key key, float seconds = 0f)
         {
             var kb = Keyboard.current;
             if (kb == null) { Note("no keyboard"); yield break; }
             InputSystem.QueueStateEvent(kb, new KeyboardState(key));
             yield return null;
             yield return null;
+            if (seconds > 0f) yield return new WaitForSecondsRealtime(seconds);
             InputSystem.QueueStateEvent(kb, new KeyboardState());
         }
 

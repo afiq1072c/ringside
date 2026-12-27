@@ -183,6 +183,7 @@ namespace Ringside.UI
             q.tooltip = "Let your manager pick a sensible move this week (matches resolve off-screen).";
             q.style.marginRight = 12;
             actions.Add(q);
+            actions.Add(UiKit.Button("Walk (test)", App.StartWalking, UiKit.Green, null, 16));
             actions.Add(UiKit.Button("Save", () =>
             {
                 if (App.Autosave()) App.Toasts.Show("Saved", UiFormat.Week(C.Week), UiKit.Green, Balance.UiShortToastSeconds);

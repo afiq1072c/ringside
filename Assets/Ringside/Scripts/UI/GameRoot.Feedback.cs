@@ -86,12 +86,14 @@ namespace Ringside.UI
             _weekBefore = null;
             _trainingFlash = null;
             _weekLog.Clear();
-            if (before == null || Career == null || Hub == null || Router.Current != Hub) return;
-            var hub = Hub;
+            bool onHub = Hub != null && Router.Current == Hub;
+            if (before == null || Career == null || !(onHub || WalkMode)) return;
             // Between chapters the story sends a line every few weeks; it stays on the hub's story card.
             var note = Career.StoryNoteNow(out bool fresh);
             if (fresh && note.HasValue && Career.PendingFall == null)
                 Toasts?.Show(note.Value.From.Length == 0 ? "From the ringside chair" : note.Value.From, note.Value.Text, UiKit.Red);
+            if (!onHub) return; // the walk screen shows the week's gains itself
+            var hub = Hub;
             if (flash.HasValue)
             {
                 var f = flash.Value;

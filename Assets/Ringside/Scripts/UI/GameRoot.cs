@@ -156,6 +156,7 @@ namespace Ringside.UI
         public void ShowHub(HubTab tab = HubTab.Career)
         {
             if (Career == null) { ShowTitle(); return; }
+            WalkMode = false;
             Router.SetVisible(true);
             Ringside.Presentation.Music.HubTier = Career.Player.Tier;
             if (tab == HubTab.Training) Ringside.Presentation.Music.PlayTraining(); else Ringside.Presentation.Music.PlayHub();
@@ -233,6 +234,7 @@ namespace Ringside.UI
         {
             _weekBefore = null;
             _weekLog.Clear();
+            WalkMode = false;
             if (Career == null) return;
             Career.OnMilestone -= OnMilestone;
             Career.OnLog -= OnCareerLog;
@@ -325,8 +327,8 @@ namespace Ringside.UI
             var col = UiKit.Column(); col.style.marginTop = 10;
             col.Add(UiKit.Button("Resume", () => Router.CloseModal(modal), UiKit.Red, UiKit.Paper, 24));
             col.Add(UiKit.Button("Save now", () => { if (Autosave()) Toasts.Show("Saved", UiFormat.Week(Career.Week), UiKit.Green, Balance.UiShortToastSeconds); }, UiKit.Paper, null, 20));
-            col.Add(UiKit.Button("Settings", () => { Router.CloseModal(modal); ShowSettings(() => ShowHub(Hub != null ? Hub.Tab : HubTab.Career)); }, UiKit.Paper, null, 20));
-            col.Add(UiKit.Button("Save slots (load / delete)", () => { Router.CloseModal(modal); ShowLoad(); }, UiKit.Paper, null, 20));
+            col.Add(UiKit.Button("Settings", () => { Router.CloseModal(modal); RememberWalk(); ShowSettings(ShowHome); }, UiKit.Paper, null, 20));
+            col.Add(UiKit.Button("Save slots (load / delete)", () => { Router.CloseModal(modal); RememberWalk(); ShowLoad(); }, UiKit.Paper, null, 20));
             col.Add(UiKit.Button("Quit to title", () => Router.Confirm("Quit to the title?", "Your career is saved first.", "Quit", () => { Router.CloseModal(modal); QuitToTitle(); }), UiKit.PaperDim, null, 20));
             card.Add(col);
             Router.PushModal(modal);

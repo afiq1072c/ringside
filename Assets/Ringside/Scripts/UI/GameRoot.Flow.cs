@@ -121,7 +121,7 @@ namespace Ringside.UI
             if (story.Count > 0)
             {
                 _storyThisWeek = true;
-                StoryPlayer.Play(this, story, true, () => ShowTape(pm, looks, kind));
+                StoryPlayer.Play(this, story, true, () => ToTheRing(pm, looks, kind));
                 return;
             }
 
@@ -136,7 +136,13 @@ namespace Ringside.UI
                 }
             }
 
-            ShowTape(pm, looks, kind);
+            ToTheRing(pm, looks, kind);
+        }
+
+        void ToTheRing(PendingMatch pm, WrestlerLook[] looks, WeekKind kind)
+        {
+            if (WalkMode) WalkToTheRing(pm, looks, kind);
+            else ShowTape(pm, looks, kind);
         }
 
         void ShowTape(PendingMatch pm, WrestlerLook[] looks, WeekKind kind)
@@ -263,6 +269,7 @@ namespace Ringside.UI
                 try { MatchDirector.Instance?.Teardown(); } catch (Exception) { }
                 Busy = false;
                 Router.SetVisible(true);
+                if (WalkMode) ShowWalk(); // not left standing at the curtain
                 Router.Message("Match couldn't be recorded", e.Message);
                 return;
             }
@@ -352,7 +359,8 @@ namespace Ringside.UI
             {
                 Busy = false;
                 ComputeWeekDeltas();
-                if (Hub == null || Router.Current != Hub) ShowHub(Hub != null ? Hub.Tab : HubTab.Career);
+                if (WalkMode) WalkOn();
+                else if (Hub == null || Router.Current != Hub) ShowHub(Hub != null ? Hub.Tab : HubTab.Career);
                 else Hub.Refresh();
                 Music.PlayHub(); // a watched match leaves the fight music, sting or silence behind
                 PlayWeekFeedback();
@@ -463,7 +471,7 @@ namespace Ringside.UI
                 try { r = Career.SimulatePendingMatch(); } catch (Exception e) { Debug.LogException(e); }
                 RunInterstitials(r, WeekKind.Normal, false);
             }
-            else { Busy = false; RefreshHub(); }
+            else { Busy = false; if (WalkMode) ShowWalk(); else RefreshHub(); }
         }
     }
 }
