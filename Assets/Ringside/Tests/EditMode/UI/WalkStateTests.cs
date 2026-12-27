@@ -210,6 +210,27 @@ namespace Ringside.Tests
         }
 
         [Test]
+        public void ComingIntoARoom_NobodyStandsOnTheDoorstep()
+        {
+            foreach (var room in new[] { WalkRooms.Gym, WalkRooms.LockerRoom })
+            {
+                var arrivals = new List<int> { room.EntryX };
+                foreach (var other in new[] { WalkRooms.Gym, WalkRooms.LockerRoom })
+                    foreach (var door in other.Spots)
+                        if (door.Kind == WalkSpotKind.Door && door.To == room.Place) arrivals.Add(door.ToX);
+                var people = new List<WalkPerson>();
+                foreach (var s in room.Spots)
+                    if (s.Kind != WalkSpotKind.Door) people.Add(new WalkPerson { Id = s.Kind.ToString(), Name = "x", Kind = s.Kind, X = s.X });
+                foreach (int x in arrivals)
+                {
+                    var state = new WalkState();
+                    state.Enter(room, people, x);
+                    foreach (int stand in state.Stands) Assert.That(System.Math.Abs(stand - x), Is.GreaterThanOrEqualTo(64), room.Name + " from " + x);
+                }
+            }
+        }
+
+        [Test]
         public void PeopleInTheLockerRoom_HaveRoomBetweenThem()
         {
             var r = WalkRooms.LockerRoom;

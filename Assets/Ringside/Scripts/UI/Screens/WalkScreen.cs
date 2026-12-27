@@ -4,6 +4,7 @@ using Ringside.Animation.Pixel;
 using Ringside.Career;
 using Ringside.Data;
 using Ringside.Presentation;
+using Ringside.Sim;
 using Ringside.Walk;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -94,7 +95,13 @@ namespace Ringside.UI
         {
             var people = IsShowNight ? WalkTalks.ShowNightPeople(C, _night) : WalkTalks.People(C, place);
             foreach (var w in people)
-                if (w.Look == null) w.Look = PixelSprites.LookFrom(WrestlerLook.FromName(w.Name, w.Archetype), w.Archetype, w.Name);
+            {
+                if (w.Look != null) continue;
+                var look = WrestlerLook.FromName(w.Name, w.Archetype);
+                // Nobody on the staff works in a wrestling mask.
+                if (look.Head == HeadVariant.Mask && C.Save.World.Npc(w.Id) == null) look.Head = HeadVariant.ShortHair;
+                w.Look = PixelSprites.LookFrom(look, w.Archetype, w.Name);
+            }
             return people;
         }
 
@@ -189,7 +196,7 @@ namespace Ringside.UI
             _state.Step(dt, dir, run);
 
             // Simply walking into the curtain goes out too.
-            if (IsShowNight && _state.X >= CurtainX) { GoOut(); return; }
+            if (IsShowNight && dir > 0f && _state.X >= CurtainX) { GoOut(); return; }
             if (press && _state.Near != null) Use(_state.Near);
             else if (_clickSpot != null && _state.Arrived)
             {
@@ -347,7 +354,22 @@ namespace Ringside.UI
             _onPoster?.Invoke();
         }
 
+        /// <summary>One last question at the curtain (how to fight), then out. Closing the box stays backstage.</summary>
         void GoOut()
+        {
+            if (_gone || Blocked) return;
+            var talk = WalkTalks.Plans(_night);
+            if (talk == null) { Leave(); return; }
+            WalkTalkBox.Open(App, talk, null, (box, choice) =>
+            {
+                int i = talk.Choices.IndexOf(choice);
+                if (i >= 0) _night.Config.PlanA = GamePlans.All[i];
+                box.Close();
+                Leave();
+            });
+        }
+
+        void Leave()
         {
             if (_gone) return;
             EndWalk();

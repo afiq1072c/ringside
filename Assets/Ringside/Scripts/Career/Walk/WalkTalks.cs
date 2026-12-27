@@ -569,6 +569,18 @@ namespace Ringside.Walk
             return pool.Count == 0 ? null : pool[Pick(c, pm.Week, "corridor", 7) % pool.Count];
         }
 
+        /// <summary>At the curtain: the corner's read on the opposition and one quick pick, in the order of
+        /// <see cref="GamePlans.All"/>. Null when this match has no plans.</summary>
+        public static WalkTalk Plans(PendingMatch pm)
+        {
+            var cfg = pm.Config;
+            if (!Balance.GamePlanEnabled || cfg == null || cfg.Tutorial) return null;
+            var t = new WalkTalk { Speaker = "Your corner", Text = GamePlans.Scouting(cfg.TeamA, cfg.TeamB) + " How do you want to fight tonight?" };
+            foreach (var p in GamePlans.All) t.Add(new WalkChoice { Label = GamePlans.Name(p), Detail = GamePlans.Describe(p) });
+            t.Default = Math.Max(0, Array.IndexOf(GamePlans.All, cfg.PlanA));
+            return t;
+        }
+
         public static WalkTalk ShowNight(CareerManager c, PendingMatch pm, string personId)
         {
             var who = ShowNightPeople(c, pm).Find(p => p.Id == personId);

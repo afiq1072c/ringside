@@ -73,7 +73,7 @@ namespace Ringside.Walk
         public static WalkRoom Get(WalkPlace place) => place == WalkPlace.Gym ? Gym : place == WalkPlace.LockerRoom ? LockerRoom : Corridor;
 
         // weights | sparring mat | ropes | coach's corner | door to the locker room
-        public static readonly WalkRoom Gym = Make(WalkPlace.Gym, "Gym", 1040, 60, 990, 880,
+        public static readonly WalkRoom Gym = Make(WalkPlace.Gym, "Gym", 1040, 60, 990, 930,
             new[] { 760 },
             new WalkSpot { Kind = WalkSpotKind.Weights, X = 170, Label = "Lift weights" },
             new WalkSpot { Kind = WalkSpotKind.Sparring, X = 390, Label = "Spar" },

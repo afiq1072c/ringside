@@ -250,6 +250,13 @@ namespace Ringside.Tests.Career
                     c.AcceptOffer(offer.Id);
                     var pm = c.PendingMatch;
                     if (pm == null) continue;
+                    var plans = WalkTalks.Plans(pm);
+                    if (pm.Config.Tutorial) Assert.That(plans, Is.Null);
+                    else
+                    {
+                        CheckText(plans);
+                        Assert.That(plans.Choices.Select(x => x.Label), Is.EqualTo(GamePlans.All.Select(GamePlans.Name)));
+                    }
                     var people = WalkTalks.ShowNightPeople(c, pm);
                     Assert.That(people.Count, Is.EqualTo(2));
                     Assert.That(people.Select(p => p.Id), Is.Unique);

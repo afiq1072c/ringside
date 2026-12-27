@@ -106,7 +106,7 @@ namespace Ringside.Walk
                 if (p.Kind != WalkSpotKind.Person)
                     spot = _spots.Find(s => s.Kind == p.Kind && s.PersonId.Length == 0);
                 if (spot == null)
-                    _spots.Add(spot = new WalkSpot { Kind = p.Kind, X = p.X, Label = "Talk to " + p.Name });
+                    _spots.Add(spot = new WalkSpot { Kind = p.Kind, X = p.X, Label = "Talk to " + (p.Name.StartsWith("The ", StringComparison.Ordinal) ? "the " + p.Name.Substring(4) : p.Name) });
                 spot.Reach = Math.Max(spot.Reach, PersonReach);
                 spot.PersonId = p.Id;
                 spot.Alert = p.Alert;

@@ -32,7 +32,7 @@ namespace Ringside.Walk
             NoticeBoard(c, 544, 66, s);
             Chair(c, 470, s); Chair(c, 586, s);
             Poster(c, 726, 80, Rgba.Hex(0x4A3A6A), s);
-            Stencil(c, 922, 60);
+            Stencil(c, 652, 60); // clear of the prompts over the two who stand here
             FlightCase(c, 650, 154, 86, 58); FlightCase(c, 664, 104, 56, 50);
             LightStand(c, 764);
             RollerDoor(c, 786, s);
