@@ -22,6 +22,7 @@ namespace PixelPreview
             if (args.Length > 1 && args[1] == "poster") { PosterPreview.Run(outDir, args.Length > 2 && args[2] == "film"); return 0; }
             if (args.Length > 1 && args[1] == "signature") { MovesPreview.UseMotionAssets(); SignaturePreview.Run(outDir, Looks); return 0; }
             if (args.Length > 1 && args[1] == "cine") { CinePreview.Run(outDir, args.Length > 2 ? args[2] : null); return 0; }
+            if (args.Length > 1 && args[1] == "walkart") { WalkArtPreview.Run(outDir); return 0; }
             if (args.Length > 1 && args[1] == "blender") return BlenderMix(outDir, args.Length > 2 ? args[2] : null);
             if (args.Length > 1 && args[1] == "anims")
             {
