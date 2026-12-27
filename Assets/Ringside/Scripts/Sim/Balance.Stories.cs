@@ -51,6 +51,15 @@ namespace Ringside
         /// <summary>A new pool of booth lines opens after this many matches of a career, and again after twice as many.</summary>
         public const int CommentaryLaterMatches = 25;
         public const double CommentaryLaterShare = 0.6;
+        /// <summary>The reserve lines of a pool open one by one, all of them after this many matches of a career.</summary>
+        public const int CommentaryAllOpenMatches = 150;
+        /// <summary>How often a line the booth has never said goes before the ones it has.</summary>
+        public const double CommentaryUnheardFirst = 0.75;
+        /// <summary>The booth's facts (big shots taken, moves in a row, the same move again): how often one replaces a routine line, and from when.</summary>
+        public const double CommentaryFactChance = 0.3;
+        public const int CommentaryFactHits = 5, CommentaryFactStreak = 4;
+        /// <summary>Every so many matches of a career the booth mentions the number.</summary>
+        public const int CommentaryMilestoneEvery = 25;
         public const double CrowdPopAmbush = 0.8, CrowdPopSurprise = 1.0;
     }
 }

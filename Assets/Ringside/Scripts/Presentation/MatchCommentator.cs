@@ -14,7 +14,7 @@ namespace Ringside.Presentation
     /// </summary>
     public sealed class MatchCommentator
     {
-        /// <summary>What the booth has said lately, over all matches: a line is not used again until most of the others have been.</summary>
+        /// <summary>What the booth has said over all matches (outside a career): a line is not used again until most of the others have been.</summary>
         static readonly List<string> Heard = new List<string>();
         readonly CommentaryBank _bank;
         readonly MatchCommentaryContext _ctx;
@@ -29,7 +29,8 @@ namespace Ringside.Presentation
         public MatchCommentator(MatchConfig cfg, MatchPresentationOptions opts)
         {
             _bank = new CommentaryBank(cfg.Seed ^ 0x5eed);
-            _bank.Composer.History = Heard;
+            _bank.Composer.History = opts.BoothHeard ?? Heard;
+            _bank.Composer.RemembersAll = true;
             _ctx = new MatchCommentaryContext { Config = cfg, Tutorial = opts.Tutorial };
             if (opts.CommentarySlots != null) foreach (var kv in opts.CommentarySlots) _ctx.ExtraSlots[kv.Key] = kv.Value;
             if (!string.IsNullOrEmpty(opts.ArenaName) && !_ctx.ExtraSlots.ContainsKey("arena")) _ctx.ExtraSlots["arena"] = opts.ArenaName;
@@ -131,6 +132,7 @@ namespace Ringside.Presentation
                 bool chairStopped = lines.Count == 1 && lines[0].When == MatchEventType.Weapon && (e.Type == MatchEventType.Counter || e.Type == MatchEventType.Reversal);
                 if (lines.Count > 0 && pr < 60 && !chairStopped) break; // a second line only for big beats, or to say the chair never landed
                 string line = FromBank(e);
+                if (string.IsNullOrEmpty(line) && !_bankFailed) line = _bank.PlainLine(e, _ctx);
                 if (string.IsNullOrEmpty(line)) line = CommentaryBank.CapitalizeSentences(Fallback(e));
                 Add(line, e.Type, e.Detail);
             }
@@ -212,8 +214,6 @@ namespace Ringside.Presentation
                     }
                 case MatchEventType.Interaction:
                     if (!e.Hit) return Pick($"{a} misses with {MoveLabel(e)}.", $"{t} slips away from {MoveLabel(e)}.");
-                    if (e.MoveName == MoveCatalog.Taunt.Name) return Pick($"{a} plays to the crowd!", $"{a} soaks it in.");
-                    if (e.MoveName == MoveCatalog.Grapple.Name) return Pick($"{a} grinds {t} down with a hold.", $"{a} slows the pace with a grapple.");
                     switch (e.MoveName)
                     {
                         case "Lock-Up": return Pick($"Collar and elbow: {a} and {t} lock up.", $"They tie up in the middle, {a} pushing forward.", $"{a} and {t} lock up.");
@@ -225,10 +225,8 @@ namespace Ringside.Presentation
                         case "Hip Toss": return Pick($"Hip toss from {a}!", $"{a} tosses {t} over the hip.", $"{t} goes over with a hip toss.");
                         case "Shoulder Block": return Pick($"{a} runs {t} over with a shoulder block.", $"Shoulder block! {a} doesn't budge.", $"{a} drops {t} with a shoulder tackle.");
                     }
-                    {
-                        string m = MoveLabel(e);
-                        return Pick($"{a} with {m}.", $"{m} from {a}!", $"{a} lands {m} on {t}.", $"{a} goes to {m}.", $"{a} catches {t} with {m}.", $"{t} takes {m} from {a}.");
-                    }
+                    string routine = _bankFailed ? "" : _bank.RoutineLine(e, _ctx);
+                    return routine != "" ? routine : $"{a} with {MoveLabel(e)}.";
                 case MatchEventType.Surprise: return e.Detail == MatchSimulator.SurpriseAtOne ? "" : "I did not see that coming!";
                 case MatchEventType.PhaseChange: return e.Detail == "FinishWindow" ? "We're down to the closing stretch!" : "";
                 default: return "";
