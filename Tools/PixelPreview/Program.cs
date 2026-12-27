@@ -12,6 +12,7 @@ namespace PixelPreview
             string outDir = args.Length > 0 ? args[0] : "output";
             MovesPreview.UseMotionAssets(); // every mode draws what the game draws, or stops
             Directory.CreateDirectory(outDir);
+            if (args.Length > 1 && args[1] == "walk") { WalkPreview.Run(outDir); return 0; }
             if (args.Length > 1 && args[1] == "portraits") { PortraitPreview.Run(outDir); return 0; }
             if (args.Length > 1 && args[1] == "storyart") { StoryPreview.Art(outDir); return 0; }
             if (args.Length > 1 && args[1] == "storyarena") { StoryPreview.Arenas(outDir); return 0; }
