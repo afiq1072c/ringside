@@ -56,7 +56,7 @@ namespace Ringside.Sim.Commentary
     /// One bank per match (it remembers what it has already said). Deterministic for a given seed.
     /// Pure C#.
     /// </summary>
-    public sealed class CommentaryBank
+    public sealed partial class CommentaryBank
     {
         readonly TemplateComposer _composer;
         readonly Random _rng;
@@ -83,6 +83,7 @@ namespace Ringside.Sim.Commentary
             _composer = new TemplateComposer(seed);
             _rng = new Random(seed * 7919 + 17);
             RegisterMatchTemplates(_composer);
+            RegisterFreshLines(_composer);
             RegisterCareerTemplates(_composer);
         }
 
@@ -91,7 +92,7 @@ namespace Ringside.Sim.Commentary
         /// <summary>Every match-commentary key (event types + color + tutorial). Each has 5+ variants except tutorial beats.</summary>
         public static readonly string[] EventKeys =
         {
-            "move.shot",
+            "move.shot", "counter.plain", "reversal.plain", "land", "land.strike", "land.slam", "land.air", "land.chain", "hold", "showoff", "fact.hits", "fact.kickouts", "fact.tally", "fact.even", "fact.streak", "fact.again", "fact.milestone",
             "pin.surprise",
             "move.big", "move.small", "counter", "reversal", "reversal.finisher", "nearfall", "kickout", "kickout.finisher",
             "finisher", "finisher.hold", "pin", "pin.callback", "submission", "fall.pin", "fall.submission", "fall.second", "fall.decider", "fall.iron.pin", "fall.iron.submission", "fall.iron.next", "weapon.chair", "weapon.table", "weapon.tablebreak", "weapon.fetch", "weapon.disarm", "weapon.ontochair", "weapon.finishchair", "weapon.finishtable", "neartag", "neartag.apron", "neartag.referee", "neartag.hold", "blood", "pinsave", "pinsave.cutoff", "timelimit", "overtime", "countout", "disqualified", "weapon.illegal", "outside.alone", "outside.lonereturn", "tag", "hottag", "comeback", "signature", "trait",
@@ -202,7 +203,10 @@ namespace Ringside.Sim.Commentary
             if (e != null && e.Type == MatchEventType.Fall && e.Actor >= 0) _scored[e.Tick] = e.Actor;
             if (e == null || e.Type != MatchEventType.Move || !e.Hit || e.Depth > 0 || e.Target < 0) return;
             var mv = MoveCatalog.ByName(e.MoveName);
-            if (mv == null || !mv.IsBig || !_notedHits.Add(e.Index)) return;
+            if (mv == null || !_notedHits.Add(e.Index)) return;
+            CountHit(e, mv);
+            if (!mv.IsBig) return;
+            if (e.Actor >= 0) _bigHitsBy[e.Actor]++;
             _bigHitsTaken[e.Target]++; _lastBigMove[e.Target] = mv.Name;
         }
 
@@ -506,7 +510,11 @@ namespace Ringside.Sim.Commentary
 
         // ================================================================== slot filling
 
-        string Say(string key, MatchEvent e, MatchCommentaryContext ctx, double crowdOverride = -1) => CapitalizeSentences(SayRaw(Later(key, ctx), e, ctx, crowdOverride));
+        string Say(string key, MatchEvent e, MatchCommentaryContext ctx, double crowdOverride = -1)
+        {
+            _composer.Opened = (ctx.Config?.CareerMatches ?? 0) / (double)Balance.CommentaryAllOpenMatches;
+            return CapitalizeSentences(SayRaw(Later(key, ctx), e, ctx, crowdOverride));
+        }
 
         /// <summary>The lines heard most often have two more pools, opened as a career goes on: half the calls come from the newest one.</summary>
         string Later(string key, MatchCommentaryContext ctx)
@@ -543,7 +551,7 @@ namespace Ringside.Sim.Commentary
             slots["a"] = ctx.NameOf(actor >= 0 ? actor : 0);
             slots["d"] = ctx.NameOf(target >= 0 ? target : actor >= 2 ? 0 : 2); // nobody named: the other side, never himself
             slots["move"] = ctx.WordsFor(e.MoveName);
-            slots["moveName"] = string.IsNullOrEmpty(e.MoveName) ? "move" : e.MoveName.ToLowerInvariant();
+            slots["moveName"] = BareName(e.MoveName, ctx);
             var aw = ctx.WrestlerOf(actor);
             if (e.Type == MatchEventType.Signature)
             {
@@ -575,7 +583,8 @@ namespace Ringside.Sim.Commentary
             if (e.Type == MatchEventType.TraitFired) slots["traitLine"] = TraitLine(e.Detail, slots["a"]);
             if (e.Type == MatchEventType.Tag || e.Type == MatchEventType.HotTag) { slots["in"] = ctx.NameOf(e.Type == MatchEventType.Tag ? target : actor); slots["out"] = ctx.NameOf(e.Type == MatchEventType.Tag ? actor : target); }
             if (e.Type == MatchEventType.Intervention && e.Detail == "Tactics") slots["tactic"] = ((Tactics)(int)e.Value).ToString().ToLowerInvariant();
-            slots["kickouts"] = target >= 0 ? _kickouts[target].ToString() : "0";
+            slots["kickouts"] = target >= 0 ? CountWord(_kickouts[target]) : "zero";
+            if (key.StartsWith("fact.", StringComparison.Ordinal)) FactSlots(slots, key, e, ctx);
             if (e.Type == MatchEventType.RefCount || e.Type == MatchEventType.ReturnToRing) slots["count"] = CountWord((int)e.Value);
             if (e.Type == MatchEventType.StrikeExchange) slots["count"] = CountWord((int)e.Value);
             if (e.Type == MatchEventType.StoryBeat || e.Type == MatchEventType.Surprise) { slots["finisher"] = e.MoveName; slots["last"] = MoveCatalog.ByName(e.MoveName) != null || e.MoveName == MatchSimulator.FlashPinMove ? MoveDescription(e.MoveName) : "the " + e.MoveName; }
@@ -646,6 +655,14 @@ namespace Ringside.Sim.Commentary
                     slots["returningLine"] = "Look who's back!|The return everyone was talking about.|Back, and looking hungry.";
             }
             return slots;
+        }
+
+        /// <summary>The move without its article, as it is shown: "DDT", "body slam".</summary>
+        static string BareName(string move, MatchCommentaryContext ctx)
+        {
+            if (string.IsNullOrEmpty(move)) return "move";
+            string words = ctx.WordsFor(move).Split('|')[0];
+            return words.StartsWith("a ", StringComparison.Ordinal) ? words.Substring(2) : words.StartsWith("an ", StringComparison.Ordinal) ? words.Substring(3) : words;
         }
 
         static string Capitalize(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);

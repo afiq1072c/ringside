@@ -610,6 +610,8 @@ namespace Ringside.Career
         public List<MilestoneRecord> Milestones = new List<MilestoneRecord>();
         /// <summary>News and event lines used lately (TemplateComposer.History).</summary>
         public List<string> RecentText = new List<string>();
+        /// <summary>Commentary lines said in this career, each once, the latest last (TemplateComposer.RemembersAll).</summary>
+        public List<string> BoothHeard = new List<string>();
         public List<bool> TierIntroShown = new List<bool> { false, false, false, false };
         /// <summary>When each kind of cutscene last played (see <see cref="CutsceneCooldowns"/>).</summary>
         public List<SceneStamp> Scenes = new List<SceneStamp>();

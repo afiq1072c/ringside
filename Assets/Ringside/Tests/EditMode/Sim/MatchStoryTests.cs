@@ -179,12 +179,75 @@ namespace Ringside.Tests.Sim
         {
             var bank = new CommentaryBank(3);
             var bad = new Regex(@"\b(he|him|his|himself|she|her|hers|herself)\b", RegexOptions.IgnoreCase);
+            bank.Composer.History = new List<string>(); bank.Composer.RemembersAll = true; // new lines first: every line gets its turn
             foreach (var key in CommentaryBank.EventKeys)
-                for (int i = 0; i < 40; i++)
+                for (int i = 0; i < 40 + bank.Composer.Count(key) * 4; i++)
                 {
                     string line = bank.Composer.Compose(key, new Dictionary<string, string>());
                     Assert.That(bad.IsMatch(line), Is.False, key + ": " + line);
                 }
+        }
+
+        [Test]
+        public void ReserveLinesOpenBitByBit_AndTheBoothRemembersWhatItSaid()
+        {
+            var bank = new CommentaryBank(3); var c = bank.Composer;
+            foreach (var key in new[] { "move.big", "land", "nearfall", "kickout", "seq.counter", "signature", "comeback" })
+            {
+                c.Opened = 0; int first = c.OpenCount(key);
+                c.Opened = 0.5; int half = c.OpenCount(key);
+                c.Opened = 7; int all = c.OpenCount(key);
+                Assert.That(first, Is.GreaterThanOrEqualTo(6), key);
+                Assert.That(half, Is.GreaterThan(first + 5), key);
+                Assert.That(all, Is.EqualTo(c.Count(key)).And.GreaterThan(half + 5), key);
+            }
+            // The memory is the save's list, so a new bank (the next match, or the game started again) goes on from it.
+            var heard = new List<string>();
+            for (int i = 0; i < 60; i++)
+            {
+                var next = new TemplateComposer(i) { History = heard, RemembersAll = true, Opened = 0 };
+                next.Register("k", "one", "two", "three"); next.Reserve("k", "four", "five", "six");
+                string line = next.Compose("k");
+                Assert.That(line, Is.AnyOf("one", "two", "three"), "the reserve is closed");
+                Assert.That(heard.Count, Is.EqualTo(heard.Distinct().Count()));
+            }
+            Assert.That(heard.Count, Is.EqualTo(3));
+            var later = new TemplateComposer(5) { History = heard, RemembersAll = true };
+            later.Register("k", "one", "two", "three"); later.Reserve("k", "four", "five", "six");
+            var said = Enumerable.Range(0, 12).Select(_ => later.Compose("k")).ToList();
+            Assert.That(said.Distinct().Count(), Is.EqualTo(6));
+        }
+
+        [Test]
+        public void TheBoothCountsRight()
+        {
+            int streaks = 0, agains = 0, milestones = 0;
+            var word = new[] { "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten" };
+            for (int i = 0; i < 250; i++)
+            {
+                var cfg = Cfg(i); cfg.CareerMatches = i % 2 == 0 ? 49 : 50;
+                var bank = new CommentaryBank(i); bank.Composer.History = new List<string>(); bank.Composer.RemembersAll = true;
+                var ctx = new MatchCommentaryContext { Config = cfg };
+                int row = 0, by = -1; var landed = new Dictionary<string, int>();
+                foreach (var e in Run(cfg).Events)
+                {
+                    bank.NoteHit(e);
+                    if (e.Type != MatchEventType.Move || !e.Hit || e.Depth > 0 || e.Target < 0) continue;
+                    var mv = MoveCatalog.ByName(e.MoveName);
+                    if (mv == null || mv.Value < 2 || mv.Kind == MoveKind.Chain || mv.Kind == MoveKind.Taunt) continue;
+                    row = by == e.Actor ? row + 1 : 1; by = e.Actor;
+                    string move = e.Actor + e.MoveName; landed[move] = landed.TryGetValue(move, out int n) ? n + 1 : 1;
+                    int before = bank.Composer.History.Count;
+                    string line = bank.RoutineLine(e, ctx);
+                    Assert.That(line, Is.Not.Empty.And.Not.Contains("{"));
+                    string key = bank.Composer.History.Last().Split('#')[0], low = line.ToLowerInvariant();
+                    string Num(int v) => v < word.Length ? word[v] : v.ToString();
+                    if (key == "fact.streak") { streaks++; Assert.That(low, Does.Contain(Num(row)), line); }
+                    if (key == "fact.again") { agains++; Assert.That(landed[move], Is.GreaterThanOrEqualTo(3), line); }
+                    if (key == "fact.milestone") { milestones++; Assert.That(cfg.CareerMatches, Is.EqualTo(49)); Assert.That(line, Does.Contain("50")); }
+                }
+            }
+            Assert.That(streaks, Is.GreaterThan(20)); Assert.That(agains, Is.GreaterThan(20)); Assert.That(milestones, Is.GreaterThan(20));
         }
 
         [Test]

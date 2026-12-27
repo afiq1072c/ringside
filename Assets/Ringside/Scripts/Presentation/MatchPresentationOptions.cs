@@ -22,6 +22,8 @@ namespace Ringside.Presentation
     {
         /// <summary>Career slots for commentary (formerChampionLine, returningLine, beenThereLine, history, arena...).</summary>
         public Dictionary<string, string> CommentarySlots = new Dictionary<string, string>();
+        /// <summary>What the booth has said in this career (CareerSave.BoothHeard). Null = one shared memory until the game closes.</summary>
+        public List<string> BoothHeard;
         public bool Tutorial;
         /// <summary>Average popularity of the wrestlers (0..100) for Match Quality crowd investment.</summary>
         public double AvgPopularity = 50;
