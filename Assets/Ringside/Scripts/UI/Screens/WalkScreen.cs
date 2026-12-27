@@ -1,0 +1,351 @@
+using System;
+using Ringside.Animation;
+using Ringside.Animation.Pixel;
+using Ringside.Career;
+using Ringside.Data;
+using Ringside.Presentation;
+using Ringside.Walk;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace Ringside.UI
+{
+    /// <summary>
+    /// The walkable rooms: the player's wrestler walks side on through gym and locker room and spends the week at the
+    /// things and people there; on show night the walk is down the corridor and through the curtain into the match.
+    /// The screen reads keyboard, mouse and pad itself; everything that changes the career goes through the same calls
+    /// as the hub's buttons.
+    /// </summary>
+    public sealed partial class WalkScreen : UiScreen
+    {
+        /// <summary>After a box closes or a room changes, a press means nothing this long: one press never does two things.</summary>
+        const float Guard = 0.2f;
+        const float BedEvery = 0.25f;
+
+        readonly WalkState _state = new WalkState();
+        readonly WalkRenderer _renderer = new WalkRenderer();
+        readonly PendingMatch _night;
+        readonly Action _onCurtain, _onPoster;
+        readonly WalkPlace _startPlace;
+        readonly int? _startX;
+
+        PixelLook _look;
+        WalkAct _act;
+        CareerAction _actAction;
+        WalkSpot _clickSpot;
+        float _time, _last, _guardUntil, _actStarted, _bedAt, _bedLevel = -1f;
+        int _frame = -1;
+        bool _entered, _gone, _moveFailed, _drawFailed;
+
+        public WalkScreen(WalkPlace place = WalkPlace.LockerRoom, int? x = null)
+        {
+            _startPlace = place;
+            _startX = x;
+        }
+
+        WalkScreen(PendingMatch pm, Action onCurtain, Action onPoster) : this(WalkPlace.Corridor)
+        {
+            _night = pm;
+            _onCurtain = onCurtain;
+            _onPoster = onPoster;
+        }
+
+        /// <summary>The corridor on show night. <paramref name="onCurtain"/> runs once, when the wrestler goes out;
+        /// <paramref name="onPoster"/> when the fight poster is read (the walk is over then too).</summary>
+        public static WalkScreen ShowNight(PendingMatch pm, Action onCurtain, Action onPoster) => new WalkScreen(pm, onCurtain, onPoster);
+
+        public bool IsShowNight => _night != null;
+        public WalkPlace Place => _entered ? _state.Room.Place : _startPlace;
+        public int X => _entered ? Mathf.RoundToInt(_state.X) : _startX ?? WalkRooms.Get(_startPlace).EntryX;
+
+        CareerManager C => App.Career;
+
+        /// <summary>Nothing slides or staggers in: the room is simply there.</summary>
+        public override void OnShown() { }
+
+        /// <summary>Esc: the game menu. It won't open while a week runs (show night), and Esc then does nothing.</summary>
+        public override bool OnBack()
+        {
+            if (_act == null && !_gone) App.ShowGameMenu();
+            return true;
+        }
+
+        /// <summary>The week has run: new faces and numbers around a wrestler who stays put, and what changed over their head.</summary>
+        public void AfterWeek()
+        {
+            if (!_entered || IsShowNight || Root == null) return;
+            StopAct();
+            _look = PlayerLook();
+            _state.SetPeople(People(_state.Room.Place));
+            RefreshHud();
+            FloatDeltas();
+        }
+
+        // ------------------------------------------------------------------ rooms and people
+
+        PixelLook PlayerLook()
+        {
+            var p = C.Player;
+            return PixelSprites.LookFrom(WrestlerLook.Of(p), p.Archetype, p.Name);
+        }
+
+        System.Collections.Generic.List<WalkPerson> People(WalkPlace place)
+        {
+            var people = IsShowNight ? WalkTalks.ShowNightPeople(C, _night) : WalkTalks.People(C, place);
+            foreach (var w in people)
+                if (w.Look == null) w.Look = PixelSprites.LookFrom(WrestlerLook.FromName(w.Name, w.Archetype), w.Archetype, w.Name);
+            return people;
+        }
+
+        void Enter(WalkPlace place, int? x)
+        {
+            var room = WalkRooms.Get(place);
+            _state.Enter(room, People(place), x, (x ?? room.EntryX) < room.Width / 2);
+            _clickSpot = null;
+            _guardUntil = Time.realtimeSinceStartup + Guard;
+        }
+
+        /// <summary>Into another room: the swap happens under the black of the dip.</summary>
+        void Go(WalkPlace place, int? x)
+        {
+            Curtain.Dip(App.transform);
+            UiSound.Play(UiSfx.Whoosh, 0.35f);
+            Enter(place, x);
+            RefreshHud();
+        }
+
+        // ------------------------------------------------------------------ the frame
+
+        void Tick()
+        {
+            // A screen on its way out (or a career just closed) is left as it was.
+            if (Time.frameCount == _frame || App.Career == null || App.Router.Current != this || !App.Router.Visible) return;
+            _frame = Time.frameCount;
+            float now = Time.realtimeSinceStartup;
+            float dt = Mathf.Clamp(now - _last, 0f, 0.05f);
+            _last = now;
+            _time += dt;
+            // A failure in a part being tried out must not freeze the screen: say so once and keep going.
+            try { Move(now, dt); }
+            catch (Exception e) { if (!_moveFailed) { _moveFailed = true; Debug.LogException(e); } }
+            try { Draw(); PlacePrompt(dt); }
+            catch (Exception e) { if (!_drawFailed) { _drawFailed = true; Debug.LogException(e); } }
+        }
+
+        /// <summary>Something else has the player's attention: a card, a transition, the week running or a Fall.</summary>
+        bool Blocked => App.Router.HasModal || Motion.InputLocked || (App.Busy && !IsShowNight) || FallEventScreen.Open != null;
+
+        void Move(float now, float dt)
+        {
+            if (_gone) return;
+            if (IsShowNight) Crowd(now);
+            if (Blocked)
+            {
+                _guardUntil = now + Guard;
+                _clickSpot = null;
+                _state.Step(dt, 0f, false);
+                return;
+            }
+            var kb = Keyboard.current;
+            var pad = Gamepad.current;
+            bool ready = now >= _guardUntil;
+            bool press = ready && ((kb != null && (kb.eKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) ||
+                                   (pad != null && pad.buttonSouth.wasPressedThisFrame));
+            if (_act != null)
+            {
+                _state.Step(dt, 0f, false);
+                if (_act.Done(_time) || (press && now >= _actStarted + Guard)) FinishAct();
+                return;
+            }
+            if (ready && pad != null && pad.startButton.wasPressedThisFrame) { App.ShowGameMenu(); return; }
+            if (ready && IsShowNight && ((kb != null && kb.tabKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame)))
+            {
+                GoOut();
+                return;
+            }
+            if (ready && !IsShowNight && kb != null)
+            {
+                if (kb.digit1Key.wasPressedThisFrame && Place != WalkPlace.Gym) { Go(WalkPlace.Gym, null); return; }
+                if (kb.digit2Key.wasPressedThisFrame && Place != WalkPlace.LockerRoom) { Go(WalkPlace.LockerRoom, null); return; }
+            }
+
+            float dir = 0f;
+            bool run = false;
+            if (kb != null)
+            {
+                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) dir -= 1f;
+                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) dir += 1f;
+                run = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+            }
+            if (pad != null)
+            {
+                float x = pad.leftStick.ReadValue().x;
+                if (Mathf.Abs(x) < 0.3f) x = pad.dpad.ReadValue().x;
+                if (Mathf.Abs(x) >= 0.3f) dir = Mathf.Clamp(x, -1f, 1f);
+                run |= pad.leftTrigger.ReadValue() > 0.4f || pad.rightShoulder.isPressed;
+            }
+            if (dir != 0f) _clickSpot = null;
+            _state.Step(dt, dir, run);
+
+            // Simply walking into the curtain goes out too.
+            if (IsShowNight && _state.X >= CurtainX) { GoOut(); return; }
+            if (press && _state.Near != null) Use(_state.Near);
+            else if (_clickSpot != null && _state.Arrived)
+            {
+                var spot = _clickSpot;
+                _clickSpot = null;
+                if (Mathf.Abs(_state.X - spot.X) <= spot.Reach) Use(spot);
+            }
+        }
+
+        /// <summary>A click on the picture: walk there, and use what was clicked on arrival.</summary>
+        void Click(int roomX)
+        {
+            if (_gone || _act != null || Blocked) return;
+            _clickSpot = _state.SpotAt(roomX);
+            _state.WalkTo(_clickSpot != null ? _clickSpot.X : roomX);
+        }
+
+        // ------------------------------------------------------------------ what the button does
+
+        void Use(WalkSpot spot)
+        {
+            _clickSpot = null;
+            _guardUntil = Time.realtimeSinceStartup + Guard;
+            switch (spot.Kind)
+            {
+                case WalkSpotKind.Door: Go(spot.To, spot.ToX); return;
+                case WalkSpotKind.Curtain: if (IsShowNight) GoOut(); return;
+                case WalkSpotKind.Poster: if (IsShowNight) ReadPoster(); return;
+            }
+            var talk = IsShowNight ? WalkTalks.ShowNight(C, _night, spot.PersonId) : WalkTalks.For(C, spot);
+            if (talk == null) return;
+            WalkTalkBox.Open(App, talk, Head(talk.Speaker), (box, choice) => Choose(box, spot, choice));
+        }
+
+        /// <summary>The face in the speech box, when a wrestler is the one talking (staff and things have none).</summary>
+        VisualElement Head(string speaker)
+        {
+            var p = C.Player;
+            if (speaker == p.Name) return WrestlerPortrait.Head(WrestlerLook.Of(p), p.Archetype, p.Name, WalkTalkBox.HeadSize);
+            var n = C.Save.World.Roster.Find(w => w.Name == speaker);
+            return n == null ? null : WrestlerPortrait.Head(WrestlerLook.FromName(n.Name, n.Archetype), n.Archetype, n.Name, WalkTalkBox.HeadSize);
+        }
+
+        void Choose(WalkTalkBox box, WalkSpot spot, WalkChoice choice)
+        {
+            if (choice.Do == WalkDo.More && choice.Next != null)
+            {
+                box.Say(choice.Next, Head(choice.Next.Speaker));
+                return;
+            }
+            box.Close();
+            switch (choice.Do)
+            {
+                case WalkDo.HirePhysio: Hire(C.HirePhysio); break;
+                case WalkDo.HireCoach: Hire(C.HireCoach); break;
+                case WalkDo.Act: Act(spot, choice.Action); break;
+            }
+        }
+
+        void Hire(Func<bool> buy)
+        {
+            if (!buy()) return;
+            UiSound.Play(UiSfx.Coin, 0.7f);
+            App.Autosave();
+            _state.SetPeople(People(_state.Room.Place));
+            RefreshHud();
+        }
+
+        void Act(WalkSpot spot, CareerAction a)
+        {
+            if (a == null) return;
+            if (a.Type == CareerActionType.StartFinalRun)
+            {
+                // The hub asks first; so does the walk.
+                App.Router.Confirm("Start the farewell run?", a.Description, "Start it", () => App.DoAction(a));
+                return;
+            }
+            bool acted = spot.Kind == WalkSpotKind.Bench
+                ? a.Type == CareerActionType.Rest || a.Type == CareerActionType.Rehab
+                : (a.Type == CareerActionType.Train || a.Type == CareerActionType.Presence) &&
+                  (spot.Kind == WalkSpotKind.Weights || spot.Kind == WalkSpotKind.Ropes || spot.Kind == WalkSpotKind.Sparring);
+            // With a Fall waiting the week goes to the Fall, so there is nothing to act out.
+            if (!acted || Motion.Reduced || C.PendingFall != null) { App.DoAction(a); return; }
+            _actAction = a;
+            _actStarted = Time.realtimeSinceStartup;
+            _act = WalkAct.Begin(spot.Kind, _time);
+            _state.Act = true;
+            UiSound.Play(spot.Kind == WalkSpotKind.Bench ? UiSfx.Close : UiSfx.Train, 0.6f);
+        }
+
+        void StopAct()
+        {
+            _act = null;
+            _actAction = null;
+            _state.Act = false;
+        }
+
+        void FinishAct()
+        {
+            var a = _actAction;
+            StopAct();
+            _guardUntil = Time.realtimeSinceStartup + Guard;
+            App.DoAction(a);
+        }
+
+        // ------------------------------------------------------------------ show night
+
+        static int CurtainX
+        {
+            get
+            {
+                foreach (var s in WalkRooms.Corridor.Spots)
+                    if (s.Kind == WalkSpotKind.Curtain) return s.X;
+                return WalkRooms.Corridor.MaxX;
+            }
+        }
+
+        /// <summary>The house gets louder the nearer the curtain is.</summary>
+        void Crowd(float now)
+        {
+            if (now < _bedAt) return;
+            _bedAt = now + BedEvery;
+            float level = Mathf.Lerp(0.12f, 0.75f, Mathf.InverseLerp(_state.Room.MinX, CurtainX, _state.X));
+            if (Mathf.Abs(level - _bedLevel) < 0.02f) return;
+            _bedLevel = level;
+            Music.PlayCrowdBed(level, 0.4f);
+        }
+
+        void StopCrowd()
+        {
+            if (_bedLevel < 0f) return;
+            _bedLevel = -1f;
+            Music.StopCrowdBed();
+        }
+
+        /// <summary>The walk is over: no more input, no prompt, no crowd from here.</summary>
+        void EndWalk()
+        {
+            _gone = true;
+            _clickSpot = null;
+            StopCrowd();
+            HidePrompt();
+        }
+
+        void ReadPoster()
+        {
+            EndWalk();
+            _onPoster?.Invoke();
+        }
+
+        void GoOut()
+        {
+            if (_gone) return;
+            EndWalk();
+            UiSound.Play(UiSfx.Whoosh, 0.6f);
+            FadeOut(() => _onCurtain?.Invoke());
+        }
+    }
+}
