@@ -651,7 +651,10 @@ namespace Ringside.Career
             if (hot != null)
             {
                 AddRivalry(hot, Balance.PromoCalloutRivalry);
-                Log("RIVALRY", "You called out " + hot.OpponentName + " on the mic. Rivalry heat: " + hot.Meter + " of " + Balance.RivalryMax + ".");
+                // Training weeks cut promos every time; it is only worth telling now and then, or when the heat boils over.
+                string said = "You called out " + hot.OpponentName + " on the mic";
+                if (hot.Meter >= Balance.RivalryMax || !_s.History.Exists(e => e.Week > _s.Week - Balance.CalloutLogWeeks && e.Type == "RIVALRY" && e.Detail.StartsWith(said, StringComparison.Ordinal)))
+                    Log("RIVALRY", said + ". Rivalry heat: " + hot.Meter + " of " + Balance.RivalryMax + ".");
             }
         }
 

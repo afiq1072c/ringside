@@ -289,9 +289,11 @@ namespace Ringside.Career
             else
             {
                 var enemies = EnemiesIn(avail);
-                if (enemies.Count == 2) { o1 = enemies[0]; o2 = enemies[1]; }
+                if (enemies.Count == 2 && !SeenEnough(enemies[0].Id) && !SeenEnough(enemies[1].Id)) { o1 = enemies[0]; o2 = enemies[1]; }
                 else
                 {
+                    // The other faction sits out for a while once you have had your fill of them.
+                    if (avail.Count - enemies.Count >= 2) avail.RemoveAll(enemies.Contains);
                     int i = rng.Next(avail.Count); o1 = avail[i]; avail.RemoveAt(i);
                     o2 = avail[rng.Next(avail.Count)];
                 }
@@ -405,7 +407,7 @@ namespace Ringside.Career
             if (rnpc != null && avail.Contains(rnpc) && rnpc.Id != lastId && rng.NextDouble() < Balance.RivalMeetChance + (Chasing("feud") ? Balance.GoalRivalMeetBonus : 0)) return rnpc;
             // The feud between the factions: their members keep ending up across the ring.
             var foes = EnemiesIn(avail);
-            foes.RemoveAll(n => n.Id == lastId);
+            foes.RemoveAll(n => n.Id == lastId || SeenEnough(n.Id));
             if (foes.Count > 0 && rng.NextDouble() < Balance.StableFeudMeetChance + (Chasing("stable") ? Balance.GoalStableFeudBonus : 0)) return foes[rng.Next(foes.Count)];
             if (rng.NextDouble() < Balance.RivalryOpponentBias + (Chasing("feud") || Chasing("classics") ? Balance.GoalRivalryBias : 0))
             {
