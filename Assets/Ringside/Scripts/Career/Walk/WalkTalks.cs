@@ -215,9 +215,8 @@ namespace Ringside.Walk
             int cur = s.Player.Stat(st), gain = Gain(s, st, out int cap), cost = TrainCost(s);
             string why = c.IsInjured ? "Injured: rest or rehab first."
                 : cur >= cap ? st + " " + cur + " is at your cap here."
-                : s.Player.Money < cost ? "Can't afford the gym: " + Money(cost) + ", you have " + Money(s.Player.Money) + "."
                 : null;
-            string detail = why ?? st + " " + cur + " -> " + (cur + gain) + ". " + (cost > 0 ? Money(cost) + ", " : "Free, ") + "wear +" + Balance.TrainWear + ". Uses the week."
+            string detail = why ?? st + " " + cur + " -> " + (cur + gain) + ". " + (s.Player.Money < cost ? "Can't pay " + Money(cost) + ": smaller gain, " : cost > 0 ? Money(cost) + ", " : "Free, ") + "wear +" + Balance.TrainWear + ". Uses the week."
                 + (cap - cur < Balance.TrainDiminishGap ? " Near your cap." : "");
             return Act(c, label, detail, CareerAction.Train(st), why == null);
         }

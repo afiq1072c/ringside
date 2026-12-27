@@ -217,7 +217,8 @@ namespace Ringside.Tests.Career
             var weights = WalkRooms.Gym.Spots.Find(s => s.Kind == WalkSpotKind.Weights);
             c.Player.Tier = 2;
             c.Player.Money = 0;
-            Assert.That(WalkTalks.For(c, weights).Choices[0].Detail, Does.StartWith("Can't afford"));
+            Assert.That(WalkTalks.For(c, weights).Choices[0].Detail, Does.Contain("smaller gain"));
+            Assert.That(WalkTalks.For(c, weights).Choices[0].Enabled);
             c.Player.Money = 10000;
             c.Player.Power = CareerManager.TrainCap(c.Save, StatType.Power);
             Assert.That(WalkTalks.For(c, weights).Choices[0].Detail, Does.Contain("cap"));
