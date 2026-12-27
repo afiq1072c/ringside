@@ -106,7 +106,7 @@ namespace Ringside.UI
             _list.Clear();
             _rows.Clear();
             var choices = talk.Choices.Count > 0 ? talk.Choices : new List<WalkChoice> { new WalkChoice { Label = "Leave" } };
-            _columns = choices.Count > 2 ? 2 : 1; // side by side, so nothing hides below the edge
+            _columns = choices.Count > 4 ? 3 : choices.Count > 2 ? 2 : 1; // side by side, so nothing hides below the edge
             for (int i = 0; i < choices.Count; i++) Row(choices[i], i);
             _sel = Mathf.Clamp(talk.Default, 0, _rows.Count - 1);
             if (!_rows[_sel].choice.Enabled) _sel = Mathf.Max(0, _rows.FindIndex(r => r.choice.Enabled));
