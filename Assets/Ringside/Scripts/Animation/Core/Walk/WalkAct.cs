@@ -23,7 +23,7 @@ namespace Ringside.Walk
         public float Length;
 
         /// <summary>How far the rope run goes and how far apart sparring partners stand.</summary>
-        internal const int RopeRun = 200, SparGap = 76;
+        internal const int RopeRun = 130, SparGap = 76;
 
         public static WalkAct Begin(WalkSpotKind kind, float now) => new WalkAct { Kind = kind, Start = now, Length = 2.2f };
 
