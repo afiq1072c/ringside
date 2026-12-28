@@ -161,6 +161,8 @@ namespace Ringside
             ("Big Boot", "Big Boot", 40, 40, 40, 40), ("Big Boot", "Lariat", 18, 10, 6, 16),
             ("Gut Kick", "Gut Kick", 40, 40, 40, 40), ("Gut Kick", "Knee Lift", 40, 34, 20, 26),
             ("Corner Chops", "Corner Chops", 40, 40, 40, 40), ("Corner Chops", "Corner Punches", 30, 26, 24, 34),
+            ("Waistlock", "Waistlock", 40, 40, 40, 40), ("Waistlock", "Side Headlock", 20, 10, 10, 16), ("Waistlock", "Arm Wringer", 6, 16, 12, 10), ("Waistlock", "Wristlock", 4, 16, 12, 8),
+            ("Side Headlock", "Side Headlock", 40, 40, 40, 40), ("Side Headlock", "Wristlock", 6, 16, 14, 10), ("Side Headlock", "Waistlock", 12, 12, 6, 6),
             ("Taunt", "Taunt", 40, 40, 40, 40), ("Taunt", "Point", 20, 30, 24, 24), ("Taunt", "Flex", 30, 10, 10, 20), ("Taunt", "Crowd Taunt", 10, 20, 26, 16),
         };
     }

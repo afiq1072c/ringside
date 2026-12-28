@@ -219,8 +219,6 @@ namespace Ringside.Presentation
                         case "Lock-Up": return Pick($"Collar and elbow: {a} and {t} lock up.", $"They tie up in the middle, {a} pushing forward.", $"{a} and {t} lock up.");
                         case "Clean Break": return Pick($"{a} gives a clean break off the ropes.", $"Clean break from {a}. Respect.", $"{a} backs off and lets {t} go.");
                         case "Standoff": return Pick($"Standoff! {a} and {t} reset.", $"They break apart and size each other up.", $"Neither one gives an inch. Standoff.");
-                        case "Side Headlock": return Pick($"{a} cinches in a side headlock.", $"Side headlock from {a}, wrenching on {t}.", $"{a} grabs a headlock.");
-                        case "Wristlock": return Pick($"{a} twists {t} into a wristlock.", $"Wristlock, {a} working the arm.", $"{a} takes the wrist.");
                     }
                     string routine = _bankFailed ? "" : _bank.RoutineLine(e, _ctx);
                     return routine != "" ? routine : $"{a} with {MoveLabel(e)}.";

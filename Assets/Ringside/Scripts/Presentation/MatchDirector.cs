@@ -657,7 +657,7 @@ namespace Ringside.Presentation
             }
 
             PlanLines(spoken, main);
-            if (fallStart != null) yield return FallStartSequence(fallStart);
+            if (fallStart != null) { yield return FallStartSequence(fallStart); _hud.EndCommentaryBefore(Time.unscaledTime); } // its lines have been read
             int mainIdx = main != null ? events.IndexOf(main) : events.Count;
             if (HasOutside(events, 0, mainIdx)) yield return PresentOutside(events, 0, mainIdx);
 
