@@ -19,7 +19,7 @@ namespace Ringside.UI
 
         readonly GameRoot _app;
         readonly Action<WalkTalkBox, WalkChoice> _choose;
-        readonly VisualElement _head, _words;
+        readonly VisualElement _card, _head, _words;
         readonly ScrollView _list;
         readonly Label _name, _sizer, _text;
         readonly List<(WalkChoice choice, Button button)> _rows = new List<(WalkChoice, Button)>();
@@ -50,7 +50,7 @@ namespace Ringside.UI
             style.alignItems = Align.Center;
             RegisterCallback<PointerDownEvent>(_ => Reveal());
 
-            var card = UiKit.Card(new Color(UiKit.Ink.r, UiKit.Ink.g, UiKit.Ink.b, 0.93f), 14);
+            var card = _card = UiKit.Card(new Color(UiKit.Ink.r, UiKit.Ink.g, UiKit.Ink.b, 0.93f), 14);
             UiKit.Border(card, 3, UiKit.Paper);
             card.style.flexDirection = FlexDirection.Row;
             card.style.width = Length.Percent(92); card.style.maxWidth = 1640;
@@ -107,6 +107,7 @@ namespace Ringside.UI
             _rows.Clear();
             var choices = talk.Choices.Count > 0 ? talk.Choices : new List<WalkChoice> { new WalkChoice { Label = "Leave" } };
             _columns = choices.Count > 4 ? 3 : choices.Count > 2 ? 2 : 1; // side by side, so nothing hides below the edge
+            _card.style.height = Length.Percent(choices.Count > 4 ? 42 : 32); // two rows of answers that each run to three lines
             for (int i = 0; i < choices.Count; i++) Row(choices[i], i);
             _sel = Mathf.Clamp(talk.Default, 0, _rows.Count - 1);
             if (!_rows[_sel].choice.Enabled) _sel = Mathf.Max(0, _rows.FindIndex(r => r.choice.Enabled));
