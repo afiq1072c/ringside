@@ -240,5 +240,31 @@ namespace Ringside.Tests.Career
             Assert.That(cm.World.News.Count, Is.GreaterThan(20));
             Assert.That(kinds.Count, Is.GreaterThan(2));
         }
+        [Test]
+        public void MovingUpAsChampion_MeansOneLastDefence_NotAStrippedBelt()
+        {
+            int farewells = 0, defended = 0;
+            for (int seed = 1; seed <= 30; seed++)
+            {
+                var cm = CareerManager.NewCareer(CareerTestUtil.Options(seed));
+                for (int i = 0; i < 100; i++)
+                {
+                    while (cm.PendingFall == null && cm.Events.Count > 0) cm.ResolveEvent(cm.Events[0].Id, 0);
+                    cm.QuickWeek();
+                }
+                var history = cm.Save.History;
+                defended += history.Count(e => e.Type == "TITLE_HANDOVER");
+                for (int i = 0; i < history.Count; i++)
+                {
+                    if (history[i].Type != "FAREWELL") continue;
+                    farewells++;
+                    var after = history.Skip(i + 1).FirstOrDefault(e => e.Type == "TITLE_HANDOVER" || e.Type == "TITLE_LOSS" || e.Type == "TITLE_VACATED");
+                    if (after == null) Assert.That(cm.Save.FarewellTitleId, Is.Not.Empty, "seed " + seed + ": still to be defended");
+                }
+                Assert.That(history.Count(e => e.Type == "TITLE_VACATED" && e.Detail.Contains("left Tier") && !e.Detail.Contains("Tag")), Is.LessThanOrEqualTo(history.Count(e => e.Type == "TIER_DOWN")), "seed " + seed);
+            }
+            Assert.That(farewells, Is.GreaterThan(5));
+            Assert.That(defended, Is.GreaterThan(0));
+        }
     }
 }

@@ -514,7 +514,7 @@ namespace Ringside.Career
             _s.IsComebackClimb = false;
             _s.VeteranTraitOffered = 0;
             _s.Fall = new FallState { LastFallWeek = _s.Week };
-            _s.CurrentTitleId = ""; _s.CurrentTagTitleId = "";
+            _s.CurrentTitleId = ""; _s.CurrentTagTitleId = ""; _s.FarewellTitleId = "";
 
             // A new generation gets a new rival and somebody new behind them; Silas Crane is gone.
             var oldRival = _s.World.Npc(_s.Rival.NpcId);
