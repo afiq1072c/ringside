@@ -19,12 +19,14 @@ namespace Ringside
         public const int StoryRivalMeetings = 2;
         /// <summary>From the empty chair to the night the manager says no: after a lost match, or at the latest.</summary>
         public const int StoryBadNightWeeks = 7, StoryBadNightLatestWeeks = 12;
-        /// <summary>Weeks from a chapter or a short scene to the next short scene: normally, while the two aren't speaking, and after the end.</summary>
-        public const int StoryBeatGapWeeks = 6, StoryBeatGapTense = 4, StoryBeatGapAfterEnd = 10;
+        /// <summary>Weeks from a chapter or a short scene to the next short scene: normally, in the back yards (where nothing else happens yet), while the two aren't speaking, and after the end.</summary>
+        public const int StoryBeatGapWeeks = 6, StoryBeatGapYard = 5, StoryBeatGapTense = 4, StoryBeatGapAfterEnd = 10;
         /// <summary>The bond between the manager and the wrestler: from 0 to this, and where it starts.</summary>
         public const int StoryBondMax = 10, StoryBondStart = 4;
         /// <summary>Between chapters: the first note this many weeks after one, then one every so many weeks.</summary>
         public const int StoryNoteFirstWeek = 1, StoryNoteEveryWeeks = 3;
+        /// <summary>The story's goal line says "halfway" from this share of the way to the next company.</summary>
+        public const double StoryGoalHalfway = 0.5;
         /// <summary>The booth's story lines: no more than this many a match, the first after this sim tick and then this far apart.</summary>
         public const int StoryBoothLines = 2, StoryBoothFirstTick = 24, StoryBoothGapTicks = 70;
         /// <summary>A natural Tier 3 title meeting counts as the Showdown only after this many weeks at Tier 3 (it should not land the week you arrive).</summary>

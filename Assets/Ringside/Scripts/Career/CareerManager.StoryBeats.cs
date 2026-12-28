@@ -48,7 +48,7 @@ namespace Ringside.Career
             }
             var last = StoryLast();
             if (last == null) return null;
-            int gap = last == StoryChapter.Ringside ? Balance.StoryBeatGapAfterEnd : last == StoryChapter.EmptyChair ? Balance.StoryBeatGapTense : Balance.StoryBeatGapWeeks;
+            int gap = last == StoryChapter.Ringside ? Balance.StoryBeatGapAfterEnd : last == StoryChapter.EmptyChair ? Balance.StoryBeatGapTense : last == StoryChapter.LearnToFall ? Balance.StoryBeatGapYard : Balance.StoryBeatGapWeeks;
             if (_s.Week - Math.Max(_s.Story.LastWeek, _s.Story.LastBeatWeek) < gap) return null;
             var found = NextBeatAfter(last.Value);
             // The wait for the last night can be long: what the stretch before it had no time for still comes.

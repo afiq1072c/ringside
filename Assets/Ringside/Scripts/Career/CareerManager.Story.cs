@@ -151,10 +151,30 @@ namespace Ringside.Career
             if (c == StoryChapter.EmptyChair && tier >= 2) return "On television now. Silas Crane has seen it too.";
             if (c == StoryChapter.Greenwich && tier >= 3) return "The Grand Dome. The building where Theo fell.";
             var weeks = WeeksToLastNight();
-            if (!weeks.HasValue) return StoryScript.GoalOf(c);
+            if (!weeks.HasValue) return StoryGoalOnTheWay(c, tier) ?? StoryScript.GoalOf(c);
             if (tier < Balance.ShowdownTitleMinTier) return "Get back to the Grand Dome. Grant Sterling is still up there.";
             return weeks.Value <= 0 ? "The last night. " + _s.Player.Name + " and Grant Sterling, at the Grand Dome."
                 : (weeks.Value == 1 ? "One week" : weeks.Value + " weeks") + " to the last night: Grant Sterling, at the Grand Dome.";
+        }
+
+        /// <summary>The chapters that wait for the next company: how near it is, so the line moves with the career. Null: nothing new to say.</summary>
+        string StoryGoalOnTheWay(StoryChapter c, int tier)
+        {
+            int from = c == StoryChapter.GoodSuit ? 0 : c == StoryChapter.EmptyChair ? 1 : c == StoryChapter.Greenwich ? 2 : -1;
+            if (tier != from) return null;
+            var way = GetTierProgress();
+            bool half = way.Fraction >= Balance.StoryGoalHalfway;
+            switch (c)
+            {
+                case StoryChapter.GoodSuit:
+                    return way.Qualified ? "The back yards are nearly behind us. Somebody will ring."
+                        : _s.Story.Beats.Contains("back_row") ? "A man in a good suit came to watch. Make it out of the back yards."
+                        : half ? "Halfway out of the back yards. Somebody is watching." : null;
+                case StoryChapter.EmptyChair:
+                    return way.Qualified ? "Television is about to ring." : half ? "Halfway to television. Silas Crane is watching too." : null;
+                default:
+                    return way.Qualified ? "The Grand Dome is about to ring. Theo's building." : half ? "Halfway to the Grand Dome, where Theo fell." : null;
+            }
         }
 
         /// <summary>The next chapter this career is heading for, or null when the story has been told.</summary>

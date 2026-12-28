@@ -77,6 +77,51 @@ namespace Ringside.Animation.Pixel
                 };
             },
 
+            // ---------------------------------------------------------------- the back yards
+            ["beat_programme"] = (s, k) =>
+            {
+                s.SetName = "Backyard";
+                var p = s.Add(k.Player); p.At(0f, 176f, F, "idle").At(4.2f, 176f, F, PixelCutsceneArt.ActStare);
+                Older(s).At(0f, 82f, 254f, "idle");
+                var fan = s.Add(new PixelLook { Skin = Rgba.Hex(0xC89878), Hair = Rgba.Hex(0xC8C4BC), Trunks = Rgba.Hex(0x4E6A58), Boots = Rgba.Hex(0x3A3028), Head = PixelHead.ShortHair, Body = PixelBody.Standard });
+                fan.Outfit = PixelOutfit.Tracksuit; fan.At(0f, 306f, F, PixelCutsceneArt.ActHelpUp, true);
+                s.Front = (c, t) => { StoryArt.Note(c, 236, 112, 24, 32, Paper);
+                    c.FillPolygon(new[] { 248f, 255f, 248f, 241f }, new[] { 115f, 123f, 134f, 123f }, StoryArt.KiteRed); c.Line(242, 140, 251, 138, Rgba.Hex(0x3A3A58)); };
+            },
+            ["beat_back_row"] = (s, k) =>
+            {
+                s.SetName = "Backyard"; s.Fx = CineFx.Rain;
+                PixelCanvas small = null, watch = null; bool[] rope = null;
+                s.Behind = (c, t) =>
+                {
+                    // He stands with the crowd, on the far side of the ropes: smaller, and the ropes run in front of him.
+                    const int X = 356, Feet = 184, Apron = 158, X0 = 300, W = 110;
+                    if (small == null)
+                    {
+                        small = StoryArt.Shrink(StoryFigures.Crane(Crane, "idle", 0), 0.7f); watch = StoryArt.Shrink(StoryFigures.Crane(Crane, StoryFigures.Watch, 60), 0.7f);
+                        rope = new bool[W * Apron];
+                        bool Green(int x, int y) { if (y < 0) return false; var q = c.Get(x, y); return q.G > q.R * 1.8f && q.G > q.B * 1.8f; }
+                        for (int y = 0; y < Apron; y++) for (int x = 0; x < W; x++) rope[y * W + x] = Green(X0 + x, y) || Green(X0 + x, y - 1) || Green(X0 + x, y + 1);
+                    }
+                    var him = t % 9f > 4.6f ? watch : small;
+                    for (int y = 0; y < him.Height; y++)
+                        for (int x = 0; x < him.Width; x++)
+                        {
+                            var q = him.Get(x, y); int px = X + him.OriginX - x, py = Feet - him.OriginY + y; // turned to face the ring
+                            if (q.A > 0 && py >= 0 && py < Apron && px >= X0 && px < X0 + W && !rope[py * W + px - X0]) c.Set(px, py, q);
+                        }
+                };
+                var p = s.Add(k.Player); p.Outfit = PixelOutfit.Tracksuit; p.At(0f, 150f, F, "idle");
+                Older(s).At(0f, 74f, 254f, "idle");
+            },
+            ["beat_boots_on"] = (s, k) =>
+            {
+                s.SetName = "LockerRoom"; s.Bench = (330, (int)F);
+                var his = Dad(k.Player); his.Trunks = k.Player.Trunks; his.Boots = StoryArt.KiteRed;
+                s.Add(his).At(0f, 214f, F, "idle.down").At(6f, 214f, F, "idle");
+                Older(s).At(0f, 440f, 254f, "walk", true).At(5.4f, 356f, 254f, "idle", true);
+            },
+
             // ---------------------------------------------------------------- Crane takes something
             ["beat_new_boots"] = (s, k) =>
             {
