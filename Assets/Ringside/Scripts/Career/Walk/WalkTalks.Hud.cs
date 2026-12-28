@@ -100,7 +100,7 @@ namespace Ringside.Walk
                 return "This week's session is in the gym, " + (place == WalkPlace.Office ? "past the locker room." : "the door on the left.");
             }
 
-            if (TakesBookings(c) && c.Offers.Count > 0)
+            if (HasRealOffer(c))
             {
                 if (place == WalkPlace.Office) return "Walk to the promoter and press E to take a booking.";
                 if (place == WalkPlace.LockerRoom) return "The promoter has an offer, and the office is the door on the right.";
@@ -108,8 +108,8 @@ namespace Ringside.Walk
                     : "One move a week: train here, or take the booking in the promoter's office.";
             }
 
-            if (place == WalkPlace.Gym) return "Walk to the weights and press E: training raises a stat and adds wear.";
-            return "No offers yet, so train in the gym, " + (place == WalkPlace.Office ? "past the locker room." : "the door on the left.");
+            if (place == WalkPlace.Gym) return "Walk to the weights and press E: train first, then comes this week's match.";
+            return "Train first, then comes your match. The gym is " + (place == WalkPlace.Office ? "past the locker room." : "the door on the left.");
         }
     }
 }

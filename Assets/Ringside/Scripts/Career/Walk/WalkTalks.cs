@@ -55,7 +55,7 @@ namespace Ringside.Walk
             {
                 var cast = Cast(c);
                 var boss = Staff(Promoter, PromoterName(c), place, WalkSpotKind.Promoter, SpotX(room, WalkSpotKind.Promoter), PixelOutfit.Suit, Archetype.Showman);
-                boss.Alert = EventsFor(c, Promoter, cast).Count > 0 || TakesBookings(c) && c.Offers.Count > 0;
+                boss.Alert = EventsFor(c, Promoter, cast).Count > 0 || HasRealOffer(c);
                 list.Add(boss);
             }
             return list;
@@ -167,7 +167,7 @@ namespace Ringside.Walk
             var next = everyday;
             for (int i = events.Count - 1; i >= 0; i--)
             {
-                string label = i < events.Count - 1 ? "Next matter" : id == Promoter && TakesBookings(c) && c.Offers.Count > 0 ? "About the bookings" : "Something else";
+                string label = i < events.Count - 1 ? "Next matter" : id == Promoter && HasRealOffer(c) ? "About the bookings" : "Something else";
                 next = EventTalk(c, speaker, events[i], new WalkChoice { Label = label, Do = WalkDo.More, Next = next });
             }
             return next;
@@ -227,8 +227,7 @@ namespace Ringside.Walk
             string why = c.IsInjured ? "Injured: rest or rehab first."
                 : cur >= cap ? st + " " + cur + " is at your cap here."
                 : null;
-            string detail = why ?? st + " " + cur + " -> " + (cur + gain) + ". " + (s.Player.Money < cost ? "Can't pay " + Money(cost) + ": smaller gain, " : cost > 0 ? Money(cost) + ", " : "Free, ") + "wear +" + Balance.TrainWear + ". Uses the week."
-                + (cap - cur < Balance.TrainDiminishGap ? " Near your cap." : "");
+            string detail = why ?? st + " " + cur + " -> " + (cur + gain) + ". " + (s.Player.Money < cost ? "Can't pay " + Money(cost) + ": smaller gain, " : cost > 0 ? Money(cost) + ", " : "Free, ") + "wear +" + Balance.TrainWear + "." + (cap - cur < Balance.TrainDiminishGap ? " Near your cap." : "") + ThenTheMatch(c);
             return Act(c, label, detail, CareerAction.Train(st), why == null);
         }
 
@@ -250,7 +249,7 @@ namespace Ringside.Walk
             };
             t.Add(Train(c, "Work on the act", StatType.Charisma));
             var promo = c.GetAvailableActions().Find(a => a.Type == CareerActionType.Presence);
-            if (promo != null) t.Add(Act(c, "Cut a promo", promo.Description + " Uses the week.", CareerAction.Presence()));
+            if (promo != null) t.Add(Act(c, "Cut a promo", promo.Description + ThenTheMatch(c), CareerAction.Presence()));
             return t.Add(Leave("Not now"));
         }
 
@@ -284,14 +283,18 @@ namespace Ringside.Walk
             var weak = StatType.Power;
             foreach (StatType st in Enum.GetValues(typeof(StatType))) if (p.Stat(st) < p.Stat(weak)) weak = st;
             var tips = new List<string> { "The soft spot is " + weak + ": " + p.Stat(weak) + ". Fix that before somebody else finds it." };
-            foreach (var o in c.Offers)
+            var card = c.CardThisWeek();
+            var foes = new List<string>();
+            if (card != null) foes.Add(card.OpponentId);
+            foreach (var o in c.Offers) if (!o.IsSafetyNet) foes.Add(o.OpponentId);
+            foreach (string id in foes)
             {
-                var n = c.World.Npc(o.OpponentId);
+                var n = c.World.Npc(id);
                 if (n == null) continue;
                 int[] v = { n.Power, n.Speed, n.Toughness, n.Charisma, n.Stamina };
                 int best = 0;
                 for (int i = 1; i < v.Length; i++) if (v[i] > v[best]) best = i;
-                tips.Add("There is an offer to face " + Short(n.Name) + ". Watch the " + (StatType)best + ": that is where the trouble comes from.");
+                tips.Add((card != null && id == card.OpponentId ? "You have " : "There is an offer to face ") + Short(n.Name) + (card != null && id == card.OpponentId ? " this week" : "") + ". Watch the " + (StatType)best + ": that is where the trouble comes from.");
                 break;
             }
             var next = c.GetTierProgress();
@@ -417,6 +420,14 @@ namespace Ringside.Walk
             return t.Add(Leave(bought.Do == WalkDo.Buy || bought.Do == WalkDo.BuySchool ? "Worth every cent" : "Thanks"));
         }
 
+        /// <summary>Something on the promoter's desk worth the walk. The side job that is there when nothing else is doesn't count:
+        /// a mark for it every week had players skip their own company's matches.</summary>
+        static bool HasRealOffer(CareerManager c)
+        {
+            if (TakesBookings(c)) foreach (var o in c.Offers) if (!o.IsSafetyNet) return true;
+            return false;
+        }
+
         static bool TakesBookings(CareerManager c) => !c.IsYoungLion && !c.IsOnExcursion;
 
         static string PromoterName(CareerManager c)
@@ -443,10 +454,18 @@ namespace Ringside.Walk
             if (c.Offers.Count == 0)
             {
                 if (c.IsInjured) return Say("Nothing on the desk, and nobody books the injured. Heal up. The week will pass.");
-                var tp = c.GetTierProgress();
-                string standing = tp.AtTop ? "This is the top, and the desk is empty this week."
-                    : "No offers. Popularity " + tp.Popularity + " of " + tp.PopularityRequired + " for the next level.";
-                return Say(standing + " Train, rest or cut a promo: the phone rings.");
+                return Say(OwnCard(c));
+            }
+            if (!HasRealOffer(c))
+            {
+                // Only the side job: the player's own match comes first, and the job waits behind an answer.
+                var o = c.Offers[0];
+                var job = new WalkTalk { Speaker = name };
+                var own = Say(OwnCard(c));
+                FillOffer(c, o, job, null, new WalkChoice { Label = "Back to my own card", Do = WalkDo.More, Next = own });
+                own.Choices.Insert(0, new WalkChoice { Label = "Any side work?", Do = WalkDo.More, Next = job, Detail = "One night for " + Clean(o.PromotionName) + (c.CardThisWeek() != null ? ", instead of your own match." : ".") });
+                own.Default = own.Choices.Count - 1;
+                return own;
             }
 
             // With the farewell run or the entrance on the table too, the rarer business goes behind one answer.
@@ -464,6 +483,32 @@ namespace Ringside.Walk
             foreach (var o in c.Offers) talks.Add(new WalkTalk { Speaker = name });
             for (int i = 0; i < talks.Count; i++) FillOffer(c, c.Offers[i], talks[i], talks.Count > 1 ? talks[(i + 1) % talks.Count] : null, business);
             return talks[0];
+        }
+
+        /// <summary>What the player's own company has for them this week, before anything else is said.</summary>
+        static string OwnCard(CareerManager c)
+        {
+            var card = c.CardThisWeek();
+            if (card != null) return "This week at " + Clean(card.PromotionName) + ": " + Bout(card) + ". Train or cut a promo first, then be there.";
+            var tp = c.GetTierProgress();
+            return (tp.AtTop ? "This is the top, and the desk is empty this week."
+                : "No offers. Popularity " + tp.Popularity + " of " + tp.PopularityRequired + " for the next level.") + " Train, rest or cut a promo: the phone rings.";
+        }
+
+        /// <summary>"a title match against Grant Sterling".</summary>
+        static string Bout(WeekCard card)
+        {
+            string what = card.IsDefence ? "a title defence" : card.IsTitle ? "a title match" : card.IsTournament ? "a tournament match" : card.IsGrudge ? "a grudge match"
+                : card.IsTag ? "a tag match" : card.IsBigShow ? "a match on the big show" : "a match";
+            if (string.IsNullOrEmpty(card.OpponentName)) return what + " nobody will tell you more about";
+            return (card.IsTag && (card.IsTitle || card.IsDefence) ? what.Replace("title", "tag title") : what) + " against " + Clean(card.OpponentName) + (card.IsTag ? " and partner" : "");
+        }
+
+        /// <summary>A week of work is not a week without a match, and nobody could know that from "uses the week".</summary>
+        static string ThenTheMatch(CareerManager c)
+        {
+            var card = c.CardThisWeek();
+            return card == null ? " Uses the week." : " Then your match this week" + (string.IsNullOrEmpty(card.OpponentName) ? "." : ": " + Bout(card).Substring(2) + ".");
         }
 
         static WalkChoice FinalRunChoice(CareerManager c, CareerAction run) => Act(c, run.Label, run.Description + " Uses the week.", run);
@@ -534,15 +579,15 @@ namespace Ringside.Walk
             string expiry = left <= 1 ? "Expires this week." : "Expires in " + left + " weeks.";
             string listed = string.Join(", ", facts);
             if (listed.Length > 0) listed = char.ToUpperInvariant(listed[0]) + listed.Substring(1) + ". ";
-            string detail = hurt ? "Injured: bookings wait until you're healed." : listed + expiry + " Uses the week.";
+            string detail = hurt ? "Injured: bookings wait until you're healed." : listed + expiry + (contract || c.CardThisWeek() == null ? " Uses the week." : " Instead of your own match: " + Bout(c.CardThisWeek()).Substring(2) + ".");
             t.Add(Act(c, contract ? "Sign" : "Accept", detail, CareerAction.Accept(o.Id), !hurt));
             if (o.IsReSign) t.Add(new WalkChoice { Label = "Let the contract run out", Do = WalkDo.More, Next = LastWord(c, o, t), Detail = "Ends your time at " + Clean(o.PromotionName) + ". You will be asked again." });
-            else t.Add(Act(c, "Not that one", "Turns it down. Uses the week.", CareerAction.Decline(o.Id)));
+            else t.Add(Act(c, "Not that one", "Turns it down." + ThenTheMatch(c), CareerAction.Decline(o.Id)));
 
             // The rest of the card: who, where, what kind, and the small print.
             string kind = contract ? (o.IsReSign ? "A re-signing" : "A contract") : Kind(o.Booking);
             string more = Clean(o.PromotionName) + ", Tier " + o.Tier + " (" + TierName(o.Tier) + "). " + kind + "."
-                + (o.Earned ? " You earned this one." : "") + (o.IsSafetyNet ? " A safety net booking." : "") + " " + Clean(o.Description);
+                + (o.Earned ? " You earned this one." : "") + (o.IsSafetyNet ? " Side work, for a week with nothing better." : "") + " " + Clean(o.Description);
             if (!contract && o.Booking != BookingKind.TournamentSlot) more = more.Trim() + " " + CareerManager.ChosenBookingNote;
             var pages = Pages(more.Trim());
             WalkTalk after = t;

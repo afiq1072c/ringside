@@ -39,7 +39,6 @@ namespace Ringside.Walk
             Poster(c, coach - 34, 62, Rgba.Hex(0x3A5468), s);
             if (!s.Home && own.School == 0) Whiteboard(c, coach + 26, 74);
             Poster(c, door + 56, 70, Rgba.Hex(0x6A5A2E), s);
-            if (own.GymKit) Neon(c, ropes - 2, 64, "NO DAYS OFF"); // under the plates of the screen's top left corner
             if (!s.Shabby)
             {
                 if (!own.GymKit) Sign(c, ropes, 30, "TRAIN HARD", s.Fine ? s.Stripe.Shade(0.7f) : Rgba.Hex(0x3A2E3A), Paper);
@@ -53,6 +52,7 @@ namespace Ringside.Walk
             PlateTree(c, weights + 88, s);
             MedicineBalls(c, spar - 76, s);
             if (s.Home) HomeRing(c, ropes); else Ring(c, ropes, s);
+            if (own.GymKit) Neon(c, ropes - 10, 194, "NO DAYS OFF"); // on the ring's skirt: the plates and prompts of the screen cover the wall
             CoachCorner(c, coach, s, own.School == 0);
             if (own.School == 0) HeavyBag(c, door - 66, s);
             Doorway(c, door, "LOCKER ROOM", Rgba.Hex(0x7A3A2E), s);
