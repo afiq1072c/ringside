@@ -75,6 +75,14 @@ namespace Ringside.StageCheck
             return c;
         }
 
+        /// <summary>The story's last fight: the Grand Dome, a grudge, the Showdown.</summary>
+        public static MatchConfig MakeFinal(MatchConfig c)
+        {
+            c.Tier = 3; c.Stipulation = MatchStipulation.Standard; c.Stakes = Stakes.Grudge; c.RivalryMeter = 90; c.HasHistory = true;
+            c.CareerMomentFlag = true; c.Showdown = true; c.Story = MatchStory.Auto;
+            return c;
+        }
+
         /// <summary>Called after every screen frame with the director and the frame number (ClipTests films with it).</summary>
         public static Action<MatchDirector, int> OnFrame;
 
@@ -105,7 +113,7 @@ namespace Ringside.StageCheck
             int seed = cfg.Seed;
             var jumps = new List<Jump>();
             UnityEngine.Debug.Errors.Clear();
-            Time.time = 0f; Time.frameCount = 0;
+            Time.time = 0f; Time.frameCount = 0; PixelArenaView.Dark = false;
             var director = new GameObject("d").AddComponent<MatchDirector>();
             typeof(MatchDirector).GetProperty("Instance").SetValue(null, director);
             bool done = false;

@@ -95,6 +95,38 @@ namespace Ringside.StageCheck
             Assert.That(errors, Is.Empty);
         }
 
+        /// <summary>The story's last fight looks like no other: closer all night, the hall dark until somebody has won, no longer than a big match.</summary>
+        [Test]
+        public void TheLastFightIsSeenCloser_InADarkHall()
+        {
+            StageRunner.LoadArt();
+            var errors = new List<string>();
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            (double Wide, double Close, double Seconds, int Trips) Watch(int seed, bool final)
+            {
+                int frames = 0, wide = 0, close = 0, dark = 0;
+                StageRunner.OnFrame = (d, f) =>
+                {
+                    int scale = ((CameraRig)d.GetType().GetField("_cam", any).GetValue(d)).View.Scale;
+                    frames++; if (scale <= 6) wide++; if (scale >= 10) close++; if (PixelArenaView.Dark) dark++;
+                };
+                var c = StageRunner.MakeFinal(StageRunner.Config(seed)); c.Showdown = final;
+                try { StageRunner.Play(c, false, errors, out _); }
+                finally { StageRunner.OnFrame = null; }
+                Assert.That(PixelArenaView.Dark, Is.False, "the lights are up at the end");
+                Assert.That(dark / (double)frames, final ? Is.GreaterThan(0.9) : Is.EqualTo(0.0));
+                var r = new MatchSimulator(c).RunToEnd();
+                TestContext.Progress.WriteLine($"{(final ? "final " : "grudge")} seed {seed,3} {r.Story,-10} {r.Surprise,-10} {StageRunner.WatchedSeconds,4:0} s, wide {100.0 * wide / frames:0}%, close {100.0 * close / frames:0}%, outside {r.OutsideSequences}");
+                return (wide / (double)frames, close / (double)frames, StageRunner.WatchedSeconds, r.OutsideSequences);
+            }
+            var finals = new List<(double Wide, double Close, double Seconds, int Trips)>(); var others = new List<(double Wide, double Close, double Seconds, int Trips)>();
+            foreach (int seed in new[] { 4, 7, 11, 13, 19, 23 }) { finals.Add(Watch(seed, true)); others.Add(Watch(seed, false)); }
+            Assert.That(errors, Is.Empty);
+            Assert.That(finals.Average(x => x.Close), Is.GreaterThan(0.5).And.GreaterThan(others.Average(x => x.Close) * 1.6));
+            Assert.That(finals.Average(x => x.Wide), Is.LessThan(0.12));
+            Assert.That(finals.Average(x => x.Seconds), Is.InRange(270, 420));
+        }
+
         /// <summary>A clinic is told in holds that last: the two are locked up for seconds at a time, and longer in all than in an ordinary match.</summary>
         [Test]
         public void AClinicIsSeenInItsHolds()

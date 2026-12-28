@@ -67,6 +67,7 @@ namespace Ringside.Tests.Career
                 var pm = cm.PendingMatch;
                 if (pm != null && pm.IsShowdown)
                 {
+                    Assert.IsTrue(pm.Config.Showdown, "the match is staged as the last fight");
                     flagged++;
                     Assert.AreEqual(cm.Rival.NpcId, pm.OpponentId, "the showdown is against the Rival");
                     Assert.IsFalse(pm.IsTag);

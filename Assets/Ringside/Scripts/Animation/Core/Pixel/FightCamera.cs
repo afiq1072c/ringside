@@ -2,8 +2,8 @@ using System;
 
 namespace Ringside.Animation.Pixel
 {
-    /// <summary>How close the match camera is.</summary>
-    public enum FightShot { Wide, Medium, Close }
+    /// <summary>How close the match camera is. Tight is kept for the counts and the finish of the story's last fight.</summary>
+    public enum FightShot { Wide, Medium, Close, Tight }
 
     /// <summary>
     /// The match camera, pure C#. The arena is drawn with a whole number of screen pixels per art pixel
@@ -39,7 +39,9 @@ namespace Ringside.Animation.Pixel
             wide = Math.Max(wide, MinScale(screenW, screenH));
             if (shot == FightShot.Wide) return wide;
             int medium = Math.Max(wide + 1, (int)Math.Round(wide * Balance.FightCameraMedium));
-            return shot == FightShot.Medium ? medium : Math.Max(medium + 1, (int)Math.Round(wide * Balance.FightCameraClose));
+            if (shot == FightShot.Medium) return medium;
+            int close = Math.Max(medium + 1, (int)Math.Round(wide * Balance.FightCameraClose));
+            return shot == FightShot.Close ? close : Math.Max(close + 1, (int)Math.Round(wide * Balance.FightCameraTight));
         }
 
         /// <summary>The smallest scale at which the arena art still covers the window.</summary>

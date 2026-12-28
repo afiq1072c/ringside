@@ -21,7 +21,7 @@ namespace Ringside.UI
     /// <summary>
     /// Editor-only playtest commands for play mode started with "play", sent through Temp/ringside-cmd.txt:
     /// click TEXT[#N] | advance | key esc|enter|space|tab|left|right|up|down|a|d|e|1|2 | hold KEY MS | walk (home) | page you|moves|world|history | use KIND | list | burst COUNT MS NAME | timescale N | fps SECONDS | weeks N | money N |
-    /// match singles|tag|title|2of3|hardcore|ironman|countout|dq|sub|ambush|falsedawn|domination|war|sprint|clinic|limb|squash TIER [poster] | scene ID|off. Output in Temp/ringside-qa/.
+    /// match singles|tag|title|2of3|hardcore|ironman|countout|dq|sub|ambush|falsedawn|domination|war|sprint|clinic|limb|squash|final TIER [poster] | scene ID|off. Output in Temp/ringside-qa/.
     /// </summary>
     public sealed class QaHook : MonoBehaviour
     {
@@ -268,6 +268,7 @@ namespace Ringside.UI
                 ? MatchConfig.Tag(picks[0], picks[1], picks[2], picks[3], tier, seed)
                 : MatchConfig.Singles(picks[0], picks[1], tier, seed, kind == "title" ? Stakes.Title : Stakes.Standard);
             cfg.Story = Enum.TryParse(kind, true, out MatchStory story) && Enum.IsDefined(typeof(MatchStory), story) ? story : MatchStory.Auto;
+            if (kind == "final") { cfg.Stakes = Stakes.Grudge; cfg.CareerMomentFlag = cfg.Showdown = true; }
             if (kind == "2of3") cfg.Stipulation = MatchStipulation.TwoOutOfThreeFalls;
             if (kind == "hardcore") cfg.Stipulation = MatchStipulation.Hardcore;
             if (kind == "ironman") cfg.Stipulation = MatchStipulation.IronMan;

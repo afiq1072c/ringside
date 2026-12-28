@@ -106,6 +106,7 @@ namespace Ringside.Career
             // It is the big one: the career-moment flag (+0.4 hype) says so unless it is already the Final Match.
             if (!pm.IsFinalMatch) pm.CareerMomentLabel = "The Showdown";
             pm.Config.CareerMomentFlag = true;
+            pm.Config.Showdown = true;
             pm.Config.CareerMomentLabel = pm.CareerMomentLabel;
             pm.Hype = Ringside.Quality.MatchQualityScorer.ComputeHype(pm.Config, pm.AvgPopularity) ?? new Ringside.Quality.HypeReport();
             Log("SHOWDOWN", "The Showdown is booked: " + _s.Player.Name + " vs " + pm.OpponentName + " (" + pm.Label + ")");
