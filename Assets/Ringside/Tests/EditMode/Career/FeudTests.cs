@@ -66,6 +66,8 @@ namespace Ringside.Tests.Career
                     if (wasOn && !stable.RivalIds.Contains(who)) { stable.Active = true; stable.Standing = 80; stable.JoinedWeek = cm.Save.Week; stable.RivalIds.Add(who); }
                     cm.QuickWeek();
                     if (gone == null && wasOn && !cm.Save.Feud.Active && cm.Save.Feud.Wins > wins) { gone = who; company = at; exiled++; }
+                    // Only while the player stays put: follow them elsewhere and a later feud can send them back.
+                    if (gone != null && cm.Save.HomePromotionId != company) break;
                     if (gone != null) Assert.That(cm.Save.World.Npc(gone).PromotionId, Is.Not.EqualTo(company), "seed " + seed + " week " + cm.Save.Week);
                 }
             }

@@ -504,7 +504,8 @@ namespace Ringside.Career
         WrestlerSnapshot OpponentSnapshot(NpcWrestler n, bool marked)
         {
             var s = n.ToSnapshot();
-            int shift = 0;
+            // (not while still learning: the dojo and the first night have their own shape)
+            int shift = _s.YoungLion.Active || !_s.TutorialDone ? 0 : Balance.OpponentEdge[_s.Player.Tier];
             if (marked)
             {
                 int target = _s.Player.Tier + Balance.MarkedManTierBonus <= Balance.MaxTier
@@ -659,7 +660,8 @@ namespace Ringside.Career
             chance *= Balance.PlanInjuryMultiplier[plan];
             if (pm.Tier == 0) chance *= Balance.InjuryLawlessMultiplier;
             if (p.SurgeryProtectWeeks > 0) chance *= Balance.FallSurgeryInjuryMultiplier;
-            if (!DisableInjuries && _s.Week > Balance.InjuryFreeWeeks && rng.NextDouble() < chance)
+            bool spared = _s.Week - _s.LastInjuryWeek < Balance.InjuryGapWeeks && p.Wear < Balance.WornInjuryFrom;
+            if (!DisableInjuries && _s.Week > Balance.InjuryFreeWeeks && !spared && rng.NextDouble() < chance)
             {
                 if (_s.BadRollStreak >= Balance.CareerRngBadRollBreaker) { _s.BadRollStreak = 0; return; } // career streak-breaker
                 _s.BadRollStreak++;
@@ -677,6 +679,7 @@ namespace Ringside.Career
             p.Injury.WeeksRemaining = Math.Max(p.Injury.WeeksRemaining, weeks);
             p.Injury.StatPenalty = Math.Max(p.Injury.StatPenalty, statPenalty);
             p.Injury.Description = desc;
+            _s.LastInjuryWeek = _s.Week;
             Log("INJURY", desc + ": out " + weeks + " weeks" + (statPenalty > 0 ? ", -" + statPenalty + " stats until rehab" : ""));
             // Injured champions vacate (the world moves on).
             if (weeks >= Balance.InjuryVacateWeeks) VacatePlayerTitles("injury"); // a short one and the office waits

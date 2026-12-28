@@ -347,6 +347,9 @@ namespace Ringside.Tests.Career
                     Assert.That(e.Week, Is.GreaterThan(Balance.InjuryFreeWeeks), "seed " + seed);
                     hurt++;
                 }
+                // Fresh bodies are never hurt twice close together.
+                var ring = CareerTestUtil.Logs(cm, "INJURY").FindAll(e => e.Detail.StartsWith("Injured in the ring"));
+                for (int i = 1; i < ring.Count; i++) Assert.That(ring[i].Week - ring[i - 1].Week, Is.GreaterThanOrEqualTo(Balance.InjuryGapWeeks), "seed " + seed);
                 var finishes = cm.Save.MatchHistory.FindAll(m => m.Finish == FinishType.CountOut || m.Finish == FinishType.Disqualification);
                 odd += finishes.Count;
                 for (int i = 1; i < finishes.Count; i++)
