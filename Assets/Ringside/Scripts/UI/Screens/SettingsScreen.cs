@@ -157,13 +157,13 @@ namespace Ringside.UI
             {
                 "Mouse: click everything. Hover a button or chip for a tip.",
                 "Esc: back / close a card. In a room it opens the menu (save, settings, save slots, quit).",
-                "In a room: A / D or the arrows walk, Shift runs. E or Space uses what you stand by, or click it.",
+                "In a room: A / D or the arrows walk, Shift runs. E or Space uses what you stand by, or click it. 1, 2 and 3 change room, Q is a quick week.",
                 "Tab or arrows: move between buttons.    Enter: press the highlighted one.",
                 "In a match: Esc or P pauses.  1 / 2 / 3 speed.  S skip to the result.",
                 "Entrances: Space, Enter or a click skips the walk-in.",
                 "F11: fullscreen / windowed.",
                 "Controller: d-pad or left stick moves, A selects, B goes back, right stick scrolls.",
-                "Controller in a room: stick or d-pad walks, LT or RB runs, A uses, Start menu.",
+                "Controller in a room: stick or d-pad walks, a trigger runs, A uses, LB / RB change room, X is a quick week, Start menu.",
                 "Controller in a match: Start pause, LB / RB speed, Y skip to the result, A skip entrance.",
             }) kc.Add(UiKit.Text(line, 15));
 

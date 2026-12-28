@@ -44,6 +44,7 @@ namespace Ringside.UI
                 films.Add(StoryScript.Build(c, career.StoryName(c), won));
                 career.MarkStory(c, won);
             }
+            app.TipsQuiet = true; // no tip straight after a chapter
             if (career.PendingMatch == null) app.Autosave();
             if (Off) { next?.Invoke(); return; }
             Run(app, films, 0f, 0f, next);
@@ -53,6 +54,7 @@ namespace Ringside.UI
         public static void Epilogue(GameRoot app, Action next)
         {
             if (Off) { next?.Invoke(); return; }
+            app.TipsQuiet = true;
             Run(app, new List<StorySequence> { StoryScript.Epilogue(app.Career.Player.Name) }, 0f, 0f, next);
         }
 
@@ -64,6 +66,7 @@ namespace Ringside.UI
             string name = career.Player.Name, friend = career.StoryFriend(beat);
             void Told(int answer) { career.MarkBeat(beat, answer); app.Autosave(); }
             if (Off) { Told(beat.Answers.Length == 0 ? -1 : career.CanAnswer(beat.Answers[0]) ? 0 : 1); next?.Invoke(); return; }
+            app.TipsQuiet = true;
             var film = StoryScript.BuildBeat(beat, name, friend);
             if (beat.Answers.Length == 0) { Told(-1); Run(app, new List<StorySequence> { film }, 0f, 0f, next, friend); return; }
             var ask = new Question();

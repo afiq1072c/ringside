@@ -189,6 +189,7 @@ namespace Ringside.UI
             Cinematics.FriendName = null;
             _debutShown = -1;
             Slot = slot;
+            LastReport = null;
             LastWeekDeltas.Clear();
             cm.OnMilestone += OnMilestone;
             cm.OnLog += OnCareerLog;

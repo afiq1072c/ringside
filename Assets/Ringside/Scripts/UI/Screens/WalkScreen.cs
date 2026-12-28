@@ -70,28 +70,6 @@ namespace Ringside.UI
 
         CareerManager C => App.Career;
 
-        /// <summary>Everything in this room that can be used (for the QA bot and hook).</summary>
-        public System.Collections.Generic.IReadOnlyList<WalkSpot> Spots
-        {
-            get
-            {
-                var spots = new System.Collections.Generic.List<WalkSpot>();
-                if (!_entered) return spots;
-                for (int x = _state.Room.MinX; x <= _state.Room.MaxX; x += 4)
-                {
-                    var s = _state.SpotAt(x);
-                    if (s != null && !spots.Contains(s)) spots.Add(s);
-                }
-                return spots;
-            }
-        }
-
-        /// <summary>Walk to a spot and use it, as a click on it does.</summary>
-        public void GoTo(WalkSpot spot)
-        {
-            if (spot != null) Click(spot.X);
-        }
-
         /// <summary>Nothing slides or staggers in: the room is simply there.</summary>
         public override void OnShown() { }
 

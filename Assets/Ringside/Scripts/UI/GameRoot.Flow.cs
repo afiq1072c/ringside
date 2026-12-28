@@ -47,6 +47,7 @@ namespace Ringside.UI
                 return;
             }
             WeekReport report;
+            TipsQuiet = false;
             BeginWeekFeedback();
             try { report = step(); }
             catch (Exception e)
@@ -61,6 +62,7 @@ namespace Ringside.UI
 
         void HandleReport(WeekReport report, WeekKind kind)
         {
+            LastReport = report;
             var pm = Career.PendingMatch;
             if (report != null && report.AwaitingMatch && pm != null)
             {
@@ -77,6 +79,12 @@ namespace Ringside.UI
             }
             RunInterstitials(report, kind, false);
         }
+
+        /// <summary>True from the end of a story chapter until the player's next move, so no tip follows the story.</summary>
+        public bool TipsQuiet { get; set; }
+
+        /// <summary>The last week that ran: the room says in a line what happened.</summary>
+        public WeekReport LastReport { get; private set; }
 
         // ------------------------------------------------------------------ the first week (tutorial)
 

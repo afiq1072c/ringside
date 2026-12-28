@@ -2,6 +2,7 @@ using System;
 using Ringside.Career;
 using Ringside.Walk;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace Ringside.UI
@@ -48,6 +49,7 @@ namespace Ringside.UI
             var scroll = UiKit.Scroll();
             scroll.style.marginLeft = 14; scroll.style.marginRight = 14; scroll.style.marginBottom = 14;
             root.Add(scroll);
+            scroll.schedule.Execute(() => Keys(scroll)).Every(0);
             var page = _page = UiKit.Column();
             page.style.width = Length.Percent(100); page.style.maxWidth = PageWidth; page.style.alignSelf = Align.Center;
             scroll.Add(page);
@@ -66,6 +68,19 @@ namespace Ringside.UI
                 Debug.LogException(e);
                 page.Add(UiKit.Text("This page failed to build: " + e.Message, 18, UiKit.Red, true));
             }
+        }
+
+        /// <summary>W / S and Page Up / Down scroll: some pages have hardly a button to step to.</summary>
+        void Keys(ScrollView scroll)
+        {
+            var kb = Keyboard.current;
+            if (kb == null || App.Router.Current != this || App.Router.HasModal || !App.Router.Visible) return;
+            float by = 0f;
+            if (kb.wKey.isPressed) by -= 1100f * Time.unscaledDeltaTime;
+            if (kb.sKey.isPressed) by += 1100f * Time.unscaledDeltaTime;
+            if (kb.pageUpKey.wasPressedThisFrame) by -= scroll.contentViewport.layout.height * 0.85f;
+            if (kb.pageDownKey.wasPressedThisFrame) by += scroll.contentViewport.layout.height * 0.85f;
+            if (by != 0f) scroll.scrollOffset += new Vector2(0f, by);
         }
 
         VisualElement Header()
