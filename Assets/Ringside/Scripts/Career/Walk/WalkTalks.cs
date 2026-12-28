@@ -48,6 +48,10 @@ namespace Ringside.Walk
                 var physio = Staff(Physio, "The physio", place, WalkSpotKind.Physio, SpotX(room, WalkSpotKind.Physio), PixelOutfit.Tracksuit, Archetype.HighFlyer);
                 physio.Alert = EventsFor(c, Physio, cast).Count > 0;
                 list.Add(physio);
+            }
+            else if (place == WalkPlace.Office)
+            {
+                var cast = Cast(c);
                 var boss = Staff(Promoter, PromoterName(c), place, WalkSpotKind.Promoter, SpotX(room, WalkSpotKind.Promoter), PixelOutfit.Suit, Archetype.Showman);
                 boss.Alert = EventsFor(c, Promoter, cast).Count > 0 || TakesBookings(c) && c.Offers.Count > 0;
                 list.Add(boss);
@@ -124,13 +128,15 @@ namespace Ringside.Walk
                 case WalkSpotKind.Bench: return BenchTalk(c);
                 case WalkSpotKind.Physio: return Chain(c, Physio, "The physio", PhysioTalk(c));
                 case WalkSpotKind.Promoter: return Chain(c, Promoter, PromoterName(c), PromoterTalk(c));
+                case WalkSpotKind.Tv: return TvTalk(c);
+                case WalkSpotKind.Calendar: return CalendarTalk(c);
                 case WalkSpotKind.Person:
                     var n = Cast(c).Find(x => x.Id == spot.PersonId);
                     if (n == null) return null;
                     var chat = new WalkTalk { Speaker = n.Name, Text = Greeting(c, n) };
                     chat.Add(Leave("See you"));
                     return Chain(c, n.Id, n.Name, chat);
-                default: return null;
+                default: return null; // the locker and the trophy case open their page without a word
             }
         }
 
@@ -254,6 +260,13 @@ namespace Ringside.Walk
                 Label = "Hire a private coach", Do = WalkDo.HireCoach, Enabled = why == null,
                 Detail = why ?? Money(c.CoachCost) + " for " + Balance.CoachWeeks + " weeks: +" + Balance.CoachGain + " per session, caps +" + Balance.CoachCapBonus + ". No week used.",
             });
+            t.Add(new WalkChoice
+            {
+                Label = "Work on my style", Do = WalkDo.OpenPage, Page = WalkPage.Moves,
+                Detail = "Favored moves, how you fight ahead, hurt or late, and what each stat buys. No week used.",
+            });
+            var pupil = c.GetAvailableActions().Find(a => a.Type == CareerActionType.TakeProtege);
+            if (pupil != null) t.Add(Act(c, "Take a protégé", pupil.Description + " Uses the week.", pupil));
             return t.Add(Leave("Not now"));
         }
 
@@ -279,6 +292,8 @@ namespace Ringside.Walk
                 tips.Add(next.Popularity < next.PopularityRequired
                     ? "The next level wants popularity " + next.PopularityRequired + ". You are on " + next.Popularity + ". Win, talk, be seen."
                     : "The crowd is ready for the next level. Now get the prestige: big matches, good ones.");
+            var pupil = c.Save.Protege;
+            if (pupil.Active) tips.Add(Short(pupil.Name) + " watches how you train. Every session you put in, the kid gets better too.");
             return tips[c.Week % tips.Count];
         }
 
@@ -293,9 +308,7 @@ namespace Ringside.Walk
                     : "Your bench. Wear " + p.Wear + " of " + Balance.WearMax + ", confidence " + p.Confidence + ".",
             };
             var actions = c.GetAvailableActions();
-            var kinds = new List<CareerActionType> { CareerActionType.Rest };
-            if (c.IsInjured || p.Injury.StatPenalty > 0) kinds.Add(CareerActionType.Rehab);
-            foreach (var kind in kinds)
+            foreach (var kind in new[] { CareerActionType.Rest, CareerActionType.Rehab })
             {
                 bool rest = kind == CareerActionType.Rest;
                 var a = actions.Find(x => x.Type == kind);
@@ -339,7 +352,14 @@ namespace Ringside.Walk
         static WalkTalk PromoterTalk(CareerManager c)
         {
             string name = PromoterName(c);
-            WalkTalk Say(string text) => new WalkTalk { Speaker = name, Text = Clip(text, MaxText) }.Add(Leave("Leave"));
+            var run = c.GetAvailableActions().Find(a => a.Type == CareerActionType.StartFinalRun);
+            WalkTalk Say(string text)
+            {
+                var t = new WalkTalk { Speaker = name, Text = Clip(text, MaxText) }.Add(ContractChoice(c, name));
+                if (run != null) t.Add(FinalRunChoice(c, run));
+                t.Default = t.Choices.Count;
+                return t.Add(Leave("Leave"));
+            }
 
             if (c.IsYoungLion) return Say("Young Lions take no bookings. The dojo puts you on the card every week. Offers start when you graduate.");
             if (c.IsOnExcursion) return Say("The tour books your matches while you are away. Home offers start again when you return.");
@@ -352,13 +372,62 @@ namespace Ringside.Walk
                 return Say(standing + " Train, rest or cut a promo: the phone rings.");
             }
 
+            // With the farewell run on the table too, the rarer business goes behind one answer.
+            var business = ContractChoice(c, name);
+            if (run != null)
+            {
+                var other = new WalkTalk { Speaker = name, Text = "What else is on your mind?" };
+                other.Add(business).Add(FinalRunChoice(c, run)).Add(Leave("Leave"));
+                business = new WalkChoice { Label = "Something else", Do = WalkDo.More, Next = other };
+            }
             var talks = new List<WalkTalk>();
             foreach (var o in c.Offers) talks.Add(new WalkTalk { Speaker = name });
-            for (int i = 0; i < talks.Count; i++) FillOffer(c, c.Offers[i], talks[i], talks.Count > 1 ? talks[(i + 1) % talks.Count] : null);
+            for (int i = 0; i < talks.Count; i++) FillOffer(c, c.Offers[i], talks[i], talks.Count > 1 ? talks[(i + 1) % talks.Count] : null, business);
             return talks[0];
         }
 
-        static void FillOffer(CareerManager c, Offer o, WalkTalk t, WalkTalk next)
+        static WalkChoice FinalRunChoice(CareerManager c, CareerAction run) => Act(c, run.Label, run.Description + " Uses the week.", run);
+
+        static WalkChoice ContractChoice(CareerManager c, string speaker) =>
+            new WalkChoice { Label = "My contract", Do = WalkDo.More, Next = Told(speaker, Standing(c)) };
+
+        /// <summary>Contract, belts, tournament, the farewell run and who is out to get you, in words.</summary>
+        static string Standing(CareerManager c)
+        {
+            var s = c.Save;
+            var k = s.Contract;
+            var said = new List<string>();
+            if (!k.Active) said.Add(s.Player.Tier == 0 ? "No contract: the backyard has none." : "No contract. You are a free agent.");
+            else
+            {
+                var pd = PresetWrestlers.Promotion(k.PromotionId);
+                said.Add("Contract with " + (pd != null ? pd.Name : k.PromotionId) + ": " + Money(k.PayPerWeek) + " a week, " + k.WeeksRemaining + " of " + Weeks(k.WeeksTotal) + " left.");
+            }
+            string Belt(string id) => s.World.Title(id)?.Name ?? id;
+            if (!string.IsNullOrEmpty(s.CurrentTitleId)) said.Add("Champion: " + Belt(s.CurrentTitleId) + ".");
+            if (!string.IsNullOrEmpty(s.CurrentTagTitleId)) said.Add("Tag champion: " + Belt(s.CurrentTagTitleId) + ".");
+            if (s.Tournament.Active) said.Add(s.Tournament.Name + ": " + s.Tournament.Wins + " won, " + s.Tournament.Losses + " lost" + (s.Tournament.InFinal ? ", and you are in the final." : "."));
+            if (s.MarkedMan.Active) said.Add("Marked man: tougher opponents for " + s.MarkedMan.MatchesRemaining + " more matches.");
+            if (s.FinalRun.Active) said.Add("The farewell run is on: " + Weeks(s.FinalRun.WeeksRemaining) + " left.");
+            return Clean(string.Join(" ", said));
+        }
+
+        /// <summary>Something told over as many boxes as it needs.</summary>
+        static WalkTalk Told(string speaker, string text)
+        {
+            var pages = Pages(text);
+            WalkTalk after = null;
+            for (int i = pages.Count - 1; i >= 0; i--)
+            {
+                var page = new WalkTalk { Speaker = speaker, Text = pages[i] };
+                if (after != null) page.Add(new WalkChoice { Label = "Go on", Do = WalkDo.More, Next = after });
+                page.Add(Leave("Leave"));
+                after = page;
+            }
+            return after;
+        }
+
+        static void FillOffer(CareerManager c, Offer o, WalkTalk t, WalkTalk next, WalkChoice business)
         {
             bool contract = o.Kind == OfferKind.Contract, hurt = !contract && c.IsInjured;
             string head = Clean(o.Headline).Replace(" (" + Weeks(o.ContractWeeks) + ")", ""), opp = Clean(o.OpponentName);
@@ -367,41 +436,143 @@ namespace Ringside.Walk
             t.Text = Clip(head, MaxText - terms.Length - 1) + "." + terms;
 
             var facts = new List<string>();
+            if (o.Earned) facts.Add("earned");
             if (!contract || opp.Length > 0)
             {
                 facts.Add("Tier " + o.DifficultyTier + " opposition");
+                if (o.IsTag) facts.Add("tag");
                 if (o.Booking == BookingKind.DreamMatch) facts.Add("dream match");
                 else if (o.Stakes == Stakes.Title) facts.Add("title match");
                 else if (o.Stakes == Stakes.Grudge) facts.Add("grudge match");
                 else if (o.Stakes != Stakes.Standard) facts.Add("tournament");
+                else facts.Add("standard stakes");
                 if (o.Stipulation == MatchStipulation.Hardcore) facts.Add("hardcore");
                 else if (o.Stipulation == MatchStipulation.IronMan) facts.Add("iron man");
                 else if (o.Stipulation != MatchStipulation.Standard) facts.Add("2 out of 3 falls");
             }
             int left = o.ExpiresWeek - c.Week;
             string expiry = left <= 1 ? "Expires this week." : "Expires in " + left + " weeks.";
-            string detail = hurt ? "Injured: bookings wait until you're healed."
-                : (facts.Count > 0 ? string.Join(", ", facts) + ". " : "") + expiry + " Uses the week.";
+            string listed = string.Join(", ", facts);
+            if (listed.Length > 0) listed = char.ToUpperInvariant(listed[0]) + listed.Substring(1) + ". ";
+            string detail = hurt ? "Injured: bookings wait until you're healed." : listed + expiry + " Uses the week.";
             t.Add(Act(c, contract ? "Sign" : "Accept", detail, CareerAction.Accept(o.Id), !hurt));
             t.Add(Act(c, "Not that one", o.IsReSign ? "Declining a re-sign means release. Uses the week." : "Turns it down. Uses the week.", CareerAction.Decline(o.Id)));
 
-            string more = Clean(o.Description);
-            if (!contract && o.Booking != BookingKind.TournamentSlot) more = (more + " " + CareerManager.ChosenBookingNote).Trim();
-            if (more.Length > 0)
+            // The rest of the card: who, where, what kind, and the small print.
+            string kind = contract ? (o.IsReSign ? "A re-signing" : "A contract") : Kind(o.Booking);
+            string more = Clean(o.PromotionName) + ", Tier " + o.Tier + " (" + TierName(o.Tier) + "). " + kind + "."
+                + (o.Earned ? " You earned this one." : "") + (o.IsSafetyNet ? " A safety net booking." : "") + " " + Clean(o.Description);
+            if (!contract && o.Booking != BookingKind.TournamentSlot) more = more.Trim() + " " + CareerManager.ChosenBookingNote;
+            var pages = Pages(more.Trim());
+            WalkTalk after = t;
+            for (int i = pages.Count - 1; i >= 0; i--)
             {
-                var pages = Pages(more);
-                WalkTalk after = t;
-                for (int i = pages.Count - 1; i >= 0; i--)
-                {
-                    var page = new WalkTalk { Speaker = t.Speaker, Text = pages[i] };
-                    page.Add(new WalkChoice { Label = i == pages.Count - 1 ? "Back to the offer" : "Go on", Do = WalkDo.More, Next = after });
-                    page.Add(Leave("Leave"));
-                    after = page;
-                }
-                t.Add(new WalkChoice { Label = "Tell me more", Do = WalkDo.More, Next = after });
+                var page = new WalkTalk { Speaker = t.Speaker, Text = pages[i] };
+                page.Add(new WalkChoice { Label = i == pages.Count - 1 ? "Back to the offer" : "Go on", Do = WalkDo.More, Next = after });
+                page.Add(Leave("Leave"));
+                after = page;
             }
+            t.Add(new WalkChoice { Label = "Tell me more", Do = WalkDo.More, Next = after });
             if (next != null) t.Add(new WalkChoice { Label = "Next offer", Do = WalkDo.More, Next = next });
+            t.Add(business);
             t.Add(Leave("Leave"));
+        }
+
+        static string Kind(BookingKind b)
+        {
+            switch (b)
+            {
+                case BookingKind.IndieSpot: return "Indie spot";
+                case BookingKind.TitleShot: return "Title shot";
+                case BookingKind.TagTitleShot: return "Tag title shot";
+                case BookingKind.TournamentSlot: return "Tournament slot";
+                case BookingKind.Grudge: return "Grudge match";
+                case BookingKind.OldRivalRematch: return "Old rival rematch";
+                case BookingKind.ProveItTitleShot: return "Prove-it title shot";
+                case BookingKind.LegendReturns: return "A legend returns";
+                case BookingKind.DreamMatch: return "Dream match";
+                default: return "Booking";
+            }
+        }
+
+        static readonly string[] TierNames = { "Backyard", "Regional Indies", "Mid-size Promotion", "Big Promotion" };
+
+        static string TierName(int tier) => TierNames[Math.Max(0, Math.Min(TierNames.Length - 1, tier))];
+
+        // ------------------------------------------------------------------ locker room: the TV and the calendar
+
+        static WalkTalk TvTalk(CareerManager c)
+        {
+            var w = c.Save.World;
+            string headline = w.Marquee?.Headline;
+            if (string.IsNullOrEmpty(headline) && w.News.Count > 0) headline = w.News[w.News.Count - 1].Headline;
+            var t = new WalkTalk { Text = string.IsNullOrEmpty(headline) ? "A man selling knives. No wrestling news yet." : Clip(Clean(headline), MaxText) };
+            t.Add(new WalkChoice { Label = "The news", Do = WalkDo.OpenPage, Page = WalkPage.World, Detail = "Companies, champions, the rival, headlines." });
+            var matches = c.Save.MatchHistory;
+            var last = matches.Count > 0 ? matches[matches.Count - 1] : null;
+            t.Add(new WalkChoice
+            {
+                Label = "Your last match", Do = WalkDo.WatchTape, Enabled = last != null,
+                Detail = last == null ? "No tape yet. Wrestle somebody first."
+                    : Clip((last.Won ? "Won" : "Lost") + " against " + Clean(last.OpponentName) + ". The highlights again.", MaxText),
+            });
+            return t.Add(Leave("Switch it off"));
+        }
+
+        /// <summary>What is worth remembering about a week, most important first.</summary>
+        static readonly string[] BigEntries =
+        {
+            "TITLE_WIN", "TITLE_LOSS", "TIER_UP", "TIER_DOWN", "FALL", "FALL_WARNING", "RELEASE", "INJURY", "TOURNAMENT_WIN", "GRADUATION",
+            "SIGN", "GOAL_DONE", "SEASON_MET", "SEASON_MISSED", "TITLE_DEFENSE", "WARNING", "RECOVERED", "MATCH", "REHAB", "REST",
+        };
+
+        static WalkTalk CalendarTalk(CareerManager c)
+        {
+            var s = c.Save;
+            string text = "Week " + c.Week + ".";
+
+            CalendarEventDef show = null;
+            int away = int.MaxValue;
+            var pd = PresetWrestlers.Promotion(s.HomePromotionId);
+            if (pd?.Calendar != null)
+                foreach (var e in pd.Calendar)
+                {
+                    int n = World.Calendar.WeeksUntil(e, c.Week);
+                    if (n < away) { show = e; away = n; }
+                }
+            string ahead = show == null ? "" : " Next big show: " + Clean(show.Name) + (away == 0 ? ", this week." : " in " + Weeks(away) + ".");
+
+            CareerLogEntry big = null;
+            int rank = BigEntries.Length;
+            for (int i = s.History.Count - 1; i >= 0 && s.History[i].Week >= c.Week - 1; i--)
+            {
+                if (s.History[i].Week != c.Week - 1) continue;
+                int r = Array.IndexOf(BigEntries, s.History[i].Type);
+                if (r >= 0 && r < rank) { big = s.History[i]; rank = r; }
+            }
+            if (big != null && big.Detail.Length > 0)
+            {
+                string last = Clip(Clean(big.Detail), MaxText - text.Length - ahead.Length - 13);
+                text += " Last week: " + last + (".!?".IndexOf(last[last.Length - 1]) < 0 ? "." : "");
+            }
+            if (text.Length + ahead.Length <= MaxText) text += ahead;
+            if (big == null && ahead.Length == 0) text += " Nothing circled.";
+
+            string why = c.PendingFall != null ? "Something has to be faced first." : c.PendingMatch != null ? "A match is booked. That comes first." : null;
+            var t = new WalkTalk { Text = Clip(text, MaxText) };
+            t.Add(new WalkChoice
+            {
+                Label = "Let the week go by", Do = WalkDo.QuickWeek, Enabled = why == null,
+                Detail = why ?? "A sensible move is picked for you. Any match happens off-screen.",
+            });
+            foreach (int weeks in Balance.UiSkipWeekChoices)
+                t.Add(new WalkChoice
+                {
+                    Label = "Take " + weeks + " weeks off", Do = WalkDo.SkipTime, Weeks = weeks, Enabled = why == null,
+                    Detail = why ?? "No matches, wear recovers, the world keeps turning.",
+                });
+            t.Add(new WalkChoice { Label = "Look back", Do = WalkDo.OpenPage, Page = WalkPage.History, Detail = "Matches, timeline, record, rivalries, Hall of Fame." });
+            return t.Add(Leave("Leave it"));
         }
 
         // ------------------------------------------------------------------ choices and words
