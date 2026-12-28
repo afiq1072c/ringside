@@ -110,8 +110,12 @@ namespace Ringside.Career
             var notes = StoryNotes.After(last.Value, _s.Player.Name);
             if (notes.Count == 0) return null;
             int every = last.Value == StoryChapter.PhoneCall ? Balance.StoryNoteEveryCountdown : Balance.StoryNoteEveryWeeks, i = since / every;
-            isNew = since % every == 0 && i < notes.Count;
-            return notes[System.Math.Min(i, notes.Count - 1)];
+            if (i < notes.Count) { isNew = since % every == 0; return notes[i]; }
+            // A chapter can wait a long time for the next company: small things, further apart, until it moves on.
+            int late = since - notes.Count * every;
+            isNew = late % Balance.StoryNoteEveryLate == 0;
+            var wait = StoryNotes.Waiting(_s.Player.Name);
+            return wait[late / Balance.StoryNoteEveryLate % wait.Count];
         }
 
         /// <summary>What the story puts at ringside in this match, or null (abroad, in the dojo, before the first chapter).</summary>

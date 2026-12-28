@@ -162,6 +162,8 @@ namespace Ringside.Sim
         public MatchStipulation Stipulation = MatchStipulation.Standard;
         public int RivalryMeter;               // 0..100
         public bool HasHistory;                // past meetings or rivalry (chemistry bonus)
+        /// <summary>Hype of an ordinary booking with something riding on it (0 = a plain show).</summary>
+        public double Occasion;
         public bool CareerMomentFlag;          // first title shot, comeback, final match, tier debut, rival returns
         public string CareerMomentLabel = "";
         public int Seed;

@@ -18,6 +18,9 @@ namespace Ringside.Quality
         // In-match performance (0..3.0)
         public double InternalLogic, Shape, CrowdInvestment, FinishPayoff, Novelty;
         public double Performance;
+        /// <summary>Better than its billing (0..1.2): a story, a surprise or a fine match where nobody expected one.</summary>
+        public double Beyond;
+        public bool StoleTheShow => Beyond >= Balance.StoleTheShow;
         public double Stars;         // raw, clamped 1..5
         public double DisplayStars;  // rounded to nearest 0.5
         public string Notes = "";    // human-readable reasons (callback, squash, etc.) for tuning logs

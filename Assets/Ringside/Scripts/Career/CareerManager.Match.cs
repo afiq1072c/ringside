@@ -376,6 +376,8 @@ namespace Ringside.Career
             if (_s.PostInjuryReturn) _s.PostInjuryReturn = false;
             pm.Config.CareerMomentFlag = !string.IsNullOrEmpty(pm.CareerMomentLabel);
             pm.Config.CareerMomentLabel = pm.CareerMomentLabel;
+            if (pm.Stakes == Stakes.Standard && !string.IsNullOrEmpty(pm.Label) && pm.Label != "Weekly show" && !pm.IsTutorialMatch)
+                pm.Config.Occasion = pm.Label == Balance.LabelContender ? Balance.HypeContender : Balance.HypeOccasion;
             pm.AvgPopularity = (_s.Player.TierPopularity[_s.Player.Tier] + pm.OpponentPopularity) / 2.0;
             pm.Hype = MatchQualityScorer.ComputeHype(pm.Config, pm.AvgPopularity) ?? new HypeReport();
         }
@@ -529,7 +531,7 @@ namespace Ringside.Career
             {
                 Index = _s.MatchHistory.Count, Week = _s.Week, Tier = pm.Tier, PromotionId = pm.PromotionId, OpponentName = pm.OpponentName, OpponentId = pm.OpponentId,
                 Kind = pm.Kind, Stakes = pm.Stakes, Label = pm.Label, Won = won, Stars = stars, DisplayStars = q.DisplayStars, Seed = pm.Config.Seed,
-                Finish = result.FinishType, FinishName = result.FinishName ?? "", Story = result.Story, Ticks = result.Ticks, Config = pm.Config, Tutorial = pm.IsTutorialMatch, PlayerName = p.Name,
+                Finish = result.FinishType, FinishName = result.FinishName ?? "", Story = result.Story, Ticks = result.Ticks, Config = pm.Config, Tutorial = pm.IsTutorialMatch, PlayerName = p.Name, StoleTheShow = q.StoleTheShow,
                 HasPlayerLook = true, PlayerLook = (p.Look ?? new LookChoice()).Copy(), PlayerLookVariant = p.LookVariant,
             };
             if (result.Events != null && result.Events.Count > 0)
@@ -590,6 +592,12 @@ namespace Ringside.Career
 
             Log("MATCH", (won ? "W" : "L") + " vs " + pm.OpponentName + (pm.IsTag ? " (tag w/ " + pm.PartnerName + ")" : "") + " | " + pm.Label + " | " + StarText(stars)
                 + (string.IsNullOrEmpty(pm.CareerMomentLabel) ? "" : " | moment: " + pm.CareerMomentLabel) + (pm.IsMarkedManMatch ? " | marked man" : ""));
+
+            if (q.StoleTheShow)
+            {
+                AddConfidence(Balance.ConfidenceStoleTheShow);
+                Log("SHOW_STOLEN", p.Name + " and " + pm.OpponentName + " stole the show. Nobody came to see them, and nobody talked about anything else after.");
+            }
 
             if (!pm.IsTag && opp != null && !learning) UpdateRivalry(opp, pm, rec, won, stars);
             if (pm.IsTitleMatch) ResolveTitle(pm, rec, won, stars);
