@@ -53,7 +53,7 @@ namespace Ringside.Walk
             PlateTree(c, weights + 88, s);
             MedicineBalls(c, spar - 76, s);
             if (s.Home) HomeRing(c, ropes); else Ring(c, ropes, s);
-            CoachCorner(c, coach, s);
+            CoachCorner(c, coach, s, own.School == 0);
             if (own.School == 0) HeavyBag(c, door - 66, s);
             Doorway(c, door, "LOCKER ROOM", Rgba.Hex(0x7A3A2E), s);
             WaterStand(c, door + 70, s);
@@ -322,8 +322,11 @@ namespace Ringside.Walk
             c.FillRect(x + 8, y + 50, 50, 4, Ink);
         }
 
-        static void CoachCorner(PixelCanvas c, int x, Style s)
+        static void CoachCorner(PixelCanvas c, int x, Style s, bool stool)
         {
+            // chalk bucket
+            Box(c, x - 46, 202, 22, 20, Steel); Oval(c, x - 35, 201, 9, 3, Paper);
+            if (!stool) return; // it would stand in the way to the school
             // the stool, a bucket under it and a stopwatch on the seat
             int sx = x + 46;
             Shadow(c, sx, 222, 22);
@@ -331,8 +334,6 @@ namespace Ringside.Walk
             c.FillRect(sx - 12, 204, 25, 3, Steel.Shade(0.6f));
             Box(c, sx - 17, 172, 36, 9, s.Fine ? s.Stripe : Rgba.Hex(0x8A3A30));
             Towel(c, sx + 3, 170, 28, Paper);
-            // chalk bucket
-            Box(c, x - 46, 202, 22, 20, Steel); Oval(c, x - 35, 201, 9, 3, Paper);
         }
 
         static void HeavyBag(PixelCanvas c, int x, Style s)

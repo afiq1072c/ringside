@@ -316,7 +316,7 @@ namespace Ringside.UI
             {
                 // From the far side, or half in front of them: first walk to where you'd stand to talk.
                 if (Mathf.Abs(_state.X - spot.X) > 6f) { _state.WalkTo(spot.X); _clickSpot = spot; return; }
-                _state.Face(true);
+                _state.Face(spot);
             }
             var talk = IsShowNight ? WalkTalks.ShowNight(C, _night, spot.PersonId) : WalkTalks.For(C, spot);
             if (talk == null) return;
@@ -375,7 +375,13 @@ namespace Ringside.UI
             RefreshHud();
             if (big) { UiSound.Play(UiSfx.Fanfare, 0.6f); Flash(); }
             if (_picture?.panel != null)
-                Motion.Floater(App.Router.FxLayer, _picture.LocalToWorld(ToPanel(_state.X, WalkRooms.FeetY - OverHead)), "-" + UiFormat.Money(had - C.Player.Money), UiKit.Yellow, big ? 34 : 24);
+            {
+                // Behind the shoulder: the picture is lifted while people talk, so over the head is off the screen.
+                var at = ToPanel(_state.X + (_state.FacingRight ? -80f : 80f), WalkRooms.FeetY - 110);
+                at.x = Mathf.Clamp(at.x, 140f, Mathf.Max(140f, _picture.layout.width - 140f));
+                at.y = Mathf.Max(at.y, 120f);
+                Motion.Floater(App.Router.FxLayer, _picture.LocalToWorld(at), "-" + UiFormat.Money(had - C.Player.Money), UiKit.Yellow, big ? 34 : 24);
+            }
             var said = WalkTalks.Paid(C, choice, box.Speaker);
             box.Say(said, Head(said, spot));
         }

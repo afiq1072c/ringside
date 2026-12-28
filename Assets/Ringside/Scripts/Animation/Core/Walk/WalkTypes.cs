@@ -51,6 +51,8 @@ namespace Ringside.Walk
         /// <summary>Small steps back from the walking line (0 = on it; people stand 6 to 10 px higher on the floor).</summary>
         public int Back = 7;
         public bool FacesRight;
+        /// <summary>Stands to the left of their spot, not to the right of it: there is something to see on that side.</summary>
+        public bool OnTheLeft;
         public string Pose = "idle";
         public PixelOutfit Outfit = PixelOutfit.Gear;
         /// <summary>For the look: the archetype of the wrestler. The screen turns name and archetype into <see cref="Look"/>.</summary>
