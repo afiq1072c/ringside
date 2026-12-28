@@ -23,11 +23,14 @@ namespace Ringside.Walk
         public bool Injured;
         /// <summary>Things stuck up in the locker door since the first night, up to <see cref="MaxPictures"/>.</summary>
         public int Pictures;
+        /// <summary>The big things bought: equipment in the gym, an ice bath by the physio, a robe and the lights to wear it in.</summary>
+        public bool GymKit, IceBath, Entrance;
 
         public bool EmptyCase => Belt == 0 && Cups == 0 && !FiveStars && !HundredMatches && !OldFriend;
 
         int Key => Belt | SecondBelt << 3 | Cups << 6 | Pictures << 9 | Bit(BeltIsTag, 12) | Bit(SecondIsTag, 13) | Bit(FiveStars, 14)
-            | Bit(HundredMatches, 15) | Bit(OldFriend, 16) | Bit(Champion, 17) | Bit(TagChampion, 18) | Bit(Injured, 19);
+            | Bit(HundredMatches, 15) | Bit(OldFriend, 16) | Bit(Champion, 17) | Bit(TagChampion, 18) | Bit(Injured, 19)
+            | Bit(GymKit, 20) | Bit(IceBath, 21) | Bit(Entrance, 22);
         static int Bit(bool on, int at) => on ? 1 << at : 0;
 
         public bool Equals(WalkKeepsakes o) => Key == o.Key;

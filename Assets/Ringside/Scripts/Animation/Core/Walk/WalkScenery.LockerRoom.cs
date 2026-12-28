@@ -42,7 +42,7 @@ namespace Ringside.Walk
             {
                 Laundry(c, stand[0] - 32, mirror - 40);
                 BoxShelves(c, mirror + 40, stand[2] + 118);
-                Boiler(c, stand[2] + 156);
+                if (!own.IceBath) Boiler(c, stand[2] + 156);
                 CellarWindow(c, calendar - 104);
             }
             else
@@ -53,6 +53,7 @@ namespace Ringside.Walk
             BulbMirror(c, mirror, s);
             BootRack(c, mirror, s);
             OwnLocker(c, locker, s, own);
+            if (own.IceBath) IceBath(c, stand[2] + 172);
 
             // ---- the TV and the physio's side (the physio stands right of the spot, so the table keeps left)
             WallTv(c, tv, s);
@@ -99,7 +100,7 @@ namespace Ringside.Walk
             c.FillRect(x - Half + 8, 68, 2 * Half - 16, 4, paint.Shade(0.8f));
             Box(c, x - 20, 56, 24, 13, Paper); c.FillRect(x - 18, 62, 20, 2, Red);
             Box(c, x + 8, 54, 13, 15, gold.Shade(0.8f));
-            Jacket(c, x - 18, 76, s.Stripe.Shade(s.Shabby ? 0.65f : 0.95f));
+            if (own.Entrance) Robe(c, x - 18, 76); else Jacket(c, x - 18, 76, s.Stripe.Shade(s.Shabby ? 0.65f : 0.95f));
             Towel(c, x + 13, 76, 50, Paper.Shade(0.9f));
             // the belts of a champion
             if (own.Champion) LockerBelt(c, x, own.TagChampion ? 141 : 147, s, Rgba.Hex(0x1C1826));

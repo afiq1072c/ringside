@@ -17,6 +17,14 @@ namespace PixelPreview
             foreach (var place in new[] { WalkPlace.LockerRoom, WalkPlace.Office })
                 foreach (int tier in new[] { 0, 3 })
                     Png.Save(WalkScenery.Room(place, tier, own).Crop(place == WalkPlace.Office ? 160 : 90, 0, 300, WalkRooms.Height), Path.Combine(outDir, $"own_{place}_{tier}.png"));
+            var bought = new WalkKeepsakes { Pictures = 2, Belt = 2, GymKit = true, IceBath = true, Entrance = true };
+            foreach (int tier in new[] { 0, 1, 2, 3 })
+                foreach (var (place, x) in new[] { (WalkPlace.Gym, 60), (WalkPlace.Gym, 370), (WalkPlace.LockerRoom, 60), (WalkPlace.LockerRoom, 690), (WalkPlace.Corridor, 960) })
+                {
+                    var view = WalkScenery.Room(place, tier, bought).Crop(x, 0, WalkRooms.ViewWidth, WalkRooms.Height);
+                    view.Draw(man, WalkRooms.ViewWidth / 2 - man.OriginX - 60, WalkRooms.FeetY - man.OriginY);
+                    Png.Save(view, Path.Combine(outDir, $"bought_{tier}_{place}_{x}.png"));
+                }
             foreach (WalkPlace place in Enum.GetValues(typeof(WalkPlace)))
             {
                 var room = WalkRooms.Get(place);

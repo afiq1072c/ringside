@@ -9,7 +9,7 @@ namespace Ringside.Walk
         /// The walk to the ring: cinder block and pipes, flight cases and cables, the fight poster, the gorilla position
         /// with its monitors, and the black curtain with the arena's colours coming round it.
         /// </summary>
-        static void Corridor(PixelCanvas c, WalkRoom room, Style s)
+        static void Corridor(PixelCanvas c, WalkRoom room, Style s, WalkKeepsakes own)
         {
             var rng = new Random(31);
             int poster = 0, curtain = 0;
@@ -44,6 +44,7 @@ namespace Ringside.Walk
             foreach (int x in s.Fine ? new[] { 120, 370, 540, 720, 920, 1080 } : new[] { 120, 440, 760, 1040 })
                 if (s.Shabby) Pendant(c, x + 26, 30, s); else Tube(c, x, 32);
             ArenaSpill(c, curtain, s);
+            if (own.Entrance) EntranceLights(c, curtain);
         }
 
         static void CinderWall(PixelCanvas c, Style s, Random rng)

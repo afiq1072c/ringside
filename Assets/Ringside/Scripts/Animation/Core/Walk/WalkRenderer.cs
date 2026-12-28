@@ -40,12 +40,10 @@ namespace Ringside.Walk
         {
             var c = into ?? new PixelCanvas(WalkRooms.ViewWidth, WalkRooms.Height);
             var place = s.Room.Place;
-            // only two rooms show them; the others need no new paint
-            var own = place == WalkPlace.LockerRoom || place == WalkPlace.Office ? Own : default;
-            if (!_rooms.TryGetValue((place, tier, own), out var set))
+            if (!_rooms.TryGetValue((place, tier, Own), out var set))
             {
                 if (_rooms.Count > 3) _rooms.Clear(); // each room is a few MB of pixels
-                _rooms[(place, tier, own)] = set = (WalkScenery.Room(place, tier, own), WalkScenery.Foreground(place, tier));
+                _rooms[(place, tier, Own)] = set = (WalkScenery.Room(place, tier, Own), WalkScenery.Foreground(place, tier));
             }
             int cam = s.CameraX;
             for (int y = 0; y < c.Height; y++)

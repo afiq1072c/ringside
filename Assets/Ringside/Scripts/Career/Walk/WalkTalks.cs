@@ -268,6 +268,7 @@ namespace Ringside.Walk
             });
             var pupil = c.GetAvailableActions().Find(a => a.Type == CareerActionType.TakeProtege);
             if (pupil != null) t.Add(Act(c, "Take a protégé", pupil.Description + " Uses the week.", pupil));
+            AddOffer(c, t, "The coach", Purchase.GymKit);
             return t.Add(Leave("Not now"));
         }
 
@@ -313,7 +314,7 @@ namespace Ringside.Walk
             {
                 bool rest = kind == CareerActionType.Rest;
                 var a = actions.Find(x => x.Type == kind);
-                int after = Math.Max(0, p.Wear - (rest ? Balance.RestWearRecovery : Balance.RehabWearRecovery));
+                int after = Math.Max(0, p.Wear - (rest ? Balance.RestWearRecovery + (c.Owns(Purchase.IceBath) ? Balance.IceBathRestBonus : 0) : Balance.RehabWearRecovery));
                 t.Add(Act(c, rest ? "Rest" : "Rehab", (a?.Description ?? "Not right now.") + " Wear " + p.Wear + " -> " + after + ".",
                     rest ? CareerAction.Rest() : CareerAction.Rehab(), a != null));
             }
@@ -339,7 +340,29 @@ namespace Ringside.Walk
                 Detail = why ?? Money(c.PhysioCost) + ". Wear " + wear + " -> " + Math.Max(0, wear - Balance.PhysioWearRelief)
                     + ". Again in " + Weeks(Balance.PhysioEveryWeeks) + ". No week used.",
             });
+            AddOffer(c, t, "The physio", Purchase.IceBath);
             return t.Add(Leave("Not now"));
+        }
+
+        // ------------------------------------------------------------------ the big things to buy
+
+        /// <summary>Nobody brings up a price that is a dream away: from a third of it on, they do.</summary>
+        static bool ForSale(CareerManager c, Purchase what) => !c.Owns(what) && c.Player.Money * 3 >= c.PurchaseCost(what);
+
+        static void AddOffer(CareerManager c, WalkTalk t, string speaker, Purchase what)
+        {
+            if (!ForSale(c, what)) return;
+            string cost = Money(c.PurchaseCost(what)), effect = c.PurchaseEffect(what);
+            string label = what == Purchase.GymKit ? "New gym equipment" : what == Purchase.IceBath ? "An ice bath" : "A proper entrance";
+            string pitch = what == Purchase.GymKit ? "A real power rack, plates that match, and a sign on the wall. This place would finally look like you mean it."
+                : what == Purchase.IceBath ? "A steel tub, a chiller and a lot of ice. You will hate every minute in it, and you will wake up new."
+                : "A gold robe, two towers of lamps and all the smoke the fire marshal allows. People pay to see somebody arrive.";
+            var ask = new WalkTalk { Speaker = speaker, Text = pitch };
+            string why = c.Player.Money < c.PurchaseCost(what) ? "Costs " + cost + ". You have " + Money(c.Player.Money) + "." : !c.CanBuy(what) ? "Not right now." : null;
+            ask.Add(new WalkChoice { Label = "Buy it", Do = WalkDo.Buy, Buys = what, Enabled = why == null, Detail = why ?? cost + ". " + effect + " No week used." });
+            ask.Add(Leave("Not now"));
+            ask.Default = 1; // a lot of money: never on a careless press
+            t.Add(new WalkChoice { Label = label, Do = WalkDo.More, Next = ask, Detail = cost + ". " + effect });
         }
 
         static bool TakesBookings(CareerManager c) => !c.IsYoungLion && !c.IsOnExcursion;
@@ -358,6 +381,7 @@ namespace Ringside.Walk
             {
                 var t = new WalkTalk { Speaker = name, Text = Clip(text, MaxText) }.Add(ContractChoice(c, name));
                 if (run != null) t.Add(FinalRunChoice(c, run));
+                AddOffer(c, t, name, Purchase.Entrance);
                 t.Default = t.Choices.Count;
                 return t.Add(Leave("Leave"));
             }
@@ -373,12 +397,15 @@ namespace Ringside.Walk
                 return Say(standing + " Train, rest or cut a promo: the phone rings.");
             }
 
-            // With the farewell run on the table too, the rarer business goes behind one answer.
+            // With the farewell run or the entrance on the table too, the rarer business goes behind one answer.
             var business = ContractChoice(c, name);
-            if (run != null)
+            if (run != null || ForSale(c, Purchase.Entrance))
             {
                 var other = new WalkTalk { Speaker = name, Text = "What else is on your mind?" };
-                other.Add(business).Add(FinalRunChoice(c, run)).Add(Leave("Leave"));
+                other.Add(business);
+                if (run != null) other.Add(FinalRunChoice(c, run));
+                AddOffer(c, other, name, Purchase.Entrance);
+                other.Add(Leave("Leave"));
                 business = new WalkChoice { Label = "Something else", Do = WalkDo.More, Next = other };
             }
             var talks = new List<WalkTalk>();

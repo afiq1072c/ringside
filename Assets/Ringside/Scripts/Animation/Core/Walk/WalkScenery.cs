@@ -24,10 +24,10 @@ namespace Ringside.Walk
             var s = new Style(tier);
             switch (place)
             {
-                case WalkPlace.Gym: Gym(c, room, s); break;
+                case WalkPlace.Gym: Gym(c, room, s, own); break;
                 case WalkPlace.LockerRoom: LockerRoom(c, room, s, own); break;
                 case WalkPlace.Office: Office(c, room, s, own); break;
-                default: if (tier <= 0) Yard(c, room, s); else Corridor(c, room, s); break;
+                default: if (tier <= 0) Yard(c, room, s, own); else Corridor(c, room, s, own); break;
             }
             return c;
         }

@@ -322,6 +322,33 @@ namespace Ringside.Tests.Career
             }
         }
 
+        [TestCase(Purchase.GymKit, WalkPlace.Gym)]
+        [TestCase(Purchase.IceBath, WalkPlace.LockerRoom)]
+        [TestCase(Purchase.Entrance, WalkPlace.Corridor)]
+        public void BigThings_AreOfferedWhenTheMoneyIsNear_AndStandInTheRoomOnceBought(Purchase what, WalkPlace place)
+        {
+            var c = CareerManager.NewCareer(CareerTestUtil.Options(3));
+            int cost = c.PurchaseCost(what);
+            string who = what == Purchase.GymKit ? "coach" : what == Purchase.IceBath ? "physio" : "promoter";
+            WalkChoice Offered() => Everything(c)[who].SelectMany(t => t.Choices).FirstOrDefault(x => x.Do == WalkDo.Buy && x.Buys == what);
+
+            c.Player.Money = cost / 3 - 10;
+            Assert.That(Offered(), Is.Null);
+            c.Player.Money = cost - 1;
+            Assert.That(Offered().Enabled, Is.False);
+            c.Player.Money = cost;
+            Assert.That(Offered().Enabled, Is.True);
+            CheckBoxes(c, what.ToString());
+
+            int week = c.Week;
+            Assert.That(c.Buy(what), Is.True);
+            Assert.That(c.Week, Is.EqualTo(week));
+            Assert.That(Offered(), Is.Null);
+            var own = WalkTalks.Keepsakes(c);
+            Assert.That(what == Purchase.GymKit ? own.GymKit : what == Purchase.IceBath ? own.IceBath : own.Entrance, Is.True);
+            Assert.That(WalkScenery.Room(place, 1, own).Pixels.SequenceEqual(WalkScenery.Room(place, 1).Pixels), Is.False);
+        }
+
         [Test]
         public void Keepsakes_AreOnlyWhatThisWrestlerWon()
         {
