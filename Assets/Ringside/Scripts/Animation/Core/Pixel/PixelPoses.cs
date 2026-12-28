@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Ringside.Sim;
 
 namespace Ringside.Animation.Pixel
 {
@@ -154,6 +155,27 @@ namespace Ringside.Animation.Pixel
         /// <summary>4-frame walk cycle (contact, passing, contact, passing): the frame after <paramref name="framesWalked"/> walking frames.</summary>
         public static string WalkFrame(long framesWalked) =>
             WalkCycle[(int)((Math.Max(0, framesWalked) / Math.Max(1, Balance.PixelWalkStepFrames)) % WalkCycle.Length)];
+
+        /// <summary>
+        /// A body that has been worked on shows it: he holds the arm, the back or the neck while he stands, and limps on a bad leg.
+        /// Side views only; any other sprite is returned as it is.
+        /// </summary>
+        public static string Nursing(string sprite, BodyPart part, long walkFrames, long heldFrames)
+        {
+            if (part == BodyPart.None || sprite == null) return sprite;
+            if (sprite.StartsWith("walk-", StringComparison.Ordinal))
+                return part == BodyPart.Leg ? PixelPosesExtra.LimpCycle[(int)(walkFrames / Math.Max(1.0, Balance.PixelWalkStepFrames * Balance.LimpStepFactor)) % 4] : sprite;
+            if (sprite != PoseNames.Idle && sprite != IdleB) return sprite;
+            if (heldFrames % (Balance.HurtHoldFrames + Balance.HurtRestFrames) >= Balance.HurtHoldFrames) return sprite;
+            bool b = heldFrames / Balance.HurtSwapFrames % 2 == 1;
+            switch (part)
+            {
+                case BodyPart.Arm: return b ? PixelPosesExtra.HurtArmB : PixelPosesExtra.HurtArm;
+                case BodyPart.Leg: return b ? PixelPosesExtra.HurtLegB : PixelPosesExtra.HurtLeg;
+                case BodyPart.Back: return b ? PixelPosesExtra.HurtBackHoldB : PixelPosesExtra.HurtBackHold;
+                default: return b ? PixelPosesExtra.HurtNeckB : PixelPosesExtra.HurtNeck;
+            }
+        }
 
         /// <summary>
         /// Secondary motion on a HELD pose: idle shifts its weight (2-frame pixel shift), a held hit-react

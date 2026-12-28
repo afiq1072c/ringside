@@ -26,10 +26,58 @@ namespace Ringside.Presentation
 
         void AmbushCall(MatchEvent e)
         {
-            _hud.Banner("ATTACKED AT THE BELL!", View(e.Actor)?.W?.Name + " doesn't wait", SurpriseRed, Real(1.5f));
+            _hud.Banner("ATTACKED BEFORE THE BELL!", View(e.Actor)?.W?.Name + " doesn't wait", SurpriseRed, Real(1.5f));
             _audio.Pop(1f);
             _audio.Roar(0.8f);
             _arena.Pop(1f);
+        }
+
+        /// <summary>
+        /// The attack before the bell: one man is still playing to the crowd with his back turned when the other runs across the
+        /// ring and clubs him down, and keeps on him. Only then does the bell ring, with the fight already on.
+        /// </summary>
+        IEnumerator AmbushSequence(MatchEvent e)
+        {
+            var atk = View(e.Actor); var def = View(e.Target);
+            if (atk == null || def == null) yield break;
+            _scripted = true;
+            _hud.HideCaption();
+            float ax = Sx(atk.Anim), dx = Sx(def.Anim), y = Sy(def.Anim);
+            int dir = dx >= ax ? 1 : -1; // the way the attacker runs
+            float hit = dx - dir * Balance.AmbushReachPx;
+            var run = new PixelPath(ax, Sy(atk.Anim)).Hold(Balance.AmbushTauntFrames, PoseNames.Ready).Face(dir);
+            int frames = Mathf.Max(Balance.AmbushStrideFrames, Mathf.RoundToInt(Mathf.Abs(hit - ax) / Balance.AmbushRunPxPerFrame)), strides = Mathf.Max(1, Mathf.RoundToInt(frames / (float)Balance.AmbushStrideFrames));
+            for (int i = 1; i <= strides; i++)
+                run.To(Mathf.Lerp(ax, hit, i / (float)strides), Mathf.Lerp(Sy(atk.Anim), y, i / (float)strides), Balance.AmbushStrideFrames, i % 2 == 1 ? PixelPosesExtra.AmbushRunA : PixelPosesExtra.AmbushRunB);
+            run.Hold(Balance.AmbushRaiseFrames, PixelPosesExtra.AmbushRaise);
+            var unaware = new PixelPath(dx, y).Hold(run.TotalFrames + 30, PoseNames.Taunt).Face(dir); // his back to it
+            StartPath(def, unaware, idlePose: true);
+            StartPath(atk, run, idlePose: true);
+            SetShot(FightShot.Medium);
+            _audio.Gasp();
+            yield return WaitPaths(atk);
+            float down = dx;
+            for (int blow = 0; blow < Balance.AmbushBlows && !_skipRequested; blow++)
+            {
+                float ax2 = Sx(atk.Anim), slid = down + (blow == 0 ? dir * Balance.AmbushSlidePx : 0);
+                var club = new PixelPath(ax2, y).To(slid - dir * Balance.AmbushReachPx, y, Balance.AmbushStrikeFrames, PixelPosesExtra.AmbushStrike).Face(dir);
+                if (blow < Balance.AmbushBlows - 1) club.Hold(Balance.AmbushRaiseFrames * 2, PixelPosesExtra.AmbushRaise);
+                var fall = new PixelPath(down, y);
+                if (blow == 0) fall.To(slid, y, Balance.AmbushStrikeFrames, PixelPosesExtra.HurtBack).Face(dir);
+                fall.Hold(club.TotalFrames, blow % 2 == 0 ? PixelPosesExtra.AmbushDown : PixelPosesExtra.AmbushDownB).Face(dir);
+                StartPath(atk, club, idlePose: true); StartPath(def, fall, idlePose: true);
+                _audio.Impact(blow == 0);
+                _pfx?.Spawn(blow == 0 ? PixelFxKind.BigSpark : PixelFxKind.Spark, def.Anim.ChestPosition);
+                if (blow == 0) AmbushCall(e);
+                down = slid;
+                yield return WaitPaths(atk);
+            }
+            // The bell, with one of them on his knees: he gets up into the first move of the match.
+            if (!_bellRung) { _bellRung = true; _audio.RingBell(); }
+            StartPath(def, new PixelPath(Sx(def.Anim), y).Hold(Balance.AmbushRiseFrames, PixelPosesExtra.Kneel), idlePose: true);
+            StartPath(atk, new PixelPath(Sx(atk.Anim), y).Hold(Balance.AmbushRiseFrames, PoseNames.Ready).Face(dir), idlePose: true);
+            yield return WaitPaths(atk, def);
+            _scripted = false;
         }
 
         /// <summary>Both landed. The attacker goes down too, and the referee counts over the pair of them.</summary>

@@ -63,6 +63,19 @@ namespace Ringside.Animation
         static readonly HashSet<string> DownTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             { "Diving Elbow Drop", "Diving Splash", "Moonsault", "Elbow Drop", "Leg Drop", "Stomp", "Knee Drop" };
 
+        /// <summary>The part of the body a move goes for, as it looks (None = all of him).</summary>
+        public static BodyPart Works(string sequence)
+        {
+            switch (sequence)
+            {
+                case "Leg Lock": case "Sharpshooter": case "Knee Drop": return BodyPart.Leg;
+                case "Armbar": case "Wristlock": case "Arm Wringer": case "Arm Drag": return BodyPart.Arm;
+                case "Boston Crab": case "Back Suplex": case "German Suplex": case "Back Body Drop": case "Vertical Suplex": case "Snap Suplex": case "Belly to Belly": case "Spinebuster": return BodyPart.Back;
+                case "Sleeper": case "Crossface": case "Side Headlock": case "Headlock Takeover": case "Neckbreaker": case "DDT": case "Piledriver": return BodyPart.Neck;
+                default: return BodyPart.None;
+            }
+        }
+
         /// <summary>The move lands on a defender lying on the mat (the presentation puts him down first).</summary>
         public static bool TargetDown(string sequence) => sequence != null && DownTargets.Contains(sequence);
 
@@ -340,6 +353,7 @@ namespace Ringside.Animation
             Move("Boston Crab", SellHold, "ready 2", "crab 5", "crab 1 !", "crab 14", "crab-b 10", "crab-reach 10", "crab-b 10", "recover 8", "idle 1");
             Move("Sharpshooter", SellHold, "ready 2", "crab-b 5", "crab-b 1 !", "crab-b 14", "crab-reach 10", "crab-b 12", "crab 10", "recover 8", "idle 1");
             Move("Sleeper", SellHold, "ready 2", "headlock 5 >0.2", "sleeper 1 !", "sleeper 18", "sleeper-reach 18 >0.03", "sleeper 12", "get-up 8", "idle 1");
+            Move("Leg Lock", SellHold, "ready 2", "kneel 5", "leg-hold 1 !", "leg-hold 14", "leg-hold-b 12", "leg-hold 12", "leg-hold-b 12", "kneel 6", "get-up 6", "idle 1");
             Move("Crossface", SellHold, "ready 2", "kneel 5", "crossface 1 !", "crossface 12", "crossface-b 10", "crossface-reach 10", "crossface-b 10", "kneel 6", "get-up 6", "idle 1");
             Move("Submission Takedown", SellHold, "ready 2", "headlock 8 >0.3", "kneel 6", "crossface 1 !", "crossface 14", "crossface-b 12", "crossface 12", "crossface-b 12", "kneel 6", "get-up 8", "idle 1");
 

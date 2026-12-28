@@ -47,7 +47,7 @@ namespace Ringside.Presentation
         IEnumerator SubmissionScene(WrestlerView winner, WrestlerView loser, bool tap)
         {
             _scripted = true;
-            SetShot(FightShot.Medium);
+            SetShot(FightShot.Medium); // and Close as the end nears
             string a = winner.W?.Name ?? "He", t = loser.W?.Name ?? "He";
             bool fresh = _intoHold, big = BigMatch; // fresh: the takedown into the hold is still to come (it is the finisher itself)
             _intoHold = false;

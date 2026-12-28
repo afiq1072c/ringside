@@ -493,8 +493,10 @@ namespace Ringside.Presentation
 
         IEnumerator LiveLoop()
         {
-            if (_opts.Entrances && _pixel && !_highlightMode) yield return EntranceSequence();
             bool ambush = OpensWithAmbush();
+            _ambushFirst = ambush && _pixel;
+            if (_opts.Entrances && _pixel && !_highlightMode) yield return EntranceSequence();
+            if (_ambushFirst && !_skipRequested) yield return Guarded(AmbushSequence(AmbushIn(_cut.EventsAt(1))));
             if (!ambush) _hud.Banner(_cfg.IsTag ? "TAG TEAM!" : "FIGHT!", TeamName(0) + "  vs  " + TeamName(1), Color.white, Real(1.6f));
             if (!_bellRung) _audio.RingBell();
             _bellRung = true;
@@ -503,8 +505,8 @@ namespace Ringside.Presentation
             else Music.PlayFightBed();
             if (!_highlightMode) Music.BeginMatchShaping(!_opts.KeepMusicThroughEntrances); // crowd first, then the bed follows the match
             if (_opts.ResolveIsTitle(_cfg)) _audio.Fanfare();
-            if (ambush) AmbushCall(AmbushIn(_cut.EventsAt(1)));
-            else
+            if (ambush && !_ambushFirst) AmbushCall(AmbushIn(_cut.EventsAt(1)));
+            else if (!ambush)
             {
                 _hud.AddCommentary(OpeningLine(), UiKit.Gold);
                 yield return WaitScaled(1.4f);

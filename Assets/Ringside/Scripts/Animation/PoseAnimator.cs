@@ -51,12 +51,14 @@ namespace Ringside.Animation
         /// <summary>Pixel mode: facing in the ring's depth axis. Down/Up show the front/back view of sprites that have one.</summary>
         public PixelDepth Depth = PixelDepth.Side;
         public bool Visible = true;
+        /// <summary>Pixel mode: what hurts. He holds it while he stands and limps on it (None = he is fine).</summary>
+        public Ringside.Sim.BodyPart Hurts;
 
         readonly Pose _final = new Pose("final");
         float _knockLeft; int _knockFramesLeft;
         float _selfAccum;
         bool _walking; long _walkFrames;
-        string _lastBase; long _heldFrames;
+        string _lastBase; long _heldFrames, _frames;
 
         public void Init(PoseLibrary lib, WrestlerRig rig, string id)
         {
@@ -136,7 +138,7 @@ namespace Ringside.Animation
             else if (WalkTarget.HasValue && !Core.IsPlaying)
             {
                 float before = HomeX;
-                HomeX = Mathf.MoveTowards(HomeX, WalkTarget.Value, WalkSpeedPerFrame);
+                HomeX = Mathf.MoveTowards(HomeX, WalkTarget.Value, WalkSpeedPerFrame * (Hurts == Ringside.Sim.BodyPart.Leg ? Balance.LimpSpeed : 1f));
                 walked = Mathf.Abs(HomeX - before) > 1e-4f;
             }
             HomeX = KeepInBounds(start, HomeX);
@@ -147,7 +149,7 @@ namespace Ringside.Animation
             }
             _walking = walked;
             if (walked) _walkFrames++;
-            _heldFrames++;
+            _heldFrames++; _frames++;
             Pixel?.FrameTick();
         }
 
@@ -187,6 +189,7 @@ namespace Ringside.Animation
                 if (b != _lastBase) { _lastBase = b; _heldFrames = 0; }
                 sprite = b == null ? PixelPoseMap.WalkFrame(_walkFrames) : PixelPoseMap.Animate(PixelPoseMap.SpriteFor(b), _heldFrames);
             }
+            if (Depth == PixelDepth.Side) sprite = PixelPoseMap.Nursing(sprite, Hurts, SpriteOverride == null ? _walkFrames : _frames, SpriteOverride == null ? _heldFrames : _frames);
             sprite = PixelDirections.Directional(sprite, Depth);
             Pixel.SetVisible(Visible);
             if (Visible) Pixel.Show(sprite, Facing, LiftPx, shake, ShowShadow);

@@ -6,9 +6,10 @@ using UnityEngine;
 namespace Ringside.Presentation
 {
     /// <summary>
-    /// Which shot the fight is seen in. Normal framing keeps the whole ring in view; the camera only comes in for what
-    /// matters: a signature or a finisher called for, a long hold, a strike exchange (Medium), a count, a submission about to
-    /// end it (Close), and goes back out when the moment has passed.
+    /// Which shot the fight is seen in. The two of them fill the picture for most of a match (Medium) and the camera goes right
+    /// in for what matters: a finisher called for, a long hold, a strike exchange, a count, a submission about to end it (Close).
+    /// It opens up by itself for a whip or a run across the ring, and shows the whole house (Wide) for the bell, a tag, a fight
+    /// on the floor, both men down and the celebration.
     /// </summary>
     public sealed partial class MatchDirector
     {
@@ -18,7 +19,7 @@ namespace Ringside.Presentation
         void FrameTickShot(List<MatchEvent> events)
         {
             var main = FightCut.MainOf(events);
-            bool strikes = false, away = main == null;
+            bool strikes = false, away = false;
             foreach (var e in events)
             {
                 if (e.Type == MatchEventType.StrikeExchange) strikes = true;
@@ -26,7 +27,8 @@ namespace Ringside.Presentation
             }
             var mv = main != null ? MoveCatalog.ByName(main.MoveName) : null;
             bool restHold = mv == MoveCatalog.Grapple && main.Hit && _sim.CurrentBeat == MatchBeat.Heat;
-            SetShot(!away && (strikes || restHold || main.MoveName == MoveCatalog.FinisherMoveId) ? FightShot.Medium : FightShot.Wide);
+            if (main == null && !away) return; // nothing new to look at
+            SetShot(away ? FightShot.Wide : strikes || restHold || main.MoveName == MoveCatalog.FinisherMoveId ? FightShot.Close : FightShot.Medium);
         }
 
         /// <summary>Every frame: the pair (and the referee while he counts or checks) stay in the picture.</summary>

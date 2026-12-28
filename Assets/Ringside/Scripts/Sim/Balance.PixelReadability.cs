@@ -26,6 +26,8 @@ namespace Ringside
         public const double FightCameraMedium = 1.33, FightCameraClose = 1.67;
         /// <summary>Seconds between two whole scales while pushing in or pulling out (at 1080p: two steps to Medium, four to Close).</summary>
         public const float FightCameraStepSeconds = 0.10f;
+        /// <summary>After the view opened up for a run or a whip: this long with both of them close again before it pushes back in.</summary>
+        public const float FightCameraSettleSeconds = 0.6f;
         /// <summary>Room (art px) kept around the outermost feet when pushed in.</summary>
         public const int FightCameraRoomX = 34, FightCameraRoomY = 50;
         /// <summary>How far the action may drift from the centre when pushed in before the camera follows.</summary>

@@ -33,14 +33,15 @@ namespace Ringside.Animation
         }
 
         /// <summary>The sequence to show. Asked twice for one event (the booth, then the stage), it answers the same.</summary>
+        /// <param name="works">The part of the other man this move is meant to hurt: a move that goes for it is likelier.</param>
         /// <param name="canStage">Whether a sequence's set-up is possible where the pair are now.</param>
-        public string Pick(string simMove, Archetype archetype, int tick, int actor, Func<MoveSetup, bool> canStage)
+        public string Pick(string simMove, Archetype archetype, int tick, int actor, Func<MoveSetup, bool> canStage, BodyPart works = BodyPart.None)
         {
             if (simMove == null) return null;
             string key = tick + ":" + actor + ":" + simMove;
             if (_picked.TryGetValue(key, out var had) && canStage(ExtraMoves.SetupFor(had))) return had;
             return _picked[key] = MoveVariants.Pick(simMove, archetype, tick, actor,
-                seq => seq != simMove && !canStage(ExtraMoves.SetupFor(seq)) ? 0 : Math.Pow(Balance.ShownAgainWeight, Times(actor, seq)));
+                seq => seq != simMove && !canStage(ExtraMoves.SetupFor(seq)) ? 0 : Math.Pow(Balance.ShownAgainWeight, Times(actor, seq)) * (works != BodyPart.None && ExtraMoves.Works(seq) == works ? Balance.WorksThePartWeight : 1));
         }
     }
 }
