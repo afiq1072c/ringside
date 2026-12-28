@@ -275,5 +275,30 @@ namespace Ringside.Tests.Sim
             }
             Assert.That(seen, Is.EqualTo(15));
         }
+
+        [Test]
+        public void TheHurtPart_ReadsFromTheBackRow_InTheLimbStoryAndTheLegPlan()
+        {
+            for (int i = 0; i < 40; i++)
+            {
+                var types = (Archetype[])System.Enum.GetValues(typeof(Archetype));
+                foreach (bool plan in new[] { true, false })
+                {
+                    var cfg = MatchConfig.Singles(WrestlerSnapshot.Uniform("A", 50, types[i % 4]), WrestlerSnapshot.Uniform("B", 50, types[i / 4 % 4]), i % 4, 900 + i);
+                    if (plan) cfg.PlanA = GamePlan.WorkLeg; else cfg.Story = MatchStory.Limb;
+                    var sim = new MatchSimulator(cfg);
+                    int ticks = 0, seen = 0;
+                    while (!sim.IsOver)
+                    {
+                        sim.Step(); ticks++;
+                        var b = sim.HurtPart(2); var a = sim.HurtPart(0); // the second team starts at slot 2
+                        if (b != BodyPart.None || (!plan && a != BodyPart.None)) seen++;
+                        if (plan && b != BodyPart.None) Assert.That(b, Is.EqualTo(BodyPart.Leg));
+                        if (!plan) Assert.That(a != BodyPart.Neck && b != BodyPart.Neck, "seed " + (900 + i));
+                    }
+                    Assert.That(seen, Is.GreaterThan(ticks / 4), (plan ? "plan " : "story ") + (900 + i));
+                }
+            }
+        }
     }
 }

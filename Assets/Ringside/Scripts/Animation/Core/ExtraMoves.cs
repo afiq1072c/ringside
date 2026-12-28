@@ -39,7 +39,7 @@ namespace Ringside.Animation
     {
         // Sells (defender) beyond moves.json's light / medium / heavy / knockdown / slammed.
         public const string SellGut = "sell-gut", SellHead = "sell-head", SellBack = "sell-back", SellCorner = "sell-corner",
-            SellHold = "sell-hold", SellSlammedBack = "slammed-back", SellFaceplant = "sell-faceplant";
+            SellHold = "sell-hold", SellLeg = "sell-leg", SellKnee = "sell-knee", SellArm = "sell-arm", SellSlammedBack = "slammed-back", SellFaceplant = "sell-faceplant";
         public const string ChairShot = "Chair Shot", SellWrecked = "wrecked";
 
         static readonly Dictionary<string, MoveSetup> Setups = new Dictionary<string, MoveSetup>(StringComparer.OrdinalIgnoreCase);
@@ -68,8 +68,8 @@ namespace Ringside.Animation
         {
             switch (sequence)
             {
-                case "Leg Lock": case "Sharpshooter": case "Knee Drop": return BodyPart.Leg;
-                case "Armbar": case "Wristlock": case "Arm Wringer": case "Arm Drag": return BodyPart.Arm;
+                case "Leg Lock": case "Sharpshooter": case "Knee Drop": case "Leg Kick": case "Low Dropkick": case "Chop Block": case "Drop Toe Hold": return BodyPart.Leg;
+                case "Armbar": case "Wristlock": case "Arm Wringer": case "Arm Drag": case "Arm Breaker": case "Arm Kick": return BodyPart.Arm;
                 case "Boston Crab": case "Back Suplex": case "German Suplex": case "Back Body Drop": case "Vertical Suplex": case "Snap Suplex": case "Belly to Belly": case "Spinebuster": return BodyPart.Back;
                 case "Sleeper": case "Crossface": case "Side Headlock": case "Headlock Takeover": case "Neckbreaker": case "DDT": case "Piledriver": return BodyPart.Neck;
                 default: return BodyPart.None;
@@ -231,7 +231,7 @@ namespace Ringside.Animation
         }
 
         /// <summary>A sell that stays on the feet (rocked back a step: light knockback).</summary>
-        public static bool IsStandingSell(string sell) => sell == SellGut || sell == SellHead || sell == SellBack;
+        public static bool IsStandingSell(string sell) => sell == SellGut || sell == SellHead || sell == SellBack || sell == SellLeg || sell == SellArm;
 
         /// <summary>Add every sequence and sell the library does not have yet.</summary>
         public static void AddMissing(MoveLibrary lib)
@@ -300,6 +300,13 @@ namespace Ringside.Animation
             Move("Knee Lift", SellGut, "ready 2", "grapple-start 4 >0.2", "knee-strike 3 >0.1", "knee-strike 1 !", "knee-strike 8", "recover 6", "idle 1");
             Move("Corner Punches", SellHead, "ready 2", "forearm-windup 4", "forearm 1 !", "forearm 4", "forearm-windup 5", "forearm 5", "forearm-windup 5", "forearm 6", "recover 5", "idle 1");
             Setups["Knee Drop"] = MoveSetup.Grounded;
+            // at the leg: what a man who works a knee does to it
+            Move("Leg Kick", SellLeg, "ready 3", "kick-chamber 5 >0.2", "leg-kick 1 !", "leg-kick 10", "kick-chamber 4", "recover 6", "idle 1");
+            Move("Low Dropkick", SellKnee, "ready 3", "hop 3 >0.3", "low-dropkick 3 >0.4", "low-dropkick 1 !", "low-dropkick 9", "down 8", "get-up 10", "recover 4", "idle 1");
+            // at the arm: a kick to it, and the arm pulled down over a knee
+            Move("Arm Kick", SellArm, "ready 3", "kick-chamber 5 >0.2", "kick 1 !", "kick 10", "kick-chamber 4", "recover 6", "idle 1");
+            Move("Arm Breaker", SellArm, "whip-grab 5 >0.2", "wristlock 10", "wristlock 1 !", "wristlock 10", "recover 6", "idle 1");
+            Move("Chop Block", SellKnee, "ready 3", "run-a 3 >0.4", "chop-block 3 >0.5", "chop-block 1 !", "chop-block 9", "kneel 8", "get-up 8", "recover 4", "idle 1");
 
             // ------------------------------------------------ Irish whip follow-ups (the defender runs back in off the ropes)
             Move("Whip Clothesline", SellNames.Heavy, "ready 4", "windup 5", "strike 1 !", "strike 12", "follow 6", "recover 6", "idle 1");
@@ -366,6 +373,9 @@ namespace Ringside.Animation
             Sell(SellGut, "hurt-gut 8", "hurt-gut 6", "stagger 4", "stagger-b 4", "idle 6");
             Sell(SellHead, "hurt-head 6", "hit-react-b 4", "hurt-head 6", "stagger 4", "idle 6");
             Sell(SellBack, "hurt-back 6", "hit-react-b 5", "hurt-back 5", "stagger-b 4", "idle 6");
+            Sell(SellLeg, "hurt-leg 12", "hurt-leg-b 8", "hurt-leg 8", "limp-b 5", "idle 6");
+            Sell(SellArm, "hurt-arm 12", "hurt-arm-b 8", "hurt-arm 10", "stagger 4", "idle 6");
+            Sell(SellKnee, "hit-react 3", "kneel 10", "seated 22", "kneel 8", "get-up 8", "hurt-leg 14", "idle 6");
             Sell(SellCorner, "corner-hit 6", "corner-slump 36", "kneel 8", "get-up 10", "idle 6");
             Sell(SellHold, "down 16", "all-fours 8", "kneel 8", "get-up 8", "idle 6");
             Sell(SellFaceplant, "hit-react 2", "prone 26", "all-fours 8", "kneel 6", "get-up 8", "idle 6");

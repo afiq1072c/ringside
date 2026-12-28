@@ -19,7 +19,7 @@ namespace Ringside.StageCheck
     /// <summary>
     /// Films a stretch of a match as the real director stages it (no Unity needed), with the move names, banners and booth lines
     /// as subtitles. dotnet test --filter Name=Film with STAGE_OUT=clip.mp4 STAGE_SEED=4 STAGE_FROM=60 STAGE_TO=90 (seconds),
-    /// STAGE_SIZE=1920x850 for another window. Needs ffmpeg.
+    /// STAGE_SIZE=1920x850 for another window, STAGE_STORY=Limb for a match story, STAGE_PLAN=WorkLeg for a game plan. Needs ffmpeg.
     /// </summary>
     public class ClipTests
     {
@@ -47,6 +47,8 @@ namespace Ringside.StageCheck
             int w = int.Parse(size[0]), h = int.Parse(size[1]);
             Screen.width = w; Screen.height = h;
             var cfg = StageRunner.Config(int.Parse(Env("STAGE_SEED", "4")));
+            if (Env("STAGE_STORY", "") != "") { cfg.Stipulation = MatchStipulation.Standard; cfg.Story = (MatchStory)Enum.Parse(typeof(MatchStory), Env("STAGE_STORY", "")); }
+            if (Env("STAGE_PLAN", "") != "") { cfg.Stipulation = MatchStipulation.Standard; cfg.PlanA = (GamePlan)Enum.Parse(typeof(GamePlan), Env("STAGE_PLAN", "")); }
             var arena = PixelArenaPainter.Paint(3, 7);
             var sprites = Looks.Select(l => PixelWrestlerPainter.PaintAll(l)).ToArray();
             var refSprites = PixelRefereePoses.PaintAll();

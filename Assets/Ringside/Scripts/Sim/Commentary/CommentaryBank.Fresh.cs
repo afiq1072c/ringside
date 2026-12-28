@@ -802,7 +802,7 @@ namespace Ringside.Sim.Commentary
                 "{d} was right twice and wrong once! {move} from {a}!");
             c.Register("reversal.plain",
                 "{a} slips the noose and turns it on {d}!",
-                "{d} had it won, and {a} had other plans!",
+                "{d} had the hold, and {a} had other plans!",
                 "Now who has who? {a} has reversed it!",
                 "{a} rides it through and comes out on top!",
                 "{d} never had a grip on {a} at all!",
@@ -1010,7 +1010,7 @@ namespace Ringside.Sim.Commentary
                 "The card reads {hits} to {taken}, and {a} is on the right side of it.",
                 "{a} has the better of the big moments so far: {hits} to {taken}.",
                 "{hits} big ones from {a}. Only {taken} coming back.",
-                "{d} is losing the arithmetic, {taken} to {hits}.",
+                "{d} has landed {taken} big ones. {a} has landed {hits}.",
                 "{hits} to {taken} in heavy landings. {a} will take that.",
                 "{a} is winning the big ones, {hits} to {taken}. It only takes one from {d}, though.",
                 "The numbers like {a} tonight: {hits} big shots against {taken}.");

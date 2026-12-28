@@ -94,5 +94,56 @@ namespace Ringside.StageCheck
             Assert.That(close / (double)frames, Is.GreaterThan(0.6));
             Assert.That(errors, Is.Empty);
         }
+
+        /// <summary>Limb work must be seen every time, not only when the winner happens to do it: the moves that go for the part, and the man holding it.</summary>
+        [Test]
+        public void LimbWorkIsSeen_InTheStoryAndInTheLegPlan()
+        {
+            StageRunner.LoadArt();
+            var errors = new List<string>();
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            string Label(string seq) => Ringside.Animation.MoveCaptions.For(seq);
+            foreach (bool plan in new[] { true, false })
+            {
+                var nursed = new List<double>(); var moves = new List<int>(); var which = new List<string>(); var what = new Dictionary<string, int>();
+                for (int i = 0; i < 8; i++)
+                {
+                    MatchConfig cfg;
+                    if (plan)
+                    {
+                        cfg = StageRunner.Config(i * 3 + 1);
+                        cfg.Stipulation = MatchStipulation.Standard; cfg.PlanA = GamePlan.WorkLeg;
+                        cfg.TeamA[0].Archetype = (Archetype)(i % 4);
+                        if (i % 2 == 0) cfg.Stakes = Stakes.Title;
+                    }
+                    else cfg = Find(1 + i * 60, r => r.Story == MatchStory.Limb, out _);
+                    int nursing = 0; MatchDirector director = null; var parts = new HashSet<BodyPart>();
+                    StageRunner.OnFrame = (d, f) =>
+                    {
+                        director = d;
+                        foreach (var v in (System.Collections.IEnumerable)d.GetType().GetField("_views", any).GetValue(d))
+                        {
+                            if (v == null) continue;
+                            var anim = (Ringside.Animation.PoseAnimator)v.GetType().GetField("Anim", any).GetValue(v);
+                            string s = anim.Pixel.CurrentSprite ?? "";
+                            if (anim.Hurts != BodyPart.None) parts.Add(anim.Hurts);
+                            if (s.StartsWith("hurt-arm") || s.StartsWith("hurt-leg") || s.StartsWith("hurt-back-hold") || s.StartsWith("limp") || s.StartsWith("arm-walk") || s.StartsWith("back-walk")) nursing++;
+                        }
+                    };
+                    try { StageRunner.Play(cfg, false, errors, out _); } finally { StageRunner.OnFrame = null; }
+                    int n = 0;
+                    foreach (int slot in plan ? new[] { 0 } : new[] { 0, 2 })
+                        foreach (var k in director.Shown.By(slot))
+                            if (Ringside.Animation.ExtraMoves.Names.Any(s => Label(s) == k.Key && parts.Contains(Ringside.Animation.ExtraMoves.Works(s))))
+                            { n += k.Value; what[k.Key] = what.TryGetValue(k.Key, out int c) ? c + k.Value : k.Value; }
+                    nursed.Add(nursing / 60.0); which.Add(string.Join("+", parts)); moves.Add(n);
+                }
+                TestContext.Progress.WriteLine($"{(plan ? "work the leg" : "limb story  ")}: holding it {string.Join("/", nursed.Select(x => x.ToString("0")))} s, moves at it {string.Join("/", moves)} ({string.Join("/", which)}): {string.Join(", ", what.OrderByDescending(k => k.Value).Select(k => k.Key + " " + k.Value))}");
+                Assert.That(nursed.Min(), Is.GreaterThan(30), plan ? "plan" : "story");
+                Assert.That(moves.Average(), Is.GreaterThan(4), plan ? "plan" : "story");
+                Assert.That(moves.Min(), Is.GreaterThanOrEqualTo(1), plan ? "plan" : "story");
+            }
+            Assert.That(errors, Is.Empty);
+        }
     }
 }

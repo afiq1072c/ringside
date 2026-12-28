@@ -139,6 +139,18 @@ namespace Ringside.Tests
             Assert.That(MatchQualityScorer.Score(Cfg(3, Stakes.Title, rivalry: 100, history: true, moment: true), big, 90).Beyond, Is.EqualTo(0));
         }
 
+        [Test]
+        public void StealingTheShow_NeedsAGoodMatch_AndIsNotSaidAgainTooSoon()
+        {
+            var r = new QualityReport { Beyond = Balance.BeyondMax, Stars = Balance.StoleTheShowStars };
+            Assert.That(r.StoleTheShow, Is.True);
+            Assert.That(new QualityReport { Beyond = Balance.BeyondMax, Stars = 2.5 }.StoleTheShow, Is.False);
+            r.Quiet = true;
+            Assert.That(r.StoleTheShow, Is.False);
+            var cfg = Cfg(1); cfg.StoleOneLately = true;
+            Assert.That(MatchQualityScorer.Score(cfg, DecentLog(crowd: 50), 40).Quiet, Is.True);
+        }
+
         // ------------------------------------------------------------------ formula pieces
 
         [Test]

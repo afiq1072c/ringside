@@ -69,6 +69,15 @@ namespace Ringside.Animation.Pixel
             };
         }
 
+        /// <summary>This upper body carried on another pose's hips and legs.</summary>
+        public PixelSkeleton OnLegsOf(string name, PixelSkeleton legs)
+        {
+            var s = ShiftUpper(name, legs.Pelvis.X - Pelvis.X, legs.Pelvis.Y - Pelvis.Y);
+            s.HairTrail = HairTrail;
+            s.Pelvis = legs.Pelvis; s.HipB = legs.HipB; s.KnB = legs.KnB; s.AnB = legs.AnB; s.HipF = legs.HipF; s.KnF = legs.KnF; s.AnF = legs.AnF;
+            return s;
+        }
+
         /// <summary>Copy with the upper body (head, neck, arms) shifted by (dx, dy): idle weight shift.</summary>
         public PixelSkeleton ShiftUpper(string name, float dx, float dy)
         {
@@ -164,7 +173,11 @@ namespace Ringside.Animation.Pixel
         {
             if (part == BodyPart.None || sprite == null) return sprite;
             if (sprite.StartsWith("walk-", StringComparison.Ordinal))
-                return part == BodyPart.Leg ? PixelPosesExtra.LimpCycle[(int)(walkFrames / Math.Max(1.0, Balance.PixelWalkStepFrames * Balance.LimpStepFactor)) % 4] : sprite;
+            {
+                if (part == BodyPart.Leg) return PixelPosesExtra.LimpCycle[(int)(walkFrames / Math.Max(1.0, Balance.PixelWalkStepFrames * Balance.LimpStepFactor)) % 4];
+                int step = Array.IndexOf(WalkCycle, sprite);
+                return step < 0 || part == BodyPart.Neck ? sprite : (part == BodyPart.Arm ? PixelPosesExtra.ArmWalkCycle : PixelPosesExtra.BackWalkCycle)[step];
+            }
             if (sprite != PoseNames.Idle && sprite != IdleB) return sprite;
             if (heldFrames % (Balance.HurtHoldFrames + Balance.HurtRestFrames) >= Balance.HurtHoldFrames) return sprite;
             bool b = heldFrames / Balance.HurtSwapFrames % 2 == 1;
