@@ -51,7 +51,7 @@ namespace Ringside.Walk
             var s = c.Save; var p = s.Player;
             var own = new WalkKeepsakes
             {
-                Champion = !string.IsNullOrEmpty(s.CurrentTitleId), TagChampion = !string.IsNullOrEmpty(s.CurrentTagTitleId), Injured = c.IsInjured,
+                Champion = !string.IsNullOrEmpty(s.CurrentTitleId) || !string.IsNullOrEmpty(s.FarewellTitleId), TagChampion = !string.IsNullOrEmpty(s.CurrentTagTitleId), Injured = c.IsInjured,
                 FiveStars = p.BestStars >= MilestoneTracker.FiveStars, HundredMatches = p.Matches >= MilestoneTracker.MatchMilestone, OldFriend = s.Generation > 0,
                 GymKit = c.Owns(Purchase.GymKit), IceBath = c.Owns(Purchase.IceBath), Entrance = c.Owns(Purchase.Entrance),
                 Pictures = p.Matches >= 60 ? 3 : p.Matches >= 15 ? 2 : p.Matches >= 1 ? 1 : 0,

@@ -314,7 +314,7 @@ namespace Ringside.Walk
             {
                 bool rest = kind == CareerActionType.Rest;
                 var a = actions.Find(x => x.Type == kind);
-                int after = Math.Max(0, p.Wear - (rest ? Balance.RestWearRecovery : Balance.RehabWearRecovery));
+                int after = Math.Max(0, p.Wear - (rest ? Balance.RestWearRecovery + (c.Owns(Purchase.IceBath) ? Balance.IceBathRestBonus : 0) : Balance.RehabWearRecovery));
                 t.Add(Act(c, rest ? "Rest" : "Rehab", (a?.Description ?? "Not right now.") + " Wear " + p.Wear + " -> " + after + ".",
                     rest ? CareerAction.Rest() : CareerAction.Rehab(), a != null));
             }
