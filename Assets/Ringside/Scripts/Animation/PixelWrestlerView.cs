@@ -35,6 +35,9 @@ namespace Ringside.Animation
             return v;
         }
 
+        /// <summary>Change clothes: the same wrestler from another painted set, from the next frame shown.</summary>
+        public void Wear(PixelLook look) => _set = PixelSprites.For(look);
+
         public int SortingBase => _sortingBase;
 
         public void SetSortingBase(int order)

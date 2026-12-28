@@ -20,7 +20,7 @@ namespace Ringside.UI
 {
     /// <summary>
     /// Editor-only playtest commands for play mode started with "play", sent through Temp/ringside-cmd.txt:
-    /// click TEXT | advance | key esc|enter|space|tab|left|right|up|down|a|d|e|1|2 | hold KEY MS | walk (home) | page you|moves|world|history | use KIND | list | burst COUNT MS NAME | timescale N | fps SECONDS | weeks N |
+    /// click TEXT | advance | key esc|enter|space|tab|left|right|up|down|a|d|e|1|2 | hold KEY MS | walk (home) | page you|moves|world|history | use KIND | list | burst COUNT MS NAME | timescale N | fps SECONDS | weeks N | money N |
     /// match singles|tag|title|2of3|hardcore|ironman|countout|dq|sub|ambush|falsedawn|domination|war|sprint|clinic|limb|squash TIER [poster] | scene ID|off. Output in Temp/ringside-qa/.
     /// </summary>
     public sealed class QaHook : MonoBehaviour
@@ -99,6 +99,7 @@ namespace Ringside.UI
                 case "timescale": Time.timeScale = float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture); break;
                 case "burst": StartCoroutine(Burst(int.Parse(parts[0]), int.Parse(parts[1]), parts[2])); break;
                 case "weeks": Weeks(app, int.Parse(parts[0])); break;
+                case "money": if (app?.Career != null && !app.Busy) { app.Career.Player.Money = int.Parse(parts[0]); app.ShowHome(); } else Note("no open career"); break;
                 case "match": Match(app, parts[0], parts.Length > 1 ? int.Parse(parts[1]) : 1, parts.Length > 2 && parts[2] == "poster"); break;
                 case "scene": Scene(app, arg); break;
                 default: Note("unknown command " + verb); return;

@@ -37,9 +37,13 @@ namespace Ringside.Animation.Pixel
         /// <summary>The referee: striped short-sleeved shirt (white with dark stripes), trousers in the Trunks colour,
         /// shoes in the Boots colour, no knee pads, a slimmer build; poses come from <see cref="PixelRefereePoses"/>.</summary>
         public bool Referee;
+        /// <summary>A gold ring robe over the gear, for the walk to the ring (<see cref="PixelRobe"/>).</summary>
+        public bool Robe;
+
+        public PixelLook InRobe() { var l = (PixelLook)MemberwiseClone(); l.Robe = true; return l; }
 
         /// <summary>Stable key for sprite caches.</summary>
-        public string Key => $"{Skin}{Trunks}{Boots}{Hair}{(int)Head}{(int)Archetype}{(Tights ? 1 : 0)}{(Singlet ? 1 : 0)}{(CustomPads ? Pads.ToString() : "-")}{(int)BodyResolved}{(Referee ? "R" : "")}";
+        public string Key => $"{Skin}{Trunks}{Boots}{Hair}{(int)Head}{(int)Archetype}{(Tights ? 1 : 0)}{(Singlet ? 1 : 0)}{(CustomPads ? Pads.ToString() : "-")}{(int)BodyResolved}{(Referee ? "R" : "")}{(Robe ? "G" : "")}";
     }
 
     /// <summary>Body build per archetype: overall scale + limb/torso thickness (radii in px).</summary>
@@ -154,11 +158,13 @@ namespace Ringside.Animation.Pixel
         /// <summary>Paint one hand-authored skeleton with <paramref name="look"/> (no baked frames).</summary>
         public static PixelCanvas PaintSkeleton(PixelLook look, PixelSkeleton pose)
         {
-            var idx = PaintIndices(look, pose);
+            var parts = look.Robe && !look.Referee ? new byte[N * N] : null;
+            var idx = PaintIndices(look, pose, parts);
             if (!look.Referee) GearTrim(idx, N, N);
             var pal = Palette(look);
             var c = new PixelCanvas(N, N);
             for (int i = 0; i < idx.Length; i++) if (idx[i] != None) c.Pixels[i] = pal[idx[i]];
+            if (parts != null) PixelRobe.PutOn(c, idx, parts, 1);
             return c;
         }
 
@@ -239,9 +245,21 @@ namespace Ringside.Animation.Pixel
 
         static void Disc(Layer L, Pt c, float r, byte color) => Capsule(L, c, c, r, r, color);
 
-        /// <summary>Composite a layer: own outline (4-neighbour), then shaded fill.</summary>
-        static void Composite(byte[] dst, Layer L, bool back)
+        /// <summary>Composite a layer: own outline (4-neighbour), then shaded fill. <paramref name="parts"/> collects which
+        /// part of the body each pixel shows, in the baked frames' flags.</summary>
+        static void Composite(byte[] dst, Layer L, bool back, byte[] parts = null, byte part = 0, Pt hand = default)
         {
+            if (parts != null)
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
+                    {
+                        if (!L.Has(x, y) && !L.Has(x - 1, y) && !L.Has(x + 1, y) && !L.Has(x, y - 1) && !L.Has(x, y + 1)) continue;
+                        byte p = part;
+                        if (L.C[y * N + x] == PadCol) p |= PixelMotionLibrary.FlagKneePad;
+                        float dx = x + 0.5f - CellX(hand.X), dy = y + 0.5f - CellY(hand.Y);
+                        if (part == PixelMotionLibrary.FlagSleeve && dx * dx + dy * dy < 7f) p |= PixelMotionLibrary.FlagShaft; // the bare hand
+                        parts[y * N + x] = p;
+                    }
             for (int y = 0; y < N; y++)
                 for (int x = 0; x < N; x++)
                 {
@@ -261,7 +279,7 @@ namespace Ringside.Animation.Pixel
                 }
         }
 
-        static byte[] PaintIndices(PixelLook look, PixelSkeleton pose)
+        static byte[] PaintIndices(PixelLook look, PixelSkeleton pose, byte[] parts = null)
         {
             bool r = look.Referee;
             var b = r ? PixelBuild.Referee : PixelBuild.For(look.Archetype);
@@ -275,16 +293,16 @@ namespace Ringside.Animation.Pixel
                 s.Neck = s.Neck - up * 1.5f;
             }
             var dst = new byte[N * N];
-            if (s.View != PixelView.Side) { PaintFacing(dst, look, s, b); if (r) { Stripes(dst); Uniform(dst); } return dst; }
+            if (s.View != PixelView.Side) { PaintFacing(dst, look, s, b, parts); if (r) { Stripes(dst); Uniform(dst); } return dst; }
 
             // Back arm, back leg (shaded: depth), body + head, front leg, front arm.
             bool tights = look.Tights || r;
-            var la = new Layer(); Arm(la, s.ShB, s.ElB, s.HaB, b, r, s.FingersB); Composite(dst, la, true);
-            var ll = new Layer(); Leg(ll, s.HipB, s.KnB, s.AnB, b, tights, s.ToesDown, r); Composite(dst, ll, true);
-            var body = new Layer(); Torso(body, s, b, r, look.Singlet); Composite(dst, body, false);
-            var head = new Layer(); HeadLayer(head, s, b, look); Composite(dst, head, false);
-            var lf = new Layer(); Leg(lf, s.HipF, s.KnF, s.AnF, b, tights, s.ToesDown, r); Composite(dst, lf, false);
-            var af = new Layer(); Arm(af, s.ShF, s.ElF, s.HaF, b, r, s.FingersF); Composite(dst, af, false);
+            var la = new Layer(); Arm(la, s.ShB, s.ElB, s.HaB, b, r, s.FingersB); Composite(dst, la, true, parts, PixelMotionLibrary.FlagSleeve, s.HaB);
+            var ll = new Layer(); Leg(ll, s.HipB, s.KnB, s.AnB, b, tights, s.ToesDown, r); Composite(dst, ll, true, parts, PixelMotionLibrary.FlagLeg);
+            var body = new Layer(); Torso(body, s, b, r, look.Singlet); Composite(dst, body, false, parts);
+            var head = new Layer(); HeadLayer(head, s, b, look); Composite(dst, head, false, parts, PixelMotionLibrary.FlagHead);
+            var lf = new Layer(); Leg(lf, s.HipF, s.KnF, s.AnF, b, tights, s.ToesDown, r); Composite(dst, lf, false, parts, PixelMotionLibrary.FlagLeg);
+            var af = new Layer(); Arm(af, s.ShF, s.ElF, s.HaF, b, r, s.FingersF); Composite(dst, af, false, parts, PixelMotionLibrary.FlagSleeve, s.HaF);
             Face(dst, s, b, look);
             if (r) { Stripes(dst); Uniform(dst); }
             return dst;
@@ -322,7 +340,7 @@ namespace Ringside.Animation.Pixel
         /// top, none shaded as "behind". Shoulders sit on the build's chest width; feet are short ovals pointing at the
         /// viewer. The front view gets two eyes; the back view the back of the head (hair, mask laces).
         /// </summary>
-        static void PaintFacing(byte[] dst, PixelLook look, PixelSkeleton s, PixelBuild b)
+        static void PaintFacing(byte[] dst, PixelLook look, PixelSkeleton s, PixelBuild b, byte[] parts = null)
         {
             float sw = Math.Max(0f, b.Chest - 6f) * 0.9f, hw = Math.Max(0f, b.Waist - 4.8f) * 0.5f;
             Pt Out(Pt p, float k) => new Pt(p.X + Math.Sign(p.X - s.Pelvis.X) * k, p.Y);
@@ -333,12 +351,12 @@ namespace Ringside.Animation.Pixel
                 HipB = Out(s.HipB, hw), KnB = Out(s.KnB, hw), AnB = Out(s.AnB, hw), HipF = Out(s.HipF, hw), KnF = Out(s.KnF, hw), AnF = Out(s.AnF, hw),
             };
             bool back = s.View == PixelView.Back, r = look.Referee, tights = look.Tights || r;
-            var lb = new Layer(); LegFacing(lb, w.HipB, w.KnB, w.AnB, b, tights, back, r); Composite(dst, lb, false);
-            var lf = new Layer(); LegFacing(lf, w.HipF, w.KnF, w.AnF, b, tights, back, r); Composite(dst, lf, false);
-            var body = new Layer(); TorsoFacing(body, w, b, r, look.Singlet); Composite(dst, body, false);
-            var head = new Layer(); HeadFacing(head, w, b, look, back); Composite(dst, head, false);
-            var ab = new Layer(); Arm(ab, w.ShB, w.ElB, w.HaB, b, r, s.FingersB); Composite(dst, ab, false);
-            var af = new Layer(); Arm(af, w.ShF, w.ElF, w.HaF, b, r, s.FingersF); Composite(dst, af, false);
+            var lb = new Layer(); LegFacing(lb, w.HipB, w.KnB, w.AnB, b, tights, back, r); Composite(dst, lb, false, parts, PixelMotionLibrary.FlagLeg);
+            var lf = new Layer(); LegFacing(lf, w.HipF, w.KnF, w.AnF, b, tights, back, r); Composite(dst, lf, false, parts, PixelMotionLibrary.FlagLeg);
+            var body = new Layer(); TorsoFacing(body, w, b, r, look.Singlet); Composite(dst, body, false, parts);
+            var head = new Layer(); HeadFacing(head, w, b, look, back); Composite(dst, head, false, parts, PixelMotionLibrary.FlagHead);
+            var ab = new Layer(); Arm(ab, w.ShB, w.ElB, w.HaB, b, r, s.FingersB); Composite(dst, ab, false, parts, PixelMotionLibrary.FlagSleeve, w.HaB);
+            var af = new Layer(); Arm(af, w.ShF, w.ElF, w.HaF, b, r, s.FingersF); Composite(dst, af, false, parts, PixelMotionLibrary.FlagSleeve, w.HaF);
             if (!back) FaceFront(dst, w, b, look);
         }
 

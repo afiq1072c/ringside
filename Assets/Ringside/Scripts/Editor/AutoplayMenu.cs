@@ -141,15 +141,15 @@ namespace Ringside.EditorTools
             switch (parts[0])
             {
                 case "res": SetGameViewSize(parts.Length > 1 ? parts[1] : ""); break;
-                case "click": case "advance": case "key": case "hold": case "walk": case "page": case "use": case "list": case "burst": case "timescale": case "fps": case "weeks": case "match": case "scene":
+                case "click": case "advance": case "key": case "hold": case "walk": case "page": case "use": case "list": case "burst": case "timescale": case "fps": case "weeks": case "money": case "match": case "scene":
                     if (EditorApplication.isPlaying) Ringside.UI.QaHook.Do(cmd);
                     else Debug.LogWarning("[Ringside] not in play mode: " + cmd);
                     break;
                 case "refresh": Refresh(); UnityEditor.Compilation.CompilationPipeline.RequestScriptCompilation(); break;
                 case "build": BuildMenu.BuildTo(parts.Length > 1 ? parts[1] : "Windows"); break;
-                case "run-build": // start the built game, with its log where the hook can read it
-                    System.Diagnostics.Process.Start(System.IO.Path.GetFullPath("Builds/Windows/Red Boots.exe"),
-                        "-logFile \"" + System.IO.Path.GetFullPath("Temp/redboots-player.log") + "\"");
+                case "run-build": // "run-build [FOLDER] [test]": start a built game, its log where the hook can read it; "test" times it and quits, away from the real careers
+                    System.Diagnostics.Process.Start(System.IO.Path.GetFullPath("Builds/" + (parts.Length > 1 ? parts[1] : "Windows") + "/Red Boots.exe"),
+                        (parts.Length > 2 && parts[2] == "test" ? Ringside.UI.TestRun.Flag + " " : "") + "-logFile \"" + System.IO.Path.GetFullPath("Temp/redboots-player.log") + "\"");
                     break;
                 case "stop": Stop(); break;
                 case "remote": PlayerPrefs.SetInt(Ringside.UI.Autoplayer.RemoteKey, 1); Run(10); break;

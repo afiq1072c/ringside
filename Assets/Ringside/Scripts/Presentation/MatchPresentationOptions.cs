@@ -46,6 +46,8 @@ namespace Ringside.Presentation
         public bool PixelArt = true;
         /// <summary>Entrances + walk to the ring before the bell (skippable; highlights never show them).</summary>
         public bool Entrances = true;
+        /// <summary>The player's wrestler comes out in the gold robe (bought in the career) and takes it off for the bell.</summary>
+        public bool Robe;
         /// <summary>Blood in hardcore matches (the settings screen's switch). Off hides it and its commentary.</summary>
         public bool ShowBlood = BloodPreference;
         /// <summary>The player's blood setting, for screens that build their own options (highlight replays).</summary>

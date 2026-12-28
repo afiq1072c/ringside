@@ -280,6 +280,7 @@ namespace Ringside.Presentation
             var announced = new bool[2];
             float frame = 0f;
             for (int i = 0; i < 4; i++) if (_views[i] != null) { _views[i].Anim.Visible = false; _views[i].Anim.WalkTarget = null; }
+            DressLead(true);
             ApplyEntranceFrame(tl, 0);
 
             while (frame < (_ambushFirst ? tl.BellFrame : tl.TotalFrames) && !_skipEntrance && !_skipRequested)
@@ -295,6 +296,7 @@ namespace Ringside.Presentation
                 if (!_bellRung && !_ambushFirst && f >= tl.BellFrame)
                 {
                     _bellRung = true;
+                    DressLead(false);
                     _hud.HideEntranceCard();
                     _audio.RingBell();
                 }
@@ -335,8 +337,18 @@ namespace Ringside.Presentation
             if (_pixel) _cam.FocusPx = focus ?? new Vector2(Balance.PixelRingCenterX, Balance.PixelFeetY - Balance.PixelCameraFeetBias);
         }
 
+        /// <summary>The robe on for the walk, off for the bell.</summary>
+        void DressLead(bool robe)
+        {
+            var v = _opts.Robe ? _views[_opts.PlayerTeam * 2] : null;
+            if (v?.Anim.Pixel == null) return;
+            var look = PixelSprites.LookFrom(v.Look, v.W.Archetype, v.W.Name);
+            v.Anim.Pixel.Wear(robe ? look.InRobe() : look);
+        }
+
         void EndEntrance(EntranceTimeline tl)
         {
+            DressLead(false);
             for (int slot = 0; slot < 4; slot++)
             {
                 var v = _views[slot];

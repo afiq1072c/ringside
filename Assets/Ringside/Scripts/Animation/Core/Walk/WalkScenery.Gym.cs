@@ -37,7 +37,7 @@ namespace Ringside.Walk
             Poster(c, coach - 34, 62, Rgba.Hex(0x3A5468), s);
             if (!s.Home) Whiteboard(c, coach + 26, 74);
             Poster(c, door + 56, 70, Rgba.Hex(0x6A5A2E), s);
-            if (own.GymKit) Neon(c, ropes, 26, "NO DAYS OFF");
+            if (own.GymKit) Neon(c, ropes + 36, 26, "NO DAYS OFF");
             if (!s.Shabby)
             {
                 if (!own.GymKit) Sign(c, ropes, 30, "TRAIN HARD", s.Fine ? s.Stripe.Shade(0.7f) : Rgba.Hex(0x3A2E3A), Paper);

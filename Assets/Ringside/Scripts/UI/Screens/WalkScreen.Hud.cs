@@ -38,6 +38,7 @@ namespace Ringside.UI
             root.AddToClassList(PadNav.OwnPadClass);
             PixelMotionAssets.EnsureLoaded();
             _look = PlayerLook();
+            _walkLook = IsShowNight && C.Owns(Purchase.Entrance) ? _look.InRobe() : _look;
             _renderer.Own = WalkTalks.Keepsakes(C);
             if (!_entered)
             {
@@ -117,7 +118,7 @@ namespace Ringside.UI
         void Draw()
         {
             if (_texture == null) return;
-            _canvas = _renderer.Render(_state, _look, _time, C.Player.Tier, _act, _canvas);
+            _canvas = _renderer.Render(_state, _walkLook, _time, C.Player.Tier, _act, _canvas);
             int w = _canvas.Width, h = _canvas.Height;
             if (_pixels == null) _pixels = new Color32[w * h];
             // Rgba and Color32 have the same four bytes: copy whole rows, turned over (texture rows run bottom-up).
@@ -389,6 +390,7 @@ namespace Ringside.UI
         /// <summary>Over the wrestler's head, gliding after them.</summary>
         void PlacePrompt(float dt)
         {
+            Show(_tipPlate, !App.Router.HasModal && !string.IsNullOrEmpty(_tip.text));
             if (_bill != null) Show(_bill, !App.Router.HasModal); // heads come up there
             if (_travel != null) Show(_travel, !App.Router.HasModal); // a talk box takes the bottom of the screen
             var near = _state.Near;

@@ -230,6 +230,13 @@ namespace Ringside.Animation.Pixel
             if (!look.Referee && _detail == 1) PixelWrestlerPainter.GearTrim(idx, f.W, f.H);
             if (lift > 0) idx = RaiseHead(idx, Flags(look, shownName), f.W, f.H + lift, lift);
             for (int k = 0; k < idx.Length; k++) if (idx[k] != 0) c.Pixels[k] = pal[idx[k]];
+            if (look.Robe && !look.Referee && outfit == PixelOutfit.Gear)
+            {
+                var parts = Flags(look, shownName);
+                int up = lift * f.W; // the head went up by the neck: so does its flag
+                if (up > 0) for (int k = up; k < parts.Length; k++) if ((parts[k] & FlagHead) != 0) parts[k - up] = FlagHead;
+                PixelRobe.PutOn(c, idx, parts, _detail);
+            }
             return c;
         }
 
