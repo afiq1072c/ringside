@@ -20,7 +20,7 @@ namespace Ringside.Career
         /// <summary>Called for every log line: these are the nights a career is remembered by.</summary>
         void NoteBigNight(string type, string detail)
         {
-            bool big = type == "TITLE_WIN" || type == "TITLE_LOSS" || type == "TITLE_VACATED" || type == "TIER_UP" || type == "TIER_DOWN"
+            bool big = type == "TITLE_WIN" || type == "TITLE_LOSS" || type == "TITLE_VACATED" || type == "TITLE_HANDOVER" || type == "TIER_UP" || type == "TIER_DOWN"
                        || type == "FALL_CHOICE" || type == "TOURNAMENT_WIN" || type == "SHOWDOWN" || type == "GRADUATION"
                        || (type == "GRUDGE" && detail.StartsWith("Grudge Match ")) || (type == "TOURNAMENT" && detail.StartsWith("Entered"));
             if (big) Booker.LastBigWeek = _s.Week;

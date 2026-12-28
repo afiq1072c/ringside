@@ -324,7 +324,8 @@ namespace Ringside.Career
             int old = p.Tier;
             if (newTier == old) return;
             if (newTier < old - 1) newTier = old - 1; // the floor is soft: max one tier drop
-            VacatePlayerTitles("left Tier " + old);
+            if (newTier > old) KeepBeltForFarewell();
+            VacatePlayerTitles("left Tier " + old, keepFarewell: newTier > old);
             if (_s.Tournament.Active) _s.Tournament.Active = false;
             if (_s.MarkedMan.Active) ClearMarkedMan("changed tiers");
             _s.MarkedMan.TriggeredThisStint = false;
