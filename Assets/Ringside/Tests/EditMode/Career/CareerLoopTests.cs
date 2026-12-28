@@ -330,5 +330,31 @@ namespace Ringside.Tests.Career
             Assert.That(cm.Save.Milestones.Count(m => m.Type == MilestoneType.FirstFiveStar), Is.EqualTo(1));
             Assert.That(CareerTestUtil.HasLog(cm, "MILESTONE", "100th Match"));
         }
+        [Test]
+        public void NobodyGetsHurtEarly_AndOddFinishesDoNotComeInBunches()
+        {
+            int odd = 0, hurt = 0;
+            for (int seed = 1; seed <= 60; seed++)
+            {
+                var cm = CareerManager.NewCareer(CareerTestUtil.Options(seed));
+                for (int i = 0; i < 60; i++)
+                {
+                    while (cm.PendingFall == null && cm.Events.Count > 0) cm.ResolveEvent(cm.Events[0].Id, 0);
+                    cm.QuickWeek();
+                }
+                foreach (var e in CareerTestUtil.Logs(cm, "INJURY"))
+                {
+                    Assert.That(e.Week, Is.GreaterThan(Balance.InjuryFreeWeeks), "seed " + seed);
+                    hurt++;
+                }
+                var finishes = cm.Save.MatchHistory.FindAll(m => m.Finish == FinishType.CountOut || m.Finish == FinishType.Disqualification);
+                odd += finishes.Count;
+                for (int i = 1; i < finishes.Count; i++)
+                    Assert.That(finishes[i].Week - finishes[i - 1].Week, Is.GreaterThanOrEqualTo(Balance.IrregularGapWeeks), "seed " + seed);
+                Assert.That(finishes.Select(m => m.OpponentId).Distinct().Count(), Is.EqualTo(finishes.Count), "seed " + seed);
+            }
+            Assert.That(odd, Is.GreaterThan(20), "still happens");
+            Assert.That(hurt, Is.GreaterThan(0), "injuries still happen later");
+        }
     }
 }

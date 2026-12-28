@@ -137,6 +137,7 @@ namespace Ringside.Tests
         public void FullMatch_FeedNeverGoesDead_RoutineMovesMostlySilent_LossIsExplained()
         {
             var cfg = Cfg(2);
+            cfg.CleanFinish = true; // the reason clause belongs to a pin or a submission
             var ctx = new MatchCommentaryContext { Config = cfg };
             var lines = Feed(cfg, new CommentaryBank(cfg.Seed), ctx, out var r, out int routineCalled, out int routineTotal);
             Assert.That(lines.Count, Is.GreaterThanOrEqualTo(r.Ticks));

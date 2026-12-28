@@ -56,7 +56,17 @@ namespace Ringside.Career
             // The Showdown and the Final Match are scripted around one fall.
             if (pm != null && (pm.IsShowdown || pm.IsFinalMatch)) SetStipulation(pm, MatchStipulation.Standard);
             if (pm != null) LeanRules(pm);
+            if (pm != null && OddFinishTooSoon(pm.OpponentId)) pm.Config.CleanFinish = true;
             return pm;
+        }
+
+        /// <summary>A count-out or a disqualification is only a surprise when it is rare.</summary>
+        bool OddFinishTooSoon(string opponentId)
+        {
+            foreach (var m in _s.MatchHistory)
+                if ((m.Finish == FinishType.CountOut || m.Finish == FinishType.Disqualification)
+                    && (_s.Week - m.Week < Balance.IrregularGapWeeks || m.OpponentId == opponentId)) return true;
+            return false;
         }
 
         PendingMatch PlanMatchCore()
@@ -644,7 +654,7 @@ namespace Ringside.Career
             chance *= Balance.PlanInjuryMultiplier[plan];
             if (pm.Tier == 0) chance *= Balance.InjuryLawlessMultiplier;
             if (p.SurgeryProtectWeeks > 0) chance *= Balance.FallSurgeryInjuryMultiplier;
-            if (!DisableInjuries && rng.NextDouble() < chance)
+            if (!DisableInjuries && _s.Week > Balance.InjuryFreeWeeks && rng.NextDouble() < chance)
             {
                 if (_s.BadRollStreak >= Balance.CareerRngBadRollBreaker) { _s.BadRollStreak = 0; return; } // career streak-breaker
                 _s.BadRollStreak++;
