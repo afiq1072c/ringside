@@ -629,6 +629,8 @@ namespace Ringside.Career
         public string CurrentTagTitleId = "";
         /// <summary>The belt still to be defended once before leaving for a bigger company.</summary>
         public string FarewellTitleId = "";
+        /// <summary>The big things money buys. The gym and the bath are the manager's and outlast a wrestler.</summary>
+        public bool OwnsGymKit, OwnsIceBath, OwnsEntrance;
         public int LastTitleShotWeek = -1000;
         public int LastTagTitleShotWeek = -1000;
         public MarkedManState MarkedMan = new MarkedManState();

@@ -594,6 +594,7 @@ namespace Ringside.Career
             if (won && _s.Partner.CarryArc && !pm.IsTag) pop += Balance.CarryArcPopularityBonus;
             double draw = CharismaDraw(p.Charisma, pm.Tier);
             AddPopularity(pop > 0 ? pop * mult * draw * quick : pop);
+            if (_s.OwnsEntrance) AddPopularity(Balance.EntrancePopularity);
             double prest = (won ? Balance.PrestigeWin[pm.Tier] : Balance.PrestigeLoss[pm.Tier]) + Math.Max(0, stars - Balance.StarsPivot) * Balance.PrestigePerStar;
             if (learning && !won) prest = Math.Max(0, stars - Balance.StarsPivot) * Balance.PrestigePerStar;
             AddPrestige(prest > 0 ? prest * mult * quick : prest * mult);
@@ -672,6 +673,7 @@ namespace Ringside.Career
         void Injure(int weeks, int statPenalty, string desc)
         {
             var p = _s.Player;
+            if (_s.OwnsIceBath) weeks = Math.Max(1, weeks - Balance.IceBathWeeksOff);
             p.Injury.WeeksRemaining = Math.Max(p.Injury.WeeksRemaining, weeks);
             p.Injury.StatPenalty = Math.Max(p.Injury.StatPenalty, statPenalty);
             p.Injury.Description = desc;

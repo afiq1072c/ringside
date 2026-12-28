@@ -15,5 +15,11 @@ namespace Ringside
         public const int CoachGain = 2;
         /// <summary>How far past the level's training cap a coach can take a stat.</summary>
         public const int CoachCapBonus = 5;
+
+        /// <summary>Bought once. A careful career holds about $20-50k by week 90 and $45-145k by week 120.</summary>
+        public const int GymKitCost = 15000, IceBathCost = 30000, EntranceCost = 60000;
+        public const int GymKitGain = 1;
+        public const int IceBathWeeksOff = 1, IceBathRestBonus = 10;
+        public const double EntrancePopularity = 1;
     }
 }

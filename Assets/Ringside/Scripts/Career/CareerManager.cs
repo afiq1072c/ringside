@@ -591,7 +591,7 @@ namespace Ringside.Career
             {
                 case CareerActionType.Train: DoTrain(a.Stat); break;
                 case CareerActionType.Rest:
-                    p.Wear = Math.Max(0, p.Wear - Balance.RestWearRecovery);
+                    p.Wear = Math.Max(0, p.Wear - Balance.RestWearRecovery - (_s.OwnsIceBath ? Balance.IceBathRestBonus : 0));
                     p.Confidence = Math.Min(Balance.ConfidenceMax, p.Confidence + Balance.RestConfidenceGain);
                     Log("REST", "Time off. Body wear is down to " + p.Wear + ".");
                     break;
