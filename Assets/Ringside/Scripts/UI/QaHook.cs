@@ -9,6 +9,7 @@ using System.Threading;
 using Ringside.Data;
 using Ringside.Presentation;
 using Ringside.Sim;
+using Ringside.Walk;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -19,7 +20,7 @@ namespace Ringside.UI
 {
     /// <summary>
     /// Editor-only playtest commands for play mode started with "play", sent through Temp/ringside-cmd.txt:
-    /// click TEXT | advance | key esc|enter|space|tab|left|right|up|down|a|d|e|1|2 | hold KEY MS | walk | list | burst COUNT MS NAME | timescale N | weeks N |
+    /// click TEXT | advance | key esc|enter|space|tab|left|right|up|down|a|d|e|1|2 | hold KEY MS | walk (home) | page you|moves|world|history | use KIND | list | burst COUNT MS NAME | timescale N | weeks N |
     /// match singles|tag|title|2of3|hardcore|ironman|countout|dq|sub|ambush|falsedawn|domination|war|sprint|clinic|limb|squash TIER [poster] | scene ID|off. Output in Temp/ringside-qa/.
     /// </summary>
     public sealed class QaHook : MonoBehaviour
@@ -90,7 +91,9 @@ namespace Ringside.UI
                 case "advance": StartCoroutine(Press(Key.Space)); break;
                 case "key": if (TryKey(arg, out var key)) StartCoroutine(Press(key)); else Note("unknown key " + arg); break;
                 case "hold": if (TryKey(parts[0], out var held)) StartCoroutine(Press(held, float.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture) / 1000f)); else Note("unknown key " + arg); break;
-                case "walk": app.StartWalking(); break;
+                case "walk": app.ShowHome(); break;
+                case "page": if (Enum.TryParse(arg, true, out WalkPage page) && Enum.IsDefined(typeof(WalkPage), page)) app.ShowPage(page); else Note("unknown page " + arg); break;
+                case "use": Use(app, arg); break;
                 case "list": List(); break;
                 case "timescale": Time.timeScale = float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture); break;
                 case "burst": StartCoroutine(Burst(int.Parse(parts[0]), int.Parse(parts[1]), parts[2])); break;
@@ -197,6 +200,15 @@ namespace Ringside.UI
             Note("burst " + name + " done");
         }
 
+        /// <summary>"use coach": walk to that kind of spot in the current room and use it.</summary>
+        static void Use(GameRoot app, string kind)
+        {
+            if (!(app?.Router.Current is WalkScreen walk)) { Note("not in a room"); return; }
+            var spot = walk.Spots.FirstOrDefault(s => string.Equals(s.Kind.ToString(), kind, StringComparison.OrdinalIgnoreCase));
+            if (spot == null) Note("no " + kind + " here: " + string.Join(" ", walk.Spots.Select(s => s.Kind.ToString())));
+            else walk.GoTo(spot);
+        }
+
         static void Weeks(GameRoot app, int n)
         {
             var c = app != null ? app.Career : null;
@@ -212,7 +224,7 @@ namespace Ringside.UI
             c.ClearMissedEvents();
             if (c.PendingTierIntro != null) c.AcknowledgeTierIntro();
             app.Autosave();
-            app.ShowHub();
+            app.ShowHome();
             Note("weeks run " + done + ", now week " + c.Week);
         }
 
@@ -252,7 +264,7 @@ namespace Ringside.UI
             {
                 MatchDirector.Instance?.Teardown();
                 app.Router.SetVisible(true);
-                if (app.Career != null) app.ShowHub(); else app.ShowTitle();
+                app.ShowHome();
                 Note("match over, team " + r.WinningTeam);
             });
             if (poster) TaleOfTheTapeScreen.Show(cfg, 50, "", play); else play();

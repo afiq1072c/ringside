@@ -22,21 +22,16 @@ namespace Ringside.UI
         }
     }
 
-    /// <summary>Feedback for the week loop: snapshot before, celebrations in the post-week sequence, animated deltas after.</summary>
+    /// <summary>Feedback for the week loop: snapshot before, celebrations in the post-week sequence, the changes after.</summary>
     public sealed partial class GameRoot
     {
         WeekSnapshot _weekBefore;
-        /// <summary>This week's training still, label and colour (flashed behind the stat gains when the hub comes back).</summary>
-        (string still, string label, Color accent)? _trainingFlash;
-        /// <summary>The still of the last training the player did (Training tab header).</summary>
-        public string LastTrainingStill { get; private set; }
         readonly List<CareerLogEntry> _weekLog = new List<CareerLogEntry>();
 
         void BeginWeekFeedback()
         {
             if (Career == null) return;
             _weekBefore = WeekSnapshot.Take(Career);
-            // _trainingFlash is set by DoAction just before this week runs; a week that fails clears it (RunWeek).
             _weekLog.Clear();
         }
 
@@ -78,42 +73,20 @@ namespace Ringside.UI
             catch (Exception e) { Debug.LogException(e); }
         }
 
-        /// <summary>After the hub is back: week tick, money / popularity floaters, stat bars filling.</summary>
+        /// <summary>Back in the room: the story's line, if a new one came. The walk screen shows the week's gains itself.</summary>
         void PlayWeekFeedback()
         {
             var before = _weekBefore;
-            var flash = _trainingFlash;
             _weekBefore = null;
-            _trainingFlash = null;
             _weekLog.Clear();
-            bool onHub = Hub != null && Router.Current == Hub;
-            if (before == null || Career == null || !(onHub || WalkMode)) return;
-            // Between chapters the story sends a line every few weeks; it stays on the hub's story card.
+            if (before == null || Career == null) return;
+            // Between chapters the story sends a line every few weeks; it stays on the locker's story card.
             var note = Career.StoryNoteNow(out bool fresh);
             if (fresh && note.HasValue && Career.PendingFall == null)
                 Toasts?.Show(note.Value.From.Length == 0 ? "From the ringside chair" : note.Value.From, note.Value.Text, UiKit.Red);
-            if (!onHub) return; // the walk screen shows the week's gains itself
-            var hub = Hub;
-            if (flash.HasValue)
-            {
-                var f = flash.Value;
-                // The banner layer sits under the floaters / bursts (Fx layer), so "+3 POWER" pops over the still.
-                hub.Root?.schedule.Execute(() =>
-                {
-                    try { Cinematics.FlashCard(Router.BannerLayer, f.still, f.label, f.accent); }
-                    catch (Exception e) { Debug.LogException(e); }
-                }).StartingIn((long)Balance.UiScreenInMs);
-            }
-            try { hub.PrepareWeekFeedback(before); } catch (Exception e) { Debug.LogException(e); }
-            float delay = Balance.UiScreenInMs + 40f;
-            hub.Root?.schedule.Execute(() =>
-            {
-                try { hub.PlayWeekFeedback(before); }
-                catch (Exception e) { Debug.LogException(e); }
-            }).StartingIn((long)delay);
         }
 
-        /// <summary>The last week's changes as short chips for the hub feed ("+$120", "+4 POP", "+3 POWER").</summary>
+        /// <summary>The last week's changes, floated over the wrestler's head by the walk screen ("+$120", "+4 POP", "+3 POWER").</summary>
         public readonly List<(string text, Color color)> LastWeekDeltas = new List<(string, Color)>();
 
         void ComputeWeekDeltas()

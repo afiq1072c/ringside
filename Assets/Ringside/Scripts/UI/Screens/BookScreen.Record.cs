@@ -8,19 +8,18 @@ using UnityEngine.UIElements;
 namespace Ringside.UI
 {
     /// <summary>
-    /// The RECORD tab: one-page summary of the whole career, built only from data the save already holds.
-    /// It summarises and points at the detail tabs (History for every match, Rivalries for every feud,
+    /// The Record page: one-page summary of the whole career, built only from data the save already holds.
+    /// It summarises and points at the detail pages (Matches for every match, Rivalries for every feud,
     /// Hall of Fame for retired wrestlers) instead of repeating them.
     /// </summary>
-    public sealed partial class HubScreen
+    public sealed partial class BookScreen
     {
         static readonly HashSet<string> TierHistoryTypes = new HashSet<string>
             { "CAREER_START", "TIER_UP", "TIER_DOWN", "FALL", "FALL_CHOICE", "COMEBACK", "RETIRE" };
 
-        void RecordTab(VisualElement page)
+        void RecordPage(VisualElement page)
         {
             var p = C.Player;
-            page.Add(PageTitle("CAREER RECORD", "Your whole career on one page. Every match, feud and retired wrestler has its own tab for the detail."));
 
             // the save keeps every generation's matches and reigns; this page is about the wrestler you are now
             int since = 0;

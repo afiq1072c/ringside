@@ -11,7 +11,7 @@ namespace Ringside.UI
     /// The app. Drop this ONE component in an empty scene (Ringside > Create Game Scene does it) and press Play.
     /// Builds camera, the shared EventSystem (via the presentation UiKit, InputSystemUIInputModule, never twice),
     /// the manager UIDocument, the screen router, toasts and the save service; holds the CareerManager and runs
-    /// the game flow: Title → New Career → tutorial match → Career hub (week actions, matches, falls, saves).
+    /// the game flow: Title → New Career → tutorial match → the walking rooms (week actions, matches, falls, saves).
     /// </summary>
     public sealed partial class GameRoot : MonoBehaviour
     {
@@ -23,11 +23,6 @@ namespace Ringside.UI
         public SaveService Saves { get; private set; }
         public ScreenRouter Router { get; private set; }
         public Toasts Toasts { get; private set; }
-        public HubScreen Hub { get; private set; }
-
-        /// <summary>Last week's career log lines (newest last), for the hub's "this week" feed.</summary>
-        public readonly List<CareerLogEntry> RecentLog = new List<CareerLogEntry>();
-        public WeekReport LastReport { get; private set; }
 
         UIDocument _doc;
 
@@ -97,8 +92,8 @@ namespace Ringside.UI
             ShowTitle();
         }
 
-        /// <summary>Keyboard shortcuts (New Input System; the controller is PadNav): Space = Quick week (Play week in simple mode), 1-9 = hub tabs,
-        /// Esc = close a dismissable card or go back.</summary>
+        /// <summary>Keyboard shortcuts (New Input System; the controller is PadNav): F11 fullscreen, Tab / arrows put the outline on a
+        /// button, Esc closes a dismissable card or goes back. The walking rooms read their own keys.</summary>
         void UpdateShortcuts()
         {
             var kb = UnityEngine.InputSystem.Keyboard.current;
@@ -109,22 +104,11 @@ namespace Ringside.UI
                 kb.leftArrowKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame)
             {
                 UiKit.KeyboardNav = true;
-                // On the hub itself PadNav moves the outline with the arrows; a first focus from here would skip a button.
-                if (kb.tabKey.wasPressedThisFrame || Router.HasModal || !(Router.Current is HubScreen)) Router.EnsureFocus();
+                // In a room the arrows walk: only a card over it takes the outline.
+                if (Router.HasModal || !(Router.Current is WalkScreen)) Router.EnsureFocus();
             }
             // Esc: close the top dismissable modal / celebration, or go back from a sub-screen.
-            if (kb.escapeKey.wasPressedThisFrame) { Router.HandleBack(); return; }
-            if (Career == null || Busy || Router.HasModal) return;
-            if (!(Router.Current is HubScreen hub)) return;
-            if (kb.spaceKey.wasPressedThisFrame)
-            {
-                DoQuickWeek();
-                return;
-            }
-            UnityEngine.InputSystem.Controls.KeyControl[] digits =
-                { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key, kb.digit5Key, kb.digit6Key, kb.digit7Key, kb.digit8Key, kb.digit9Key };
-            for (int i = 0; i < digits.Length; i++)
-                if (digits[i].wasPressedThisFrame) { hub.SelectByNumber(i + 1); return; }
+            if (kb.escapeKey.wasPressedThisFrame) Router.HandleBack();
         }
 
         // ------------------------------------------------------------------ navigation
@@ -152,21 +136,6 @@ namespace Ringside.UI
         public void ShowSettings(Action back) => Router.Show(new SettingsScreen(back));
         public void ShowGlobalHallOfFame() => Router.Show(new HallOfFameScreen());
         public void ShowCredits(Action back) => Router.Show(new CreditsScreen(back));
-
-        public void ShowHub(HubTab tab = HubTab.Career)
-        {
-            if (Career == null) { ShowTitle(); return; }
-            WalkMode = false;
-            Router.SetVisible(true);
-            Ringside.Presentation.Music.HubTier = Career.Player.Tier;
-            if (tab == HubTab.Training) Ringside.Presentation.Music.PlayTraining(); else Ringside.Presentation.Music.PlayHub();
-            Hub = Router.Show(new HubScreen(tab));
-        }
-
-        public void RefreshHub()
-        {
-            if (Hub != null && Router.Current == Hub) Hub.Refresh();
-        }
 
         // ------------------------------------------------------------------ career lifecycle
 
@@ -198,7 +167,7 @@ namespace Ringside.UI
                 return;
             }
             AttachCareer(cm, slot);
-            ShowHub();
+            ShowHome();
             RunInterstitials(null, WeekKind.Normal, false);
         }
 
@@ -220,8 +189,6 @@ namespace Ringside.UI
             Cinematics.FriendName = null;
             _debutShown = -1;
             Slot = slot;
-            RecentLog.Clear();
-            LastReport = null;
             LastWeekDeltas.Clear();
             cm.OnMilestone += OnMilestone;
             cm.OnLog += OnCareerLog;
@@ -234,7 +201,7 @@ namespace Ringside.UI
         {
             _weekBefore = null;
             _weekLog.Clear();
-            WalkMode = false;
+            ForgetWalk(); // a new or loaded career starts in the locker room
             if (Career == null) return;
             Career.OnMilestone -= OnMilestone;
             Career.OnLog -= OnCareerLog;
@@ -246,7 +213,6 @@ namespace Ringside.UI
         {
             if (Career != null) Autosave();
             DetachCareer();
-            Hub = null;
             ShowTitle();
         }
 
@@ -257,12 +223,7 @@ namespace Ringside.UI
             Career?.Milestones.ClearToasts();
         }
 
-        void OnCareerLog(CareerLogEntry e)
-        {
-            RecentLog.Add(e);
-            RecordWeekLog(e);
-            while (RecentLog.Count > Balance.UiWeekFeedLines * 4) RecentLog.RemoveAt(0);
-        }
+        void OnCareerLog(CareerLogEntry e) => RecordWeekLog(e);
 
         /// <summary>Save after each week (the pre-tick backup is SaveStore.AttachAutoBackup).</summary>
         public bool Autosave()
@@ -317,7 +278,7 @@ namespace Ringside.UI
             ApplyWindowMode();
         }
 
-        /// <summary>Esc on the hub: the game menu (resume, save, settings, load, quit).</summary>
+        /// <summary>Esc in a room: the game menu (resume, save, settings, load, quit).</summary>
         public void ShowGameMenu()
         {
             if (Career == null || Busy || Router.HasModal) return;
