@@ -122,8 +122,9 @@ namespace Ringside.Tests.Career
                     safetyNets++;
                     Assert.That(cm.Offers.Count, Is.EqualTo(1), "safety net fires ONLY when zero offers exist");
                 }
-                if (!cm.IsInjured && cm.PendingFall == null)
-                    Assert.That(cm.Offers.Count, Is.GreaterThanOrEqualTo(1), "zero offers -> safety net");
+                // The spot show is a side job: it fills an empty desk only when one has not been on it lately.
+                if (!cm.IsInjured && cm.PendingFall == null && cm.Week - 1 - cm.Save.LastSpotShowWeek >= Balance.SpotShowGapWeeks)
+                    Assert.That(cm.Offers.Count, Is.GreaterThanOrEqualTo(1), "zero offers, none lately -> safety net");
                 // No two pending contract offers from the same promotion.
                 var dup = cm.Offers.Where(o => o.Kind == OfferKind.Contract).GroupBy(o => o.PromotionId).Any(g => g.Count() > 1);
                 Assert.That(dup, Is.False);

@@ -676,6 +676,9 @@ namespace Ringside.Career
         public int LastSentDownWeek = -1000;
         /// <summary>A popular wrestler in bad form: the next match decides whether they stay.</summary>
         public bool LastChance;
+        /// <summary>The last week the backup spot show was on the desk.</summary>
+        public int LastSpotShowWeek = -1000;
+        public int LastPromoWeek = -1000;
         public FeudState Feud = new FeudState();
         /// <summary>The last week spent training (-1: never), for the reward for a picked booking.</summary>
         public int LastTrainedWeek = -1;
