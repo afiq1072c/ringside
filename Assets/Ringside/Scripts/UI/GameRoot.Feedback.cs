@@ -86,6 +86,21 @@ namespace Ringside.UI
                 Toasts?.Show(note.Value.From.Length == 0 ? "From the ringside chair" : note.Value.From, note.Value.Text, UiKit.Red);
         }
 
+        string _storyRead;
+
+        /// <summary>A story line came this week and the locker has not been opened since.</summary>
+        public bool StoryNews
+        {
+            get
+            {
+                if (Career == null) return false;
+                var note = Career.StoryNoteNow(out bool fresh);
+                return fresh && note.HasValue && note.Value.Text != _storyRead;
+            }
+        }
+
+        public void StoryNewsRead() => _storyRead = Career?.StoryNoteNow(out _)?.Text;
+
         /// <summary>The last week's changes, floated over the wrestler's head by the walk screen ("+$120", "+4 POP", "+3 POWER").</summary>
         public readonly List<(string text, Color color)> LastWeekDeltas = new List<(string, Color)>();
 

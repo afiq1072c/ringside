@@ -20,7 +20,7 @@ namespace Ringside.UI
         /// <summary>Kinds of career log entry worth telling after a week.</summary>
         static readonly string[] Notable = { "MATCH", "TITLE", "MILESTONE", "TIER_", "FALL", "INJUR", "RECOVERED", "TOURNAMENT", "SHOWDOWN", "GOAL_", "CONTRACT", "RELEASE", "RIVALRY", "FEUD" };
 
-        VisualElement _picture, _image, _prompt, _goalPlate, _warnPlate, _fallPlate, _newsPlate, _tipPlate, _travel, _arrow;
+        VisualElement _picture, _image, _prompt, _goalPlate, _warnPlate, _fallPlate, _newsPlate, _tipPlate, _travel, _arrow, _column;
         Label _promptText, _room, _who, _numbers, _wear, _hurt, _goal, _warn, _fall, _news, _tip;
         IVisualElementScheduledItem _newsHide;
         Texture2D _texture;
@@ -190,7 +190,7 @@ namespace Ringside.UI
 
         void BuildHud(VisualElement root)
         {
-            var column = Box(root);
+            var column = _column = Box(root);
             column.style.position = Position.Absolute; column.style.left = 14; column.style.top = 12;
             column.style.maxWidth = 520; column.style.alignItems = Align.FlexStart;
             var where = Plate();
@@ -295,17 +295,25 @@ namespace Ringside.UI
             {
                 var place = Rooms[i];
                 string label = RoomKeys[i];
-                var b = HudButton(_travel, () => label, () => Travel(place), place == Place ? UiKit.Yellow : UiKit.PaperDim, true);
+                var cell = Box(_travel); // a button with a child no longer sizes itself to its text: the mark hangs on the box
+                var b = HudButton(cell, () => label, () => Travel(place), place == Place ? UiKit.Yellow : UiKit.PaperDim, true);
                 if (i == Rooms.Length - 1) b.style.marginRight = 0;
-                if (!WalkTalks.RoomAlert(C, place)) continue;
+                if (!WalkTalks.RoomAlert(C, place) && !(place == WalkPlace.LockerRoom && App.StoryNews)) continue;
                 var mark = Small("!", 15, UiKit.Ink, true);
-                mark.style.position = Position.Absolute; mark.style.right = -4; mark.style.top = -14;
+                mark.style.position = Position.Absolute; mark.style.right = 2; mark.style.top = -14;
                 mark.style.backgroundColor = UiKit.Yellow;
                 UiKit.Border(mark, 2, UiKit.Ink);
                 UiKit.Radius(mark, 10);
                 mark.style.paddingLeft = mark.style.paddingRight = 6;
-                b.Add(mark);
+                cell.Add(mark);
             }
+        }
+
+        /// <summary>How high the prompt may sit: under the plates at the top left where it would cover them.</summary>
+        float PromptTop(float x)
+        {
+            var c = _column.layout;
+            return float.IsNaN(c.yMax) || x > c.xMax + 6f ? 8f : c.yMax + 6f;
         }
 
         /// <summary>The one thing from the week worth telling, for a few seconds.</summary>
@@ -375,7 +383,7 @@ namespace Ringside.UI
             if (float.IsNaN(width)) width = 0f;
             float x = Mathf.Clamp(at.x - width * 0.5f, 8f, Mathf.Max(8f, _picture.layout.width - width - 8f));
             _promptX = float.IsNaN(_promptX) || Motion.Reduced ? x : Mathf.Lerp(_promptX, x, 1f - Mathf.Exp(-18f * dt));
-            Motion.SetTranslate(_prompt, _promptX, Mathf.Max(8f, at.y));
+            Motion.SetTranslate(_prompt, _promptX, Mathf.Max(PromptTop(_promptX), at.y));
         }
 
         // ------------------------------------------------------------------ effects

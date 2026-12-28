@@ -28,6 +28,8 @@ namespace Ringside.Walk
         readonly Dictionary<(string, string, PixelOutfit), Sprite> _sprites = new Dictionary<(string, string, PixelOutfit), Sprite>();
         readonly Dictionary<PixelLook, string> _keys = new Dictionary<PixelLook, string>();
         readonly PixelLook _nobody = new PixelLook();
+        /// <summary>How far above the floor line the "!" of a thing hangs (px).</summary>
+        const int ThingMarkUp = 208;
 
         public PixelCanvas Render(WalkState s, PixelLook player, float time, int tier, WalkAct act = null, PixelCanvas into = null)
         {
@@ -51,6 +53,11 @@ namespace Ringside.Walk
             if (acting && now.PartnerPose != null)
                 for (int i = 0; i < people.Count && partner < 0; i++)
                     if (people[i].Kind == WalkSpotKind.Sparring) partner = i;
+
+            // News in the locker; every other mark belongs to a person.
+            foreach (var spot in s.Spots)
+                if (spot.Alert && spot.Kind == WalkSpotKind.Locker)
+                    Mark(c, spot.X - cam, WalkRooms.FeetY - ThingMarkUp, time);
 
             // Further back first.
             for (int back = 16; back >= 0; back--)
@@ -105,8 +112,13 @@ namespace Ringside.Walk
             int feet = WalkRooms.FeetY - p.Back;
             var sprite = Draw(c, p.Look ?? _nobody, pose, p.Outfit, x, feet, left);
             if (!p.Alert || sprite == null) return;
-            int head = x + (left ? -sprite.HeadX : sprite.HeadX);
-            int y = Math.Max(1, feet - sprite.Canvas.OriginY + sprite.Top - 18) + (int)Math.Round(Math.Sin((time + offset) * 5f) * 2f);
+            Mark(c, x + (left ? -sprite.HeadX : sprite.HeadX), feet - sprite.Canvas.OriginY + sprite.Top - 18, time + offset);
+        }
+
+        /// <summary>A bobbing yellow "!".</summary>
+        static void Mark(PixelCanvas c, int head, int top, float time)
+        {
+            int y = Math.Max(1, top) + (int)Math.Round(Math.Sin(time * 5f) * 2f);
             c.FillRect(head - 3, y - 1, 7, 11, Ink);
             c.FillRect(head - 2, y, 5, 9, Yellow);
             c.FillRect(head - 3, y + 11, 7, 6, Ink);

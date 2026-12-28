@@ -97,6 +97,9 @@ namespace PixelPreview
             Still("gym_2", WalkPlace.Gym, 450, false);
             Still("gym_3", WalkPlace.Gym, 880);
             Still("locker_1", WalkPlace.LockerRoom, 90);
+            var news = At(WalkPlace.LockerRoom, 260, false);
+            news.Mark(WalkSpotKind.Locker, true);
+            Png.Save(Renderer.Render(news, Me, 0.2f, 1).Upscale(2), Path.Combine(outDir, "walk_locker_news.png"));
             Still("locker_2", WalkPlace.LockerRoom, 560);
             Still("locker_3", WalkPlace.LockerRoom, 1000, true, 0.6f);
             Still("locker_4", WalkPlace.LockerRoom, 1400);

@@ -86,7 +86,7 @@ namespace Ringside.UI
             if (!_entered || IsShowNight || Root == null) return;
             StopAct();
             _look = PlayerLook();
-            _state.SetPeople(People(_state.Room.Place));
+            SetPeople();
             RoomMusic();
             RefreshHud();
             FloatDeltas();
@@ -100,6 +100,14 @@ namespace Ringside.UI
             var p = C.Player;
             return PixelSprites.LookFrom(WrestlerLook.Of(p), p.Archetype, p.Name);
         }
+
+        void SetPeople()
+        {
+            _state.SetPeople(People(_state.Room.Place));
+            MarkThings();
+        }
+
+        void MarkThings() => _state.Mark(WalkSpotKind.Locker, !IsShowNight && App.StoryNews);
 
         List<WalkPerson> People(WalkPlace place)
         {
@@ -119,6 +127,7 @@ namespace Ringside.UI
         {
             var room = WalkRooms.Get(place);
             _state.Enter(room, People(place), x, (x ?? room.EntryX) < room.Width / 2);
+            MarkThings();
             _clickSpot = null;
             _guardUntil = Time.realtimeSinceStartup + Guard;
             RoomMusic();
@@ -351,7 +360,7 @@ namespace Ringside.UI
             if (!buy()) return;
             UiSound.Play(UiSfx.Coin, 0.7f);
             App.Autosave();
-            _state.SetPeople(People(_state.Room.Place));
+            SetPeople();
             RefreshHud();
         }
 

@@ -94,6 +94,12 @@ namespace Ringside.Walk
             SetPeople(people);
         }
 
+        /// <summary>Puts a "!" over a thing in the room (the locker), or takes it away.</summary>
+        public void Mark(WalkSpotKind kind, bool on)
+        {
+            foreach (var s in _spots) if (s.Kind == kind) s.Alert = on;
+        }
+
         /// <summary>Somebody of a fixed spot's kind (coach, physio, promoter, sparring partner) is that spot; anybody
         /// else adds one. The room's own spots are copied, never changed.</summary>
         public void SetPeople(IEnumerable<WalkPerson> people)

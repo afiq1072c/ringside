@@ -63,6 +63,7 @@ namespace Ringside.UI
             c.Add(UiKit.Section("The story", UiKit.Red));
             var next = C.StoryNext();
             var note = C.StoryNoteNow(out _);
+            App.StoryNewsRead();
             if (note.HasValue)
             {
                 if (note.Value.From.Length > 0) c.Add(UiKit.Text(note.Value.From, 14, UiKit.Red, true));

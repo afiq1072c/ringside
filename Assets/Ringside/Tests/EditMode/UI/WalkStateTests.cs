@@ -120,6 +120,18 @@ namespace Ringside.Tests
         }
 
         [Test]
+        public void Mark_PutsNewsOnTheLocker_AndLeavesTheSharedRoomAlone()
+        {
+            var s = new WalkState();
+            s.Enter(WalkRooms.LockerRoom, null, 210);
+            s.Mark(WalkSpotKind.Locker, true);
+            Assert.IsTrue(s.SpotAt(210).Alert);
+            Assert.IsFalse(WalkRooms.LockerRoom.Spots.Find(p => p.Kind == WalkSpotKind.Locker).Alert);
+            s.Mark(WalkSpotKind.Locker, false);
+            Assert.IsFalse(s.SpotAt(210).Alert);
+        }
+
+        [Test]
         public void People_OfAFixedKind_AreThatSpot_AndOthersAddOne()
         {
             int fixedSpots = WalkRooms.Gym.Spots.Count;
