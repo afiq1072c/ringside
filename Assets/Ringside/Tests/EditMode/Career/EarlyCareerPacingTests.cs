@@ -7,7 +7,8 @@ namespace Ringside.Tests.Career
     /// <summary>The first two hours (about 24 weeks) must give a new career a title match and, often, a move up.</summary>
     public class EarlyCareerPacingTests
     {
-        const int Careers = 100, TwoHours = 24;
+        /// <summary>Enough careers to tell a slower career from other dice: over 16 sets of 100 seeds the median ran from 25 to 28, with 26 for all of them together.</summary>
+        const int Careers = 400, TwoHours = 24;
 
         [Test]
         public void TitleMatchAndFirstPromotionArriveEarly()
@@ -28,7 +29,7 @@ namespace Ringside.Tests.Career
                 tierUp.Add(firstUp);
             }
             tierUp.Sort();
-            Assert.GreaterOrEqual(titleInTime, 80, "careers with a title match inside two hours");
+            Assert.GreaterOrEqual(titleInTime, Careers * 80 / 100, "careers with a title match inside two hours");
             Assert.LessOrEqual(tierUp[Careers / 2], 27, "median week of the first move up");
             Assert.GreaterOrEqual(tierUp[Careers / 4], 14, "the first tier should still last a while");
         }
