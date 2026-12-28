@@ -10,6 +10,7 @@ namespace Ringside.Quality
         public static string For(QualityReport q)
         {
             if (q == null) return "";
+            if (q.StoleTheShow) return "Nobody came to see this one. It stole the show.";
             var parts = new List<Part>
             {
                 P(q.InternalLogic, Balance.InternalLogicMax, "selling that made every big hit count", "big hits that were shrugged off"),

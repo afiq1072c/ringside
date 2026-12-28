@@ -265,6 +265,16 @@ namespace Ringside
         public const double HypeStakesStandard = 0.0;
         public const double HypeCrowdWeight = 0.5;
         public const double HypeCareerMoment = 0.4;
+        /// <summary>Something rides on an ordinary booking: the next title shot (a contender match), or a bonus, a scout, a home crowd.</summary>
+        public const double HypeContender = 0.35, HypeOccasion = 0.15;
+        // Better than its billing (0 to 1.2): the match nobody came for that they all talk about afterwards. The less was expected, the more it counts.
+        public const double BeyondMax = 1.2, BeyondStory = 0.4, BeyondSurprise = 0.45, BeyondPerPoint = 0.7;
+        /// <summary>What an ordinary match does in the ring on each tier: beyond this it counts.</summary>
+        public static readonly double[] BeyondParByTier = { 1.05, 1.45, 1.6, 1.65 };
+        /// <summary>At this much hype everyone expected something great, and nothing is a surprise any more.</summary>
+        public const double BeyondNoSurpriseHype = 1.1;
+        /// <summary>From this much it stole the show: the results and the news say so.</summary>
+        public const double StoleTheShow = 0.75;
         // In-match performance (0 to 3.0)
         public const double PerformanceMax = 3.0;
         public const double InternalLogicMax = 0.6;

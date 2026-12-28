@@ -111,7 +111,9 @@ namespace Ringside
         public const double PopLoss = 0.8;
         /// <summary>Popularity per star above StarsPivot (and minus per star below, for losses only on TV). 0.1 up with DebtNormalizer, so careers climb as fast as before.</summary>
         public const double PopPerStar = 1.4;
-        public const double StarsPivot = 2.6;
+        public const double StarsPivot = 3.05;
+        /// <summary>An ordinary match that was the talk of the night.</summary>
+        public const int ConfidenceStoleTheShow = 3;
         /// <summary>Tier 3 MEDIA/EXPECTATIONS: losses cost popularity. Index = tier.</summary>
         public static readonly double[] PopLossPenalty = { 0.0, 0.0, 0.5, 1.5 };
         /// <summary>Tier 2 SPONSORS/SCRUTINY: a TV match at or below this many stars hurts ratings.</summary>

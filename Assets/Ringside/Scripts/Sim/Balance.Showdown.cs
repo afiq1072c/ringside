@@ -24,7 +24,7 @@ namespace Ringside
         /// <summary>The bond between the manager and the wrestler: from 0 to this, and where it starts.</summary>
         public const int StoryBondMax = 10, StoryBondStart = 4;
         /// <summary>Between chapters: the first note this many weeks after one, then one every so many weeks.</summary>
-        public const int StoryNoteFirstWeek = 1, StoryNoteEveryWeeks = 3;
+        public const int StoryNoteFirstWeek = 1, StoryNoteEveryWeeks = 3, StoryNoteEveryLate = 4;
         /// <summary>The story's goal line says "halfway" from this share of the way to the next company.</summary>
         public const double StoryGoalHalfway = 0.5;
         /// <summary>The booth's story lines: no more than this many a match, the first after this sim tick and then this far apart.</summary>

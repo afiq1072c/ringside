@@ -153,6 +153,26 @@ namespace Ringside.Career
             return l;
         }
 
+        /// <summary>For a chapter that waits a long time: they say nothing about where the story is, so they fit after any of them.</summary>
+        static readonly StoryNote[] Between =
+        {
+            new StoryNote(Me, "Long drive, wrong turning, good chips."),
+            new StoryNote(Me, "Cleaned the red boots tonight. They weren't dirty."),
+            new StoryNote(Me, "Somebody left a paper kite on the van. No note."),
+            new StoryNote(Me, "New laces for {player}. Red ones. Nobody said anything about it."),
+            new StoryNote(Me, "It rained on the queue and the queue stayed."),
+            new StoryNote(Me, "Found an old ticket of Theo's in the glovebox. Put it back."),
+            new StoryNote(Me, "{player} slept the whole way home. I drove slowly."),
+            new StoryNote(Me, "A child in the front row asked whose boots those were. So I told the story."),
+        };
+
+        public static List<StoryNote> Waiting(string player)
+        {
+            var l = new List<StoryNote>();
+            foreach (var n in Between) l.Add(new StoryNote(Fill(n.From, player), Fill(n.Text, player)));
+            return l;
+        }
+
         /// <summary>The Showdown has its own: both of them are in the ring.</summary>
         public static List<string> BoothLastNight(string player) => BoothAfter(StoryChapter.LastNight, player);
 

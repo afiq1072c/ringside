@@ -29,7 +29,7 @@ namespace Ringside.Quality
         {
             var h = new HypeReport();
             h.Rivalry = Balance.HypeRivalryWeight * Clamp01(cfg.RivalryMeter / 100.0);
-            h.Stakes = StakesValue(cfg.Stakes);
+            h.Stakes = Math.Max(StakesValue(cfg.Stakes), cfg.Occasion);
             double tierCrowd = Balance.BaseCrowd[ClampTier(cfg.Tier)];
             h.Crowd = Balance.HypeCrowdWeight * Clamp01(tierCrowd / 100.0) * Clamp01(avgPopularity / 100.0);
             h.CareerMoment = cfg.CareerMomentFlag ? Balance.HypeCareerMoment : 0.0; // only ONE moment counts
@@ -69,10 +69,23 @@ namespace Ringside.Quality
             if (plan != 0) notes.Add($"game plan {plan:+0.00;-0.00}");
             double charisma = CharismaStars(cfg);
             if (Math.Abs(charisma) >= 0.05) notes.Add($"charisma {charisma:+0.00;-0.00}");
-            r.Stars = Clamp(r.Hype.Total + r.Performance + plan + charisma, Balance.QualityMin, Balance.QualityMax);
+            r.Beyond = Beyond(cfg, result, r, log);
+            if (r.Beyond > 0) notes.Add($"better than its billing +{r.Beyond:0.00}");
+            r.Stars = Clamp(r.Hype.Total + r.Performance + r.Beyond + plan + charisma, Balance.QualityMin, Balance.QualityMax);
             r.DisplayStars = RoundToHalf(r.Stars);
             r.Notes = string.Join("; ", notes);
             return r;
+        }
+
+        /// <summary>An ordinary match that tells a story, springs a surprise or is simply wrestled well beats what the house came for.</summary>
+        static double Beyond(MatchConfig cfg, MatchResult result, QualityReport r, LogView log)
+        {
+            if (log.NoFall || log.FinishTick < 0 || result.Story == MatchStory.Squash) return 0;
+            double room = Clamp01(1.0 - (r.Hype.Total - cfg.Occasion) / Balance.BeyondNoSurpriseHype);
+            double v = Balance.BeyondPerPoint * Math.Max(0, r.Performance - Balance.BeyondParByTier[ClampTier(cfg.Tier)]);
+            if (result.Story > MatchStory.Classic) v += Balance.BeyondStory;
+            if (result.Surprise != MatchSurprise.None) v += Balance.BeyondSurprise;
+            return Clamp(v * room, 0, Balance.BeyondMax);
         }
 
         /// <summary>Stars the wrestlers' presence adds: their average Charisma against what is usual on this tier.</summary>

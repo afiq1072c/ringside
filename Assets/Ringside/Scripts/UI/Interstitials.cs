@@ -53,6 +53,7 @@ namespace Ringside.UI
             box.Add(stars);
             box.Add(Centered("Match quality: " + UiKit.Stars(rec.DisplayStars), 18, UiKit.Ink, true));
             box.Add(Centered("Finish: " + UiFormat.FinishName(rec.Finish) + " · " + Minutes(rec.Ticks), 15, UiKit.Muted, false));
+            if (rec.StoleTheShow) box.Add(Centered("YOU STOLE THE SHOW!", 22, UiKit.Red, true));
             if (rec.TitleChanged) box.Add(Centered(rec.Won ? "AND NEW CHAMPION!" : "The title changes hands.", 22, UiKit.Red, true));
             card.Add(box);
             return head;
