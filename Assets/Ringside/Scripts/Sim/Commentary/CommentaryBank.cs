@@ -9,6 +9,8 @@ namespace Ringside.Sim.Commentary
         public MatchConfig Config;
         public double Crowd;
         public bool Tutorial;
+        /// <summary>How this match is told, when the caller knows: no line may say the opposite of it.</summary>
+        public MatchStory Story;
         /// <summary>
         /// Optional career slots, e.g. formerChampionLine, returningLine, beenThereLine, history, arena.
         /// A value may hold variants separated by '|'. Flags "beenThere", "formerChampion" (title name) and
@@ -199,6 +201,7 @@ namespace Ringside.Sim.Commentary
         /// <summary>Counts a big move that landed, whether or not it gets a line (the loss reason reads these).</summary>
         public void NoteHit(MatchEvent e)
         {
+            if (e != null) Watch(e);
             if (e != null && e.Type == MatchEventType.Surprise) { _surprise = e.Detail; _surpriseTick = e.Tick; } // before any line: the other events of that tick are called differently
             if (e != null && e.Type == MatchEventType.Fall && e.Actor >= 0) _scored[e.Tick] = e.Actor;
             if (e == null || e.Type != MatchEventType.Move || !e.Hit || e.Depth > 0 || e.Target < 0) return;
@@ -594,7 +597,11 @@ namespace Ringside.Sim.Commentary
             slots["sellLine"] = e.BodyPart != BodyPart.None ? $"Look how that {PartWord(e.BodyPart)} is being favored." + "|" + $"That {PartWord(e.BodyPart)} has taken a beating, and the fight goes on." : "";
             // The career's "remember, a former champion" lines are about the player, who is always slot 0.
             if (actor != 0) { slots.Remove("formerChampionLine"); slots.Remove("returningLine"); slots.Remove("beenThereLine"); }
-            return NotePartLine(_composer.Compose(key, slots), e.BodyPart);
+            var now = TrueNow(e, ctx);
+            _composer.Allowed = line => (ClaimsOf(key, line) & ~now) == 0;
+            string said = _composer.Compose(key, slots);
+            _composer.Allowed = null;
+            return NotePartLine(said, e.BodyPart);
         }
 
         /// <summary>Why the loser lost, in one clause (design constraint 4: losses explicable from commentary).</summary>
@@ -1214,7 +1221,7 @@ namespace Ringside.Sim.Commentary
             c.Register("trait.CrowdFavorite", "The {crowdNoun} are behind {a}, and it shows!", "{a} feeds off the crowd!", "Listen to them! {a} is getting stronger!");
             c.Register("trait.IronWill", "Iron Will! {a} refuses to stay down!", "You cannot keep {a} down!", "{a} is running on pure stubbornness!");
             c.Register("trait.Showman", "{a} hams it up, and it works!", "The showman is right at home!", "{a} plays to the cameras, and it's fuel!");
-            c.Register("trait.RingGeneral", "Ring General! {a} saw the finish coming!", "{a} is controlling the pace like a general!", "{a} shuts it down. Pure veteran savvy!");
+            c.Register("trait.RingGeneral", "Ring General! {a} saw the finish coming!", "{a} is controlling the pace like a general!", "{a} shuts it down. Pure veteran savvy!", "{a} knows exactly where to stand and when to strike!");
             c.Register("trait.OldLion", "The Old Lion still bites!", "{a} digs deep into years of experience!", "Don't poke an old lion!");
             c.Register("trait.BruteForce", "Brute force! {a} just runs through {d}!", "{a} doesn't do subtle!", "That's raw power from {a}!");
             c.Register("trait.Juggernaut", "{a} barely felt that!", "You can't knock {a} off course!", "{a} keeps coming like a freight train!");
@@ -1477,12 +1484,12 @@ namespace Ringside.Sim.Commentary
                 "Off into the ropes goes {d}, and back again!",
                 "{a} pushes {d} off... and here comes the run!");
             c.Register("seq.headscissors",
-                "Headscissors! {a} flips {d} over!",
-                "{a} spins out with a headscissors takedown!",
-                "Out of nowhere, headscissors by {a}!",
-                "{a} goes up and over with the headscissors!",
-                "Headscissors! {d} is sent flying!",
-                "What a counter! Headscissors from {a}!");
+                "{move}! {a} flips {d} over!",
+                "{a} spins out with {move}!",
+                "Out of nowhere, {move} by {a}!",
+                "{a} goes up and over with {move}!",
+                "{move}! {d} is sent flying!",
+                "What a counter! {move} from {a}!");
             c.Register("seq.sidestep",
                 "{a} sidesteps! {d} hits nothing!",
                 "Nobody home! {a} steps aside!",
@@ -1610,7 +1617,7 @@ namespace Ringside.Sim.Commentary
                 "{a} grabs a handful of {d} and just starts swinging!",
                 "{d} posed one second too long, and {a} was watching!",
                 "You can hear {a} breathing from here, and there is still a punch in it!",
-                "{a} has been here before, and {a} knows the way out!",
+                "{a} knows the way out of a corner like this one!",
                 "A right hand from {a}! And another! Where is this coming from?",
                 "{a} catches the arm, and for a moment {d} is the one retreating!",
                 "{a} would rather go down swinging, and here comes the swing!",

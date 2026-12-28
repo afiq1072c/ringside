@@ -95,6 +95,38 @@ namespace Ringside.StageCheck
             Assert.That(errors, Is.Empty);
         }
 
+        /// <summary>A clinic is told in holds that last: the two are locked up for seconds at a time, and longer in all than in an ordinary match.</summary>
+        [Test]
+        public void AClinicIsSeenInItsHolds()
+        {
+            StageRunner.LoadArt();
+            var errors = new List<string>();
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            object Get(object o, string f) => o.GetType().GetField(f, any).GetValue(o);
+            (double Share, double Longest) Watch(MatchStory story, int from)
+            {
+                int frames = 0, held = 0, run = 0, best = 0;
+                StageRunner.OnFrame = (d, f) =>
+                {
+                    frames++;
+                    if (Get(d, "_lock") != null) { held++; run++; best = Math.Max(best, run); } else run = 0;
+                };
+                try { StageRunner.Play(Find(from, r => r.Story == story, out _), false, errors, out _); }
+                finally { StageRunner.OnFrame = null; }
+                return (held / (double)frames, best / 60.0);
+            }
+            double clinic = 0, classic = 0;
+            for (int i = 0; i < 3; i++)
+            {
+                var c = Watch(MatchStory.Clinic, 1 + i * 400); var k = Watch(MatchStory.Classic, 1 + i * 400);
+                TestContext.Progress.WriteLine($"locked up: clinic {100 * c.Share:0}% (longest {c.Longest:0.0} s), classic {100 * k.Share:0}% (longest {k.Longest:0.0} s)");
+                clinic += c.Share; classic += k.Share;
+                Assert.That(c.Longest, Is.GreaterThan(4.0));
+            }
+            Assert.That(clinic, Is.GreaterThan(classic * 1.5));
+            Assert.That(errors, Is.Empty);
+        }
+
         /// <summary>Limb work must be seen every time, not only when the winner happens to do it: the moves that go for the part, and the man holding it.</summary>
         [Test]
         public void LimbWorkIsSeen_InTheStoryAndInTheLegPlan()

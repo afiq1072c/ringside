@@ -64,16 +64,29 @@ namespace Ringside.Sim.Commentary
         /// <summary>Global slot variants, e.g. crowdNoun = ["crowd","fans","faithful"]. Per-call slots override these.</summary>
         public void SetVariants(string slot, params string[] values) => _variants[slot] = values;
 
+        /// <summary>Set by the caller for one line: templates that may be used right now (null = all). Ignored if it would leave nothing.</summary>
+        public Func<string, bool> Allowed;
+
+        /// <summary>The open lines of a pool that are allowed right now.</summary>
+        List<int> OpenLines(string key, List<string> list)
+        {
+            int open = OpenCount(key);
+            var lines = new List<int>();
+            if (Allowed != null) for (int i = 0; i < open; i++) if (Allowed(list[i])) lines.Add(i);
+            if (lines.Count == 0) for (int i = 0; i < open; i++) lines.Add(i);
+            return lines;
+        }
+
         public string Compose(string key, IDictionary<string, string> slots = null)
         {
             if (!_templates.TryGetValue(key, out var list) || list.Count == 0) return "";
-            if (History != null) return Fill(list[PickFromHistory(key, OpenCount(key))], slots);
+            if (History != null) return Fill(list[PickFromHistory(key, OpenLines(key, list))], slots);
             if (!_recent.TryGetValue(key, out var recent)) _recent[key] = recent = new List<int>();
-            int open = OpenCount(key);
-            int window = Math.Min(Balance.CommentaryNoRepeatWindow, open - 1);
+            var open = OpenLines(key, list);
+            int window = Math.Min(Balance.CommentaryNoRepeatWindow, open.Count - 1);
             var candidates = new List<int>();
-            for (int i = 0; i < open; i++) if (!recent.Contains(i)) candidates.Add(i);
-            if (candidates.Count == 0) { recent.Clear(); for (int i = 0; i < open; i++) candidates.Add(i); }
+            foreach (int i in open) if (!recent.Contains(i)) candidates.Add(i);
+            if (candidates.Count == 0) { recent.Clear(); candidates.AddRange(open); }
             int pick = candidates[_rng.Next(candidates.Count)];
             recent.Add(pick);
             while (recent.Count > window) recent.RemoveAt(0);
@@ -81,15 +94,15 @@ namespace Ringside.Sim.Commentary
         }
 
         /// <summary>Skips the lines of this key used most recently (two thirds of the pool).</summary>
-        int PickFromHistory(string key, int count)
+        int PickFromHistory(string key, List<int> open)
         {
             string prefix = key + "#";
             var used = new List<int>();
-            int window = count * 2 / 3;
+            int window = open.Count * 2 / 3;
             for (int i = History.Count - 1; i >= 0 && used.Count < window; i--)
-                if (History[i].StartsWith(prefix, StringComparison.Ordinal) && int.TryParse(History[i].Substring(prefix.Length), out int n)) used.Add(n);
+                if (History[i].StartsWith(prefix, StringComparison.Ordinal) && int.TryParse(History[i].Substring(prefix.Length), out int n) && open.Contains(n)) used.Add(n);
             var candidates = new List<int>();
-            for (int i = 0; i < count; i++) if (!used.Contains(i)) candidates.Add(i);
+            foreach (int i in open) if (!used.Contains(i)) candidates.Add(i);
             if (RemembersAll && _rng.NextDouble() < Balance.CommentaryUnheardFirst)
             {
                 var fresh = candidates.FindAll(i => !History.Contains(prefix + i));

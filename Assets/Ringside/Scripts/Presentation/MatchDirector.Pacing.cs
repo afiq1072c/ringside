@@ -145,6 +145,13 @@ namespace Ringside.Presentation
             return at < 0 ? seq : seq.Longer(at, move.IsBig ? Balance.WindUpFramesHeavy : Balance.WindUpFrames);
         }
 
+        /// <summary>A hold stays on, both of them straining, for as long as the beat lasts. Unchanged when the tick goes on into something else.</summary>
+        MoveSequence HoldOn(MoveSequence seq)
+        {
+            if (seq == null || _beatFrames <= 0 || TickBreaksAway()) return seq;
+            return ExtraMoves.KeptOn(seq, Mathf.Min(_cut != null && _cut.Clinic ? Balance.HoldKeepClinicFrames : Balance.HoldKeepFrames, _beatFrames - Balance.HoldLeadFrames - seq.TotalFrames));
+        }
+
         /// <summary>
         /// He sells it for as long as the beat lasts: longer flat on the mat, then up in stages (sitting, one knee, his feet)
         /// just before the next exchange. Unchanged when the tick goes on into a cover or a tag, or the next link starts at once.

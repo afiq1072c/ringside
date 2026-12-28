@@ -19,6 +19,10 @@ namespace Ringside.Sim
 
         /// <summary>A title, grudge or late tournament match: its finish takes longer on screen.</summary>
         public bool MainEvent { get; private set; }
+        /// <summary>How the match is told.</summary>
+        public MatchStory Story { get; private set; }
+        /// <summary>A wrestling clinic: holds come first, and they last.</summary>
+        public bool Clinic => Story == MatchStory.Clinic;
         /// <summary>Ticks of the whole match.</summary>
         public int Ticks => _events.Count - 1;
         /// <summary>Is this tick on screen? (Anything past the end is.)</summary>
@@ -55,7 +59,7 @@ namespace Ringside.Sim
         {
             var sim = new MatchSimulator(cfg);
             prepare?.Invoke(sim);
-            var cut = new FightCut { MainEvent = MatchBillingRules.Infer(cfg) == MatchBilling.MainEvent };
+            var cut = new FightCut { MainEvent = MatchBillingRules.Infer(cfg) == MatchBilling.MainEvent, Story = sim.Story };
             List<MatchEvent> tick = new List<MatchEvent>();
             sim.OnEvent += e => tick.Add(e);
             cut._events.Add(new List<MatchEvent>()); cut._beats.Add(MatchBeat.FeelingOut);
@@ -137,7 +141,7 @@ namespace Ringside.Sim
                 // one stretch: the same beat, at most CutStretchTicks
                 int to = from;
                 while (to < Ticks && _beats[to + 1] == _beats[from] && to - from + 1 < Balance.CutStretchTicks) to++;
-                double budget = Balance.CutMovesPerMinute[(int)_beats[from]] * TempoOf(from, to) * seconds * (to - from + 1) / Ticks / 60.0;
+                double budget = Balance.CutMovesPerMinute[(int)_beats[from]] * TempoOf(from, to) * (Clinic && _beats[from] < MatchBeat.Comeback ? Balance.CutClinicMoves : 1.0) * seconds * (to - from + 1) / Ticks / 60.0;
                 var open = new List<Unit>();
                 foreach (var u in units)
                 {
@@ -236,6 +240,7 @@ namespace Ringside.Sim
                     if (e.Depth > 0) score += Balance.CutCounterScore;
                     if (e.Depth == 0 && e.Recipe > 0 && t == u.From) score += Balance.CutRecipeScore;
                     if (e.Hit && mv != null) score += mv.Value;
+                    if (Clinic && e.Hit && mv != null && mv.Kind == MoveKind.RestHold) score += Balance.CutClinicHoldScore;
                     if (IsWhip(e.MoveName)) score -= Balance.CutWhipPenalty;
                     if (SeenNear(e.MoveName, t)) score -= Balance.CutRepeatPenalty;
                 }
@@ -313,13 +318,23 @@ namespace Ringside.Sim
         double WeightAt(int tick)
         {
             var ev = _cut.EventsAt(tick);
-            double w = Weight(ev, _cut.BeatAt(tick));
+            double w = Weight(ev, _cut.BeatAt(tick)) * ClinicHold(ev);
             var style = _cut.StyleAt(tick);
             if (style == null) return w;
             var main = FightCut.MainOf(ev);
             var mv = MoveCatalog.ByName(main.MoveName);
             return main.Hit && mv != null && mv.IsBig ? w * style.Linger : w / style.Tempo;
         }
+
+        /// <summary>In a clinic a hold stays on much longer.</summary>
+        double ClinicHold(IList<MatchEvent> events)
+        {
+            var main = _cut.Clinic ? FightCut.MainOf(events) : null;
+            var mv = main != null && main.Hit ? MoveCatalog.ByName(main.MoveName) : null;
+            return mv == null ? 1.0 : mv.Kind == MoveKind.RestHold ? Balance.PaceClinicHold : IsChainHold(mv) ? Balance.PaceClinicChainHold : 1.0;
+        }
+
+        static bool IsChainHold(MoveDef mv) => mv == MoveCatalog.LockUp || mv == MoveCatalog.SideHeadlock || mv == MoveCatalog.Wristlock || mv == MoveCatalog.ArmWringer || mv == MoveCatalog.Waistlock;
 
         /// <summary>What a tick deserves on screen (before the pacer scales it).</summary>
         public static double Weight(IList<MatchEvent> events, MatchBeat beat)
@@ -339,7 +354,7 @@ namespace Ringside.Sim
         {
             if (main == null) return Balance.PaceQuiet;
             var mv = MoveCatalog.ByName(main.MoveName);
-            bool hold = mv == MoveCatalog.LockUp || mv == MoveCatalog.SideHeadlock || mv == MoveCatalog.Wristlock || mv == MoveCatalog.ArmWringer || mv == MoveCatalog.Waistlock;
+            bool hold = IsChainHold(mv);
             if (main.Exchange > 0 && !main.EndsExchange) return FightCut.IsWhip(main.MoveName) ? Balance.PaceMidWhip : hold ? Balance.PaceMidHold : Balance.PaceMidLink;
             if (mv == null) return Balance.PaceEndStrike;
             if (main.Hit && mv.Kind == MoveKind.RestHold) return Balance.PaceEndRest;

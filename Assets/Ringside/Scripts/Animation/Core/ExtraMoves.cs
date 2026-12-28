@@ -230,6 +230,34 @@ namespace Ringside.Animation
             return seq;
         }
 
+        // Holds that end their exchange (on the mat, or a headlock ground out): the struggle they keep up while the beat lasts.
+        static readonly Dictionary<string, string[]> Struggles = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Armbar", new[] { "armbar", "armbar-b", "armbar-reach", "armbar-b" } }, { "Boston Crab", new[] { "crab", "crab-b", "crab-reach", "crab-b" } },
+            { "Sharpshooter", new[] { "crab-b", "crab", "crab-reach", "crab" } }, { "Sleeper", new[] { "sleeper", "sleeper-reach" } },
+            { "Leg Lock", new[] { "leg-hold", "leg-hold-b" } }, { "Crossface", new[] { "crossface", "crossface-b", "crossface-reach", "crossface-b" } },
+            { "Submission Takedown", new[] { "crossface", "crossface-b" } }, { "Grapple", new[] { "lockup", "lockup-b" } },
+            { "Side Headlock", new[] { "headlock", "headlock-b" } }, { "Wristlock", new[] { "wristlock", "wristlock" } },
+        };
+
+        /// <summary>A submission hold: the other man is caught in it, not just tied up.</summary>
+        public static bool TargetHeld(string sequence) => sequence != null && Struggles.TryGetValue(sequence, out _) && Built.Exists(m => m.Name == sequence && m.Sell == SellHold);
+
+        /// <summary>The hold stays on for <paramref name="extra"/> more frames of struggle before the usual release. Anything else is returned unchanged.</summary>
+        public static MoveSequence KeptOn(MoveSequence hold, int extra)
+        {
+            if (hold == null || extra < Balance.HoldStruggleFrames || !Struggles.TryGetValue(hold.Name, out var poses)) return hold;
+            int hit = hold.Keys.FindIndex(k => k.IsHit), release = hit;
+            if (hit < 0) return hold;
+            while (release < hold.Keys.Count && Array.IndexOf(poses, hold.Keys[release].PoseName) >= 0) release++;
+            var seq = new MoveSequence { Name = hold.Name, Sell = hold.Sell };
+            for (int i = 0; i < release; i++) seq.Keys.Add(hold.Keys[i]);
+            for (int f = 0, i = 0; f < extra; f += Balance.HoldStruggleFrames, i++)
+                seq.Add(poses[i % poses.Length], Balance.HoldStruggleFrames, EaseType.Snap, false, (i % 2 == 0 ? 1f : -1f) * Balance.SeqHoldStruggleLunge);
+            for (int i = release; i < hold.Keys.Count; i++) seq.Keys.Add(hold.Keys[i]);
+            return seq;
+        }
+
         /// <summary>A sell that stays on the feet (rocked back a step: light knockback).</summary>
         public static bool IsStandingSell(string sell) => sell == SellGut || sell == SellHead || sell == SellBack || sell == SellLeg || sell == SellArm;
 

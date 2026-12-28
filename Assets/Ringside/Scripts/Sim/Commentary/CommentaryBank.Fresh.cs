@@ -507,6 +507,12 @@ namespace Ringside.Sim.Commentary
                 "Scratch out the first try! {a} hits {move}!",
                 "{a} does not forget a miss! {move}!");
             c.Reserve("seq.recipe",
+                "{a} and {d} are in no hurry! {a} begins with {move}.",
+                "One hold leads to the next. {a} opens with {move}.",
+                "{a} is taking this apart piece by piece!",
+                "{a} takes the time to do this right!",
+                "This is won grip by grip, and {a} has the first one!",
+                "Patient work! {a} starts with {move}.",
                 "Keep your eyes on this!",
                 "{a} hits the gas with {move}!",
                 "Do not blink, this is about to get quick!",

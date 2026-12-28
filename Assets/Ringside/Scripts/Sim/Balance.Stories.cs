@@ -65,6 +65,25 @@ namespace Ringside
         public const double EstDoubleDownSeconds = 7.0, EstLimbGivesSeconds = 2.6;
         public const double HighlightSurpriseWeight = 2.8;
         public const int StoryRematchLineTick = 3;
+        // ---- the wrestling clinic: long holds
+        /// <summary>In a clinic: how much more often holds are tried and how much less often strikes and flying moves are, until the comeback.</summary>
+        public const double StoryClinicHolds = 7.0, StoryClinicStrikes = 0.45;
+        /// <summary>In a clinic: how much sooner an exchange with a hold is shown (score per hold), the share of the usual moves a minute, and how much longer a hold lasts (chain hold, ground hold).</summary>
+        public const double CutClinicHoldScore = 8.0, CutClinicMoves = 0.8, PaceClinicChainHold = 1.6, PaceClinicHold = 1.9;
+
+        /// <summary>In a clinic: how much likelier a rest hold is shown as a submission hold than as a headlock or a wristlock.</summary>
+        public const double ShownClinicHoldWeight = 3.0;
+
+        // ---- what the booth takes as true (CommentaryBank.Claims.cs)
+        /// <summary>The better of it: what a big and a small move that lands add, how fast that fades (per tick), and the least a cut-off or a comeback gives.</summary>
+        public const double BoothEdgeBig = 3.0, BoothEdgeSmall = 1.0, BoothEdgeFade = 0.92, BoothEdgeLead = 4.0;
+        /// <summary>Up to here nobody is on top; from there someone is.</summary>
+        public const double BoothEdgeEven = 1.0, BoothEdgeOnTop = 2.0;
+        /// <summary>It is slow while at least this share of the last moves (counted in runs of this many) were holds, and in the first ticks.</summary>
+        public const double BoothSlowHoldShare = 0.35;
+        public const int BoothPaceMoves = 10, BoothFastFromTick = 12;
+        /// <summary>Big moves taken before someone looks worn out.</summary>
+        public const int BoothWornHits = 3;
         /// <summary>A new pool of booth lines opens after this many matches of a career, and again after twice as many.</summary>
         public const int CommentaryLaterMatches = 25;
         public const double CommentaryLaterShare = 0.6;

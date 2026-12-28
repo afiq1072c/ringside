@@ -56,6 +56,9 @@ namespace Ringside
         public const int WindUpFrames = 5, WindUpFramesHeavy = 10;
         /// <summary>A man on the mat stays there and gets up in stages until this many frames before the beat ends; at most this much longer than before.</summary>
         public const int SellLeadFrames = 14, SellStretchMaxFrames = 200;
+        /// <summary>A hold on the mat is kept on until this many frames before the beat ends (the release and getting up), at most this much longer than
+        /// before (a clinic, any other match); one frame of its struggle.</summary>
+        public const int HoldLeadFrames = 50, HoldKeepClinicFrames = 420, HoldKeepFrames = 150, HoldStruggleFrames = 16;
         /// <summary>Share of the longer sell spent sitting up and on one knee (the rest is flat on the mat).</summary>
         public const float SellSeatedShare = 0.16f, SellKneelShare = 0.20f;
         /// <summary>Calling for a signature or a finisher before it (seconds in play-rate units).</summary>

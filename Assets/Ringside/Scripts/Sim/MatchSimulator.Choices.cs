@@ -128,6 +128,8 @@ namespace Ringside.Sim
             double x = GamePlans.Suits(PlanOf(team), mv) ? Balance.PlanMoveBoost : 1.0;
             var fav = _w[slot].Favorites;
             if (fav != null && fav.Contains(mv.Name)) x *= Balance.FavoriteMoveBoost;
+            if (Story == MatchStory.Clinic && _beat < MatchBeat.Comeback)
+                x *= mv.Kind == MoveKind.RestHold ? Balance.StoryClinicHolds : mv.Kind == MoveKind.Strike || mv.Kind == MoveKind.Aerial ? Balance.StoryClinicStrikes : 1.0;
             return x;
         }
 

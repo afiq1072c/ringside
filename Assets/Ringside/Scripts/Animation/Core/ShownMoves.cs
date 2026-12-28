@@ -32,6 +32,11 @@ namespace Ringside.Animation
             _count[slot][label] = n + 1;
         }
 
+        /// <summary>A wrestling clinic: a rest hold is a real hold on the mat or on the neck, never one more tie-up.</summary>
+        public bool RealHolds;
+
+        double HoldWeight(string simMove, string seq) => !RealHolds || simMove != "Grapple" ? 1.0 : seq == simMove ? 0.0 : ExtraMoves.TargetHeld(seq) ? Balance.ShownClinicHoldWeight : 1.0;
+
         /// <summary>The sequence to show. Asked twice for one event (the booth, then the stage), it answers the same.</summary>
         /// <param name="works">The part of the other man this move is meant to hurt: a move that goes for it is likelier.</param>
         /// <param name="canStage">Whether a sequence's set-up is possible where the pair are now.</param>
@@ -41,7 +46,7 @@ namespace Ringside.Animation
             string key = tick + ":" + actor + ":" + simMove;
             if (_picked.TryGetValue(key, out var had) && canStage(ExtraMoves.SetupFor(had))) return had;
             return _picked[key] = MoveVariants.Pick(simMove, archetype, tick, actor,
-                seq => seq != simMove && !canStage(ExtraMoves.SetupFor(seq)) ? 0 : Math.Pow(Balance.ShownAgainWeight, Times(actor, seq)) * (works != BodyPart.None && ExtraMoves.Works(seq) == works ? Balance.WorksThePartWeight : 1));
+                seq => seq != simMove && !canStage(ExtraMoves.SetupFor(seq)) ? 0 : HoldWeight(simMove, seq) * Math.Pow(Balance.ShownAgainWeight, Times(actor, seq)) * (works != BodyPart.None && ExtraMoves.Works(seq) == works ? Balance.WorksThePartWeight : 1));
         }
     }
 }
