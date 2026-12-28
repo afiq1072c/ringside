@@ -10,7 +10,7 @@ namespace Ringside.Tests.Career
 {
     public class WalkTalksTests
     {
-        static readonly WalkPlace[] Rooms = { WalkPlace.Gym, WalkPlace.LockerRoom };
+        static readonly WalkPlace[] Rooms = { WalkPlace.Gym, WalkPlace.LockerRoom, WalkPlace.Office };
 
         static CareerManager Reload(CareerManager c, bool interactive = false)
         {
@@ -35,14 +35,15 @@ namespace Ringside.Tests.Career
             return seen;
         }
 
-        /// <summary>The boxes behind every thing and person in the gym and locker room, keyed by who or what.</summary>
+        /// <summary>The boxes behind every thing and person in the gym, locker room and office, keyed by who or what.</summary>
         static Dictionary<string, List<WalkTalk>> Everything(CareerManager c)
         {
             var all = new Dictionary<string, List<WalkTalk>>();
             foreach (var place in Rooms)
             {
                 foreach (var s in WalkRooms.Get(place).Spots)
-                    if (s.Kind == WalkSpotKind.Weights || s.Kind == WalkSpotKind.Ropes || s.Kind == WalkSpotKind.Bench)
+                    if (s.Kind == WalkSpotKind.Weights || s.Kind == WalkSpotKind.Ropes || s.Kind == WalkSpotKind.Bench
+                        || s.Kind == WalkSpotKind.Tv || s.Kind == WalkSpotKind.Calendar)
                         all[s.Kind.ToString()] = Walk(WalkTalks.For(c, s));
                 foreach (var p in WalkTalks.People(c, place))
                     all.Add(p.Id, Walk(WalkTalks.For(c, new WalkSpot { Kind = p.Kind, PersonId = p.Id, X = p.X })));
@@ -115,10 +116,10 @@ namespace Ringside.Tests.Career
                             Assert.That(owners[0].choice.Enabled, Is.True);
                             var owner = people.Single(p => p.Id == owners[0].who);
                             Assert.That(owner.Alert, Is.True);
-                            Assert.That(owner.Place, Is.EqualTo(WalkPlace.LockerRoom));
+                            Assert.That(owner.Place, Is.EqualTo(owner.Id == "promoter" ? WalkPlace.Office : WalkPlace.LockerRoom));
+                            Assert.That(WalkTalks.RoomAlert(c, owner.Place), Is.True);
                             if (i == 0 && owner.Kind == WalkSpotKind.Person) wrestlerEvents++;
                         }
-                        Assert.That(WalkTalks.RoomAlert(c, WalkPlace.LockerRoom), Is.True);
                     }
                     if (!c.IsYoungLion && !c.IsOnExcursion)
                         foreach (var offer in c.Offers)
@@ -149,6 +150,8 @@ namespace Ringside.Tests.Career
                             if (x.choice.Do == WalkDo.Act) Assert.DoesNotThrow(() => copy.Perform(x.choice.Action), x.choice.Label);
                             else if (x.choice.Do == WalkDo.HireCoach) Assert.That(copy.HireCoach(), Is.True);
                             else if (x.choice.Do == WalkDo.HirePhysio) Assert.That(copy.HirePhysio(), Is.True);
+                            else if (x.choice.Do == WalkDo.QuickWeek) Assert.DoesNotThrow(() => copy.QuickWeek(), x.choice.Label);
+                            else if (x.choice.Do == WalkDo.SkipTime) Assert.DoesNotThrow(() => copy.SkipTime(x.choice.Weeks), x.choice.Label);
                         }
                     }
 
@@ -227,6 +230,124 @@ namespace Ringside.Tests.Career
             Assert.That(talk.Choices.Where(x => x.Do == WalkDo.Act).All(x => !x.Enabled && x.Detail.StartsWith("Injured")), Is.True);
             var bench = WalkTalks.For(c, WalkRooms.LockerRoom.Spots.Find(s => s.Kind == WalkSpotKind.Bench));
             Assert.That(bench.Choices.Select(x => x.Label), Is.EqualTo(new[] { "Rest", "Rehab", "Get up" }));
+        }
+
+        // ------------------------------------------------------------------ the whole hub, on foot
+
+        static void CheckBoxes(CareerManager c, string when)
+        {
+            var all = Everything(c);
+            var said = new List<string>();
+            foreach (var t in all.Values.SelectMany(x => x))
+            {
+                CheckText(t);
+                Assert.That(t.Choices.Count, Is.LessThanOrEqualTo(6), when + ": " + t.Text);
+                said.Add(t.Text);
+                // an answer's preview is the career's own words, and a trait is given in per cent there
+                said.AddRange(t.Choices.Where(x => x.Action?.Type != CareerActionType.ResolveEvent).Select(x => x.Label + " " + x.Detail));
+            }
+
+            Assert.That(WalkTalks.Goal(c).Length, Is.InRange(1, WalkTalks.MaxGoal), when + ": " + WalkTalks.Goal(c));
+            Assert.That(WalkTalks.Warning(c).Length, Is.LessThanOrEqualTo(WalkTalks.MaxWarning));
+            said.Add(WalkTalks.Goal(c));
+            said.Add(WalkTalks.Warning(c));
+            foreach (WalkPlace place in System.Enum.GetValues(typeof(WalkPlace)))
+            {
+                var tip = WalkTalks.Tip(c, place);
+                if (c.Player.Matches >= WalkTalks.TipMatches) Assert.That(tip, Is.Null);
+                else if (place != WalkPlace.Corridor) Assert.That(tip, Is.Not.Empty);
+                if (tip != null) said.Add(tip);
+            }
+            foreach (var s in said)
+            {
+                Assert.That(s, Does.Not.Contain("\u2014"), when + ": " + s);
+                Assert.That(s, Does.Not.Contain("%"), when + ": " + s);
+            }
+
+            // Nothing the menus could do is missing. A Fall has its own screen, which the game opens.
+            var choices = all.Values.SelectMany(x => x).SelectMany(t => t.Choices).ToList();
+            if (c.PendingFall != null)
+            {
+                Assert.That(choices.Where(x => x.Enabled && (x.Do == WalkDo.Act || x.Do == WalkDo.QuickWeek || x.Do == WalkDo.SkipTime)), Is.Empty, when);
+                return;
+            }
+            foreach (var a in c.GetAvailableActions())
+            {
+                if (a.Type == CareerActionType.SkipTime)
+                {
+                    Assert.That(choices.Any(x => x.Do == WalkDo.SkipTime && x.Weeks == a.Weeks && x.Enabled), Is.True, when);
+                    continue;
+                }
+                // The menus showed no offers to a Young Lion or on excursion either.
+                if ((c.IsYoungLion || c.IsOnExcursion) && a.OfferId.Length > 0) continue;
+                Assert.That(choices.Any(x => x.Do == WalkDo.Act && x.Action.Type == a.Type && x.Action.Stat == a.Stat && x.Action.OfferId == a.OfferId
+                    && x.Action.EventId == a.EventId && x.Action.OptionIndex == a.OptionIndex), Is.True, when + ": no way to " + a.Label);
+            }
+            Assert.That(choices.Any(x => x.Do == WalkDo.QuickWeek && x.Enabled), Is.True, when);
+            foreach (var page in new[] { WalkPage.Moves, WalkPage.World, WalkPage.History })
+                Assert.That(choices.Any(x => x.Do == WalkDo.OpenPage && x.Page == page), Is.True, when + ": " + page);
+        }
+
+        [Test]
+        public void EveryKindOfCareer_CanDoEverythingOnFoot()
+        {
+            var setups = new Dictionary<string, System.Action<CareerManager>>
+            {
+                ["normal"] = c => { },
+                ["excursion"] = c => { c.Player.Tier = 2; c.Save.Excursion.Active = true; c.Save.Excursion.EndWeek = c.Week + 20; },
+                ["injured"] = c => { c.Player.Injury.WeeksRemaining = 40; c.Player.Injury.Description = "Torn knee"; },
+                ["broke and worn"] = c => { c.Player.Money = 0; c.Player.Wear = 90; },
+                ["final run"] = c => { c.Player.Age = Balance.FinalRunMinAge; c.Player.FallsThisWrestler = 1; },
+                ["top with everything"] = c =>
+                {
+                    c.Player.Tier = 3; c.Player.FallsThisWrestler = 1; c.Player.Money = 100000;
+                    c.Save.Goal.Active = true; c.Save.Goal.Kind = "stable"; c.Save.Goal.Target = 8; c.Save.Goal.EndWeek = c.Week + 48;
+                    c.Save.Protege.Active = true; c.Save.Protege.Name = "Bartholomew Featherstonehaugh";
+                    c.Save.MarkedMan.Active = true; c.Save.MarkedMan.MatchesRemaining = 3;
+                    c.Save.Tournament.Active = true; c.Save.Tournament.Name = "The Grand Dome Cup"; c.Save.Tournament.InFinal = true;
+                },
+            };
+            var runs = setups.Keys.Concat(new[] { "young lion" });
+            foreach (var run in runs)
+            {
+                var o = CareerTestUtil.Options(11, stars: 3.5);
+                o.YoungLion = run == "young lion";
+                var c = CareerManager.NewCareer(o);
+                if (setups.TryGetValue(run, out var setup)) setup(c);
+                for (int week = 0; week < 40; week++)
+                {
+                    CheckBoxes(c, run + ", week " + week);
+                    c.QuickWeek();
+                }
+            }
+        }
+
+        [Test]
+        public void Hud_WarnsBeforeAFall_AndAPendingFallStopsTheClock()
+        {
+            var c = CareerManager.NewCareer(CareerTestUtil.Options(3));
+            Assert.That(WalkTalks.Warning(c), Is.Empty);
+            Assert.That(WalkTalks.Tip(c, WalkPlace.Corridor), Is.EqualTo("Walk right, through the curtain."));
+            c.Save.Fall.Stage = FallStage.Foreshadowed;
+            c.Save.Fall.ForeshadowLine = "Rumors are moving backstage \u2014 a reporter keeps calling.";
+            Assert.That(WalkTalks.Warning(c), Is.EqualTo("Rumors are moving backstage, a reporter keeps calling."));
+            c.Save.Fall.Stage = FallStage.Presented;
+            var fall = new FallEvent { Id = "f1", Title = "THE KNEE" };
+            fall.Options.Add(new EventOption { Label = "Rest", ConsequencePreview = "Rest." });
+            c.Save.Fall.Presented.Add(fall);
+            Assert.That(c.PendingFall, Is.Not.Null);
+            CheckBoxes(c, "fall pending");
+        }
+
+        [Test]
+        public void LockerAndTrophies_OpenTheirPageWithoutAWord()
+        {
+            var c = CareerManager.NewCareer(CareerTestUtil.Options(4));
+            Assert.That(WalkTalks.For(c, WalkRooms.LockerRoom.Spots.Find(s => s.Kind == WalkSpotKind.Locker)), Is.Null);
+            Assert.That(WalkTalks.For(c, WalkRooms.Office.Spots.Find(s => s.Kind == WalkSpotKind.Trophies)), Is.Null);
+            var tape = WalkTalks.For(c, WalkRooms.LockerRoom.Spots.Find(s => s.Kind == WalkSpotKind.Tv)).Choices.Single(x => x.Do == WalkDo.WatchTape);
+            Assert.That(tape.Enabled, Is.False);
+            Assert.That(tape.Detail, Is.Not.Empty);
         }
 
         [Test]
