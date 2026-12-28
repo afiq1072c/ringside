@@ -10,7 +10,9 @@ namespace Ringside
         public static readonly bool IrregularFinishes = true;
         /// <summary>Chance that a match which may end this way does (see MatchSimulator.MayEndIrregularly). Tag, title, story and
         /// late tournament matches never do, so this is higher than the 1 match in 25 it comes to over a career.</summary>
-        public const double IrregularFinishChance = 0.078;
+        public const double IrregularFinishChance = 0.13;
+        /// <summary>In a career, at most one in this many weeks, and never twice against the same opponent.</summary>
+        public const int IrregularGapWeeks = 15;
         /// <summary>Of those, how many are disqualifications. The rest are count-outs.</summary>
         public const double DisqualificationShare = 0.4;
         /// <summary>How long before the match would have ended the scripted finish may begin (ticks).</summary>
