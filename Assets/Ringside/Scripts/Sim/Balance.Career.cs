@@ -204,6 +204,13 @@ namespace Ringside
         public const double ProveItOfferRate = 0.14;
         public const double LegendReturnsOfferRate = 0.06;
         public const int SafetyNetMaxTier = 1;
+        /// <summary>The spot show is a side job, not a second career: at most one every so many weeks.</summary>
+        public const int SpotShowGapWeeks = 4;
+        /// <summary>Short of this many training weeks' fees, the spot show pays double.</summary>
+        public const int SpotShowBrokeWeeks = 4;
+        /// <summary>A promo cut within this many weeks of the last is old news: the crowd gives this share of the popularity.</summary>
+        public const int PromoFreshWeeks = 3;
+        public const double PromoStaleShare = 0.25;
 
         // =====================================================================
         // CONTRACTS

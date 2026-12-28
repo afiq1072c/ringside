@@ -186,26 +186,34 @@ namespace Ringside.Career
             SafetyNet(rng);
         }
 
-        /// <summary>SAFETY NET: only when zero offers exist. Also run at the end of the week, since a release can clear the list.</summary>
+        /// <summary>
+        /// The backup spot show: a side job, offered only when the desk is otherwise empty and not more than once in a few
+        /// weeks, with a reason to take it (money when short, or somebody you have never met). Most weeks the answer is the
+        /// company's own card. Also run at the end of the week, since a release can clear the list.
+        /// </summary>
         void SafetyNet(Random rng)
         {
             var p = _s.Player;
-            // Priority: (1) Tier-1-or-lower indie booking, then (2) training, (3) rest, (4) flavor event are always actions.
-            if (_s.Offers.Count == 0 && !IsInjured)
+            if (_s.Offers.Count > 0 || IsInjured || _s.Week - _s.LastSpotShowWeek < Balance.SpotShowGapWeeks) return;
+            int tier = Math.Min(Balance.SafetyNetMaxTier, p.Tier + 1);
+            var pds = PresetWrestlers.PromotionsAt(tier);
+            var pd = pds[rng.Next(pds.Count)];
+            var opp = _s.World.Available(pd.Id);
+            opp.RemoveAll(n => Stablemate(n.Id) || (_s.Partner.Active && n.Id == _s.Partner.NpcId));
+            var strangers = opp.FindAll(n => Rivalry(n.Id) == null);
+            bool broke = p.Money < Balance.TrainCost[p.Tier] * Balance.SpotShowBrokeWeeks;
+            var pool = !broke && strangers.Count > 0 ? strangers : opp;
+            var who = pool.Count > 0 ? pool[rng.Next(pool.Count)] : null;
+            string reason = broke ? "Money is short, and this one pays double."
+                : who != null && Rivalry(who.Id) == null ? "A new face: you have never met " + who.Name + "."
+                : IndiePitches[_s.Week % IndiePitches.Length];
+            var offer = AddOffer(new Offer
             {
-                int tier = Math.Min(Balance.SafetyNetMaxTier, p.Tier + 1);
-                var pds = PresetWrestlers.PromotionsAt(tier);
-                var pd = pds[rng.Next(pds.Count)];
-                var opp = _s.World.Available(pd.Id);
-                opp.RemoveAll(n => Stablemate(n.Id) || (_s.Partner.Active && n.Id == _s.Partner.NpcId));
-                var who = opp.Count > 0 ? opp[rng.Next(opp.Count)] : null;
-                AddOffer(new Offer
-                {
-                    Kind = OfferKind.Booking, Booking = BookingKind.IndieSpot, IsSafetyNet = true, PromotionId = pd.Id, PromotionName = pd.Name, Tier = tier, DifficultyTier = tier,
-                    OpponentId = who != null ? who.Id : "", OpponentName = who != null ? who.Name : "a local hand", Pay = Balance.TierPay[tier],
-                    Headline = "Indie spot show: " + pd.Name, Description = IndiePitches[_s.Week % IndiePitches.Length],
-                }, rng);
-            }
+                Kind = OfferKind.Booking, Booking = BookingKind.IndieSpot, IsSafetyNet = true, PromotionId = pd.Id, PromotionName = pd.Name, Tier = tier, DifficultyTier = tier,
+                OpponentId = who != null ? who.Id : "", OpponentName = who != null ? who.Name : "a local hand", Pay = Balance.TierPay[tier] * (broke ? 2 : 1),
+                Headline = "Indie spot show: " + pd.Name, Description = reason,
+            }, rng);
+            if (offer != null) _s.LastSpotShowWeek = _s.Week;
         }
 
         bool HasBooking(BookingKind kind, string opponentId)
