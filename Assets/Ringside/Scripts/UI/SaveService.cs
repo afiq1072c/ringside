@@ -40,7 +40,7 @@ namespace Ringside.UI
 #if UNITY_EDITOR
             const string folder = "editor-saves"; // playtest careers never show up under CONTINUE in the real game
 #else
-            const string folder = "saves";
+            string folder = TestRun.On ? "test-saves" : "saves";
 #endif
             string dir = System.IO.Path.Combine(Application.persistentDataPath, "Ringside", folder);
             Store = new SaveStore(dir, new JsonSaveSerializer());

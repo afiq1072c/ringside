@@ -72,6 +72,7 @@ namespace Ringside.UI
                 Debug.LogException(e);
                 Toasts.Show("Saves unavailable", "Could not open the save folder: " + e.Message);
             }
+            if (TestRun.On) { ShowTitle(); gameObject.AddComponent<TestRun>().Begin(this); return; }
             ShowBoot();
         }
 
@@ -179,6 +180,9 @@ namespace Ringside.UI
             if (note.Contains("Restored")) Toasts.Show("Save recovered", note.Trim());
             LoadCareer(s, slot);
         }
+
+        /// <summary>For <see cref="TestRun"/>: straight into the rooms, no story and no cards.</summary>
+        internal void OpenTestCareer(CareerManager cm) { AttachCareer(cm, "test"); ShowHome(); }
 
         void AttachCareer(CareerManager cm, string slot)
         {
