@@ -537,6 +537,9 @@ namespace Ringside.Career
         CareerAction ChooseQuickAction()
         {
             var p = _s.Player;
+            // A new deal from your own company is not left to lapse while you rest.
+            var lapsing = _s.Offers.Find(o => o.IsReSign && o.ExpiresWeek <= _s.Week + 1 && OfferScore(o) > 0);
+            if (lapsing != null) return CareerAction.Accept(lapsing.Id);
             if (IsInjured || p.Injury.StatPenalty > 0 || p.Wear >= Balance.QuickWeekRehabWear) return CareerAction.Rehab();
             if (p.Wear >= Balance.QuickWeekRestWear) return CareerAction.Rest();
             var best = BestOffer();
