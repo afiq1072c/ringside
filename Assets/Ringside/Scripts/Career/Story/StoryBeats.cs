@@ -68,6 +68,13 @@ namespace Ringside.Career
                 new StoryAnswer { Label = "\"Keep it. Buy something hot.\"", Bond = 1, Confidence = 2, Reply = "{player} bought dinner for the two of us. It came to sixty-one." },
             } },
             new StoryBeat { Id = "tape", After = StoryChapter.LearnToFall },
+            new StoryBeat { Id = "back_row", After = StoryChapter.LearnToFall, Crane = true },
+            new StoryBeat { Id = "programme", After = StoryChapter.LearnToFall, Answers = new[]
+            {
+                new StoryAnswer { Label = "Under his name", Bond = 1, Popularity = 3, Confidence = -2, Reply = "{player} wrote it very small, and left a space between them." },
+                new StoryAnswer { Label = "On a clean page", Confidence = 4, Speaker = Kid, Reply = "Then I'd better make it worth keeping." },
+            } },
+            new StoryBeat { Id = "boots_on", After = StoryChapter.LearnToFall },
 
             // ------------------------------------------------ after The Man in the Good Suit
             new StoryBeat { Id = "new_boots", After = StoryChapter.GoodSuit, Crane = true, Answers = new[]
@@ -186,6 +193,20 @@ namespace Ringside.Career
                     b.Shot("beat_tape", StoryCut.Black, 1.2f, 2.4f, KiteTheme).Cam(1f, 0.5f, 0.55f, 1.35f, 0.5f, 0.45f)
                         .Tell("{player} found an old tape of the Red Kite. Six minutes, no sound.").Say(Kid, "He keeps looking at something outside the ring. What is it?")
                         .Tell("I said: the crowd. On that tape, the chair was taken.", 2.2f);
+                    break;
+                case "programme":
+                    b.Shot("beat_programme", StoryCut.Black, 1f, 1.8f, KiteTheme).Cam(1f, 0.5f, 0.58f, 1.2f, 0.5f, 0.56f)
+                        .Say("AN OLD FAN", "Theo Vance signed this for me, in a field like this one.").Say("AN OLD FAN", "Would you sign it too?", 0.8f).Say(Kid, "Where do I write?", 1.8f);
+                    break;
+                case "back_row":
+                    b.Shot("beat_back_row", StoryCut.Black, 1.2f, 2.4f, CraneTheme, "rain").Cam(1f, 0.5f, 0.55f, 1.5f, 0.71f, 0.5f)
+                        .Tell("Rain. Nineteen people, and one good suit.").Say(Kid, "He keeps looking at his watch. Who is he?", 1f)
+                        .Tell("I said he must be lost. I knew exactly who he was.", 2.2f);
+                    break;
+                case "boots_on":
+                    b.Shot("beat_boots_on", StoryCut.Black, 1.2f, 2f, KiteTheme).Cam(1.6f, 0.46f, 0.92f, 1.08f, 0.5f, 0.6f)
+                        .Say(Kid, "They slide when I run.").Say(Me, "He wore three pairs of socks.", 0.8f)
+                        .Say(Kid, "He told me they fitted perfectly.").Say(Me, "He told everybody that.", 2.4f);
                     break;
                 case "new_boots":
                     b.Shot("beat_new_boots", StoryCut.Black, 1f, 1.8f, CraneTheme).Cam(1.5f, 0.56f, 0.9f, 1.1f, 0.5f, 0.64f)

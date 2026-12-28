@@ -68,6 +68,8 @@ namespace Ringside.Animation.Pixel
             [X.Sleeper] = new GrapplePair { Defender = X.Choked, Dx = 4, DefenderInFront = true },
             [X.Crossface] = new GrapplePair { Defender = X.ProneHeld, Dx = 2, FacesAttacker = true }, // head in his hands, not his feet
             [X.CrossfaceB] = new GrapplePair { Defender = X.ProneHeld, Dx = 2, FacesAttacker = true },
+            [X.LegHold] = new GrapplePair { Defender = X.LegHeld, Dx = 20, FacesAttacker = true },
+            [X.LegHoldB] = new GrapplePair { Defender = X.LegHeldB, Dx = 20, FacesAttacker = true },
             [X.Superplex] = new GrapplePair { Defender = X.SuplexedUp, Dx = 0, Lift = 26, FacesAttacker = true, Carried = true },
         };
 

@@ -53,6 +53,7 @@ namespace Ringside.Career
         {
             var f = Feud;
             FavourWeek();
+            if (f.Active) FeudFollows();
             // (a scene already held back three weeks no longer waits)
             if (StorySceneThisWeek && !(f.Active && f.Waiting && _s.Week - f.LastBeatWeek >= 3)) return;
             if (f.Active)
@@ -77,6 +78,19 @@ namespace Ringside.Career
                 Opt("Answer on the mic", "+" + Balance.FeudLoudPopularity + " popularity, more heat."),
                 Opt("Let the ring talk", "+" + Balance.FeudQuietConfidence + " confidence."),
             }, 1, foe.Id);
+        }
+
+        /// <summary>Moving up does not end a feud: the other side signs with your new company to finish it.</summary>
+        void FeudFollows()
+        {
+            var n = _s.World.Npc(Feud.OpponentId);
+            var pd = PresetWrestlers.Promotion(_s.HomePromotionId);
+            // (not down: nobody follows a released wrestler to a smaller company)
+            if (n == null || pd == null || n.Retired || n.IsLegend || n.PromotionId == pd.Id || n.Tier > pd.Tier) return;
+            foreach (var t in _s.World.Titles)
+                if (!t.Vacant && !t.ChampionIsPlayer && (t.ChampionId == n.Id || t.PartnerId == n.Id)) _s.World.VacateTitle(t);
+            BringAlong(n, pd);
+            Log("FEUD", n.Name + " signs with " + pd.Name + " too. This is not finished.");
         }
 
         /// <summary>Why it starts. The same opening never comes twice running.</summary>

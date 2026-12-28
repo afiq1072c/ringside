@@ -252,15 +252,20 @@ namespace Ringside.Career
                 {
                     var n = _s.World.Npc(id);
                     if (n.PromotionId == pd.Id || HoldsTitle(id)) continue;
-                    n.PromotionId = pd.Id;
-                    if (pd.Tier <= n.Tier) { n.Tier = pd.Tier; continue; }
-                    n.Tier = pd.Tier;
-                    // Coming up with you: they train to keep pace.
-                    int lift = Math.Max(0, Balance.OpponentStatBase[pd.Tier] - (int)Math.Round(n.StatAverage()));
-                    int Up(int v) => Math.Min(Balance.StatMax, v + lift);
-                    n.Power = Up(n.Power); n.Speed = Up(n.Speed); n.Toughness = Up(n.Toughness); n.Charisma = Up(n.Charisma); n.Stamina = Up(n.Stamina);
+                    BringAlong(n, pd);
                 }
             return true;
+        }
+
+        /// <summary>Move somebody to the player's company. Coming up with you, they train to keep pace.</summary>
+        void BringAlong(NpcWrestler n, PromotionDef pd)
+        {
+            n.PromotionId = pd.Id;
+            if (pd.Tier <= n.Tier) { n.Tier = pd.Tier; return; }
+            n.Tier = pd.Tier;
+            int lift = Math.Max(0, Balance.OpponentStatBase[pd.Tier] - (int)Math.Round(n.StatAverage()));
+            int Up(int v) => Math.Min(Balance.StatMax, v + lift);
+            n.Power = Up(n.Power); n.Speed = Up(n.Speed); n.Toughness = Up(n.Toughness); n.Charisma = Up(n.Charisma); n.Stamina = Up(n.Stamina);
         }
 
         bool HoldsTitle(string npcId)
