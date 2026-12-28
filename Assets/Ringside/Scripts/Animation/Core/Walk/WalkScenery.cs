@@ -5,7 +5,7 @@ using Ringside.Animation.Pixel;
 namespace Ringside.Walk
 {
     /// <summary>
-    /// The three walkable panoramas, painted in code to the scale of the life-size wrestlers: the back wall meets the
+    /// The four walkable rooms, painted in code to the scale of the life-size wrestlers: the back wall meets the
     /// floor at <see cref="Floor"/>, feet walk at <see cref="WalkRooms.FeetY"/>. Every thing that can be used stands
     /// where <see cref="WalkRooms"/> says it does. The wall behind faces (y 70..130) is kept quiet. One painting per
     /// room; the career tier only changes paint, light and how much kit there is. No real names or brands.
@@ -26,6 +26,7 @@ namespace Ringside.Walk
             {
                 case WalkPlace.Gym: Gym(c, room, s); break;
                 case WalkPlace.LockerRoom: LockerRoom(c, room, s); break;
+                case WalkPlace.Office: Office(c, room, s); break;
                 default: Corridor(c, room, s); break;
             }
             return c;
@@ -58,7 +59,8 @@ namespace Ringside.Walk
                 foreach (var (rx, ry) in new[] { (30, 9), (21, 6), (12, 4) }) { c.FillEllipse(x, 267, rx, ry, rim); c.FillEllipse(x, 268, rx - 2, ry - 1, dark); }
             }
             if (place == WalkPlace.Gym) { Plate(42); Dumbbell(300, 256); Bag(852, 70); Plate(1006); }
-            else if (place == WalkPlace.LockerRoom) { Bag(14, 66); Dumbbell(448, 258); Bag(712, 76); Slab(1124, 262, 66); }
+            else if (place == WalkPlace.LockerRoom) { Bag(14, 66); Dumbbell(560, 258); Bag(886, 76); Slab(1216, 262, 50); Cable(1430); }
+            else if (place == WalkPlace.Office) { Slab(0, 260, 40); Slab(342, 262, 48); Slab(616, 258, 64); Slab(628, 254, 40); }
             else { Slab(0, 254, 56); Slab(8, 258, 40); Cable(440); Slab(752, 257, 80); Slab(760, 263, 64); Cable(1190); }
             return c;
         }
@@ -67,10 +69,12 @@ namespace Ringside.Walk
 
         sealed class Style
         {
+            public readonly int Tier;
             public readonly bool Shabby, Fine;
             public readonly Rgba Stripe;
             public Style(int tier)
             {
+                Tier = tier;
                 Shabby = tier <= 1; Fine = tier >= 3;
                 Stripe = tier >= 4 ? Rgba.Hex(0xD8A830) : Rgba.Hex(0x2D7FC8);
             }
@@ -209,6 +213,7 @@ namespace Ringside.Walk
         {
             ['A'] = ".###.#...##...#######...##...##...#", ['C'] = ".###.#...##....#....#....#...#.###.",
             ['D'] = "####.#...##...##...##...##...#####.", ['E'] = "######....#....####.#....#....#####",
+            ['F'] = "######....#....####.#....#....#....",
             ['G'] = ".###.#...##....#.####...##...#.###.", ['H'] = "#...##...##...#######...##...##...#",
             ['I'] = "###..#...#...#...#...#..###..", ['K'] = "#...##..#.#.#..##...#.#..#..#.#...#",
             ['L'] = "#....#....#....#....#....#....#####", ['M'] = "#...###.###.#.##...##...##...##...#",

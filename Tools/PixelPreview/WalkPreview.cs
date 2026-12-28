@@ -34,19 +34,42 @@ namespace PixelPreview
                     Who("coach", "Old Ray", place, 760, Archetype.Powerhouse, WalkSpotKind.Coach, outfit: PixelOutfit.Tracksuit),
                 };
             if (place == WalkPlace.LockerRoom)
+            {
+                var stand = WalkRooms.LockerRoom.Standing;
                 return new List<WalkPerson>
                 {
-                    Who("a", "Benny Marsh", place, 340, Archetype.Showman, alert: true, right: true),
-                    Who("b", "Tom Vale", place, 510, Archetype.HighFlyer, outfit: PixelOutfit.Tracksuit),
-                    Who("c", "Iron Kade", place, 680, Archetype.Powerhouse, right: true),
-                    Who("physio", "Dana", place, 890, Archetype.Technician, WalkSpotKind.Physio, outfit: PixelOutfit.Tracksuit),
-                    Who("promoter", "Mr Cole", place, 1060, Archetype.Showman, WalkSpotKind.Promoter, true, outfit: PixelOutfit.Suit),
+                    Who("a", "Benny Marsh", place, stand[0], Archetype.Showman, alert: true, right: true),
+                    Who("b", "Tom Vale", place, stand[1], Archetype.HighFlyer, outfit: PixelOutfit.Tracksuit),
+                    Who("c", "Iron Kade", place, stand[2], Archetype.Powerhouse, right: true),
+                    Who("physio", "Dana", place, SpotX(place, WalkSpotKind.Physio), Archetype.Technician, WalkSpotKind.Physio, outfit: PixelOutfit.Tracksuit),
+                };
+            }
+            if (place == WalkPlace.Office)
+                return new List<WalkPerson>
+                {
+                    Who("promoter", "Mr Cole", place, SpotX(place, WalkSpotKind.Promoter), Archetype.Showman, WalkSpotKind.Promoter, true, outfit: PixelOutfit.Suit),
                 };
             return new List<WalkPerson>
             {
                 Who("d", "Lou Penn", place, 520, Archetype.Technician, right: true, alert: true),
                 Who("e", "Max Orr", place, 900, Archetype.Powerhouse),
             };
+        }
+
+        static int SpotX(WalkPlace place, WalkSpotKind kind) => WalkRooms.Get(place).Spots.Find(p => p.Kind == kind).X;
+
+        /// <summary>Game views with the people in the room and the player on every spot, two across.</summary>
+        public static void Peopled(string outDir, WalkPlace place, int tier)
+        {
+            var xs = new List<int>();
+            foreach (var s in At(place, 0).Room.Spots) xs.Add(s.X);
+            xs.AddRange(WalkRooms.Get(place).Standing);
+            xs.Sort();
+            var sheet = new PixelCanvas(WalkRooms.ViewWidth * 2 + 4, (xs.Count + 1) / 2 * (WalkRooms.Height + 4));
+            sheet.Clear(Rgba.White);
+            for (int i = 0; i < xs.Count; i++)
+                sheet.Draw(Renderer.Render(At(place, xs[i]), Me, 0.2f, tier), i % 2 * (WalkRooms.ViewWidth + 4), i / 2 * (WalkRooms.Height + 4));
+            Png.Save(sheet, Path.Combine(outDir, $"people_{place}_{tier}.png"));
         }
 
         static WalkState At(WalkPlace place, int x, bool right = true)
@@ -76,6 +99,9 @@ namespace PixelPreview
             Still("locker_1", WalkPlace.LockerRoom, 90);
             Still("locker_2", WalkPlace.LockerRoom, 560);
             Still("locker_3", WalkPlace.LockerRoom, 1000, true, 0.6f);
+            Still("locker_4", WalkPlace.LockerRoom, 1400);
+            Still("office_1", WalkPlace.Office, 90);
+            Still("office_2", WalkPlace.Office, 450);
             Still("corridor_1", WalkPlace.Corridor, 90);
             Still("corridor_2", WalkPlace.Corridor, 640, false);
             Still("corridor_3", WalkPlace.Corridor, 1340);
@@ -111,7 +137,7 @@ namespace PixelPreview
         static void ActStrips(string outDir)
         {
             var kinds = new[] { (WalkSpotKind.Weights, WalkPlace.Gym, 170), (WalkSpotKind.Ropes, WalkPlace.Gym, 590),
-                (WalkSpotKind.Sparring, WalkPlace.Gym, 390), (WalkSpotKind.Bench, WalkPlace.LockerRoom, 230) };
+                (WalkSpotKind.Sparring, WalkPlace.Gym, 390), (WalkSpotKind.Bench, WalkPlace.LockerRoom, SpotX(WalkPlace.LockerRoom, WalkSpotKind.Bench)) };
             float[] at = { 0.05f, 0.3f, 0.5f, 0.95f, 1.2f, 1.45f, 1.7f, 2.15f };
             foreach (var (kind, place, x) in kinds)
             {
@@ -179,11 +205,14 @@ namespace PixelPreview
             Go(720); Wait(0.8f);
             Go(950); Wait(0.4f);
             Door(WalkPlace.LockerRoom, 90, true);
-            Go(230); Train(WalkSpotKind.Bench);
+            Go(SpotX(WalkPlace.LockerRoom, WalkSpotKind.Bench)); Train(WalkSpotKind.Bench);
             for (int i = 0; i < 45; i++) Frame(1);
             Go(720); Wait(0.8f);
             for (int i = 0; i < 40; i++) Frame(1, true);
             Wait(0.8f);
+            Go(SpotX(WalkPlace.LockerRoom, WalkSpotKind.Calendar)); Wait(0.6f);
+            Door(WalkPlace.Office, 90, true);
+            Go(SpotX(WalkPlace.Office, WalkSpotKind.Promoter)); Wait(0.8f);
             Door(WalkPlace.Corridor, 90, true);
             Go(300); Wait(0.6f);
             Go(850); Wait(0.6f);

@@ -16,7 +16,7 @@ namespace PixelPreview
             foreach (WalkPlace place in Enum.GetValues(typeof(WalkPlace)))
             {
                 var room = WalkRooms.Get(place);
-                foreach (int tier in new[] { 0, 2, 4 })
+                foreach (int tier in new[] { 0, 1, 2, 3 })
                 {
                     var clock = Stopwatch.StartNew();
                     var back = WalkScenery.Room(place, tier);
@@ -44,6 +44,7 @@ namespace PixelPreview
                         sheet.Draw(stage.Crop(cam, 0, WalkRooms.ViewWidth, WalkRooms.Height), i % 2 * (WalkRooms.ViewWidth + 4), i / 2 * (WalkRooms.Height + 4));
                     }
                     Png.Save(sheet, Path.Combine(outDir, $"views_{place}_{tier}.png"));
+                    WalkPreview.Peopled(outDir, place, tier);
                 }
             }
         }
