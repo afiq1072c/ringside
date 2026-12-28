@@ -20,7 +20,7 @@ namespace Ringside.UI
 {
     /// <summary>
     /// Editor-only playtest commands for play mode started with "play", sent through Temp/ringside-cmd.txt:
-    /// click TEXT | advance | key esc|enter|space|tab|left|right|up|down|a|d|e|1|2 | hold KEY MS | walk (home) | page you|moves|world|history | use KIND | list | burst COUNT MS NAME | timescale N | fps SECONDS | weeks N | money N |
+    /// click TEXT[#N] | advance | key esc|enter|space|tab|left|right|up|down|a|d|e|1|2 | hold KEY MS | walk (home) | page you|moves|world|history | use KIND | list | burst COUNT MS NAME | timescale N | fps SECONDS | weeks N | money N |
     /// match singles|tag|title|2of3|hardcore|ironman|countout|dq|sub|ambush|falsedawn|domination|war|sprint|clinic|limb|squash|final TIER [poster] | scene ID|off. Output in Temp/ringside-qa/.
     /// </summary>
     public sealed class QaHook : MonoBehaviour
@@ -111,7 +111,10 @@ namespace Ringside.UI
         {
             var buttons = new List<Button>(); var texts = new List<string>();
             Autoplayer.Collect(buttons, texts);
-            var hit = buttons.FirstOrDefault(b => Autoplayer.Label(b).Trim().StartsWith(text, StringComparison.OrdinalIgnoreCase));
+            // "click Load#3" takes the third button that starts with Load
+            int nth = 1, hash = text.LastIndexOf('#');
+            if (hash > 0 && int.TryParse(text.Substring(hash + 1), out int n)) { nth = n; text = text.Substring(0, hash); }
+            var hit = buttons.Where(b => Autoplayer.Label(b).Trim().StartsWith(text, StringComparison.OrdinalIgnoreCase)).Skip(nth - 1).FirstOrDefault();
             if (hit == null) Note("NO BUTTON " + text + " in: " + string.Join(" | ", buttons.Select(b => Autoplayer.Label(b))));
             else Autoplayer.Click(hit);
         }
@@ -212,7 +215,12 @@ namespace Ringside.UI
             var ms = new List<float>();
             int gc = GC.CollectionCount(0);
             yield return null;
-            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime) { ms.Add(Time.unscaledDeltaTime * 1000f); yield return null; }
+            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+            {
+                ms.Add(Time.unscaledDeltaTime * 1000f);
+                if (Time.unscaledDeltaTime > 0.1f) Note($"slow frame: {Time.unscaledDeltaTime * 1000f:0} ms, {t:0.0} s in");
+                yield return null;
+            }
             ms.Sort();
             float Pct(double p) => ms[Math.Min(ms.Count - 1, (int)(ms.Count * p))];
             Note($"fps {1000f / ms.Average():0} avg | frame ms median {Pct(0.5):0.0} p99 {Pct(0.99):0.0} worst {ms[ms.Count - 1]:0.0} | over 20 ms {ms.Count(m => m > 20f) * 100f / ms.Count:0.0}% | GCs {GC.CollectionCount(0) - gc} | {Screen.width}x{Screen.height} vsync {QualitySettings.vSyncCount} target {Application.targetFrameRate}");
