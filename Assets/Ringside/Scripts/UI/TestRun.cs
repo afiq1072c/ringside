@@ -19,6 +19,10 @@ namespace Ringside.UI
     {
         public const string Flag = "-testrun";
         static bool? _on;
+        /// <summary>"-testsaves": the whole game as it is, played by hand, with careers and settings kept away from the player's.</summary>
+        public const string SavesFlag = "-testsaves";
+        static bool? _away;
+        public static bool Away => On || (_away ?? (_away = !Application.isEditor && Array.IndexOf(Environment.GetCommandLineArgs(), SavesFlag) >= 0).Value);
         public static bool On => _on ?? (_on = !Application.isEditor && Array.IndexOf(Environment.GetCommandLineArgs(), Flag) >= 0).Value;
 
         public void Begin(GameRoot app)
@@ -29,8 +33,8 @@ namespace Ringside.UI
 
         IEnumerator Go(GameRoot app)
         {
-            yield return new WaitForSecondsRealtime(4f);
-            yield return Time_("title", 5f);
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Time_("title", 12f);
             app.OpenTestCareer(CareerManager.NewCareer(new CareerOptions { Seed = 7, InteractiveMatches = true }));
             yield return new WaitForSecondsRealtime(3f);
             yield return Time_("room", 10f);

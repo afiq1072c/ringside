@@ -64,7 +64,7 @@ namespace Ringside.UI
         public void Save()
         {
             Presentation.MatchPresentationOptions.BloodPreference = Blood;
-            if (TestRun.On) return;
+            if (TestRun.Away) return;
             PlayerPrefs.SetString(Key, JsonUtility.ToJson(this));
             PlayerPrefs.Save();
         }

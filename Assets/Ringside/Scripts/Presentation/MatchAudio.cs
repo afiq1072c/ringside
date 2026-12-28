@@ -78,6 +78,9 @@ namespace Ringside.Presentation
                 _varied[i] = gameObject.AddComponent<AudioSource>();
                 _varied[i].playOnAwake = false; _varied[i].spatialBlend = 0f;
             }
+            // Every sound once, silent, while the game starts: the first real use of one froze the match for a moment.
+            foreach (var clip in new[] { NearFallGasp, FinisherSting, TitleFanfare, ImpactThud, HeavyImpact, Bell, CrowdPop, ChairClang, TableCrack, TimeHorn, ClockTick })
+                if (clip != null) _sfx.PlayOneShot(clip, 0f);
         }
 
         public void StartCrowd(float intensity01)

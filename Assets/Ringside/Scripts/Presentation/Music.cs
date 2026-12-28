@@ -59,9 +59,40 @@ namespace Ringside.Presentation
                     _i._lvl = new float[3];
                     _i._mul = new float[] { 1f, 1f, 1f };
                     for (int k = 0; k < 3; k++) _i._src[k] = _i.MakeSource();
+                    _i.StartCoroutine(_i.Fetch());
                 }
                 return _i;
             }
+        }
+
+        /// <summary>Songs already in memory, kept for the session (about 1.5 MB each, still compressed).</summary>
+        readonly System.Collections.Generic.Dictionary<string, AudioClip> _ready = new System.Collections.Generic.Dictionary<string, AudioClip>();
+
+        /// <summary>Reads the songs in the background while the title is up. A song first asked for in the middle of a match
+        /// froze the picture for up to a quarter of a second while the disk was read.</summary>
+        System.Collections.IEnumerator Fetch()
+        {
+            var want = new System.Collections.Generic.List<string>(FightBeds);
+            want.AddRange(EntranceThemes);
+            want.AddRange(new[] { Comeback, Sting, Defeat });
+            want.AddRange(HubByTier);
+            want.AddRange(new[] { TierUp, FightIntro, RivalEntrance, Balance.ShowdownTrack });
+            yield return new WaitForSecondsRealtime(1f);
+            foreach (var track in want)
+            {
+                if (_ready.ContainsKey(track)) continue;
+                var r = Resources.LoadAsync<AudioClip>("Ringside/Music/" + track);
+                yield return r;
+                if (r.asset is AudioClip clip) _ready[track] = clip;
+            }
+        }
+
+        static AudioClip Clip(string track)
+        {
+            if (_i != null && _i._ready.TryGetValue(track, out var clip) && clip != null) return clip;
+            clip = Resources.Load<AudioClip>("Ringside/Music/" + track);
+            if (_i != null && clip != null) _i._ready[track] = clip;
+            return clip;
         }
 
         AudioSource MakeSource()
@@ -103,7 +134,7 @@ namespace Ringside.Presentation
         /// <summary>The Rival's entrance: the climax of afiq's "Before It Has Begun" (the Showdown song), so the final cutscene pays it off.</summary>
         public static void PlayRivalEntrance()
         {
-            string track = Resources.Load<AudioClip>("Ringside/Music/" + RivalEntrance) != null ? RivalEntrance : EntranceThemes[0];
+            string track = Clip(RivalEntrance) != null ? RivalEntrance : EntranceThemes[0];
             Play(track, 1f, Balance.MusicCrossfadeSeconds * 0.5f);
         }
         public const string RivalEntrance = "entrance_rival";
@@ -118,7 +149,7 @@ namespace Ringside.Presentation
         /// <summary>THE SHOWDOWN's song (final_showdown.mp3; falls back to an existing dramatic track if the file is missing). Loops through the entrances.</summary>
         public static void PlayShowdown(float level = 1f)
         {
-            string track = Resources.Load<AudioClip>("Ringside/Music/" + Balance.ShowdownTrack) != null ? Balance.ShowdownTrack : Balance.ShowdownFallbackTrack;
+            string track = Clip(Balance.ShowdownTrack) != null ? Balance.ShowdownTrack : Balance.ShowdownFallbackTrack;
             Play(track, level, Balance.MusicCrossfadeSeconds);
         }
         /// <summary>The bell: a quiet bed under the crowd for the match itself.</summary>
@@ -132,7 +163,7 @@ namespace Ringside.Presentation
         public static void PlayComeback()
         {
             if (_i == null || !_i._shaping || System.Array.IndexOf(FightBeds, _i._current) < 0) return;
-            if (Resources.Load<AudioClip>("Ringside/Music/" + Comeback) == null) return;
+            if (Clip(Comeback) == null) return;
             var m = _i;
             float shape = m._shape, shapeGoal = m._shapeGoal, hold = m._hold, holdGoal = m._holdGoal, holdRate = m._holdRate, holdTimer = m._holdTimer;
             m.FadeTo(Comeback, Balance.MusicComebackCrossfadeSeconds, m._level, true);
@@ -231,7 +262,7 @@ namespace Ringside.Presentation
             _shaping = false; _shape = _shapeGoal = 1f; _hold = _holdGoal = 1f; // a new track is never shaped until asked
             if (track == null) { _active = -1; return; }
             using var timed = Hitch.Time("music " + track);
-            var clip = Resources.Load<AudioClip>("Ringside/Music/" + track);
+            var clip = Clip(track);
             if (clip == null) { Debug.LogWarning("[Ringside] music missing: " + track); _active = -1; return; }
             // The new track takes the quietest source so nothing audible is cut.
             int pick = 0; float best = float.MaxValue;

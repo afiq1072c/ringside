@@ -311,7 +311,7 @@ namespace Ringside.UI
             if (IsShowNight) return;
 
             Say(_goalPlate, _goal, WalkTalks.Goal(C));
-            Say(_warnPlate, _warn, WalkTalks.Warning(C));
+            Say(_warnPlate, _warn, App.TipsQuiet ? null : WalkTalks.Warning(C)); // not over the last words of the story: see WarnFirst
             var fall = C.PendingFall;
             Say(_fallPlate, _fall, fall == null ? null : string.IsNullOrEmpty(fall.Title) ? "The Fall" : fall.Title);
 
