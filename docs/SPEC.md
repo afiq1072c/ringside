@@ -98,7 +98,7 @@ QUICK-WEEK auto-resolve (first-class): train weakest stat, rest if wear high, ac
 DOWNTIME FLAVOR EVENTS: tiny no-mechanic events (fan letter, promoter's dinner, kid at a signing, veteran advice, sponsor offer, podcast) — procedural templates.
 SIMPLE MODE: auto-resolve every week, no match visuals except result + quality + highlights.
 MILESTONES: MilestoneTracker (first title, 100th match, first 5★, first Grudge Match, comeback from retirement) → toast + career history.
-"WHAT DID I MISS": after skip/quick-week, one-screen summary (expired offers, news, rival progress). World sim emits MissedEvents during skip.
+"WHAT DID I MISS": after skip/quick-week, one-screen summary (expired offers, news, rival progress). World sim emits MissedEvents during skip. Never straight after the Showdown's ending (nor any celebration card): those become toasts or are dropped, so the scene is the last word of that night.
 TIER INTRO CARDS: on debut at a new tier: promotion name, vibe, champion, why it matters. One TierIntro data asset per tier, shown once.
 Odds visibility: offers show opponent + difficulty tier, NOT odds. Exact odds ONLY on Tale of the Tape after booking (Monte Carlo N=200, never a stat formula).
 

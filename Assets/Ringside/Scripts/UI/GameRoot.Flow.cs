@@ -307,6 +307,7 @@ namespace Ringside.UI
             bool storyWeek = _storyThisWeek || _showdownEnding != null ||
                 (Career.StoryRunning && (Career.StoryAfterWeek(report?.Match != null && !wonIt).Count > 0 || Career.StoryBeatNow(report?.Match != null && !wonIt) != null));
             _storyThisWeek = false;
+            bool afterTheEnding = _showdownEnding != null;
             if (_showdownEnding != null && Career.StoryRunning && !Career.StorySeen(StoryChapter.Ringside))
             {
                 // The end of the story is the ending, won or lost.
@@ -332,7 +333,8 @@ namespace Ringside.UI
                 var rec = report.Match;
                 steps.Add(next => ShowMatchResultCard(rec, next));
             }
-            if (kind != WeekKind.Normal && Career.MissedEvents.Count > 0)
+            // Nothing is reported straight after the ending: the scene is the last word of that night.
+            if (kind != WeekKind.Normal && Career.MissedEvents.Count > 0 && !afterTheEnding)
             {
                 var missed = new List<MissedEvent>(Career.MissedEvents);
                 Career.ClearMissedEvents();
@@ -342,7 +344,7 @@ namespace Ringside.UI
             else if (kind != WeekKind.Normal) Career.ClearMissedEvents();
 
             AddSceneSteps(steps, report, storyWeek);
-            AddCelebrationSteps(steps);
+            AddCelebrationSteps(steps, afterTheEnding);
 
             steps.Add(next =>
             {
