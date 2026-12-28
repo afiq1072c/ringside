@@ -629,6 +629,11 @@ namespace Ringside.Career
         public string CurrentTagTitleId = "";
         /// <summary>The belt still to be defended once before leaving for a bigger company.</summary>
         public string FarewellTitleId = "";
+        public string FarewellTagTitleId = "";
+        /// <summary>The manager's own school: how far it has grown, and who has come out of it.</summary>
+        public int SchoolLevel;
+        public int SchoolUpkeepWeek;
+        public List<string> SchoolGraduates = new List<string>();
         public int LastInjuryWeek = -1000;
         /// <summary>The big things money buys. The gym and the bath are the manager's and outlast a wrestler.</summary>
         public bool OwnsGymKit, OwnsIceBath, OwnsEntrance;

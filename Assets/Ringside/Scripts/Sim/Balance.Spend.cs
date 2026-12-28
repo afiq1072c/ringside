@@ -21,5 +21,12 @@ namespace Ringside
         public const int GymKitGain = 1;
         public const int IceBathWeeksOff = 1, IceBathRestBonus = 10;
         public const double EntrancePopularity = 1;
+
+        /// <summary>The late career's money: the manager's school, in three steps and then paid for yearly.</summary>
+        public static readonly int[] SchoolCosts = { 80000, 150000, 250000 };
+        public const int SchoolUpkeepPerStep = 20000, SchoolYearWeeks = 52;
+        public const int SchoolLegacy = 10, SchoolGraduateLegacy = 5;
+        /// <summary>Extra on every stat the next wrestler starts with, per step of the school.</summary>
+        public const int SchoolRookieStats = 2;
     }
 }

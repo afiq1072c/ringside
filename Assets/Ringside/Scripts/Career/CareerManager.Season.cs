@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Ringside.World;
 
 namespace Ringside.Career
@@ -41,15 +42,19 @@ namespace Ringside.Career
             g.StartPopularity = p.TierPopularity[p.Tier];
             g.EndWeek = _s.Week + Balance.SeasonWeeks;
             if (_s.YoungLion.Active) { g.Kind = "dojo"; g.Target = 1; g.EndWeek = _s.Week + Balance.YoungLionMaxWeeks; }
-            else if (!string.IsNullOrEmpty(_s.CurrentTitleId) || IsContender()) { g.Kind = "title"; g.Target = 1; }
             else
             {
-                switch (g.Number % 3)
+                bool belt = !string.IsNullOrEmpty(_s.CurrentTitleId) || IsContender();
+                // A new champion or contender is asked about the belt first; after that it takes its turn.
+                if (belt && g.Kind != "title") g.Kind = "title";
+                else
                 {
-                    case 0: g.Kind = "stars"; g.Target = Balance.SeasonStarMatches; break;
-                    case 1: g.Kind = "wins"; g.Target = Balance.SeasonWins; break;
-                    default: g.Kind = "name"; g.Target = Balance.SeasonPopularityGain; break;
+                    var open = new List<string> { "wins", "stars", "name" };
+                    open.Remove(g.Kind);
+                    if (p.TierPopularity[p.Tier] + Balance.SeasonPopularityGain > 100) open.Remove("name");
+                    g.Kind = open[CareerRng.Hash(_s.Seed, _s.Week, CareerRng.StreamEvents, 79) % open.Count];
                 }
+                g.Target = g.Kind == "title" ? 1 : g.Kind == "stars" ? Balance.SeasonStarMatches : g.Kind == "wins" ? Balance.SeasonWins : Balance.SeasonPopularityGain;
             }
             Log("SEASON", "Season " + g.Number + ": " + SeasonTask() + " by week " + (g.EndWeek + 1) + ".");
         }

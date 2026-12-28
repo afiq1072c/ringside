@@ -24,5 +24,7 @@ namespace Ringside
         /// <summary>A champion keeps the belt at least this long (or this many defences) before a bigger company calls.</summary>
         public const int ReignBeforeCallsWeeks = 16;
         public const int ReignBeforeCallsDefenses = 3;
+        public const int ReignBeforeCallsMaxedWeeks = 6, MaxedPopularity = 95;
+        public const double MaxedPrestigePerWeek = 2;
     }
 }
