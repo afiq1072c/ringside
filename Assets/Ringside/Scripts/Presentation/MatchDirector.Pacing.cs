@@ -80,7 +80,6 @@ namespace Ringside.Presentation
                 yield return null;
             }
             _breath = 0f;
-            SetShot(FightShot.Wide);
             yield return WaitScaled(left);
         }
 
@@ -121,7 +120,7 @@ namespace Ringside.Presentation
             bool signature = !finisher && main.Hit && _signatureAnim != null && main.Actor == _signatureActor;
             var atk = View(main.Actor); var def = View(main.Target);
             if ((!finisher && !signature) || atk == null || def == null || atk.Loc != RingLocation.InRing || def.Loc != RingLocation.InRing) yield break;
-            SetShot(FightShot.Medium);
+            SetShot(finisher ? FightShot.Close : FightShot.Medium);
             if (SeqContinuing(main) || _lock != null || atk.Path != null || def.Path != null) yield break;
             if (atk.Core.IsPlaying) yield return WaitUntilIdle(atk.Core, 0.6f);
             Begin(atk, def);

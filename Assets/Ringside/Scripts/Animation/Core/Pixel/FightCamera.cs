@@ -8,7 +8,7 @@ namespace Ringside.Animation.Pixel
     /// <summary>
     /// The match camera, pure C#. The arena is drawn with a whole number of screen pixels per art pixel
     /// (<see cref="Scale"/>), so it stays sharp at every distance, and it always fills the window: a wider window simply shows
-    /// more of the arena. Wide shows the whole ring; Medium and Close push in through the whole scales between, one short step
+    /// more of the arena. Wide shows the whole ring; Medium (where most of a fight is seen) and Close push in through the whole scales between, one short step
     /// at a time, but never so far that one of the wrestlers would leave the picture. Panning is on whole screen pixels and
     /// stops at the edge of the arena art.
     /// </summary>
@@ -16,7 +16,7 @@ namespace Ringside.Animation.Pixel
     {
         readonly PixelFollowCamera _follow = new PixelFollowCamera();
         int _w = Balance.PixelViewWidth * 6, _h = Balance.PixelViewHeight * 6;
-        float _step;
+        float _step, _settle;
 
         /// <summary>The shot asked for; the camera travels there.</summary>
         public FightShot Shot;
@@ -52,7 +52,7 @@ namespace Ringside.Animation.Pixel
         /// <summary>Cut to a shot and a focus point (screen px of the home frame).</summary>
         public void SnapTo(FightShot shot, float focusX, float focusY, int screenW, int screenH)
         {
-            Shot = shot; _w = Math.Max(1, screenW); _h = Math.Max(1, screenH); _step = 0f;
+            Shot = shot; _w = Math.Max(1, screenW); _h = Math.Max(1, screenH); _step = _settle = 0f;
             Scale = ScaleFor(shot, _w, _h);
             Limits();
             _follow.SnapTo(focusX, focusY);
@@ -66,7 +66,10 @@ namespace Ringside.Animation.Pixel
         {
             if (screenW != _w || screenH != _h) { _w = Math.Max(1, screenW); _h = Math.Max(1, screenH); Scale = ScaleFor(Shot, _w, _h); }
             int wide = ScaleFor(FightShot.Wide, _w, _h), want = ScaleFor(Shot, _w, _h);
-            while (want > wide && (_w / (float)want < spanX + 2 * Balance.FightCameraRoomX || _h / (float)want < spanY + 2 * Balance.FightCameraRoomY)) want--;
+            while (want > wide && (_w / (float)want < spanX + 2 * Balance.FightCameraRoomX || _h / (float)want < spanY + 2 * Balance.FightCameraRoomY)) { want--; _settle = Balance.FightCameraSettleSeconds; }
+            // They ran apart and the view opened up for them: it closes in again only once they have stayed together a moment.
+            _settle -= dt;
+            if (_settle > 0f && want > Scale) want = Scale;
             _step -= dt;
             if (Scale != want && _step <= 0f)
             {
