@@ -40,6 +40,8 @@ namespace Ringside.Walk
         public float Speed => _speed;
         public bool Moving => _speed > 0f;
         public IReadOnlyList<WalkPerson> People => _people;
+        /// <summary>Everywhere to stop in this room, the people's places included.</summary>
+        public IReadOnlyList<WalkSpot> Spots => _spots;
         /// <summary>While an acted animation plays: no walking.</summary>
         public bool Act;
         public bool Arrived { get; private set; }

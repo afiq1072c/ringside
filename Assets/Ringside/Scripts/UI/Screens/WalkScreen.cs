@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Ringside.Animation;
 using Ringside.Animation.Pixel;
 using Ringside.Career;
@@ -13,16 +14,20 @@ using UnityEngine.UIElements;
 namespace Ringside.UI
 {
     /// <summary>
-    /// The walkable rooms: the player's wrestler walks side on through gym and locker room and spends the week at the
-    /// things and people there; on show night the walk is down the corridor and through the curtain into the match.
-    /// The screen reads keyboard, mouse and pad itself; everything that changes the career goes through the same calls
-    /// as the hub's buttons.
+    /// The walkable rooms, where the player lives between weeks: the wrestler walks side on through gym, locker room
+    /// and office and spends the week at the things and people there; on show night the walk is down the corridor and through the curtain into the match.
+    /// The screen reads keyboard, mouse and pad itself; everything that changes the career goes through GameRoot.
     /// </summary>
     public sealed partial class WalkScreen : UiScreen
     {
         /// <summary>After a box closes or a room changes, a press means nothing this long: one press never does two things.</summary>
         const float Guard = 0.2f;
         const float BedEvery = 0.25f;
+        /// <summary>Standing still this long on show night brings up the arrow to the curtain.</summary>
+        const float ArrowAfter = 4f;
+        /// <summary>The rooms of quick travel, as they lie side by side.</summary>
+        static readonly WalkPlace[] Rooms = { WalkPlace.Gym, WalkPlace.LockerRoom, WalkPlace.Office };
+        static readonly string[] RoomKeys = { "1 Gym", "2 Locker room", "3 Office" };
 
         readonly WalkState _state = new WalkState();
         readonly WalkRenderer _renderer = new WalkRenderer();
@@ -35,7 +40,7 @@ namespace Ringside.UI
         WalkAct _act;
         CareerAction _actAction;
         WalkSpot _clickSpot;
-        float _time, _last, _guardUntil, _actStarted, _bedAt, _bedLevel = -1f;
+        float _time, _last, _guardUntil, _actStarted, _bedAt, _bedLevel = -1f, _stillSince;
         int _frame = -1;
         bool _entered, _gone, _moveFailed, _drawFailed;
 
@@ -60,6 +65,9 @@ namespace Ringside.UI
         public WalkPlace Place => _entered ? _state.Room.Place : _startPlace;
         public int X => _entered ? Mathf.RoundToInt(_state.X) : _startX ?? WalkRooms.Get(_startPlace).EntryX;
 
+        /// <summary>The spots of the room the wrestler is in, people included.</summary>
+        public IReadOnlyList<WalkSpot> Spots => _state.Spots;
+
         CareerManager C => App.Career;
 
         /// <summary>Nothing slides or staggers in: the room is simply there.</summary>
@@ -79,8 +87,10 @@ namespace Ringside.UI
             StopAct();
             _look = PlayerLook();
             _state.SetPeople(People(_state.Room.Place));
+            RoomMusic();
             RefreshHud();
             FloatDeltas();
+            ShowNews();
         }
 
         // ------------------------------------------------------------------ rooms and people
@@ -91,7 +101,7 @@ namespace Ringside.UI
             return PixelSprites.LookFrom(WrestlerLook.Of(p), p.Archetype, p.Name);
         }
 
-        System.Collections.Generic.List<WalkPerson> People(WalkPlace place)
+        List<WalkPerson> People(WalkPlace place)
         {
             var people = IsShowNight ? WalkTalks.ShowNightPeople(C, _night) : WalkTalks.People(C, place);
             foreach (var w in people)
@@ -111,6 +121,13 @@ namespace Ringside.UI
             _state.Enter(room, People(place), x, (x ?? room.EntryX) < room.Width / 2);
             _clickSpot = null;
             _guardUntil = Time.realtimeSinceStartup + Guard;
+            RoomMusic();
+        }
+
+        void RoomMusic()
+        {
+            Music.HubTier = C.Player.Tier;
+            if (_state.Room.Place == WalkPlace.Gym) Music.PlayTraining(); else Music.PlayHub();
         }
 
         /// <summary>Into another room: the swap happens under the black of the dip.</summary>
@@ -119,7 +136,37 @@ namespace Ringside.UI
             Curtain.Dip(App.transform);
             UiSound.Play(UiSfx.Whoosh, 0.35f);
             Enter(place, x);
+            App.TipsQuiet = false; // the player has moved on from the story
             RefreshHud();
+        }
+
+        // ------------------------------------------------------------------ keys and HUD buttons
+
+        /// <summary>Nothing is open, no week is running and the wrestler is free.</summary>
+        bool Free => !_gone && _act == null && !IsShowNight && !Blocked;
+
+        void Travel(WalkPlace place)
+        {
+            if (Free && place != Place) Go(place, null);
+        }
+
+        /// <summary>One room to the left or right.</summary>
+        void StepRoom(int by)
+        {
+            int at = Array.IndexOf(Rooms, Place) + by;
+            if (at >= 0 && at < Rooms.Length) Travel(Rooms[at]);
+        }
+
+        void QuickWeek()
+        {
+            if (!Free) return;
+            _clickSpot = null;
+            App.DoQuickWeek();
+        }
+
+        void FaceFall()
+        {
+            if (Free && C.PendingFall != null) App.OpenFall(C.PendingFall);
         }
 
         // ------------------------------------------------------------------ the frame
@@ -136,7 +183,7 @@ namespace Ringside.UI
             // A failure in a part being tried out must not freeze the screen: say so once and keep going.
             try { Move(now, dt); }
             catch (Exception e) { if (!_moveFailed) { _moveFailed = true; Debug.LogException(e); } }
-            try { Draw(); PlacePrompt(dt); }
+            try { Draw(); PlacePrompt(dt); PlaceArrow(now); }
             catch (Exception e) { if (!_drawFailed) { _drawFailed = true; Debug.LogException(e); } }
         }
 
@@ -171,10 +218,23 @@ namespace Ringside.UI
                 GoOut();
                 return;
             }
-            if (ready && !IsShowNight && kb != null)
+            if (ready && !IsShowNight)
             {
-                if (kb.digit1Key.wasPressedThisFrame && Place != WalkPlace.Gym) { Go(WalkPlace.Gym, null); return; }
-                if (kb.digit2Key.wasPressedThisFrame && Place != WalkPlace.LockerRoom) { Go(WalkPlace.LockerRoom, null); return; }
+                var was = Place;
+                if (kb != null)
+                {
+                    if (kb.qKey.wasPressedThisFrame) { QuickWeek(); return; }
+                    if (kb.digit1Key.wasPressedThisFrame) Travel(Rooms[0]);
+                    else if (kb.digit2Key.wasPressedThisFrame) Travel(Rooms[1]);
+                    else if (kb.digit3Key.wasPressedThisFrame) Travel(Rooms[2]);
+                }
+                if (pad != null)
+                {
+                    if (pad.buttonWest.wasPressedThisFrame) { QuickWeek(); return; }
+                    if (pad.leftShoulder.wasPressedThisFrame) StepRoom(-1);
+                    else if (pad.rightShoulder.wasPressedThisFrame) StepRoom(1);
+                }
+                if (Place != was) return;
             }
 
             float dir = 0f;
@@ -190,7 +250,7 @@ namespace Ringside.UI
                 float x = pad.leftStick.ReadValue().x;
                 if (Mathf.Abs(x) < 0.3f) x = pad.dpad.ReadValue().x;
                 if (Mathf.Abs(x) >= 0.3f) dir = Mathf.Clamp(x, -1f, 1f);
-                run |= pad.leftTrigger.ReadValue() > 0.4f || pad.rightShoulder.isPressed;
+                run |= pad.leftTrigger.ReadValue() > 0.4f || pad.rightTrigger.ReadValue() > 0.4f;
             }
             if (dir != 0f) _clickSpot = null;
             _state.Step(dt, dir, run);
@@ -210,8 +270,18 @@ namespace Ringside.UI
         void Click(int roomX)
         {
             if (_gone || _act != null || Blocked) return;
-            _clickSpot = _state.SpotAt(roomX);
-            _state.WalkTo(_clickSpot != null ? _clickSpot.X : roomX);
+            var spot = _state.SpotAt(roomX);
+            if (spot != null) { GoTo(spot); return; }
+            _clickSpot = null;
+            _state.WalkTo(roomX);
+        }
+
+        /// <summary>Walk to a spot and use it on arrival.</summary>
+        public void GoTo(WalkSpot spot)
+        {
+            if (spot == null || _gone || _act != null || Blocked) return;
+            _clickSpot = spot;
+            _state.WalkTo(spot.X);
         }
 
         // ------------------------------------------------------------------ what the button does
@@ -225,6 +295,8 @@ namespace Ringside.UI
                 case WalkSpotKind.Door: Go(spot.To, spot.ToX); return;
                 case WalkSpotKind.Curtain: if (IsShowNight) GoOut(); return;
                 case WalkSpotKind.Poster: if (IsShowNight) ReadPoster(); return;
+                case WalkSpotKind.Locker: App.ShowPage(WalkPage.You); return;
+                case WalkSpotKind.Trophies: App.ShowPage(WalkPage.History); return;
             }
             if (spot.PersonId.Length > 0)
             {
@@ -260,7 +332,18 @@ namespace Ringside.UI
                 case WalkDo.HirePhysio: Hire(C.HirePhysio); break;
                 case WalkDo.HireCoach: Hire(C.HireCoach); break;
                 case WalkDo.Act: Act(spot, choice.Action); break;
+                case WalkDo.OpenPage: App.ShowPage(choice.Page); break;
+                case WalkDo.QuickWeek: App.DoQuickWeek(); break;
+                case WalkDo.SkipTime: App.DoSkip(choice.Weeks); break;
+                case WalkDo.WatchTape: WatchTape(); break;
             }
+        }
+
+        void WatchTape()
+        {
+            var matches = C.Save.MatchHistory;
+            // The match leaves its own music behind.
+            if (matches.Count > 0) App.WatchHighlights(matches[matches.Count - 1], RoomMusic);
         }
 
         void Hire(Func<bool> buy)
