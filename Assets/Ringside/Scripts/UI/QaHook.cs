@@ -20,7 +20,7 @@ namespace Ringside.UI
 {
     /// <summary>
     /// Editor-only playtest commands for play mode started with "play", sent through Temp/ringside-cmd.txt:
-    /// click TEXT | advance | key esc|enter|space|tab|left|right|up|down|a|d|e|1|2 | hold KEY MS | walk (home) | page you|moves|world|history | use KIND | list | burst COUNT MS NAME | timescale N | weeks N |
+    /// click TEXT | advance | key esc|enter|space|tab|left|right|up|down|a|d|e|1|2 | hold KEY MS | walk (home) | page you|moves|world|history | use KIND | list | burst COUNT MS NAME | timescale N | fps SECONDS | weeks N |
     /// match singles|tag|title|2of3|hardcore|ironman|countout|dq|sub|ambush|falsedawn|domination|war|sprint|clinic|limb|squash TIER [poster] | scene ID|off. Output in Temp/ringside-qa/.
     /// </summary>
     public sealed class QaHook : MonoBehaviour
@@ -95,6 +95,7 @@ namespace Ringside.UI
                 case "page": if (Enum.TryParse(arg, true, out WalkPage page) && Enum.IsDefined(typeof(WalkPage), page)) app.ShowPage(page); else Note("unknown page " + arg); break;
                 case "use": Use(app, arg); break;
                 case "list": List(); break;
+                case "fps": StartCoroutine(Fps(float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture))); break;
                 case "timescale": Time.timeScale = float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture); break;
                 case "burst": StartCoroutine(Burst(int.Parse(parts[0]), int.Parse(parts[1]), parts[2])); break;
                 case "weeks": Weeks(app, int.Parse(parts[0])); break;
@@ -202,6 +203,18 @@ namespace Ringside.UI
                     " | " + string.Join(" / ", texts.Distinct().Take(16)).Replace("\n", " ") + "\n");
             }
             Note("burst " + name + " done");
+        }
+
+        /// <summary>"fps SECONDS": times every frame of that stretch and notes the average, the slow ones and the garbage collections.</summary>
+        IEnumerator Fps(float seconds)
+        {
+            var ms = new List<float>();
+            int gc = GC.CollectionCount(0);
+            yield return null;
+            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime) { ms.Add(Time.unscaledDeltaTime * 1000f); yield return null; }
+            ms.Sort();
+            float Pct(double p) => ms[Math.Min(ms.Count - 1, (int)(ms.Count * p))];
+            Note($"fps {1000f / ms.Average():0} avg | frame ms median {Pct(0.5):0.0} p99 {Pct(0.99):0.0} worst {ms[ms.Count - 1]:0.0} | over 20 ms {ms.Count(m => m > 20f) * 100f / ms.Count:0.0}% | GCs {GC.CollectionCount(0) - gc} | {Screen.width}x{Screen.height} vsync {QualitySettings.vSyncCount} target {Application.targetFrameRate}");
         }
 
         /// <summary>"use coach": walk to that kind of spot in the current room and use it.</summary>
