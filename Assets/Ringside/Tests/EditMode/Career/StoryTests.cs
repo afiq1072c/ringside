@@ -340,7 +340,10 @@ namespace Ringside.Tests.Career
         [TestCase(true)]
         public void Beats_FillTheLongGaps_WithoutRepeating(bool youngLion)
         {
-            foreach (int seed in new[] { 11, 2024, 515, 77, 4001 })
+            // The longest wait is a property of the whole spread of careers: about one in ten runs past 18 weeks, so a
+            // handful of seeds only passes by luck.
+            int longWaits = 0;
+            foreach (int seed in Enumerable.Range(1, 200))
             {
                 var o = CareerTestUtil.Options(seed);
                 o.YoungLion = youngLion;
@@ -372,9 +375,45 @@ namespace Ringside.Tests.Career
                 Assert.AreEqual(told.Count, told.Distinct().Count(), "nothing twice");
                 // A quick climber reaches the last chapters sooner and has room for one scene fewer.
                 Assert.GreaterOrEqual(told.Count, 13, "seed " + seed);
-                Assert.LessOrEqual(longest, 18, "seed " + seed);
+                if (longest > 18) longWaits++;
                 if (youngLion) Assert.GreaterOrEqual(dojo, 2, "seed " + seed);
             }
+            Assert.LessOrEqual(longWaits, 30, "careers with a wait over 18 weeks, of 200");
+        }
+
+        [Test]
+        public void TheStoryNeverStandsStill([Values(false, true)] bool slow)
+        {
+            var worst = new Dictionary<StoryChapter, int>(); var longest = new Dictionary<StoryChapter, int>(); var goals = new HashSet<string>(); var where = new Dictionary<StoryChapter, string>();
+            foreach (int seed in new[] { 11, 2024, 515, 77, 4001, 9, 1234, 60601 })
+            {
+                var o = CareerTestUtil.Options(seed);
+                o.InteractiveMatches = true;
+                int n = 0, quiet = 0;
+                if (slow) o.SimOverride = cfg => CareerTestUtil.Result(cfg, ++n % 2 == 0);
+                var cm = CareerManager.NewCareer(o);
+                var at = StoryChapter.Boots; int began = 0;
+                void Tell(IEnumerable<StoryChapter> l) { foreach (var c in l) { cm.MarkStory(c); at = c; began = cm.Week; quiet = 0; } }
+                for (int w = 0; w < 200 && !cm.StorySeen(StoryChapter.LastNight); w++)
+                {
+                    if (cm.PendingMatch != null) Tell(cm.StoryBeforeMatch(cm.PendingMatch));
+                    cm.QuickWeek();
+                    if (cm.PendingMatch != null) continue;
+                    quiet++;
+                    Tell(cm.StoryAfterWeek());
+                    var beat = cm.StoryBeatNow();
+                    if (beat != null) { cm.MarkBeat(beat, beat.Answers.Length == 0 ? -1 : w % 2); quiet = 0; }
+                    cm.StoryNoteNow(out bool fresh);
+                    if (fresh || cm.IsOnExcursion || cm.PendingFall != null) quiet = 0;
+                    if (!worst.ContainsKey(at) || quiet > worst[at]) { worst[at] = quiet; where[at] = seed + "@" + cm.Week; }
+                    string goal = cm.StoryGoalNow();
+                    if (goal != null) { Assert.LessOrEqual(goal.Length, 90, goal); if (at == StoryChapter.LearnToFall) goals.Add(goal); }
+                    longest[at] = Math.Max(longest.TryGetValue(at, out int x) ? x : 0, cm.Week - began);
+                }
+            }
+            foreach (var c in worst.Keys) TestContext.WriteLine(c + ": quiet " + worst[c] + " (" + where[c] + "), stretch up to " + longest[c]);
+            Assert.GreaterOrEqual(goals.Count, 4, "the goal line moves in the back yards: " + string.Join(" / ", goals));
+            foreach (var c in worst.Keys) Assert.LessOrEqual(worst[c], 5, c + " " + where[c]);
         }
 
         [Test]

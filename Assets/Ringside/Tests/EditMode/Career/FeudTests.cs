@@ -7,17 +7,22 @@ namespace Ringside.Tests.Career
 {
     public class FeudTests
     {
+        static void Advance(CareerManager cm)
+        {
+            foreach (var c in cm.StoryAfterWeek()) cm.MarkStory(c);
+            var beat = cm.StoryBeatNow();
+            if (beat != null) cm.MarkBeat(beat, beat.Answers.Length == 0 ? -1 : 0);
+            while (cm.PendingFall == null && cm.Events.Count > 0) cm.ResolveEvent(cm.Events[0].Id, cm.Events[0].Options.Count - 1);
+            cm.QuickWeek();
+        }
+
         /// <summary>A hand-played career: story scenes are seen as they come, every choice takes the last option.</summary>
         static CareerManager Play(int seed, int weeks)
         {
             var cm = CareerManager.NewCareer(CareerTestUtil.Options(seed));
             for (int i = 0; i < weeks; i++)
             {
-                foreach (var c in cm.StoryAfterWeek()) cm.MarkStory(c);
-                var beat = cm.StoryBeatNow();
-                if (beat != null) cm.MarkBeat(beat, beat.Answers.Length == 0 ? -1 : 0);
-                while (cm.PendingFall == null && cm.Events.Count > 0) cm.ResolveEvent(cm.Events[0].Id, cm.Events[0].Options.Count - 1);
-                cm.QuickWeek();
+                Advance(cm);
                 Assert.That(cm.Save.Feud.Active && cm.Save.Feud.OpponentId == cm.Rival.NpcId, Is.False, "the story's man is never drawn into a feud");
             }
             return cm;
@@ -85,6 +90,21 @@ namespace Ringside.Tests.Career
                         Is.LessThanOrEqualTo(1), "seed " + seed + " " + name);
                 }
             }
+        }
+
+        [Test]
+        public void ARivalFollowsYouUp_InsteadOfTheFeudGoingCold()
+        {
+            var cm = CareerManager.NewCareer(CareerTestUtil.Options(1));
+            for (int i = 0; i < 100 && !cm.Save.Feud.Active; i++) Advance(cm);
+            Assert.That(cm.Save.Feud.Active, Is.True);
+            string foe = cm.Save.Feud.OpponentId;
+            var next = PresetWrestlers.PromotionsAt(cm.Save.Player.Tier + 1)[0];
+            cm.Save.Player.Tier = next.Tier;
+            cm.Save.HomePromotionId = next.Id;
+            Advance(cm);
+            Assert.That(cm.Save.World.Npc(foe).PromotionId, Is.EqualTo(cm.Save.HomePromotionId));
+            Assert.That(CareerTestUtil.HasLog(cm, "FEUD", "goes cold"), Is.False);
         }
 
         [Test]
