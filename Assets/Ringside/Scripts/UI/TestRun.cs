@@ -19,6 +19,10 @@ namespace Ringside.UI
     {
         public const string Flag = "-testrun";
         static bool? _on;
+        /// <summary>"-testsaves": the whole game as it is, played by hand, with careers and settings kept away from the player's.</summary>
+        public const string SavesFlag = "-testsaves";
+        static bool? _away;
+        public static bool Away => On || (_away ?? (_away = !Application.isEditor && Array.IndexOf(Environment.GetCommandLineArgs(), SavesFlag) >= 0).Value);
         public static bool On => _on ?? (_on = !Application.isEditor && Array.IndexOf(Environment.GetCommandLineArgs(), Flag) >= 0).Value;
 
         public void Begin(GameRoot app)

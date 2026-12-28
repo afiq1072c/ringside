@@ -173,9 +173,20 @@ namespace Ringside.UI
 
         void QuickWeek()
         {
-            if (!Free) return;
+            if (!Free || WarnFirst()) return;
             _clickSpot = null;
             App.DoQuickWeek();
+        }
+
+        /// <summary>A warning held back after a scene of the story is given before anything here can use the week.</summary>
+        bool WarnFirst()
+        {
+            if (!App.TipsQuiet) return false;
+            App.TipsQuiet = false;
+            RefreshHud();
+            if (string.IsNullOrEmpty(WalkTalks.Warning(C))) return false;
+            UiSound.Play(UiSfx.Whoosh, 0.35f);
+            return true;
         }
 
         void FaceFall()
@@ -307,6 +318,7 @@ namespace Ringside.UI
             switch (spot.Kind)
             {
                 case WalkSpotKind.Door: Go(spot.To, spot.ToX); return;
+                case WalkSpotKind.Bench: case WalkSpotKind.Calendar: if (!IsShowNight && WarnFirst()) return; break;
                 case WalkSpotKind.Curtain: if (IsShowNight) GoOut(); return;
                 case WalkSpotKind.Poster: if (IsShowNight) ReadPoster(); return;
                 case WalkSpotKind.Locker: App.ShowPage(WalkPage.You); return;

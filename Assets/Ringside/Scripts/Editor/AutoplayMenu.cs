@@ -151,9 +151,9 @@ namespace Ringside.EditorTools
                     break;
                 case "refresh": Refresh(); UnityEditor.Compilation.CompilationPipeline.RequestScriptCompilation(); break;
                 case "build": BuildMenu.BuildTo(parts.Length > 1 ? parts[1] : "Windows"); break;
-                case "run-build": // "run-build [FOLDER] [test]": start a built game, its log where the hook can read it; "test" times it and quits, away from the real careers
+                case "run-build": // "run-build [FOLDER] [test|safe]": start a built game, its log where the hook can read it; "test" times it and quits, "safe" plays on as usual; both away from the real careers
                     System.Diagnostics.Process.Start(System.IO.Path.GetFullPath("Builds/" + (parts.Length > 1 ? parts[1] : "Windows") + "/Red Boots.exe"),
-                        (parts.Length > 2 && parts[2] == "test" ? Ringside.UI.TestRun.Flag + " " : "") + "-logFile \"" + System.IO.Path.GetFullPath("Temp/redboots-player.log") + "\"");
+                        (parts.Length <= 2 ? "" : parts[2] == "test" ? Ringside.UI.TestRun.Flag + " " : parts[2] == "safe" ? Ringside.UI.TestRun.SavesFlag + " " : "") + "-logFile \"" + System.IO.Path.GetFullPath("Temp/redboots-player.log") + "\"");
                     break;
                 case "stop": Stop(); break;
                 case "remote": PlayerPrefs.SetInt(Ringside.UI.Autoplayer.RemoteKey, 1); Run(10); break;
