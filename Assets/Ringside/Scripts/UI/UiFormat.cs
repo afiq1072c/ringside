@@ -105,28 +105,9 @@ namespace Ringside.UI
         public static string Record(int w, int l) => w + "–" + l;
 
         public static string Week(int w) => "Week " + w;
+        public static string Count(int n, string one, string many) => n + " " + (n == 1 ? one : many);
 
         public static string MilestoneTitle(MilestoneType t) => MilestoneTracker.Label(t);
-
-        /// <summary>
-        /// What one Train action would do to a stat right now (mirrors the career's documented training rule:
-        /// base gain, diminishing toward the tier cap, minimum gain, never past the cap). Preview only:
-        /// the career applies the real change.
-        /// </summary>
-        public static int TrainPreview(CareerSave s, StatType st, out int cap, out bool broke, out bool diminishing)
-        {
-            var p = s.Player;
-            cap = CareerManager.TrainCap(s, st);
-            int cur = p.Stat(st);
-            int cost = Balance.TrainCost[Mathf.Clamp(p.Tier, 0, Balance.TrainCost.Length - 1)];
-            int gain = CareerManager.TrainBase(s);
-            broke = p.Money < cost;
-            if (broke) gain -= Balance.TrainBrokeGainPenalty;
-            diminishing = cur < cap && (cap - cur) < Balance.TrainDiminishGap;
-            if (cur >= cap) return 0;
-            gain = Math.Max(Balance.TrainMinGain, (int)Math.Round(gain * Math.Min(1.0, (cap - cur) / Balance.TrainDiminishGap)));
-            return Math.Min(gain, Math.Max(0, cap - cur));
-        }
 
         /// <summary>One-line career health: wear, injury, confidence, age clock.</summary>
         public static (string text, Color color) CareerHealth(WrestlerState p)

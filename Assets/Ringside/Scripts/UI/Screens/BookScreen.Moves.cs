@@ -6,14 +6,21 @@ using UnityEngine.UIElements;
 
 namespace Ringside.UI
 {
-    /// <summary>The Training tab's two choice cards: what training buys against this week's opponent, and the moveset.</summary>
-    public sealed partial class HubScreen
+    /// <summary>The coach's notebook: fighting habits, the moveset, and what training buys against this week's opponent.</summary>
+    public sealed partial class BookScreen
     {
         static readonly StatType[] ForecastStats = (StatType[])Enum.GetValues(typeof(StatType));
 
-        // The last forecast worked out, so redrawing the tab doesn't simulate it all again.
+        // The last forecast worked out, so redrawing the page doesn't simulate it all again.
         static string _forecastKey;
         static double[] _forecastOdds;
+
+        void MovesPage(VisualElement page)
+        {
+            page.Add(HabitCard());
+            page.Add(MovesetCard());
+            page.Add(ForecastCard());
+        }
 
         /// <summary>"4 weeks of Power (+12): 51% → 57%". The simulations run a batch per frame.</summary>
         VisualElement ForecastCard()
@@ -114,7 +121,7 @@ namespace Ringside.UI
                     {
                         if (!C.SetHabit(situation, choice)) return;
                         App.Autosave();
-                        App.RefreshHub();
+                        Refresh();
                     }, choice == picked ? UiKit.Yellow : UiKit.PaperDim, null, 15));
                 }
                 card.Add(row);
@@ -143,7 +150,7 @@ namespace Ringside.UI
                 {
                     if (!C.ToggleFavorite(move.Name)) return;
                     App.Autosave();
-                    App.RefreshHub();
+                    Refresh();
                 }, on ? UiKit.Yellow : UiKit.PaperDim, null, 15);
                 if (!on && full) UiKit.SetEnabled(b, false);
                 grid.Add(b);

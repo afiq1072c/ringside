@@ -28,16 +28,15 @@ namespace Ringside.UI
     }
 
     /// <summary>
-    /// Which cutscene scene goes with which moment, who acts in it, and small helpers (loop driver, training flash
-    /// card). Every scene is drawn by the game's own pixel art (CineScenes); no picture files ship. StillView draws
-    /// one; PixelParticles adds embers, camera flashes or rain over it.
+    /// Which cutscene scene goes with which moment, who acts in it, and small helpers (loop driver, dim, backdrop).
+    /// Every scene is drawn by the game's own pixel art (CineScenes); no picture files ship. StillView draws one;
+    /// PixelParticles adds embers, camera flashes or rain over it.
     /// </summary>
     public static class Cinematics
     {
         public const string Folder = "Ringside/Cinematics/";
 
         public const string WalkToCurtain = "walk_to_curtain", IntroEntrance = "intro_entrance", TitleArena = "title_arena";
-        public const string TrainWeights = "train_weights", TrainRopes = "train_ropes", TrainSparring = "train_sparring";
         public const string Tier0 = "tier0_backyard", Tier1 = "tier1_indie_hall", Tier2 = "tier2_tv_studio", Tier3 = "tier3_stadium";
         public const string TheFall = "the_fall", TitleWinRaise = "title_win_raise", TitleWinKneel = "title_win_kneel";
 
@@ -76,34 +75,6 @@ namespace Ringside.UI
         static readonly string[] TierStills = { Tier0, Tier1, Tier2, Tier3 };
 
         public static string TierStill(int tier) => TierStills[Mathf.Clamp(tier, 0, TierStills.Length - 1)];
-
-        /// <summary>Training still for a week action (null for anything that isn't training).</summary>
-        public static string TrainingStill(CareerAction a)
-        {
-            if (a == null) return null;
-            if (a.Type == CareerActionType.Presence) return TrainSparring;
-            if (a.Type != CareerActionType.Train) return null;
-            return TrainingStill(a.Stat);
-        }
-
-        public static string TrainingStill(StatType st)
-        {
-            switch (st)
-            {
-                case StatType.Power:
-                case StatType.Toughness: return TrainWeights;
-                case StatType.Speed:
-                case StatType.Stamina: return TrainRopes;
-                default: return TrainSparring;
-            }
-        }
-
-        public static string TrainingLabel(CareerAction a)
-        {
-            if (a == null) return "TRAINING";
-            if (a.Type == CareerActionType.Presence) return "PRESENCE · SPARRING";
-            return "TRAINING · " + UiFormat.StatName(a.Stat).ToUpperInvariant();
-        }
 
         // ------------------------------------------------------------------ helpers
 
@@ -150,91 +121,6 @@ namespace Ringside.UI
             if (dim > 0f) host.Add(Dim(dim));
             Interstitials.OnAttach(host, () => view.Play(seconds * 1000f, Motion.InOutSine));
             return host;
-        }
-
-        /// <summary>
-        /// The training flash: a cinematic strip across the middle of the screen for Balance.UiTrainFlashMs (still pushing
-        /// in, label in the corner), never pickable. Sits under the floaters so "+3 POWER" pops over it.
-        /// </summary>
-        public static void FlashCard(VisualElement layer, string still, string label, Color accent)
-        {
-            if (layer == null || layer.panel == null) return;
-            var view = new StillView(still, new Shot(1.10f, 0.5f, 0.52f, 1.22f, 0.5f, 0.48f));
-            if (!view.HasImage) return;
-            var strip = new VisualElement { name = "TrainingFlash", pickingMode = PickingMode.Ignore };
-            strip.style.position = Position.Absolute;
-            strip.style.left = 0; strip.style.right = 0;
-            strip.style.height = Length.Percent(Balance.UiTrainFlashHeightPct);
-            strip.style.top = Length.Percent((100f - Balance.UiTrainFlashHeightPct) * 0.5f);
-            strip.style.overflow = Overflow.Hidden;
-            strip.style.borderTopWidth = 6; strip.style.borderBottomWidth = 6;
-            strip.style.borderTopColor = accent; strip.style.borderBottomColor = accent;
-            strip.Add(view);
-            var tag = UiKit.Text(label, 30, UiKit.Paper, true);
-            UiKit.UseFont(tag, UiKit.FontRole.Display);
-            tag.style.fontSize = UiKit.DisplaySize(30);
-            tag.style.position = Position.Absolute;
-            tag.style.left = 28; tag.style.bottom = 16;
-            tag.style.unityTextOutlineColor = UiKit.Ink;
-            tag.style.unityTextOutlineWidth = 1.5f;
-            tag.style.letterSpacing = 4;
-            tag.pickingMode = PickingMode.Ignore;
-            strip.Add(tag);
-            layer.Add(strip);
-
-            float total = Balance.UiTrainFlashMs / 1000f, fin = Balance.UiTrainFlashFadeInMs / 1000f, fout = Balance.UiTrainFlashFadeOutMs / 1000f;
-            bool still01 = Motion.Reduced;
-            strip.style.opacity = 0f;
-            Loop(strip, t =>
-            {
-                if (t >= total) { strip.RemoveFromHierarchy(); return false; }
-                float a = t < fin ? t / fin : t > total - fout ? (total - t) / fout : 1f;
-                strip.style.opacity = Mathf.Clamp01(a);
-                if (!still01)
-                {
-                    view.Set(Motion.OutCubic(t / total));
-                    Motion.SetTranslate(tag, -40f * (1f - Motion.OutCubic(Mathf.Clamp01(t / 0.35f))), 0);
-                }
-                return true;
-            });
-        }
-
-        /// <summary>
-        /// A header picture of a scene, the stage's full width at its own size and cropped only above and below, so that
-        /// the wrestlers stand in it from head to foot. <paramref name="height"/> is in stage rows.
-        /// </summary>
-        public static VisualElement Banner(string still, float height, string label, Color accent)
-        {
-            // Centred low on the stage: what is cut off is mostly the top of the wall.
-            float v = 1f - (height * 0.5f + 4f) / Balance.UiCineHeight;
-            var view = new StillView(still, new Shot(1f, 0.5f, v, 1f, 0.5f, v)) { AsShot = true };
-            if (!view.HasImage) return null;
-            var b = new VisualElement { name = "CineBanner", pickingMode = PickingMode.Ignore };
-            b.style.width = Balance.UiCineWidth + 8; b.style.maxWidth = Length.Percent(100);
-            b.style.alignSelf = Align.Center;
-            b.style.height = height + 10; // the borders
-            b.style.flexShrink = 0;
-            b.style.overflow = Overflow.Hidden;
-            b.style.marginBottom = Balance.UiSpaceM;
-            UiKit.Border(b, 4, UiKit.Ink);
-            b.style.borderBottomColor = accent;
-            b.style.borderBottomWidth = 6;
-            UiKit.Radius(b, 10);
-            b.Add(view);
-            if (!string.IsNullOrEmpty(label))
-            {
-                var tag = UiKit.Text(label, 26, UiKit.Paper, true);
-                UiKit.UseFont(tag, UiKit.FontRole.Display);
-                tag.style.fontSize = UiKit.DisplaySize(26);
-                tag.style.position = Position.Absolute;
-                tag.style.left = 18; tag.style.bottom = 10;
-                tag.style.unityTextOutlineColor = UiKit.Ink;
-                tag.style.unityTextOutlineWidth = 1.5f;
-                tag.style.letterSpacing = 3;
-                b.Add(tag);
-            }
-            Interstitials.OnAttach(b, () => view.Set(0f));
-            return b;
         }
     }
 

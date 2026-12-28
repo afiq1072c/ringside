@@ -82,7 +82,7 @@ namespace Ringside.UI
             public Action<int> Pick;
         }
 
-        /// <summary>A chapter again, from the hub.</summary>
+        /// <summary>A chapter again, from the locker's story card.</summary>
         public static void Again(GameRoot app, StoryChapter c)
         {
             var career = app.Career;

@@ -312,7 +312,7 @@ namespace Ringside.UI
             {
                 if (mine != _latest) return;
                 Ringside.Presentation.Music.Duck(1f);
-                if (tierUp) // the fanfare is over: back to the hub, in its new tier's song
+                if (tierUp) // the fanfare is over: back to the rooms' music, in the new tier's song
                 {
                     if (app.Career != null) Ringside.Presentation.Music.HubTier = app.Career.Player.Tier;
                     Ringside.Presentation.Music.PlayHub();

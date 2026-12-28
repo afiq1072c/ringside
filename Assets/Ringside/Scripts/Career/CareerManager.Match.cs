@@ -208,6 +208,10 @@ namespace Ringside.Career
             }
             // Indie spot (safety net) and any fallback: one-off singles at the offer's tier.
             var opp2 = PickOpponent(rng, b.PromotionId);
+            // The offer named somebody: that is who turns up (older saves only kept the name).
+            var named = b.Booking != BookingKind.IndieSpot ? null
+                : _s.World.Npc(b.OpponentId) ?? _s.World.Available(b.PromotionId).Find(n => n.Name == b.OpponentName);
+            if (named != null && named.InjuredWeeks <= 0) opp2 = named;
             var spm = PlanSingles(rng, pd, opp2, Stakes.Standard, MatchKind.Singles, b.IsSafetyNet ? "Indie spot show" : "Booking");
             spm.OfferId = b.Id; spm.Booking = b.Booking;
             return spm;
@@ -625,7 +629,7 @@ namespace Ringside.Career
         /// <summary>"the Cup", but never "the The Circuit Invitational".</summary>
         static string The(string name) => name.StartsWith("The ", StringComparison.Ordinal) ? name : "the " + name;
 
-        static string StarText(double stars) => stars.ToString("0.0") + "★";
+        static string StarText(double stars) => MatchQualityScorer.RoundToHalf(stars).ToString("0.0") + "★"; // as on the match card
 
         void WearAndInjury(PendingMatch pm)
         {
