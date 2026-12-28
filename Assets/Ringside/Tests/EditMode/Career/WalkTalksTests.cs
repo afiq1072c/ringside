@@ -414,6 +414,34 @@ namespace Ringside.Tests.Career
         }
 
         [Test]
+        public void ThePlayersOwnMatch_IsToldFirst_AndTheSideJobRaisesNoMark()
+        {
+            int cards = 0, jobs = 0;
+            for (int seed = 1; seed <= 3; seed++)
+            {
+                var c = CareerManager.NewCareer(CareerTestUtil.Options(seed));
+                for (int w = 0; w < 60; w++, c.QuickWeek())
+                {
+                    if (c.PendingFall != null || c.IsYoungLion || c.IsOnExcursion || c.IsInjured) continue;
+                    var all = Everything(c);
+                    var card = c.CardThisWeek();
+                    bool real = c.Offers.Any(o => !o.IsSafetyNet), asked = c.Events.Count > 0;
+                    if (!real && !asked) Assert.That(WalkTalks.RoomAlert(c, WalkPlace.Office), Is.False, "no mark for the side job");
+                    if (real) Assert.That(WalkTalks.RoomAlert(c, WalkPlace.Office), Is.True);
+                    if (c.Offers.Any(o => o.IsSafetyNet)) jobs++;
+                    if (card == null) continue;
+                    cards++;
+                    if (!real && !asked && card.OpponentName.Length > 0)
+                        Assert.That(all["promoter"][0].Text, Does.Contain(card.OpponentName).And.Contain(card.PromotionName));
+                    foreach (var x in all.Values.SelectMany(t => t).SelectMany(t => t.Choices).Where(x => x.Enabled && x.Action?.Type == CareerActionType.Train))
+                        Assert.That(x.Detail, Does.Contain("Then your match this week"));
+                }
+            }
+            Assert.That(cards, Is.GreaterThan(60));
+            Assert.That(jobs, Is.GreaterThan(0));
+        }
+
+        [Test]
         public void WhoeverTakesTheMoney_SaysSomethingBack()
         {
             var c = CareerManager.NewCareer(CareerTestUtil.Options(3));
