@@ -43,6 +43,13 @@ namespace Ringside.UI
             else ShowHub(Hub != null ? Hub.Tab : HubTab.Career);
         }
 
+        /// <summary>One of the books: leaves the room, and Back returns to the same spot.</summary>
+        public void ShowPage(WalkPage page)
+        {
+            if (Career == null || Busy) return;
+            RememberWalk();
+        }
+
         /// <summary>Before leaving a room for another screen: come back to the same spot.</summary>
         void RememberWalk()
         {

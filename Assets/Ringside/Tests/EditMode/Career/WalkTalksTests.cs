@@ -118,7 +118,7 @@ namespace Ringside.Tests.Career
                             Assert.That(owner.Place, Is.EqualTo(WalkPlace.LockerRoom));
                             if (i == 0 && owner.Kind == WalkSpotKind.Person) wrestlerEvents++;
                         }
-                        Assert.That(WalkTalks.LockerAlert(c), Is.True);
+                        Assert.That(WalkTalks.RoomAlert(c, WalkPlace.LockerRoom), Is.True);
                     }
                     if (!c.IsYoungLion && !c.IsOnExcursion)
                         foreach (var offer in c.Offers)

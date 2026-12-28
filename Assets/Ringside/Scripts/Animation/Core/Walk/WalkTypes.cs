@@ -5,10 +5,23 @@ using Ringside.Career;
 namespace Ringside.Walk
 {
     /// <summary>The places the player's wrestler can walk through.</summary>
-    public enum WalkPlace { Gym, LockerRoom, Corridor }
+    public enum WalkPlace { Gym, LockerRoom, Corridor, Office }
+
+    /// <summary>The books and boards that open full screen from something standing in a room.</summary>
+    public enum WalkPage
+    {
+        /// <summary>Your locker: the story, the wrestler, health, numbers, contract, look.</summary>
+        You,
+        /// <summary>The coach's notebook: favored moves, fighting habits, what training buys.</summary>
+        Moves,
+        /// <summary>The news on TV: companies, champions, the rival, headlines.</summary>
+        World,
+        /// <summary>The trophy case: matches, timeline, record, rivalries, Hall of Fame.</summary>
+        History,
+    }
 
     /// <summary>What stands at a spot, and so what happens there.</summary>
-    public enum WalkSpotKind { Door, Weights, Ropes, Sparring, Coach, Bench, Physio, Promoter, Person, Poster, Curtain }
+    public enum WalkSpotKind { Door, Weights, Ropes, Sparring, Coach, Bench, Physio, Promoter, Person, Poster, Curtain, Locker, Tv, Calendar, Trophies }
 
     /// <summary>Somewhere to stop and press the button.</summary>
     public sealed class WalkSpot
@@ -70,7 +83,7 @@ namespace Ringside.Walk
         /// <summary>The walking line: where the player's feet are.</summary>
         public const int FeetY = PixelLargePainter.FeetY;
 
-        public static WalkRoom Get(WalkPlace place) => place == WalkPlace.Gym ? Gym : place == WalkPlace.LockerRoom ? LockerRoom : Corridor;
+        public static WalkRoom Get(WalkPlace place) => place == WalkPlace.Gym ? Gym : place == WalkPlace.LockerRoom ? LockerRoom : place == WalkPlace.Office ? Office : Corridor;
 
         // weights | sparring mat | ropes | coach's corner | door to the locker room
         public static readonly WalkRoom Gym = Make(WalkPlace.Gym, "Gym", 1040, 60, 990, 930,
@@ -81,13 +94,23 @@ namespace Ringside.Walk
             new WalkSpot { Kind = WalkSpotKind.Coach, X = 760, Label = "Talk to the coach" },
             new WalkSpot { Kind = WalkSpotKind.Door, X = 950, Label = "Locker room", To = WalkPlace.LockerRoom, ToX = 90 });
 
-        // door to the gym | bench | lockers with wrestlers in front | physio table | promoter | way out to the show (shut until show night)
-        public static readonly WalkRoom LockerRoom = Make(WalkPlace.LockerRoom, "Locker room", 1200, 40, 1160, 90,
-            new[] { 340, 510, 680 },
+        // door to the gym | your own locker | bench | lockers with wrestlers in front | TV | physio table | calendar | office door | way out to the show (shut until show night)
+        public static readonly WalkRoom LockerRoom = Make(WalkPlace.LockerRoom, "Locker room", 1560, 40, 1520, 90,
+            new[] { 450, 620, 790 },
             new WalkSpot { Kind = WalkSpotKind.Door, X = 80, Label = "Gym", To = WalkPlace.Gym, ToX = 940 },
-            new WalkSpot { Kind = WalkSpotKind.Bench, X = 230, Label = "Sit down and rest" },
-            new WalkSpot { Kind = WalkSpotKind.Physio, X = 890, Label = "Talk to the physio" },
-            new WalkSpot { Kind = WalkSpotKind.Promoter, X = 1060, Label = "Talk to the promoter" });
+            new WalkSpot { Kind = WalkSpotKind.Locker, X = 210, Label = "Open your locker" },
+            new WalkSpot { Kind = WalkSpotKind.Bench, X = 330, Label = "Sit down and rest" },
+            new WalkSpot { Kind = WalkSpotKind.Tv, X = 1000, Label = "Watch TV" },
+            new WalkSpot { Kind = WalkSpotKind.Physio, X = 1120, Label = "Talk to the physio" },
+            new WalkSpot { Kind = WalkSpotKind.Calendar, X = 1290, Label = "Look at the calendar" },
+            new WalkSpot { Kind = WalkSpotKind.Door, X = 1400, Label = "Promoter's office", To = WalkPlace.Office, ToX = 90 });
+
+        // door to the locker room | trophy case | the promoter beside the desk
+        public static readonly WalkRoom Office = Make(WalkPlace.Office, "Promoter's office", 680, 40, 640, 90,
+            new int[0],
+            new WalkSpot { Kind = WalkSpotKind.Door, X = 80, Label = "Locker room", To = WalkPlace.LockerRoom, ToX = 1390 },
+            new WalkSpot { Kind = WalkSpotKind.Trophies, X = 270, Label = "Look at the trophy case" },
+            new WalkSpot { Kind = WalkSpotKind.Promoter, X = 450, Label = "Talk to the promoter" });
 
         // the walk on show night: poster on the wall early on, the curtain at the end
         public static readonly WalkRoom Corridor = Make(WalkPlace.Corridor, "Backstage", 1440, 60, 1380, 90,
@@ -112,6 +135,14 @@ namespace Ringside.Walk
         /// <summary>Spend the week: <see cref="WalkChoice.Action"/>.</summary>
         Act,
         HirePhysio, HireCoach,
+        /// <summary>Open <see cref="WalkChoice.Page"/> full screen; no week used.</summary>
+        OpenPage,
+        /// <summary>One week by itself, with a sensible move picked.</summary>
+        QuickWeek,
+        /// <summary>Time off: <see cref="WalkChoice.Weeks"/> weeks.</summary>
+        SkipTime,
+        /// <summary>The last match again, as highlights.</summary>
+        WatchTape,
         /// <summary>Say <see cref="WalkChoice.Next"/>.</summary>
         More,
     }
@@ -124,6 +155,8 @@ namespace Ringside.Walk
         public bool Enabled = true;
         public WalkDo Do;
         public CareerAction Action;
+        public WalkPage Page;
+        public int Weeks;
         public WalkTalk Next;
     }
 

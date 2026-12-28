@@ -55,7 +55,6 @@ namespace Ringside.Walk
             return list;
         }
 
-        public static bool LockerAlert(CareerManager c) => People(c, WalkPlace.LockerRoom).Exists(p => p.Alert);
 
         static int SpotX(WalkRoom room, WalkSpotKind kind) => room.Spots.Find(s => s.Kind == kind)?.X ?? room.Standing[0];
 

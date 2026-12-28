@@ -185,7 +185,7 @@ namespace Ringside.UI
             _room.text = _state.Room.Name;
             _numbers.text = UiFormat.Week(C.Week) + "  ·  " + UiFormat.Money(p.Money) + "  ·  Wear " + p.Wear + "/" + Balance.WearMax;
             _numbers.style.color = p.Wear >= Balance.UiWearDanger ? UiKit.Orange : UiKit.Paper;
-            if (_alert != null) _alert.style.display = Place == WalkPlace.Gym && WalkTalks.LockerAlert(C) ? DisplayStyle.Flex : DisplayStyle.None;
+            if (_alert != null) _alert.style.display = Place == WalkPlace.Gym && WalkTalks.RoomAlert(C, WalkPlace.LockerRoom) ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         // ------------------------------------------------------------------ the prompt
