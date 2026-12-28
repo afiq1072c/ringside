@@ -137,6 +137,8 @@ namespace Ringside.Walk
         HirePhysio, HireCoach,
         /// <summary>One of the big things money is for: <see cref="WalkChoice.Buys"/>. No week used.</summary>
         Buy,
+        /// <summary>The next step of the wrestling school. No week used.</summary>
+        BuySchool,
         /// <summary>Open <see cref="WalkChoice.Page"/> full screen; no week used.</summary>
         OpenPage,
         /// <summary>One week by itself, with a sensible move picked.</summary>
@@ -147,6 +149,8 @@ namespace Ringside.Walk
         WatchTape,
         /// <summary>Say <see cref="WalkChoice.Next"/>.</summary>
         More,
+        /// <summary>Close the box and walk over to <see cref="WalkChoice.X"/> in this room.</summary>
+        GoSee,
     }
 
     public sealed class WalkChoice
@@ -159,7 +163,7 @@ namespace Ringside.Walk
         public CareerAction Action;
         public Purchase Buys;
         public WalkPage Page;
-        public int Weeks;
+        public int Weeks, X;
         public WalkTalk Next;
     }
 

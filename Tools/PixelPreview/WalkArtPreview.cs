@@ -11,6 +11,7 @@ namespace PixelPreview
     {
         public static void Run(string outDir)
         {
+            MovesPreview.UseMotionAssets();
             var hero = new PixelLook { Trunks = Rgba.Hex(0xD8262C), Boots = Rgba.Hex(0xD8262C), Hair = Rgba.Hex(0x3A2414) };
             var man = PixelLargePainter.Paint(hero, "idle");
             var own = new WalkKeepsakes { Belt = 3, SecondBelt = 1, Cups = 3, FiveStars = true, HundredMatches = true, OldFriend = true, Champion = true, TagChampion = true, Injured = true, Pictures = 3 };
@@ -25,6 +26,12 @@ namespace PixelPreview
                     view.Draw(man, WalkRooms.ViewWidth / 2 - man.OriginX - 60, WalkRooms.FeetY - man.OriginY);
                     Png.Save(view, Path.Combine(outDir, $"bought_{tier}_{place}_{x}.png"));
                 }
+            for (int step = 1; step <= 3; step++)
+            {
+                var view = WalkScenery.Room(WalkPlace.Gym, 3, new WalkKeepsakes { GymKit = true, School = step, SchoolName = "Axel Esparza" }).Crop(560, 0, WalkRooms.ViewWidth, WalkRooms.Height);
+                view.Draw(man, 170 - man.OriginX, WalkRooms.FeetY - man.OriginY);
+                Png.Save(view, Path.Combine(outDir, $"school_{step}.png"));
+            }
             foreach (WalkPlace place in Enum.GetValues(typeof(WalkPlace)))
             {
                 var room = WalkRooms.Get(place);

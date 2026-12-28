@@ -45,6 +45,7 @@ namespace Ringside.Presentation
 
         void Awake()
         {
+            using var timed = Hitch.Time("match audio");
             _crowd = gameObject.AddComponent<AudioSource>();
             _crowd.loop = true; _crowd.playOnAwake = false; _crowd.spatialBlend = 0f; _crowd.volume = 0f;
             _roar = gameObject.AddComponent<AudioSource>();

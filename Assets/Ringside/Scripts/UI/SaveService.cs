@@ -68,7 +68,7 @@ namespace Ringside.UI
         public bool TrySave(string slot, CareerSave save, out string error)
         {
             error = "";
-            try { Store.Save(slot, save); return true; }
+            try { using (Ringside.Presentation.Hitch.Time("save")) Store.Save(slot, save); return true; }
             catch (Exception e) { error = e.Message; Debug.LogException(e); return false; }
         }
 

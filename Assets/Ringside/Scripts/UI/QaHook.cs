@@ -218,7 +218,7 @@ namespace Ringside.UI
             for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
             {
                 ms.Add(Time.unscaledDeltaTime * 1000f);
-                if (Time.unscaledDeltaTime > 0.1f) Note($"slow frame: {Time.unscaledDeltaTime * 1000f:0} ms, {t:0.0} s in");
+                if (Time.unscaledDeltaTime > 0.1f) Note($"slow frame: {Time.unscaledDeltaTime * 1000f:0} ms, {t:0.0} s in; before it: {Hitch.LastFrame()}");
                 yield return null;
             }
             ms.Sort();

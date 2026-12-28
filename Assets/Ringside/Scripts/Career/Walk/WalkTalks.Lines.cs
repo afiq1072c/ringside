@@ -35,6 +35,25 @@ namespace Ringside.Walk
             "I've got your back. Front is your own problem.",
         };
 
+        /// <summary>Somebody who came out of the player's own school.</summary>
+        static readonly string[] PupilLines =
+        {
+            "I still count to three when I fall, {me}. The way the school taught me.",
+            "My mother has a picture of your school on the wall. Mine is behind it.",
+            "First day in your school I cried in the toilet. Best money you ever spent.",
+            "The new kids asked if I know {me}. I said a bit. I was very cool about it.",
+            "If we ever get booked together, I am not going easy. You taught me that.",
+        };
+
+        /// <summary>The same, once the founder has retired.</summary>
+        static readonly string[] GraduateLines =
+        {
+            "I came up in {founder}'s school. You learn to fall, then you learn to get up.",
+            "{founder}'s name is over that door for a reason. Wipe your boots.",
+            "They still tell stories about {founder} in there. Half are even true.",
+            "Same school, same ring, {me}. We should make the place look good.",
+        };
+
         static readonly string[] ShakyPartnerLines =
         {
             "Funny how the tag is always one inch too far for you.",
