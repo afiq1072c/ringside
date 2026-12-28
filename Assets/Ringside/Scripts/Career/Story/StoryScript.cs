@@ -197,8 +197,8 @@ namespace Ringside.Career
             b.Shot("story_friday", StoryCut.Black, 1.4f, 1.8f, bed: "crowd").Cam(1.25f, 0.5f, 0.74f, 1f, 0.5f, 0.6f)
                 .Tell("{player} had a match that Friday.").Tell("I was in the chair.", 1.8f);
             b.Shot("story_kite_color", StoryCut.Black, 2f, 2.6f, bed: "wind", caption: GameTitle.Logo).Cam(1.3f, 0.52f, 0.44f, 1.04f, 0.5f, 0.52f)
-                .Say("A GAME BY", "afiq", 0.6f)
-                .Say("MUSIC", "Songs by afiq, made with Treblo. The story's own score was made in code.", 0.6f)
+                .Say("A GAME BY", "vainerd", 0.6f)
+                .Say("MUSIC", "Songs by vainerd, made with Treblo. The story's own score was made in code.", 0.6f)
                 .Say("PICTURES AND SOUND", "Drawn and made in code for Red Boots.", 0.6f)
                 .Say("MOVES", "Some of the motion comes from the CMU Graphics Lab Motion Capture Database.", 0.6f)
                 .Say("ENGINE", "Made with Unity.", 0.6f)
