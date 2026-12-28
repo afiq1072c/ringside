@@ -232,7 +232,10 @@ namespace Ringside
         public const int InjuryWeeksMax = 5;
         public const int InjuryStatPenalty = 5;
         /// <summary>A champion out this long or longer has to give the belt up.</summary>
-        public const int InjuryVacateWeeks = 5;
+        public const int InjuryVacateWeeks = 8;
+        /// <summary>The send-off for a champion who defends once more before moving up.</summary>
+        public const int FarewellPopularity = 5;
+        public const double FarewellPrestige = 4;
         /// <summary>The first match of a career is the scripted-ish tutorial.</summary>
         public const bool TutorialFirstMatch = true;
         public const int HighlightCount = 8;

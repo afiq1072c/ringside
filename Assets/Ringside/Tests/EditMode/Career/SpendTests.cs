@@ -27,5 +27,25 @@ namespace Ringside.Tests.Career
             Assert.That(cm.Week, Is.EqualTo(week));
             Assert.That(cm.Player.Money, Is.LessThan(100000));
         }
+        [Test]
+        public void TheBigBuys_AreBoughtOnce_AndDoWhatTheySay()
+        {
+            var cm = CareerManager.NewCareer(CareerTestUtil.Options(5));
+            cm.Player.Money = 1000;
+            Assert.That(cm.Buy(Purchase.GymKit), Is.False);
+
+            cm.Player.Money = 200000;
+            int week = cm.Week, normal = cm.ProjectTraining(StatType.Power, 1);
+            foreach (Purchase what in System.Enum.GetValues(typeof(Purchase)))
+            {
+                Assert.That(cm.PurchaseEffect(what).Length, Is.LessThan(60));
+                Assert.That(cm.Buy(what), Is.True, what.ToString());
+                Assert.That(cm.Owns(what), Is.True);
+                Assert.That(cm.Buy(what), Is.False, "once");
+            }
+            Assert.That(cm.Player.Money, Is.EqualTo(200000 - Balance.GymKitCost - Balance.IceBathCost - Balance.EntranceCost));
+            Assert.That(cm.ProjectTraining(StatType.Power, 1), Is.GreaterThan(normal));
+            Assert.That(cm.Week, Is.EqualTo(week), "shopping takes no week");
+        }
     }
 }
