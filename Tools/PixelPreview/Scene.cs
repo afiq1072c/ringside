@@ -11,6 +11,8 @@ namespace PixelPreview
         public PixelArenaLayers Arena;
         public int CrowdFrame, CamX, CamY, BarricadeDy, RefCount;
         public Rgba? TitantronTint;
+        /// <summary>How bright the hall is (1 = as painted).</summary>
+        public float House = 1f;
         /// <summary>Rope contacts this frame (null = leave the ropes as painted).</summary>
         public List<RopeFlex> Ropes;
         public readonly List<Actor> Actors = new List<Actor>();
@@ -28,15 +30,32 @@ namespace PixelPreview
             return o;
         }
 
+        /// <summary>The dark hall's layers never change during a film: each is made once.</summary>
+        static readonly Dictionary<(PixelCanvas Of, int What), PixelCanvas> Dimmed = new Dictionary<(PixelCanvas Of, int What), PixelCanvas>();
+
+        PixelCanvas Dim(PixelCanvas src)
+        {
+            if (House >= 1f) return src;
+            var key = (src, (int)(House * 255f));
+            return Dimmed.TryGetValue(key, out var c) ? c : Dimmed[key] = Tint(src, PixelArenaPainter.HouseTint(House));
+        }
+
+        PixelCanvas PhonesNow()
+        {
+            var key = (Arena.Crowd[0], -1 - CrowdFrame % 2);
+            return Dimmed.TryGetValue(key, out var c) ? c : Dimmed[key] = PixelArenaPainter.Phones(Arena, CrowdFrame % 2);
+        }
+
         /// <summary>The whole arena art with everyone in it (the camera then shows part of it).</summary>
         public PixelCanvas RenderArena()
         {
             int mx = Balance.PixelArenaMarginX, my = Balance.PixelArenaMarginY;
             var c = new PixelCanvas(Arena.Width, Arena.Height);
             c.Clear(Arena.Sky);
-            c.Draw(Arena.Background, 0, 0);
+            c.Draw(Dim(Arena.Background), 0, 0);
             if (Arena.Titantron != null) c.Draw(Tint(Arena.Titantron, TitantronTint ?? Rgba.Hex(0x9C1420)), 0, 0);
-            c.Draw(Arena.Crowd[CrowdFrame % Arena.Crowd.Length], 0, 0);
+            c.Draw(Dim(Arena.Crowd[CrowdFrame % Arena.Crowd.Length]), 0, 0);
+            if (House < 1f) c.Draw(PhonesNow(), 0, 0);
             c.Draw(Arena.RingBack, 0, 0);
             if (Ropes != null) PixelArenaPainter.PaintRopes(Arena, Ropes);
             int rx = PixelRopes.OriginX + mx, ry = PixelRopes.OriginY + my;
@@ -57,7 +76,7 @@ namespace PixelPreview
             c.Draw(Arena.RopesFront, rx, ry);
             c.Draw(Arena.RingFront, 0, 0);
             DrawActors(true); // outside the front ropes (floor, apron, mid-dive)
-            if (Arena.Barricade != null) c.Draw(Arena.Barricade, 0, -BarricadeDy);
+            if (Arena.Barricade != null) c.Draw(Dim(Arena.Barricade), 0, -BarricadeDy);
             c.Draw(Arena.Lights, 0, 0);
             foreach (var f in Fx) c.Draw(f.Sprite, (int)f.Sx - f.Sprite.Width / 2 + mx, (int)f.Sy - f.Sprite.Height / 2 + my, f.Flip);
             return c;

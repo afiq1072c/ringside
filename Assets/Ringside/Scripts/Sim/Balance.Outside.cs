@@ -32,8 +32,12 @@ namespace Ringside
         public const double OutsideGrudgeMultiplier = 1.4;
         public const int OutsideHotRivalryMeter = 70;
         public const double OutsideHotRivalryMultiplier = 1.25;
-        /// <summary>At most this many outside sequences per match.</summary>
-        public const int OutsideMaxSequencesPerMatch = 2;
+        /// <summary>At most this many outside sequences per match (the story's last fight: one).</summary>
+        public const int OutsideMaxSequencesPerMatch = 2, OutsideMaxSequencesShowdown = 1;
+        /// <summary>A second trip is rare, and nothing like the first: a dive or the guard rail, a spot on the apron, and back in.</summary>
+        public const double OutsideSecondTripMultiplier = 0.25;
+        /// <summary>The count at which a second trip is over.</summary>
+        public const int OutsideSecondTripCount = 2;
         /// <summary>Ticks after a sequence ends before another may start.</summary>
         public const int OutsideCooldownTicks = 30;
         /// <summary>No new sequence this close to the 7:00 ceiling (a sequence always ends well before it).</summary>

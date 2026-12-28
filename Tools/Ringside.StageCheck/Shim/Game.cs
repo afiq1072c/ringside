@@ -124,6 +124,9 @@ namespace Ringside.Presentation
         public static PixelArenaView Build(Transform parent, int tier, int seed, ArenaVenue venue) => new PixelArenaView();
         public void SetStory(Ringside.Career.StoryCorner story) { }
         public static List<RopeFlex> Ropes;
+        /// <summary>The house lights are down (ClipTests draws the hall dark).</summary>
+        public static bool Dark;
+        public void HouseLights(bool up) => Dark = !up;
         public void SetRopes(List<RopeFlex> flex) => Ropes = flex;
         public void SetTitantron(Color c) { }
         public void ShakeBarricade() { }

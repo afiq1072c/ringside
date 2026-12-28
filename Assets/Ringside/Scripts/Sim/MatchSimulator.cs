@@ -1005,7 +1005,7 @@ namespace Ringside.Sim
             if (!opener && (!move.IsBig || _phase == Phase.Opening)) return;
             if (_nearFallWindow > 0 || _lastNearFallTick == _tick) return;
             if (FallTick >= FinishWindowStart || FallTick > _maxTicks - Balance.OutsideNoStartBeforeCeilingTicks) return;
-            if (_outsideSeqs >= (Hardcore ? Balance.HardcoreOutsideMaxSequences : Balance.OutsideMaxSequencesPerMatch)
+            if (_outsideSeqs >= (Hardcore ? Balance.HardcoreOutsideMaxSequences : _cfg.Showdown ? Balance.OutsideMaxSequencesShowdown : Balance.OutsideMaxSequencesPerMatch)
                 || _tick - _lastOutsideEnd < (Hardcore ? Balance.HardcoreOutsideCooldownTicks : Balance.OutsideCooldownTicks)) return;
 
             double p = Balance.OutsideRollOutChance * Balance.OutsideTierMultiplier[_cfg.Tier];
@@ -1017,6 +1017,7 @@ namespace Ringside.Sim
             if (_cfg.Stakes == Stakes.Grudge) p *= Balance.OutsideGrudgeMultiplier;
             if (Hardcore) p *= Balance.HardcoreOutsideMultiplier;
             if (_cfg.RivalryMeter >= Balance.OutsideHotRivalryMeter) p *= Balance.OutsideHotRivalryMultiplier;
+            if (!Hardcore && _outsideSeqs > 0) p *= Balance.OutsideSecondTripMultiplier;
             if (!opener && u >= p) return;
 
             Shift(def, Balance.OutsideRollOutRecovery);
@@ -1038,6 +1039,7 @@ namespace Ringside.Sim
             if (_count > _result.MaxRefCount) _result.MaxRefCount = _count;
             Emit(new MatchEvent { Type = MatchEventType.RefCount, Value = _count });
             OnRefCount?.Invoke(_count);
+            if (!Hardcore && _outsideSeqs > 1) { SecondTripTick(); return; }
 
             var table = Hardcore ? Balance.HardcoreReturnChanceByCount : Balance.OutsideReturnChanceByCount; // hardcore lingers
             bool returning = _count >= Balance.OutsideCountMax || Roll() < table[Math.Min(_count, table.Length - 1)];
@@ -1061,11 +1063,7 @@ namespace Ringside.Sim
             }
 
             if (returning && Roll() < Balance.OutsideApronChanceByTier[_cfg.Tier])
-            {
-                for (int t = 0; t < 2; t++) { _loc[_legal[t]] = RingLocation.Apron; LocationChanged(_legal[t], "apron"); }
-                int team = OutsideInitiative(forced);
-                ResolveSpot(team, _legal[team], _legal[Other(team)], OutsideCatalog.ApronSuplex, MatchEventType.ApronSpot, Balance.OutsideApronHitBase, forced);
-            }
+                ApronSpot(forced);
             else
             {
                 int team = OutsideInitiative(forced);
@@ -1081,6 +1079,34 @@ namespace Ringside.Sim
                 if (move == MoveCatalog.ChairShot && _lastSpotHit) AfterHardcoreHit(atk, _legal[Other(team)], move);
             }
             if (returning) ReturnAll();
+        }
+
+        /// <summary>
+        /// Back on the floor a second time: no brawl and no long count. Straight into a dive or the guard rail, then a fight on
+        /// the apron on the way in.
+        /// </summary>
+        void SecondTripTick()
+        {
+            int o = _outsider, c = _chaser;
+            bool forced = _streakLen >= Balance.MaxConsecutiveTicks;
+            if (_count < Balance.OutsideSecondTripCount)
+            {
+                bool flies = _w[c].Archetype == Archetype.HighFlyer || _w[c].Speed >= Balance.OutsideDiveMinSpeed;
+                if (flies && !forced) { ResolveSpot(TeamOf(c), c, o, OutsideCatalog.Plancha, MatchEventType.Dive, Balance.OutsideDiveHitBase, forced: false); return; }
+                SetLocation(c, RingLocation.Floor, "follow");
+                int side = OutsideInitiative(forced);
+                ResolveSpot(side, _legal[side], _legal[Other(side)], OutsideCatalog.BarricadeWhip, MatchEventType.BarricadeWhip, Balance.OutsideBarricadeHitBase, forced);
+                return;
+            }
+            ApronSpot(forced);
+            ReturnAll();
+        }
+
+        void ApronSpot(bool forced)
+        {
+            for (int t = 0; t < 2; t++) { _loc[_legal[t]] = RingLocation.Apron; LocationChanged(_legal[t], "apron"); }
+            int team = OutsideInitiative(forced);
+            ResolveSpot(team, _legal[team], _legal[Other(team)], OutsideCatalog.ApronSuplex, MatchEventType.ApronSpot, Balance.OutsideApronHitBase, forced);
         }
 
         /// <summary>Who takes the initiative outside: the same Speed-weighted roll as in the ring (forced = streak guarantee).</summary>

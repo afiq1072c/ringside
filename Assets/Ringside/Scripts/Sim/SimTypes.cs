@@ -168,6 +168,8 @@ namespace Ringside.Sim
         public bool StoleOneLately;
         public bool CareerMomentFlag;          // first title shot, comeback, final match, tier debut, rival returns
         public string CareerMomentLabel = "";
+        /// <summary>The last fight of the story: told as an epic, one trip to the floor at most, filmed closer with the house lights down.</summary>
+        public bool Showdown;
         public int Seed;
         public List<WrestlerSnapshot> TeamA = new List<WrestlerSnapshot>();
         public List<WrestlerSnapshot> TeamB = new List<WrestlerSnapshot>();

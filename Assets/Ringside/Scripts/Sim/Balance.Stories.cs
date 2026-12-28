@@ -18,6 +18,9 @@ namespace Ringside
         public static readonly double[] StoryWeights          = { 0,    0,   1.00,   0.15,  0.90,     0.70,      0.90, 0.80,  0.55,  0.80, 0.35 };
         public static readonly double[] StoryWeightsMainEvent = { 0,    0,   0.80,   0.20,  1.30,     0.90,      1.20, 0.00,  0.60,  0.90, 0.00 };
 
+        /// <summary>The story's last fight: only the big ones, whatever these two told before.</summary>
+        public static readonly double[] StoryWeightsShowdown  = { 0,    0,   0.00,   0.30,  1.50,     0.70,      1.50, 0.00,  0.00,  0.00, 0.00 };
+
         /// <summary>The man who lost the last meeting jumps the other at the bell: weight added at a full rivalry meter.</summary>
         public const double StoryAmbushRivalry = 1.6;
         /// <summary>Gap between the two stat averages that makes a favorite (for squashes and upsets).</summary>
@@ -37,6 +40,8 @@ namespace Ringside
         //                                                            None DoubleDown Stolen AtOne LimbGives BackAtNine EarlyTry FlashPin
         public static readonly double[] SurpriseWeights          = {  0,   1.0,       0.9,   0.9,  0.9,      0.8,       0.6,     0.35 };
         public static readonly double[] SurpriseWeightsMainEvent = {  0,   1.2,       1.2,   1.0,  1.3,      0.8,       0.5,     0.00 };
+        /// <summary>The story's last fight always has one, of the kind people talk about.</summary>
+        public static readonly double[] SurpriseWeightsShowdown  = {  0,   1.3,       1.3,   1.0,  0.0,      0.0,       0.0,     0.00 };
         public const int DoubleDownCountMin = 6, DoubleDownCountMax = 9;
         /// <summary>Damage to a body part before it can give out on him.</summary>
         public const double LimbGivesOutDamage = 7.0;

@@ -145,6 +145,39 @@ namespace Ringside.Tests
             Assert.That(lateReturns / (double)returns, Is.GreaterThan(0.6), "returns are weighted to the 7-9 count");
         }
 
+        /// <summary>A feud goes to the floor once. A second time is rare, short, and never the same brawl under the same long count.</summary>
+        [Test]
+        public void ASecondTripIsRareAndDifferent_AndTheShowdownHasOneAtMost()
+        {
+            int twice = 0, surprised = 0; const int n = 320;
+            for (int i = 0; i < n; i++)
+            {
+                var cfg = Cfg(i); cfg.Tier = i % 4; cfg.Stakes = Stakes.Grudge; cfg.RivalryMeter = 85; cfg.Story = MatchStory.Auto;
+                bool last = i % 5 == 0;
+                if (last) { cfg.Tier = 3; cfg.Showdown = cfg.CareerMomentFlag = true; }
+                var r = new MatchSimulator(cfg).RunToEnd();
+                var trips = r.Events.Where(e => e.Type == MatchEventType.RollOut).Select(e => e.Tick).ToList();
+                if (last)
+                {
+                    Assert.That(trips.Count, Is.LessThanOrEqualTo(1), $"seed {cfg.Seed}");
+                    Assert.That(r.Story == MatchStory.War || r.Story == MatchStory.FalseDawn || r.Story == MatchStory.Domination || r.Story == MatchStory.Ambush, Is.True, $"seed {cfg.Seed}: {r.Story}");
+                    if (r.Surprise != MatchSurprise.None) surprised++;
+                    continue;
+                }
+                if (trips.Count < 2) continue;
+                twice++;
+                var second = r.Events.Where(e => e.Tick > trips[1]).TakeWhile(e => e.Type != MatchEventType.ReturnToRing).ToList();
+                Assert.That(second.Any(e => e.Type == MatchEventType.FloorBrawl), Is.False, $"seed {cfg.Seed}");
+                Assert.That(second.Any(e => e.Type == MatchEventType.Dive || e.Type == MatchEventType.BarricadeWhip), Is.True, $"seed {cfg.Seed}");
+                Assert.That(second.Any(e => e.Type == MatchEventType.ApronSpot), Is.True, $"seed {cfg.Seed}");
+                Assert.That(second.Where(e => e.Type == MatchEventType.RefCount).Max(e => e.Value), Is.EqualTo(Balance.OutsideSecondTripCount));
+            }
+            double share = twice / (n * 0.8);
+            TestContext.WriteLine($"grudge matches outside twice: {share:P0}, showdowns with a surprise: {surprised / (n * 0.2):P0}");
+            Assert.That(surprised / (n * 0.2), Is.GreaterThan(0.6));
+            Assert.That(share, Is.InRange(0.02, 0.2));
+        }
+
         [Test]
         public void Location_IsInRingAfterReturnToRing_AndFloorAfterRollOut()
         {

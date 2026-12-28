@@ -208,6 +208,7 @@ namespace Ringside.Presentation
             if (_pixel) { _pixArena = PixelArenaView.Build(_world, cfg.Tier, cfg.Seed, cfg.Venue); _pixArena.SetStory(opts.StoryCorner); _arena = _pixArena; }
             else { _pixArena = null; _arena = ArenaView.Build(_world, cfg.Tier, cfg.Seed); }
             _cam.SetBackground(_arena.SkyColor);
+            StartBigNight();
             _audio = MatchAudio.Ensure(transform);
             _fx = new GameObject("ImpactFx").AddComponent<ImpactFx>();
             _fx.transform.SetParent(_world, false);
@@ -542,7 +543,7 @@ namespace Ringside.Presentation
             if (!_sim.IsOver) _sim.RunToEnd();
             var r = _sim.Result;
             _hud.HideBanner();
-            _lines.Clear(); _shownClock = -1; SetShot(FightShot.Wide);
+            _lines.Clear(); _shownClock = -1; EndBigNight(); SetShot(FightShot.Wide);
             _stage.ClearHitStop();
             _refCount?.Hide();
             // Snap to the final picture.
@@ -934,6 +935,7 @@ namespace Ringside.Presentation
             _arena.Pop(1f);
             _audio.Pop(1f);
             _cam.Shake(Balance.ShakeMedium);
+            EndBigNight();
             SetShot(FightShot.Medium);
             _hud.Banner("WINNER!", TeamName(winner.Team), UiKit.Gold, Real(Balance.PinHoldSeconds));
             winner.Anim.Rebase();

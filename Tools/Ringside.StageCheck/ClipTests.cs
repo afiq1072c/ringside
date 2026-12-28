@@ -49,6 +49,7 @@ namespace Ringside.StageCheck
             var cfg = StageRunner.Config(int.Parse(Env("STAGE_SEED", "4")));
             if (Env("STAGE_STORY", "") != "") { cfg.Stipulation = MatchStipulation.Standard; cfg.Story = (MatchStory)Enum.Parse(typeof(MatchStory), Env("STAGE_STORY", "")); }
             if (Env("STAGE_PLAN", "") != "") { cfg.Stipulation = MatchStipulation.Standard; cfg.PlanA = (GamePlan)Enum.Parse(typeof(GamePlan), Env("STAGE_PLAN", "")); }
+            if (Env("STAGE_FINAL", "") != "") StageRunner.MakeFinal(cfg);
             var arena = PixelArenaPainter.Paint(3, 7);
             var sprites = Looks.Select(l => PixelWrestlerPainter.PaintAll(l)).ToArray();
             var refSprites = PixelRefereePoses.PaintAll();
@@ -61,7 +62,7 @@ namespace Ringside.StageCheck
             StageRunner.OnFrame = (director, frame) =>
             {
                 if (frame % (60 / Fps) != 0 || Time.time < from || Time.time >= to) return;
-                var sc = new Scene { Arena = arena, CrowdFrame = frame / 20 };
+                var sc = new Scene { Arena = arena, CrowdFrame = frame / 20, House = PixelArenaView.Dark ? Balance.HouseLightsDown : 1f };
                 sc.Ropes = PixelArenaView.Ropes ?? new List<RopeFlex>();
                 int slot = -1;
                 foreach (var v in (IEnumerable)Get(director, "_views"))

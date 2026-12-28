@@ -123,7 +123,7 @@ namespace Ringside.Sim
             if (cfg.Story == MatchStory.Auto) pick.Story = Choose(cfg, winner, main, dice);
             pick.Shape = ShapeOf(pick.Story, cfg, winner, dice);
             pick.Shape.ComebackHolds = !pick.Shape.NoComeback && new Random(cfg.Seed ^ HoldsSalt).NextDouble() < Balance.ComebackHoldsChance;
-            pick.Surprise = pick.Story == MatchStory.Squash || MatchSimulator.WillEndIrregularly(cfg, out _) ? MatchSurprise.None : ChooseSurprise(main, pick.Story, dice);
+            pick.Surprise = pick.Story == MatchStory.Squash || MatchSimulator.WillEndIrregularly(cfg, out _) ? MatchSurprise.None : ChooseSurprise(cfg.Showdown, main, pick.Story, dice);
             pick.SurpriseAt = SurpriseTime(pick.Surprise, pick.Shape, dice);
             pick.SurpriseSide = dice.Next(2);
             pick.Scouted = cfg.LastWinnerTeam >= 0 && !string.IsNullOrEmpty(cfg.LastFinishName) && pick.Story != MatchStory.Squash && dice.NextDouble() < Balance.ScoutedChance;
@@ -139,6 +139,7 @@ namespace Ringside.Sim
         static MatchStory Choose(MatchConfig c, int winner, bool main, Random dice)
         {
             var w = (double[])(main ? Balance.StoryWeightsMainEvent : Balance.StoryWeights).Clone();
+            if (c.Showdown) return (MatchStory)Draw(Balance.StoryWeightsShowdown, dice);
             var a = c.TeamA[0]; var b = c.TeamB[0];
             void Fit(Archetype t, MatchStory s, double add) { if (a.Archetype == t) w[(int)s] += add; if (b.Archetype == t) w[(int)s] += add; }
             Fit(Archetype.Technician, MatchStory.Clinic, Balance.StoryTechnicianClinic);
@@ -158,8 +159,9 @@ namespace Ringside.Sim
             return (MatchStory)Draw(w, dice);
         }
 
-        static MatchSurprise ChooseSurprise(bool main, MatchStory story, Random dice)
+        static MatchSurprise ChooseSurprise(bool showdown, bool main, MatchStory story, Random dice)
         {
+            if (showdown) return (MatchSurprise)Draw(Balance.SurpriseWeightsShowdown, dice);
             if (dice.NextDouble() >= (main ? Balance.SurpriseChanceMainEvent : Balance.SurpriseChance)) return MatchSurprise.None;
             var w = (double[])(main ? Balance.SurpriseWeightsMainEvent : Balance.SurpriseWeights).Clone();
             if (story == MatchStory.Limb) w[(int)MatchSurprise.LimbGives] *= 2.5;

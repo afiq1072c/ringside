@@ -23,7 +23,11 @@ namespace Ringside
         /// <summary>Normal framing always shows at least this much of the arena's width (the ring and its corners).</summary>
         public const int FightCameraMinWidth = 300;
         /// <summary>How much closer than normal framing the two pushes are (big moves and holds; near-falls, the tap and the finish).</summary>
-        public const double FightCameraMedium = 1.33, FightCameraClose = 1.67;
+        public const double FightCameraMedium = 1.33, FightCameraClose = 1.67, FightCameraTight = 2.0;
+        /// <summary>The story's last fight: how bright the hall is with the house lights down (the ring and its lamps stay lit), and how long they take to come up.</summary>
+        public const float HouseLightsDown = 0.38f, HouseLightsSeconds = 1.6f;
+        /// <summary>Phones held up in the dark: about one watcher in this many.</summary>
+        public const int HousePhonesOneIn = 12;
         /// <summary>Seconds between two whole scales while pushing in or pulling out (at 1080p: two steps to Medium, four to Close).</summary>
         public const float FightCameraStepSeconds = 0.10f;
         /// <summary>After the view opened up for a run or a whip: this long with both of them close again before it pushes back in.</summary>
