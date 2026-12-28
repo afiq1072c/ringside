@@ -33,8 +33,8 @@ namespace Ringside.UI
 
         IEnumerator Go(GameRoot app)
         {
-            yield return new WaitForSecondsRealtime(4f);
-            yield return Time_("title", 5f);
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Time_("title", 12f);
             app.OpenTestCareer(CareerManager.NewCareer(new CareerOptions { Seed = 7, InteractiveMatches = true }));
             yield return new WaitForSecondsRealtime(3f);
             yield return Time_("room", 10f);
