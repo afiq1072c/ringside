@@ -402,5 +402,26 @@ namespace Ringside.Tests.Animation
             Assert.That(EntranceTimeline.TagSpotX(0) - EntranceTimeline.PartnerX(0), Is.InRange(12, 26), "hands meet across the rope");
             Assert.That(EntranceTimeline.PartnerX(1), Is.EqualTo(2 * Balance.PixelRingCenterX - EntranceTimeline.PartnerX(0)), "mirrored corner");
         }
+
+        [Test]
+        public void GoldRobe_CoversEveryPoseOfTheWalk_AndNothingElse()
+        {
+            var look = new PixelLook();
+            var robe = look.InRobe();
+            Assert.That(look.Robe, Is.False, "the gear look is left alone");
+            Assert.That(robe.Key, Is.Not.EqualTo(look.Key), "its own sprites");
+            var tl = EntranceTimeline.Build(0, false);
+            var names = Enumerable.Range(0, tl.TotalFrames).Select(f => tl.Sample(f, 0, 0)).Where(s => s.Visible)
+                .Select(s => PixelPoseMap.SpriteFor(PixelDirections.Directional(s.Sprite, s.Depth))).Distinct();
+            foreach (var n in names)
+            {
+                var gear = PixelWrestlerPainter.Paint(look, n);
+                var worn = PixelWrestlerPainter.Paint(robe, n);
+                int body = gear.Pixels.Count(p => p.A > 0), changed = 0;
+                for (int i = 0; i < gear.Pixels.Length; i++) if (!gear.Pixels[i].Equals(worn.Pixels[i])) changed++;
+                Assert.That(changed, Is.GreaterThan(body / 5), n + ": wears it");
+                Assert.That(worn.Pixels.Count(p => p.Equals(look.Skin)), Is.GreaterThan(0), n + ": the face still shows");
+            }
+        }
     }
 }

@@ -215,6 +215,7 @@ namespace Ringside.UI
                 Speed = Settings.SpeedOverride,
                 ShowBlood = Settings.Blood,
                 PlayerTeam = 0,
+                Robe = Career.Owns(Purchase.Entrance),
                 ShowResultsPanel = true,
                 Looks = looks,
                 ArenaName = pm.ArenaName ?? "",

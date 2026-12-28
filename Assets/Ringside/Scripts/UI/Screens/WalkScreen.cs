@@ -36,7 +36,7 @@ namespace Ringside.UI
         readonly WalkPlace _startPlace;
         readonly int? _startX;
 
-        PixelLook _look;
+        PixelLook _look, _walkLook;
         WalkAct _act;
         CareerAction _actAction;
         WalkSpot _clickSpot;
