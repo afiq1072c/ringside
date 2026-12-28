@@ -29,7 +29,7 @@ namespace Ringside.UI
         Action<int> _onChosen;
         FallScreenModel _model;
         VisualElement _root;
-        // The keys are read here: the outline is ours to move, so it cannot sit on the hub behind.
+        // The keys are read here: the outline is ours to move, so it cannot sit on the room behind.
         readonly List<(Button button, Action act)> _choices = new List<(Button, Action)>(), _confirms = new List<(Button, Action)>();
         int _aim;
         float _shownAt;

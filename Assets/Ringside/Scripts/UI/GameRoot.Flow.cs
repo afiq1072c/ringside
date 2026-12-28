@@ -12,7 +12,7 @@ namespace Ringside.UI
 {
     public enum WeekKind { Normal, Quick, Skip }
 
-    /// <summary>The week loop as the player sees it: action → (Tale of the Tape → match → results) → interstitials → hub.</summary>
+    /// <summary>The week loop as the player sees it: action → (walk to the ring → match → results) → interstitials → back in the room.</summary>
     public sealed partial class GameRoot
     {
         /// <summary>True while a week is being played out (match on screen, interstitial cards). Action buttons ignore clicks.</summary>
@@ -31,12 +31,6 @@ namespace Ringside.UI
                 return;
             }
             var kind = a.Type == CareerActionType.SkipTime ? WeekKind.Skip : WeekKind.Normal;
-            var still = Cinematics.TrainingStill(a);
-            if (still != null && !Busy)
-            {
-                _trainingFlash = (still, Cinematics.TrainingLabel(a), a.Type == CareerActionType.Train ? UiFormat.StatColor(a.Stat) : UiKit.Purple);
-                LastTrainingStill = still;
-            }
             RunWeek(() => Career.Perform(a), kind);
         }
 
@@ -46,22 +40,19 @@ namespace Ringside.UI
 
         void RunWeek(Func<WeekReport> step, WeekKind kind)
         {
-            if (Career == null || Busy) { _trainingFlash = null; return; }
+            if (Career == null || Busy) return;
             if (Career.PendingFall != null && kind != WeekKind.Normal)
             {
-                _trainingFlash = null;
                 OpenFall(Career.PendingFall);
                 return;
             }
             WeekReport report;
-            TipsQuiet = false;
             BeginWeekFeedback();
             try { report = step(); }
             catch (Exception e)
             {
                 Debug.LogException(e);
                 _weekBefore = null;
-                _trainingFlash = null;
                 Router.Message("Can't do that this week", e.Message);
                 return;
             }
@@ -70,7 +61,6 @@ namespace Ringside.UI
 
         void HandleReport(WeekReport report, WeekKind kind)
         {
-            LastReport = report;
             var pm = Career.PendingMatch;
             if (report != null && report.AwaitingMatch && pm != null)
             {
@@ -88,18 +78,15 @@ namespace Ringside.UI
             RunInterstitials(report, kind, false);
         }
 
-        /// <summary>True from the end of a story chapter until the player's next move, so no tip follows the story.</summary>
-        public bool TipsQuiet { get; set; }
-
         // ------------------------------------------------------------------ the first week (tutorial)
 
         /// <summary>
-        /// New Career runs straight from the name into the first night: the chapter, the Tale of the Tape, the match.
-        /// No hub and no cards in between.
+        /// New Career runs straight from the name into the first night: the chapter, the walk to the ring, the match.
+        /// No cards in between.
         /// </summary>
         void BeginFirstWeek()
         {
-            ShowHub();
+            ShowHome();
             if (Career.PendingTierIntro != null) Career.AcknowledgeTierIntro(); // the story sets the scene
             Curtain.Dip(transform);
             RunWeek(() => Career.Presence(), WeekKind.Normal);
@@ -141,8 +128,9 @@ namespace Ringside.UI
 
         void ToTheRing(PendingMatch pm, WrestlerLook[] looks, WeekKind kind)
         {
-            if (WalkMode) WalkToTheRing(pm, looks, kind);
-            else ShowTape(pm, looks, kind);
+            try { if (WalkToTheRing(pm, looks, kind)) return; }
+            catch (Exception e) { Debug.LogException(e); }
+            ShowTape(pm, looks, kind);
         }
 
         void ShowTape(PendingMatch pm, WrestlerLook[] looks, WeekKind kind)
@@ -270,7 +258,7 @@ namespace Ringside.UI
                 try { MatchDirector.Instance?.Teardown(); } catch (Exception) { }
                 Busy = false;
                 Router.SetVisible(true);
-                if (WalkMode) ShowWalk(); // not left standing at the curtain
+                ShowHome(); // not left standing at the curtain
                 Router.Message("Match couldn't be recorded", e.Message);
                 return;
             }
@@ -294,7 +282,7 @@ namespace Ringside.UI
 
         /// <summary>
         /// The post-week sequence, one card at a time: autosave → (headless match result) → What did I miss →
-        /// tier intro → the Fall (full-screen, the next week's action) → hub.
+        /// tier intro → the Fall (full-screen, the next week's action) → the room.
         /// </summary>
         void RunInterstitials(WeekReport report, WeekKind kind, bool matchWasPresented)
         {
@@ -351,7 +339,7 @@ namespace Ringside.UI
                 Router.PushModal(Interstitials.TierIntro(this, intro, () => { Career.AcknowledgeTierIntro(); Autosave(); next(); }));
             });
 
-            // The story last: it leads into the hub, or into the fall.
+            // The story last: it leads back into the room, or into the fall.
             steps.Add(next => StoryPlayer.Play(this, Career.StoryAfterWeek(report?.Match != null && !wonIt), wonIt, next));
             // Or a short scene, in a week that has no chapter.
             steps.Add(next => StoryPlayer.Beat(this, Career.StoryBeatNow(report?.Match != null && !wonIt), next));
@@ -360,10 +348,9 @@ namespace Ringside.UI
             {
                 Busy = false;
                 ComputeWeekDeltas();
-                if (WalkMode) WalkOn();
-                else if (Hub == null || Router.Current != Hub) ShowHub(Hub != null ? Hub.Tab : HubTab.Career);
-                else Hub.Refresh();
+                Music.HubTier = Career.Player.Tier;
                 Music.PlayHub(); // a watched match leaves the fight music, sting or silence behind
+                WalkOn(); // after the music: the room may pick its own
                 PlayWeekFeedback();
                 if (Career.PendingFall != null) OpenFall(Career.PendingFall);
             };
@@ -472,7 +459,11 @@ namespace Ringside.UI
                 try { r = Career.SimulatePendingMatch(); } catch (Exception e) { Debug.LogException(e); }
                 RunInterstitials(r, WeekKind.Normal, false);
             }
-            else { Busy = false; if (WalkMode) ShowWalk(); else RefreshHub(); }
+            else
+            {
+                Busy = false;
+                if (!(Router.Current is BookScreen)) ShowHome(); // a replay watched from a page stays on it
+            }
         }
     }
 }

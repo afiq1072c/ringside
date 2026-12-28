@@ -85,7 +85,7 @@ namespace Ringside.UI
     public sealed class ScreenRouter
     {
         readonly GameRoot _app;
-        readonly VisualElement _screenLayer, _bannerLayer, _modalLayer, _fxLayer, _tipLayer, _root;
+        readonly VisualElement _screenLayer, _modalLayer, _fxLayer, _tipLayer, _root;
         readonly List<VisualElement> _modals = new List<VisualElement>();
         public UiScreen Current { get; private set; }
 
@@ -99,8 +99,6 @@ namespace Ringside.UI
             _root.pickingMode = PickingMode.Ignore;
             _screenLayer = UiKit.Fill(new VisualElement { name = "Screens" });
             _screenLayer.style.backgroundColor = UiKit.Backdrop;
-            _bannerLayer = UiKit.Fill(new VisualElement { name = "Banners" });
-            _bannerLayer.pickingMode = PickingMode.Ignore;
             _modalLayer = UiKit.Fill(new VisualElement { name = "Modals" });
             _modalLayer.pickingMode = PickingMode.Ignore;
             _fxLayer = UiKit.Fill(new VisualElement { name = "Fx" });
@@ -108,7 +106,6 @@ namespace Ringside.UI
             _tipLayer = UiKit.Fill(new VisualElement { name = "Tooltips" });
             _tipLayer.pickingMode = PickingMode.Ignore;
             _root.Add(_screenLayer);
-            _root.Add(_bannerLayer);
             _root.Add(_modalLayer);
             _root.Add(_fxLayer);
             _root.Add(_tipLayer);
@@ -349,8 +346,6 @@ namespace Ringside.UI
         }
 
         public bool HasModal => _modals.Count > 0;
-
-        public VisualElement BannerLayer => _bannerLayer;
 
         /// <summary>Hide everything (a match is on screen) or show it again.</summary>
         public bool Visible { get; private set; } = true;

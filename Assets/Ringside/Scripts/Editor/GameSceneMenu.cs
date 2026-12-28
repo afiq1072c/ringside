@@ -9,7 +9,7 @@ namespace Ringside.EditorTools
 {
     /// <summary>
     /// Ringside > Create Game Scene: builds and saves Assets/Ringside/Scenes/Ringside.unity (camera, global 2D light,
-    /// one GameRoot) and puts it FIRST in Build Settings. Press Play: title screen → new career → tutorial match → hub.
+    /// one GameRoot) and puts it FIRST in Build Settings. Press Play: title screen → new career → tutorial match → locker room.
     /// </summary>
     public static class GameSceneMenu
     {

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Ringside.Walk;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -11,7 +12,7 @@ namespace Ringside.UI
 {
     /// <summary>
     /// Self-play QA bot. Started by the editor menu "Ringside/Autoplay Test" (PlayerPrefs flag), it clicks through the
-    /// real game UI like a player: title → new career → tutorial → hub weeks → matches → falls, and writes a log
+    /// real game UI like a player: title → new career → tutorial → weeks in the rooms → matches → falls, and writes a log
     /// (every screen's text and buttons, every warning/error/exception) plus screenshots to Temp/ringside-autoplay/.
     /// Never ships behaviour: it only runs when that flag is set.
     /// </summary>
@@ -29,8 +30,8 @@ namespace Ringside.UI
         {
             "quit", "menu", "settings", "load", "quick start", "hall of fame", "delete", "restore", "go back", "back", "reroll",
             "look around first", "older", "newer", "timeline", "save", "replay", "highlights", "watch highlights",
-            "all options", "tier +1", "new tag match", "new singles", "simple mode", "try backups", "skip 8", "8w", "4w",
-            "decline", "walk (test)", "<", ">", "-", "+",
+            "tier +1", "new tag match", "new singles", "simple mode", "try backups", "skip 8", "8w", "4w",
+            "decline", "<", ">", "-", "+",
         };
 
         static readonly string[] Priority =
@@ -47,6 +48,8 @@ namespace Ringside.UI
         int _sameSig;
         readonly Dictionary<string, int> _clickCounts = new Dictionary<string, int>();
         float _startTime;
+        readonly Dictionary<WalkSpotKind, int> _spotCounts = new Dictionary<WalkSpotKind, int>();
+        int _walkX;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -139,7 +142,8 @@ namespace Ringside.UI
                 }
                 else _matchStill = 0;
 
-                var pick = Choose(buttons);
+                var walk = Room();
+                var pick = walk != null ? Walk(walk, buttons) : Choose(buttons);
                 if (pick != null && (_sameSig == 0 || _sameSig % 3 == 0 || buttons.Count > 0))
                 {
                     Write("     click [" + Label(pick) + "]");
@@ -147,7 +151,7 @@ namespace Ringside.UI
                     _clicks++;
                     _clickCounts[Label(pick)] = _clickCounts.TryGetValue(Label(pick), out var n) ? n + 1 : 1;
                 }
-                else if (buttons.Count == 0) Write("     (no buttons: waiting)");
+                else if (walk == null && buttons.Count == 0) Write("     (no buttons: waiting)");
                 Flush();
                 yield return new WaitForSecondsRealtime(pick != null ? 0.9f : 1.5f);
             }
@@ -204,6 +208,33 @@ namespace Ringside.UI
             return r.width > 1 && r.height > 1 && !float.IsNaN(r.x);
         }
 
+        /// <summary>The room the wrestler is free to move about in, or null (no room on screen, or a card over it).</summary>
+        static WalkScreen Room()
+        {
+            var router = GameRoot.Instance != null ? GameRoot.Instance.Router : null;
+            if (router == null || !router.Visible || router.HasModal || FallEventScreen.Open != null) return null;
+            return router.Current as WalkScreen;
+        }
+
+        /// <summary>In a room: often let a week go by (or skip to the ring), otherwise walk to something and use it,
+        /// the least-used kinds first. Returns the button to press, or null.</summary>
+        Button Walk(WalkScreen walk, List<Button> buttons)
+        {
+            if (walk.X != _walkX) { _walkX = walk.X; return null; } // still on the way
+            string label = walk.IsShowNight ? "skip to the ring" : "quick week";
+            var button = buttons.FirstOrDefault(b => Label(b).Trim().ToLowerInvariant().StartsWith(label));
+            if (button != null && _rng.NextDouble() < 0.45) return button;
+            var spots = walk.Spots;
+            if (spots.Count == 0) return button;
+            int min = spots.Min(s => _spotCounts.TryGetValue(s.Kind, out var n) ? n : 0);
+            var least = spots.Where(s => (_spotCounts.TryGetValue(s.Kind, out var n) ? n : 0) == min).ToList();
+            var spot = least[_rng.Next(least.Count)];
+            _spotCounts[spot.Kind] = min + 1;
+            Write("     walk to [" + spot.Label + "]");
+            walk.GoTo(spot);
+            return null;
+        }
+
         Button Choose(List<Button> buttons)
         {
             if (_watch)
@@ -222,8 +253,15 @@ namespace Ringside.UI
                 var hit = buttons.FirstOrDefault(b => Label(b).Trim().ToLowerInvariant().StartsWith(p));
                 if (hit != null && (_sameSig < 4 || _rng.Next(2) == 0)) return hit;
             }
+            // One of the books: look around, then go back to the room.
+            var app = GameRoot.Instance;
+            if (app != null && app.Router.Current is BookScreen && !app.Router.HasModal && (ok.Count == 0 || _sameSig >= 3 || _rng.NextDouble() < 0.35))
+            {
+                var back = buttons.FirstOrDefault(b => Label(b).Trim() == "Back");
+                if (back != null) return back;
+            }
             if (ok.Count == 0) return null;
-            // Hub: mostly advance the week; sometimes browse a tab or take a week action.
+            // A quick week offered in a talk box is taken often: it moves the career on.
             var quick = ok.FirstOrDefault(b => Label(b).ToLowerInvariant().Contains("quick week") || Label(b).ToLowerInvariant().Contains("play week"));
             if (quick != null && _rng.NextDouble() < 0.45) return quick;
             // Prefer least-clicked buttons so the run explores.

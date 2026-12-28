@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Ringside.Career;
 using Ringside.Data;
 using Ringside.Sim;
+using Ringside.Walk;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -11,7 +12,7 @@ namespace Ringside.UI
     /// <summary>
     /// New Career, as the last shot of the opening film: a dark screen, the name, the wrestler, one of four types and
     /// one of two places to start. Everything else (look, trait, move names, difficulty) is one click away and optional.
-    /// Opened from the hub it changes the look of the running career and nothing else.
+    /// Opened from the locker it changes the look of the running career and nothing else.
     /// </summary>
     public sealed class NewCareerScreen : UiScreen
     {
@@ -22,7 +23,7 @@ namespace Ringside.UI
 
         public override bool OnBack()
         {
-            if (_restyle) App.ShowHub();
+            if (_restyle) App.ShowPage(WalkPage.You);
             else if (_full) ShowFull(false);
             else App.ShowTitle();
             return true;
@@ -127,7 +128,7 @@ namespace Ringside.UI
             nickRow.Add(UiKit.Button("Roll a nickname", () => { var n = PresetWrestlers.Nicknames; _nick = n[UnityEngine.Random.Range(0, n.Length)]; Refresh(); }, UiKit.PaperDim, null, 15));
             if (!string.IsNullOrEmpty(_nick)) nickRow.Add(UiKit.Button("Clear", () => { _nick = ""; Refresh(); }, UiKit.PaperDim, null, 15));
             left.Add(nickRow);
-            left.Add(UiKit.Text("Shows under your name on the hub, like \u201C" + (string.IsNullOrEmpty(_nick) ? "The Hammer" : _nick) + "\u201D.", 13, UiKit.Muted));
+            left.Add(UiKit.Text("Shows under your name at your locker, like \u201C" + (string.IsNullOrEmpty(_nick) ? "The Hammer" : _nick) + "\u201D.", 13, UiKit.Muted));
             left.Add(UiKit.Spacer(8));
             left.Add(UiKit.Section("Finisher name (optional)"));
             var finField = UiKit.Field(_finisher, 28);
@@ -295,9 +296,9 @@ namespace Ringside.UI
             {
                 App.Career.Player.Look = _choice;
                 App.Autosave();
-                App.ShowHub();
+                App.ShowPage(WalkPage.You);
             }, UiKit.Red, UiKit.Paper, 22));
-            top.Add(UiKit.Button("Cancel", () => App.ShowHub(), UiKit.Paper));
+            top.Add(UiKit.Button("Cancel", () => App.ShowPage(WalkPage.You), UiKit.Paper));
             root.Add(top);
             var scroll = UiKit.Scroll();
             root.Add(scroll);

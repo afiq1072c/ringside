@@ -69,18 +69,6 @@ namespace Ringside.UI
 
         static void Block(EventBase e, VisualElement root)
         {
-            // On the hub the arrows are read in Update, so the panel's own arrow moves would be a second step.
-            if (_hubKeys && e is NavigationMoveEvent m && (m.direction == NavigationMoveEvent.Direction.Up || m.direction == NavigationMoveEvent.Direction.Down ||
-                                                          m.direction == NavigationMoveEvent.Direction.Left || m.direction == NavigationMoveEvent.Direction.Right))
-            {
-                var keys = Keyboard.current;
-                if (keys != null && keys.anyKey.isPressed)
-                {
-                    e.StopImmediatePropagation();
-                    root.focusController?.IgnoreEvent(e);
-                    return;
-                }
-            }
             var pad = Gamepad.current;
             if (_sending || pad == null || !InputHints.PadUsed(pad)) return;
             var kb = Keyboard.current;
@@ -89,52 +77,13 @@ namespace Ringside.UI
             root.focusController?.IgnoreEvent(e);
         }
 
-        enum Place { None, Own, Pause, Overlay, Fall, Modal, Hub, Page, Match }
+        enum Place { None, Own, Pause, Overlay, Fall, Modal, Page, Match }
 
-        static bool _hubKeys;
-
-        /// <summary>
-        /// The keyboard's arrows on the hub: buttons only, and whatever gets the outline is scrolled into view. The panel's
-        /// own moves can land on a scroll bar, which shows no outline.
-        /// </summary>
-        void HubArrows(VisualElement scope)
-        {
-            var kb = Keyboard.current;
-            if (kb == null || scope == null || Motion.InputLocked) return;
-            int dx = kb.rightArrowKey.wasPressedThisFrame ? 1 : kb.leftArrowKey.wasPressedThisFrame ? -1 : 0;
-            int dy = kb.downArrowKey.wasPressedThisFrame ? 1 : kb.upArrowKey.wasPressedThisFrame ? -1 : 0;
-            if (dx == 0 && dy == 0) return;
-            UiKit.KeyboardNav = true;
-            var items = Buttons(scope);
-            if (items.Count == 0) return;
-            var focused = scope.panel?.focusController.focusedElement as VisualElement;
-            int at = focused != null ? items.IndexOf(focused as Button) : -1;
-            if (at < 0) { Focus(Preferred(items, Place.Hub)); return; }
-            int to = Step(items, at, dx, dy, Place.Hub);
-            if (to != at) Focus(items[to]);
-        }
-
-        static int Step(List<Button> items, int at, int dx, int dy, Place place)
+        static int Step(List<Button> items, int at, int dx, int dy)
         {
             var boxes = new List<NavBox>(items.Count);
             foreach (var b in items) { var r = b.worldBound; boxes.Add(new NavBox(r.x, r.y, r.width, r.height)); }
-            // Down from the hub's header goes into the middle column, not past it to the feed's last button.
-            if (place == Place.Hub && dy > 0 && (Within(items[at], HubScreen.TopBarName) || Within(items[at], HubScreen.BannerName)))
-            {
-                var column = new List<int>();
-                for (int i = 0; i < items.Count; i++)
-                    if (Within(items[i], HubScreen.PageName) || Within(items[i], HubScreen.BannerName)) column.Add(i);
-                int into = SpatialNav.Enter(boxes, at, column);
-                if (into >= 0) return into;
-            }
             return SpatialNav.Pick(boxes, at, dx, dy);
-        }
-
-        static bool Within(VisualElement e, string name)
-        {
-            for (; e != null; e = e.parent)
-                if (e.name == name) return true;
-            return false;
         }
 
         void Update()
@@ -147,8 +96,6 @@ namespace Ringside.UI
             // Picking up the pad after the mouse: drop the old focus so the ring is drawn afresh.
             if (InputHints.PadActive && !_wasPad) (scope?.panel?.focusController.focusedElement as VisualElement)?.Blur();
             _wasPad = InputHints.PadActive;
-            _hubKeys = place == Place.Hub;
-            if (_hubKeys) HubArrows(scope);
             if (pad == null || !InputHints.PadActive || place == Place.Own || Motion.InputLocked) return;
 
             if (scope != null)
@@ -169,7 +116,7 @@ namespace Ringside.UI
                     if (at < 0) Focus(Preferred(items, place)); // a new page or card: put the highlight on it
                     else if (move)
                     {
-                        int to = Step(items, at, dx, dy, place);
+                        int to = Step(items, at, dx, dy);
                         if (to != at) { Focus(items[to]); UiSound.Play(UiSfx.Hover, 0.5f); }
                     }
                     if (at >= 0 && pad.buttonSouth.wasPressedThisFrame)
@@ -196,13 +143,7 @@ namespace Ringside.UI
                     break;
                 case Place.Modal:
                 case Place.Page:
-                case Place.Hub:
-                    if (pad.buttonEast.wasPressedThisFrame) { _app.Router.HandleBack(); break; }
-                    if (place != Place.Hub || !(_app.Router.Current is HubScreen hub)) break;
-                    if (pad.startButton.wasPressedThisFrame) _app.ShowGameMenu();
-                    else if (pad.buttonWest.wasPressedThisFrame && !_app.Busy) _app.DoQuickWeek();
-                    else if (pad.leftShoulder.wasPressedThisFrame) hub.StepTab(-1);
-                    else if (pad.rightShoulder.wasPressedThisFrame) hub.StepTab(1);
+                    if (pad.buttonEast.wasPressedThisFrame) _app.Router.HandleBack();
                     break;
             }
         }
@@ -229,7 +170,7 @@ namespace Ringside.UI
             var scope = router.TopModal ?? router.Current?.Root;
             if (scope == null) { place = Place.None; return null; }
             if (scope.ClassListContains(OwnPadClass) || scope.Q(className: OwnPadClass) != null) { place = Place.Own; return null; }
-            place = router.TopModal != null ? Place.Modal : router.Current is HubScreen ? Place.Hub : Place.Page;
+            place = router.TopModal != null ? Place.Modal : Place.Page;
             return scope;
         }
 
@@ -289,7 +230,6 @@ namespace Ringside.UI
             if (pad || UiKit.KeyboardNav)
                 switch (place)
                 {
-                    case Place.Hub: text = pad ? "A  select    X  quick week    LB / RB  tabs    START  menu" : "ENTER  select    SPACE  quick week    1-5  tabs    ESC  menu"; break;
                     case Place.Page:
                     case Place.Modal: text = pad ? "A  select    B  back    RIGHT STICK  scroll" : "ENTER  select    ESC  back"; break;
                     // A Fall must be answered: there is only something to go back from once an answer is picked.
