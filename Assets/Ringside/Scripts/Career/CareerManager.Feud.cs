@@ -26,7 +26,7 @@ namespace Ringside.Career
                 var f = Feud;
                 if (!f.Active) return "";
                 string next = f.Stage == 1 ? "Words so far. You have not met over it yet." : f.Stage == 2 ? "It has turned ugly. One more match, then you settle it."
-                    : "The next time you meet, it ends" + (f.Stakes == FeudStakesExile ? ": the loser leaves the company." : f.Stakes == FeudStakesHardcore ? " in a hardcore match." : ".");
+                    : "The next time you meet, it ends" + (f.Stakes == FeudStakesExile ? ": win, and " + f.Name + " leaves the company." : f.Stakes == FeudStakesHardcore ? " in a hardcore match." : ".");
                 return "Feud with " + f.Name + " (" + f.Wins + "-" + f.Losses + "). " + next;
             }
         }
@@ -186,12 +186,17 @@ namespace Ringside.Career
                     Opt("Walk away and heal", "-" + Balance.FeudWaitWear + " wear, +" + Balance.FeudWaitConfidence + " confidence."),
                 }, 1, f.OpponentId);
             else
-                AddEvent(CareerEventKind.FeudStakes, "Name the stakes", "The office asks how " + _s.Player.Name + " wants to finish it with " + f.Name + ".", new[]
+            {
+                var stakes = new List<EventOption>
                 {
                     Opt("Just the two of us", "A straight grudge match."),
                     Opt("Hardcore", "+" + Balance.FeudHardcorePopularity + " popularity if you win, +" + Balance.FeudHardcoreWear + " wear either way."),
-                    Opt("Loser leaves", "Win: +" + Balance.FeudExilePopularity + " popularity and they are gone. Lose: -" + Balance.FeudExileLossPopularity + " popularity."),
-                }, 0, f.OpponentId);
+                    Opt("Run them out", "Win: +" + Balance.FeudExilePopularity + " popularity and " + f.Name + " leaves the company. Lose: -" + Balance.FeudExileLossPopularity + " popularity."),
+                };
+                // Nobody can be run out of the only company there is (the backyard).
+                if (ExileDestinations(_s.World.Npc(f.OpponentId)).Count == 0) stakes.RemoveAt(FeudStakesExile);
+                AddEvent(CareerEventKind.FeudStakes, "Name the stakes", "The office asks how " + _s.Player.Name + " wants to finish it with " + f.Name + ".", stakes.ToArray(), 0, f.OpponentId);
+            }
         }
 
         void SettleFeud(bool won)
@@ -230,18 +235,33 @@ namespace Ringside.Career
             EndFeud(won ? "The feud with " + f.Name + " is over, and it is yours." : "The feud with " + f.Name + " is over.");
         }
 
-        /// <summary>A loser-leaves match means it: the beaten wrestler moves to another company.</summary>
-        void SendAway(NpcWrestler foe)
+        /// <summary>Where a beaten wrestler could go: another company at their level, or one below.</summary>
+        List<PromotionDef> ExileDestinations(NpcWrestler foe)
         {
-            if (foe == null) return;
             var places = new List<PromotionDef>();
+            if (foe == null) return places;
             foreach (var pd in PresetWrestlers.PromotionsAt(foe.Tier))
                 if (pd.Id != _s.HomePromotionId) places.Add(pd);
             if (places.Count == 0 && foe.Tier > 0)
                 foreach (var pd in PresetWrestlers.PromotionsAt(foe.Tier - 1)) places.Add(pd);
+            return places;
+        }
+
+        /// <summary>A loser-leaves match means it: the beaten wrestler moves to another company.</summary>
+        void SendAway(NpcWrestler foe)
+        {
+            var places = ExileDestinations(foe);
+            // The stakes were named before a move left no company below: they go wherever will have them.
+            if (places.Count == 0 && foe != null) places = PresetWrestlers.PromotionsAt(foe.Tier + 1);
             if (places.Count == 0) return;
             var to = places[CareerRng.Hash(_s.Seed, _s.Week, CareerRng.StreamEvents, 47) % places.Count];
             foe.PromotionId = to.Id; foe.Tier = to.Tier;
+            // Gone means gone: no stable brings them back with it, and nothing already on the table stays.
+            _s.Stable.RivalIds.Remove(foe.Id);
+            _s.Stable.MemberIds.Remove(foe.Id);
+            _s.Offers.RemoveAll(o => o.OpponentId == foe.Id);
+            foreach (var t in _s.World.Titles)
+                if (!t.Vacant && !t.ChampionIsPlayer && t.ChampionId == foe.Id) _s.World.VacateTitle(t);
             _s.World.AddNews(new NewsItem { Week = _s.Week, Tier = _s.Player.Tier, Kind = "player_tier", Headline = foe.Name + " is gone: beaten by " + _s.Player.Name + " with a job on the line" });
         }
 

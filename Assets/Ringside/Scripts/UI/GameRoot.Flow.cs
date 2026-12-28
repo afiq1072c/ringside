@@ -231,6 +231,7 @@ namespace Ringside.UI
                 var slots = Career.CareerSlots();
                 foreach (var kv in slots) opts.CommentarySlots[kv.Key] = kv.Value ?? "";
                 opts.CommentarySlots["arena"] = pm.ArenaName ?? "";
+                opts.BoothHeard = Career.Save.BoothHeard ??= new System.Collections.Generic.List<string>(); // null in older saves
                 opts.StoryCorner = Career.StoryCornerFor(pm);
                 opts.StoryLines = Career.StoryBoothLines(pm);
             }

@@ -40,6 +40,54 @@ namespace Ringside.Tests.Career
         }
 
         [Test]
+        public void ABeatenExile_StaysGone_EvenAsPartOfAnEnemyStable()
+        {
+            var exiled = 0;
+            for (int seed = 1; seed <= 40 && exiled < 3; seed++)
+            {
+                var cm = CareerManager.NewCareer(CareerTestUtil.Options(seed));
+                string gone = null, company = null;
+                for (int i = 0; i < 120; i++)
+                {
+                    foreach (var c in cm.StoryAfterWeek()) cm.MarkStory(c);
+                    var beat = cm.StoryBeatNow();
+                    if (beat != null) cm.MarkBeat(beat, beat.Answers.Length == 0 ? -1 : 0);
+                    while (cm.PendingFall == null && cm.Events.Count > 0) cm.ResolveEvent(cm.Events[0].Id, cm.Events[0].Options.Count - 1);
+                    bool wasOn = cm.Save.Feud.Active && cm.Save.Feud.Stakes == 2;
+                    string who = cm.Save.Feud.OpponentId, at = cm.Save.HomePromotionId;
+                    int wins = cm.Save.Feud.Wins;
+                    // Put the foe in the enemy stable, which drags its members along wherever the player works.
+                    var stable = cm.Save.Stable;
+                    if (wasOn && !stable.RivalIds.Contains(who)) { stable.Active = true; stable.Standing = 80; stable.JoinedWeek = cm.Save.Week; stable.RivalIds.Add(who); }
+                    cm.QuickWeek();
+                    if (gone == null && wasOn && !cm.Save.Feud.Active && cm.Save.Feud.Wins > wins) { gone = who; company = at; exiled++; }
+                    if (gone != null) Assert.That(cm.Save.World.Npc(gone).PromotionId, Is.Not.EqualTo(company), "seed " + seed + " week " + cm.Save.Week);
+                }
+            }
+            Assert.That(exiled, Is.GreaterThan(0), "some career wins a loser-leaves match");
+        }
+
+        [Test]
+        public void AStableWar_AndTheMic_DoNotRepeatThemselves()
+        {
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                var cm = Play(seed, 120);
+                var tags = cm.Save.MatchHistory.Where(m => m.Kind == MatchKind.Tag && !m.Label.Contains("Title")).ToList();
+                foreach (var m in tags)
+                    Assert.That(tags.Count(o => o.OpponentId == m.OpponentId && o.Week >= m.Week && o.Week < m.Week + Balance.OpponentMeetingsWindow),
+                        Is.LessThanOrEqualTo(Balance.OpponentMeetingsLimit + 1), "seed " + seed + " " + m.OpponentId);
+                var calls = CareerTestUtil.Logs(cm, "RIVALRY").Where(e => e.Detail.StartsWith("You called out")).ToList();
+                foreach (var c in calls)
+                {
+                    string name = c.Detail.Substring(0, c.Detail.IndexOf(" on the mic"));
+                    Assert.That(calls.Count(o => o.Detail.StartsWith(name + " on the mic") && o.Week >= c.Week && o.Week < c.Week + Balance.CalloutLogWeeks && !o.Detail.Contains(Balance.RivalryMax + " of")),
+                        Is.LessThanOrEqualTo(1), "seed " + seed + " " + name);
+                }
+            }
+        }
+
+        [Test]
         public void TheStakesAreAlwaysNamed_BeforeTheBlowOff()
         {
             for (int seed = 1; seed <= 5; seed++)

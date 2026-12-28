@@ -26,12 +26,35 @@ namespace Ringside.Sim.Commentary
         /// in the save: its text banks are rebuilt every week, so their own memory would be lost.</summary>
         public List<string> History;
 
+        /// <summary>The booth's memory: every line keeps one place in History (its last use) and is never forgotten, and lines never said go first.</summary>
+        public bool RemembersAll;
+
+        /// <summary>Share (0..1) of each pool's reserve lines that may be used. The match booth opens them over a career.</summary>
+        public double Opened = 1;
+        readonly Dictionary<string, int> _reserved = new Dictionary<string, int>();
+
         public TemplateComposer(int seed = 12345) { _rng = new Random(seed); }
 
         public void Register(string key, params string[] templates)
         {
             if (!_templates.TryGetValue(key, out var list)) _templates[key] = list = new List<string>();
             list.AddRange(templates);
+        }
+
+        /// <summary>Lines at the end of a pool that open bit by bit (see <see cref="Opened"/>). Register the pool's first lines before.</summary>
+        public void Reserve(string key, params string[] templates)
+        {
+            Register(key, templates);
+            _reserved.TryGetValue(key, out int n);
+            _reserved[key] = n + templates.Length;
+        }
+
+        /// <summary>How many lines of the pool are open now.</summary>
+        public int OpenCount(string key)
+        {
+            int all = Count(key);
+            if (!_reserved.TryGetValue(key, out int held)) return all;
+            return all - held + (int)(held * Math.Max(0, Math.Min(1, Opened)));
         }
 
         public bool Has(string key) => _templates.ContainsKey(key);
@@ -44,12 +67,13 @@ namespace Ringside.Sim.Commentary
         public string Compose(string key, IDictionary<string, string> slots = null)
         {
             if (!_templates.TryGetValue(key, out var list) || list.Count == 0) return "";
-            if (History != null) return Fill(list[PickFromHistory(key, list.Count)], slots);
+            if (History != null) return Fill(list[PickFromHistory(key, OpenCount(key))], slots);
             if (!_recent.TryGetValue(key, out var recent)) _recent[key] = recent = new List<int>();
-            int window = Math.Min(Balance.CommentaryNoRepeatWindow, list.Count - 1);
+            int open = OpenCount(key);
+            int window = Math.Min(Balance.CommentaryNoRepeatWindow, open - 1);
             var candidates = new List<int>();
-            for (int i = 0; i < list.Count; i++) if (!recent.Contains(i)) candidates.Add(i);
-            if (candidates.Count == 0) { recent.Clear(); for (int i = 0; i < list.Count; i++) candidates.Add(i); }
+            for (int i = 0; i < open; i++) if (!recent.Contains(i)) candidates.Add(i);
+            if (candidates.Count == 0) { recent.Clear(); for (int i = 0; i < open; i++) candidates.Add(i); }
             int pick = candidates[_rng.Next(candidates.Count)];
             recent.Add(pick);
             while (recent.Count > window) recent.RemoveAt(0);
@@ -66,7 +90,13 @@ namespace Ringside.Sim.Commentary
                 if (History[i].StartsWith(prefix, StringComparison.Ordinal) && int.TryParse(History[i].Substring(prefix.Length), out int n)) used.Add(n);
             var candidates = new List<int>();
             for (int i = 0; i < count; i++) if (!used.Contains(i)) candidates.Add(i);
+            if (RemembersAll && _rng.NextDouble() < Balance.CommentaryUnheardFirst)
+            {
+                var fresh = candidates.FindAll(i => !History.Contains(prefix + i));
+                if (fresh.Count > 0) candidates = fresh;
+            }
             int pick = candidates[_rng.Next(candidates.Count)];
+            if (RemembersAll) { History.Remove(prefix + pick); History.Add(prefix + pick); return pick; }
             History.Add(prefix + pick);
             if (History.Count > Balance.TextHistorySize) History.RemoveRange(0, History.Count - Balance.TextHistorySize);
             return pick;
