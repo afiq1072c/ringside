@@ -126,6 +126,19 @@ namespace Ringside.Tests
             Assert.That(squash.Hype.Total, Is.EqualTo(great.Hype.Total)); // same hype: the drop is all in-match
         }
 
+        [Test]
+        public void AnOrdinaryMatchWithAStory_BeatsItsBilling_ButABigOneGainsNothing()
+        {
+            var small = DecentLog(crowd: 50); var plain = MatchQualityScorer.Score(Cfg(1), small, 40);
+            small.Story = MatchStory.War;
+            var told = MatchQualityScorer.Score(Cfg(1), small, 40);
+            Assert.That(told.Stars - plain.Stars, Is.GreaterThan(0.2));
+            Assert.That(told.Beyond, Is.LessThanOrEqualTo(Balance.BeyondMax));
+
+            var big = GreatLog(crowd: 92); big.Story = MatchStory.War;
+            Assert.That(MatchQualityScorer.Score(Cfg(3, Stakes.Title, rivalry: 100, history: true, moment: true), big, 90).Beyond, Is.EqualTo(0));
+        }
+
         // ------------------------------------------------------------------ formula pieces
 
         [Test]
@@ -174,7 +187,7 @@ namespace Ringside.Tests
             Assert.That(q.FinishPayoff, Is.InRange(0, Balance.FinishPayoffMax));
             Assert.That(q.Novelty, Is.InRange(0, Balance.NoveltyMax));
             Assert.That(q.Performance, Is.EqualTo(Math.Min(Balance.PerformanceMax, q.InternalLogic + q.Shape + q.CrowdInvestment + q.FinishPayoff + q.Novelty)).Within(1e-9));
-            Assert.That(q.Stars, Is.EqualTo(Math.Max(1, Math.Min(5, q.Hype.Total + q.Performance + MatchQualityScorer.CharismaStars(cfg)))).Within(1e-9));
+            Assert.That(q.Stars, Is.EqualTo(Math.Max(1, Math.Min(5, q.Hype.Total + q.Performance + q.Beyond + MatchQualityScorer.CharismaStars(cfg)))).Within(1e-9));
             Assert.That(q.DisplayStars, Is.EqualTo(MatchQualityScorer.RoundToHalf(q.Stars)));
             Assert.That(q.Notes, Is.Not.Empty);
         }

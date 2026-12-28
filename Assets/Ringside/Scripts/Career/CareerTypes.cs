@@ -193,6 +193,8 @@ namespace Ringside.Career
         public List<InterventionRecord> Interventions = new List<InterventionRecord>();
         public MatchConfig Config = new MatchConfig();
         public bool TitleChanged;
+        /// <summary>An ordinary match that was the talk of the night.</summary>
+        public bool StoleTheShow;
         public bool Tutorial;
         /// <summary>What the player wore, so a replay shows the same wrestler (false in older saves).</summary>
         public bool HasPlayerLook;

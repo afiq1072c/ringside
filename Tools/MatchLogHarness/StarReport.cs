@@ -25,7 +25,7 @@ namespace Ringside.Tools
                 var rng = new Random(9000 + i);
                 int s = (int)Balance.OpponentStatBase[tier] + 4;
                 WrestlerSnapshot W(string name) => WrestlerSnapshot.Uniform(name, s + rng.Next(14), (Archetype)rng.Next(4));
-                var cfg = MatchConfig.Singles(W("A"), W("B"), tier, 50000 + i, stakes);
+                var cfg = MatchConfig.Singles(W("A"), W("B"), tier, 50000 + i, stakes); cfg.Story = MatchStory.Auto;
                 if (hot) { cfg.RivalryMeter = 60 + rng.Next(41); cfg.HasHistory = true; }
                 var r = new MatchSimulator(cfg).RunToEnd();
                 var one = MatchQualityScorer.Score(cfg, r, 25 + tier * 15);
