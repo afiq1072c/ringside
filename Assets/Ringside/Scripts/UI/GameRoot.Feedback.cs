@@ -41,7 +41,7 @@ namespace Ringside.UI
         }
 
         /// <summary>Celebration steps for the post-week sequence (before the tier intro).</summary>
-        void AddCelebrationSteps(List<Action<Action>> steps)
+        void AddCelebrationSteps(List<Action<Action>> steps, bool quiet = false)
         {
             if (_weekBefore == null || Career == null) return;
             List<Celebration> cels;
@@ -50,7 +50,10 @@ namespace Ringside.UI
             for (int i = 0; i < cels.Count; i++)
             {
                 var c = cels[i];
-                if (i < Balance.UiMaxCelebrationsPerWeek)
+                // After the ending a belt or a milestone is a line in the corner, once the film is over: no card.
+                if (quiet)
+                    steps.Add(next => { Toasts.Show(c.Headline, string.IsNullOrEmpty(c.Detail) ? c.Sub : c.Detail, c.Accent); next(); });
+                else if (i < Balance.UiMaxCelebrationsPerWeek)
                     steps.Add(next => Router.PushModal(Celebrations.Build(this, c, next)));
                 else
                     Toasts.Show(c.Headline, string.IsNullOrEmpty(c.Detail) ? c.Sub : c.Detail, c.Accent);
