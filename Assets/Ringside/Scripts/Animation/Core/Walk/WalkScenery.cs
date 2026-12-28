@@ -17,7 +17,7 @@ namespace Ringside.Walk
         static readonly Rgba Steel = Rgba.Hex(0x9A9AA8), Iron = Rgba.Hex(0x34323E), Wood = Rgba.Hex(0xA8743E);
         static readonly Rgba Paper = Rgba.Hex(0xD8D0BC), Lamp = Rgba.Hex(0xFFE9A8), Red = Rgba.Hex(0xB0343A), Blue = Rgba.Hex(0x2E4A78);
 
-        public static PixelCanvas Room(WalkPlace place, int tier)
+        public static PixelCanvas Room(WalkPlace place, int tier, WalkKeepsakes own = default)
         {
             var room = WalkRooms.Get(place);
             var c = new PixelCanvas(room.Width, H);
@@ -25,8 +25,8 @@ namespace Ringside.Walk
             switch (place)
             {
                 case WalkPlace.Gym: Gym(c, room, s); break;
-                case WalkPlace.LockerRoom: LockerRoom(c, room, s); break;
-                case WalkPlace.Office: Office(c, room, s); break;
+                case WalkPlace.LockerRoom: LockerRoom(c, room, s, own); break;
+                case WalkPlace.Office: Office(c, room, s, own); break;
                 default: if (tier <= 0) Yard(c, room, s); else Corridor(c, room, s); break;
             }
             return c;
@@ -60,7 +60,7 @@ namespace Ringside.Walk
             }
             if (place == WalkPlace.Gym) { Plate(42); Dumbbell(300, 256); Bag(852, 70); Plate(1006); }
             else if (place == WalkPlace.LockerRoom) { Bag(14, 66); Dumbbell(560, 258); Bag(886, 76); Slab(1216, 262, 50); Cable(1430); }
-            else if (place == WalkPlace.Office) { Slab(0, 260, 40); Slab(342, 262, 48); Slab(616, 258, 64); Slab(628, 254, 40); }
+            else if (place == WalkPlace.Office) { Slab(0, 260, 40); Slab(342, 262, 48); Slab(648, 258, 64); Slab(660, 254, 40); }
             else if (tier <= 0)
             {
                 // long grass, a football, a watering can
@@ -83,12 +83,13 @@ namespace Ringside.Walk
         sealed class Style
         {
             public readonly int Tier;
-            public readonly bool Shabby, Fine;
+            /// <summary>Home is the garage and the basement of the first months.</summary>
+            public readonly bool Home, Shabby, Fine;
             public readonly Rgba Stripe;
             public Style(int tier)
             {
                 Tier = tier;
-                Shabby = tier <= 1; Fine = tier >= 3;
+                Home = tier <= 0; Shabby = tier <= 1; Fine = tier >= 3;
                 Stripe = tier >= 4 ? Rgba.Hex(0xD8A830) : Rgba.Hex(0x2D7FC8);
             }
             /// <summary>A wall colour as this company keeps it: dingy, plain or freshly painted.</summary>

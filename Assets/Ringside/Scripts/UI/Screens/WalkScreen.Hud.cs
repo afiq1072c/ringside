@@ -38,6 +38,7 @@ namespace Ringside.UI
             root.AddToClassList(PadNav.OwnPadClass);
             PixelMotionAssets.EnsureLoaded();
             _look = PlayerLook();
+            _renderer.Own = WalkTalks.Keepsakes(C);
             if (!_entered)
             {
                 Enter(_startPlace, _startX);
@@ -393,7 +394,8 @@ namespace Ringside.UI
             var near = _state.Near;
             if (near == null || _gone || _act != null || Blocked) { HidePrompt(); return; }
             _prompt.style.display = DisplayStyle.Flex;
-            if (_promptText.text != near.Label) _promptText.text = near.Label;
+            string label = near.Kind == WalkSpotKind.Curtain && C.Player.Tier <= 0 ? "Go out to the ring" : near.Label; // a bed sheet, in the yard
+            if (_promptText.text != label) _promptText.text = label;
             var at = ToPanel(_state.X, WalkRooms.FeetY - OverHead);
             float width = _prompt.layout.width;
             if (float.IsNaN(width)) width = 0f;

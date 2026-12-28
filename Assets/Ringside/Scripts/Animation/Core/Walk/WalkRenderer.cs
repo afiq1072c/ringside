@@ -23,8 +23,8 @@ namespace Ringside.Walk
             public int Top, HeadX;
         }
 
-        readonly Dictionary<(WalkPlace, int), (PixelCanvas room, PixelCanvas front)> _rooms =
-            new Dictionary<(WalkPlace, int), (PixelCanvas, PixelCanvas)>();
+        readonly Dictionary<(WalkPlace, int, WalkKeepsakes), (PixelCanvas room, PixelCanvas front)> _rooms =
+            new Dictionary<(WalkPlace, int, WalkKeepsakes), (PixelCanvas, PixelCanvas)>();
         readonly Dictionary<(string, string, PixelOutfit), Sprite> _sprites = new Dictionary<(string, string, PixelOutfit), Sprite>();
         readonly Dictionary<PixelLook, string> _keys = new Dictionary<PixelLook, string>();
         readonly PixelLook _nobody = new PixelLook();
@@ -33,15 +33,19 @@ namespace Ringside.Walk
 
         /// <summary>Tonight's poster (<see cref="WalkScenery.NightPoster"/>), hung over the painted one.</summary>
         public PixelCanvas Poster;
+        /// <summary>What the career has put in the trophy case and the locker.</summary>
+        public WalkKeepsakes Own;
 
         public PixelCanvas Render(WalkState s, PixelLook player, float time, int tier, WalkAct act = null, PixelCanvas into = null)
         {
             var c = into ?? new PixelCanvas(WalkRooms.ViewWidth, WalkRooms.Height);
             var place = s.Room.Place;
-            if (!_rooms.TryGetValue((place, tier), out var set))
+            // only two rooms show them; the others need no new paint
+            var own = place == WalkPlace.LockerRoom || place == WalkPlace.Office ? Own : default;
+            if (!_rooms.TryGetValue((place, tier, own), out var set))
             {
                 if (_rooms.Count > 3) _rooms.Clear(); // each room is a few MB of pixels
-                _rooms[(place, tier)] = set = (WalkScenery.Room(place, tier), WalkScenery.Foreground(place, tier));
+                _rooms[(place, tier, own)] = set = (WalkScenery.Room(place, tier, own), WalkScenery.Foreground(place, tier));
             }
             int cam = s.CameraX;
             for (int y = 0; y < c.Height; y++)

@@ -13,6 +13,10 @@ namespace PixelPreview
         {
             var hero = new PixelLook { Trunks = Rgba.Hex(0xD8262C), Boots = Rgba.Hex(0xD8262C), Hair = Rgba.Hex(0x3A2414) };
             var man = PixelLargePainter.Paint(hero, "idle");
+            var own = new WalkKeepsakes { Belt = 3, SecondBelt = 1, Cups = 3, FiveStars = true, HundredMatches = true, OldFriend = true, Champion = true, TagChampion = true, Injured = true, Pictures = 3 };
+            foreach (var place in new[] { WalkPlace.LockerRoom, WalkPlace.Office })
+                foreach (int tier in new[] { 0, 3 })
+                    Png.Save(WalkScenery.Room(place, tier, own).Crop(place == WalkPlace.Office ? 160 : 90, 0, 300, WalkRooms.Height), Path.Combine(outDir, $"own_{place}_{tier}.png"));
             foreach (WalkPlace place in Enum.GetValues(typeof(WalkPlace)))
             {
                 var room = WalkRooms.Get(place);

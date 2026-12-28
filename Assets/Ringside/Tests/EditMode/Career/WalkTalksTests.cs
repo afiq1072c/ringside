@@ -323,11 +323,41 @@ namespace Ringside.Tests.Career
         }
 
         [Test]
+        public void Keepsakes_AreOnlyWhatThisWrestlerWon()
+        {
+            var c = CareerManager.NewCareer(CareerTestUtil.Options(3));
+            var own = WalkTalks.Keepsakes(c);
+            Assert.That(own.EmptyCase, Is.True);
+            Assert.That(own.Equals(default(WalkKeepsakes)), Is.True);
+
+            var s = c.Save;
+            s.TitleReigns.Add(new TitleReign { TitleId = "a", Tier = 0, StartWeek = 10, EndWeek = 20 });
+            s.TitleReigns.Add(new TitleReign { TitleId = "b", Tier = 2, StartWeek = 60, EndWeek = -1, IsTag = true });
+            s.CurrentTagTitleId = "b";
+            s.NotableHistory.Add("tournament:T1:The Copper Cup");
+            s.NotableHistory.Add("title:something else");
+            s.Player.Matches = 20; s.Player.Injury.WeeksRemaining = 3;
+            own = WalkTalks.Keepsakes(c);
+            Assert.That(own.Belt, Is.EqualTo(3)); Assert.That(own.BeltIsTag, Is.True);
+            Assert.That(own.SecondBelt, Is.EqualTo(1)); Assert.That(own.SecondIsTag, Is.False);
+            Assert.That(own.Cups, Is.EqualTo(1));
+            Assert.That(own.TagChampion && !own.Champion && own.Injured && !own.EmptyCase, Is.True);
+            Assert.That(own.Equals(default(WalkKeepsakes)), Is.False);
+
+            // the next wrestler starts with an empty case but for the picture of the one before
+            s.HallOfFame.Add(new HallOfFameEntry { RetiredWeek = 100 });
+            s.Generation = 1; s.TitleReigns[1].EndWeek = 100; s.NotableHistory.Clear();
+            own = WalkTalks.Keepsakes(c);
+            Assert.That(own.Belt + own.SecondBelt + own.Cups, Is.EqualTo(0));
+            Assert.That(own.OldFriend, Is.True);
+        }
+
+        [Test]
         public void Hud_WarnsBeforeAFall_AndAPendingFallStopsTheClock()
         {
             var c = CareerManager.NewCareer(CareerTestUtil.Options(3));
             Assert.That(WalkTalks.Warning(c), Is.Empty);
-            Assert.That(WalkTalks.Tip(c, WalkPlace.Corridor), Is.EqualTo("Walk right, through the curtain."));
+            Assert.That(WalkTalks.Tip(c, WalkPlace.Corridor), Is.EqualTo("Walk right, past the bed sheet, to the ring."));
             c.Save.Fall.Stage = FallStage.Foreshadowed;
             c.Save.Fall.ForeshadowLine = "Rumors are moving backstage \u2014 a reporter keeps calling.";
             Assert.That(WalkTalks.Warning(c), Is.EqualTo("Rumors are moving backstage, a reporter keeps calling."));

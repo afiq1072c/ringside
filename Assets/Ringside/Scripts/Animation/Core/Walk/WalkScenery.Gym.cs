@@ -20,20 +20,22 @@ namespace Ringside.Walk
                     case WalkSpotKind.Door: door = p.X; break;
                 }
 
-            GymWall(c, s, rng);
-            var windows = s.Shabby ? new[] { 24, 246, 628 } : new[] { 24, 246, 478, 628, 782 };
+            if (s.Home) GarageWall(c, rng); else GymWall(c, s, rng);
+            var windows = s.Home ? new[] { 246 } : s.Shabby ? new[] { 24, 246, 628 } : new[] { 24, 246, 478, 628, 782 };
             foreach (int x in windows) Window(c, x, s);
-            GymFloorMat(c, s);
+            if (s.Home) { GarageDoor(c, ropes); GarageFloor(c); }
+            else GymFloorMat(c, s);
             Ambient(c);
 
             // ---- the wall
+            if (s.Home) { TinShelf(c, 10, 62, 92); Pegboard(c, coach + 20, 74); }
             Poster(c, 232, 84, Rgba.Hex(0x7E3A34), s);
             Mirror(c, spar - 66, s);
             Clock(c, coach - 40, 40);
-            TrophyShelf(c, coach - 34, 120, s);
+            if (!s.Home) TrophyShelf(c, coach - 34, 120, s);
             JumpRopes(c, spar + 58, s);
             Poster(c, coach - 34, 62, Rgba.Hex(0x3A5468), s);
-            Whiteboard(c, coach + 26, 74);
+            if (!s.Home) Whiteboard(c, coach + 26, 74);
             Poster(c, door + 56, 70, Rgba.Hex(0x6A5A2E), s);
             if (!s.Shabby)
             {
@@ -47,7 +49,7 @@ namespace Ringside.Walk
             Rack(c, weights, s);
             PlateTree(c, weights + 88, s);
             MedicineBalls(c, spar - 76, s);
-            Ring(c, ropes, s);
+            if (s.Home) HomeRing(c, ropes); else Ring(c, ropes, s);
             CoachCorner(c, coach, s);
             HeavyBag(c, door - 66, s);
             Doorway(c, door, "LOCKER ROOM", Rgba.Hex(0x7A3A2E), s);

@@ -231,6 +231,19 @@ namespace Ringside.Tests
         }
 
         [Test]
+        public void Keepsakes_ArePainted_InTheCaseAndTheLocker()
+        {
+            var own = new WalkKeepsakes { Belt = 4, SecondBelt = 1, Cups = 9, FiveStars = true, HundredMatches = true, OldFriend = true, Champion = true, TagChampion = true, Injured = true, Pictures = 3 };
+            foreach (var place in new[] { WalkPlace.LockerRoom, WalkPlace.Office })
+                for (int tier = 0; tier <= Balance.MaxTier; tier++)
+                {
+                    var with = WalkScenery.Room(place, tier, own); var without = WalkScenery.Room(place, tier);
+                    Assert.AreEqual(with.Width * with.Height, with.CountOpaque());
+                    Assert.IsFalse(with.Pixels.SequenceEqual(without.Pixels), place + " " + tier);
+                }
+        }
+
+        [Test]
         public void Spots_AreTheRoomsOwn_AndThePeoples()
         {
             var s = Gym(760, Who("coach", WalkSpotKind.Coach, 0), Who("kade", WalkSpotKind.Person, 270));

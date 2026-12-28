@@ -44,12 +44,37 @@ namespace Ringside.Walk
         /// <summary>A fall is on its way: what the signs say ("" for none).</summary>
         public static string Warning(CareerManager c) => Clip(Clean(c.FallForeshadow), MaxWarning);
 
+        /// <summary>What the trophy case and the locker have to show for this wrestler's career. The reigns of whoever was
+        /// managed before stay in the save, so only those since the last retirement count.</summary>
+        public static WalkKeepsakes Keepsakes(CareerManager c)
+        {
+            var s = c.Save; var p = s.Player;
+            var own = new WalkKeepsakes
+            {
+                Champion = !string.IsNullOrEmpty(s.CurrentTitleId), TagChampion = !string.IsNullOrEmpty(s.CurrentTagTitleId), Injured = c.IsInjured,
+                FiveStars = p.BestStars >= MilestoneTracker.FiveStars, HundredMatches = p.Matches >= MilestoneTracker.MatchMilestone, OldFriend = s.Generation > 0,
+                Pictures = p.Matches >= 60 ? 3 : p.Matches >= 15 ? 2 : p.Matches >= 1 ? 1 : 0,
+            };
+            int since = 0;
+            foreach (var h in s.HallOfFame) since = Math.Max(since, h.RetiredWeek);
+            foreach (var r in s.TitleReigns)
+            {
+                if (r.StartWeek < since || r.EndWeek >= 0 && r.EndWeek <= since) continue;
+                int level = r.Tier + 1;
+                if (level > own.Belt) { own.SecondBelt = own.Belt; own.SecondIsTag = own.BeltIsTag; own.Belt = level; own.BeltIsTag = r.IsTag; }
+                else if (level > own.SecondBelt) { own.SecondBelt = level; own.SecondIsTag = r.IsTag; }
+            }
+            foreach (var n in s.NotableHistory)
+                if (n.StartsWith("tournament:", StringComparison.Ordinal) && own.Cups < WalkKeepsakes.MaxCups) own.Cups++;
+            return own;
+        }
+
         /// <summary>One sentence of help for a new player in this room, or null.</summary>
         public static string Tip(CareerManager c, WalkPlace place)
         {
             var p = c.Player;
             if (p.Matches >= TipMatches) return null;
-            if (place == WalkPlace.Corridor) return p.Matches == 0 ? "Walk right, through the curtain." : null;
+            if (place == WalkPlace.Corridor) return p.Matches > 0 ? null : p.Tier <= 0 ? "Walk right, past the bed sheet, to the ring." : "Walk right, through the curtain.";
 
             // A worn or hurt body first: the bench is in the locker room.
             if (c.IsInjured)
