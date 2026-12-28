@@ -22,12 +22,14 @@ namespace Ringside.Walk
 
             if (s.Home) GarageWall(c, rng); else GymWall(c, s, rng);
             var windows = s.Home ? new[] { 246 } : s.Shabby ? new[] { 24, 246, 628 } : new[] { 24, 246, 478, 628, 782 };
+            if (own.School > 0) windows = Array.FindAll(windows, x => x < coach); // the way to the school is there now
             foreach (int x in windows) Window(c, x, s);
             if (s.Home) { GarageDoor(c, ropes); GarageFloor(c); }
             else GymFloorMat(c, s);
             Ambient(c);
 
             // ---- the wall
+            if (own.School > 0) School(c, coach, s, own.School, own.SchoolName);
             if (s.Home) { TinShelf(c, 10, 62, 92); Pegboard(c, coach + 20, 74); }
             Poster(c, 232, 84, Rgba.Hex(0x7E3A34), s);
             Mirror(c, spar - 66, s);
@@ -35,7 +37,7 @@ namespace Ringside.Walk
             if (!s.Home) TrophyShelf(c, coach - 34, 120, s);
             JumpRopes(c, spar + 58, s);
             Poster(c, coach - 34, 62, Rgba.Hex(0x3A5468), s);
-            if (!s.Home) Whiteboard(c, coach + 26, 74);
+            if (!s.Home && own.School == 0) Whiteboard(c, coach + 26, 74);
             Poster(c, door + 56, 70, Rgba.Hex(0x6A5A2E), s);
             if (own.GymKit) Neon(c, ropes + 36, 26, "NO DAYS OFF");
             if (!s.Shabby)
@@ -43,7 +45,7 @@ namespace Ringside.Walk
                 if (!own.GymKit) Sign(c, ropes, 30, "TRAIN HARD", s.Fine ? s.Stripe.Shade(0.7f) : Rgba.Hex(0x3A2E3A), Paper);
                 Poster(c, door + 56, 116, Rgba.Hex(0x3A6A50), s);
             }
-            foreach (int x in s.Fine ? new[] { 130, 204, 444, 752, 1022 } : new[] { 204, 444, 752 }) Pendant(c, x, 16, s);
+            foreach (int x in s.Fine ? new[] { 130, 204, 444, 752, 1022 } : new[] { 204, 444, 752 }) if (own.School == 0 || x < coach || x > door) Pendant(c, x, 16, s);
 
             // ---- what stands on the floor, left to right
             Dumbbells(c, 8, s);
@@ -52,7 +54,7 @@ namespace Ringside.Walk
             MedicineBalls(c, spar - 76, s);
             if (s.Home) HomeRing(c, ropes); else Ring(c, ropes, s);
             CoachCorner(c, coach, s);
-            HeavyBag(c, door - 66, s);
+            if (own.School == 0) HeavyBag(c, door - 66, s);
             Doorway(c, door, "LOCKER ROOM", Rgba.Hex(0x7A3A2E), s);
             WaterStand(c, door + 70, s);
             Shafts(c, windows, s);

@@ -373,6 +373,18 @@ namespace Ringside.Tests.Career
         }
 
         [Test]
+        public void EveryStepOfTheSchool_ShowsInTheGym_WhateverTheFounderIsCalled()
+        {
+            var steps = Enumerable.Range(0, 4).Select(i => new WalkKeepsakes { School = i, SchoolName = "Jo-Beth Quizvexwax Jr." }).ToList();
+            Assert.That(steps.Distinct().Count(), Is.EqualTo(4));
+            Assert.That(steps[3].Equals(new WalkKeepsakes { School = 3, SchoolName = "Somebody Else" }), Is.False);
+            var rooms = steps.Select(k => WalkScenery.Room(WalkPlace.Gym, 3, k).Pixels).ToList();
+            for (int i = 1; i < 4; i++) Assert.That(rooms[i].SequenceEqual(rooms[i - 1]), Is.False, "step " + i);
+            foreach (var name in new[] { null, "", "Éloïse Ångström 2", "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEF" })
+                Assert.DoesNotThrow(() => WalkScenery.Room(WalkPlace.Gym, 0, new WalkKeepsakes { School = 3, SchoolName = name }));
+        }
+
+        [Test]
         public void WhoeverTakesTheMoney_SaysSomethingBack()
         {
             var c = CareerManager.NewCareer(CareerTestUtil.Options(3));
