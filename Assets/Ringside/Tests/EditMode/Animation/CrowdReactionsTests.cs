@@ -6,6 +6,20 @@ namespace Ringside.Tests.Animation
     /// <summary>The pixel crowd's mood: pops cheer, near-falls hold hands up, ovations stand, and the painted frames differ per mood.</summary>
     public class CrowdReactionsTests
     {
+        /// <summary>The story's last fight: with the house lights down the canvas is dim, brightest under the lamp, and nothing off the ring is touched.</summary>
+        [Test]
+        public void InADarkHallTheMatIsDim_AndBrightestInTheMiddle()
+        {
+            var L = PixelArenaPainter.Paint(3, 7);
+            var shade = PixelArenaPainter.RingShade(L);
+            int At(int x, int y) => shade.Pixels[(y + Ringside.Balance.PixelArenaMarginY) * shade.Width + x + Ringside.Balance.PixelArenaMarginX].A;
+            int mid = (Ringside.Balance.PixelRingBackY + Ringside.Balance.PixelRingFrontY) / 2, cx = Ringside.Balance.PixelRingCenterX;
+            Assert.That(At(cx, mid), Is.InRange(70, 120));
+            Assert.That(At(cx + Ringside.Balance.PixelRingBackHalf - 12, mid), Is.GreaterThan(At(cx, mid) + 40));
+            for (int i = 0; i < shade.Pixels.Length; i++)
+                if (L.RingBack.Pixels[i].A == 0) Assert.That(shade.Pixels[i].A, Is.EqualTo(0));
+        }
+
         [Test]
         public void QuietCrowd_StaysCalm_ThenPopsCheerAndSettle()
         {
