@@ -10,7 +10,7 @@ namespace Ringside.Walk
         /// the poster taped to it, past the fence and the shed, to a bed sheet on the washing line with the ring's
         /// lamps behind it.
         /// </summary>
-        static void Yard(PixelCanvas c, WalkRoom room, Style s)
+        static void Yard(PixelCanvas c, WalkRoom room, Style s, WalkKeepsakes own)
         {
             var rng = new Random(47);
             int poster = 0, sheet = 0;
@@ -39,6 +39,7 @@ namespace Ringside.Walk
             BedSheet(c, sheet);
             Bulbs(c, House - 8, sheet - 96, 22, 26); Bulbs(c, House - 8, sheet - 96, 44, 18);
             YardSpill(c, sheet);
+            if (own.Entrance) EntranceLights(c, sheet);
         }
 
         static void Dusk(PixelCanvas c, int from, Random rng)

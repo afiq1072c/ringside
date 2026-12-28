@@ -6,7 +6,7 @@ namespace Ringside.Walk
     public static partial class WalkScenery
     {
         /// <summary>Brick hall with high windows: platform and rack, sparring mats, the training ring, the coach's corner, the door.</summary>
-        static void Gym(PixelCanvas c, WalkRoom room, Style s)
+        static void Gym(PixelCanvas c, WalkRoom room, Style s, WalkKeepsakes own)
         {
             var rng = new Random(11);
             int weights = 0, spar = 0, ropes = 0, coach = 0, door = 0;
@@ -37,16 +37,17 @@ namespace Ringside.Walk
             Poster(c, coach - 34, 62, Rgba.Hex(0x3A5468), s);
             if (!s.Home) Whiteboard(c, coach + 26, 74);
             Poster(c, door + 56, 70, Rgba.Hex(0x6A5A2E), s);
+            if (own.GymKit) Neon(c, ropes, 26, "NO DAYS OFF");
             if (!s.Shabby)
             {
-                Sign(c, ropes, 30, "TRAIN HARD", s.Fine ? s.Stripe.Shade(0.7f) : Rgba.Hex(0x3A2E3A), Paper);
+                if (!own.GymKit) Sign(c, ropes, 30, "TRAIN HARD", s.Fine ? s.Stripe.Shade(0.7f) : Rgba.Hex(0x3A2E3A), Paper);
                 Poster(c, door + 56, 116, Rgba.Hex(0x3A6A50), s);
             }
             foreach (int x in s.Fine ? new[] { 130, 204, 444, 752, 1022 } : new[] { 204, 444, 752 }) Pendant(c, x, 16, s);
 
             // ---- what stands on the floor, left to right
             Dumbbells(c, 8, s);
-            Rack(c, weights, s);
+            if (own.GymKit) PowerRack(c, weights); else Rack(c, weights, s);
             PlateTree(c, weights + 88, s);
             MedicineBalls(c, spar - 76, s);
             if (s.Home) HomeRing(c, ropes); else Ring(c, ropes, s);
