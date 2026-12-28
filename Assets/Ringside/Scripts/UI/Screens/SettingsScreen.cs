@@ -174,7 +174,7 @@ namespace Ringside.UI
             {
                 var pc = UiKit.Card(UiKit.PaperDim, 14);
                 pc.Add(UiKit.Section("Save folder"));
-                pc.Add(UiKit.Text(App.Saves.Directory, 14));
+                pc.Add(UiKit.Button("Open the folder", CrashReporter.OpenFolder, UiKit.Yellow, null, 18));
                 col.Add(pc);
             }
         }

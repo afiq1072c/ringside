@@ -20,7 +20,6 @@ namespace Ringside.UI
             root.Add(top);
 
             if (App.Saves == null) { root.Add(UiKit.Text("The save folder couldn't be opened.", 20, UiKit.Red, true)); return; }
-            root.Add(UiKit.Text("Saves live in " + App.Saves.Directory, 14, UiKit.PaperDim));
             var scroll = UiKit.Scroll();
             root.Add(scroll);
             var slots = App.Saves.ListSlots();

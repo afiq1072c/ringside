@@ -194,7 +194,7 @@ namespace Ringside.Career
         void SafetyNet(Random rng)
         {
             var p = _s.Player;
-            if (_s.Offers.Count > 0 || IsInjured || _s.Week - _s.LastSpotShowWeek < Balance.SpotShowGapWeeks) return;
+            if (p.Tier > Balance.SpotShowMaxPlayerTier || _s.Offers.Count > 0 || IsInjured || _s.Week - _s.LastSpotShowWeek < Balance.SpotShowGapWeeks) return;
             int tier = Math.Min(Balance.SafetyNetMaxTier, p.Tier + 1);
             var pds = PresetWrestlers.PromotionsAt(tier);
             var pd = pds[rng.Next(pds.Count)];
