@@ -85,8 +85,8 @@ namespace Ringside.Animation.Pixel
                 Older(s).At(0f, 82f, 254f, "idle");
                 var fan = s.Add(new PixelLook { Skin = Rgba.Hex(0xC89878), Hair = Rgba.Hex(0xC8C4BC), Trunks = Rgba.Hex(0x4E6A58), Boots = Rgba.Hex(0x3A3028), Head = PixelHead.ShortHair, Body = PixelBody.Standard });
                 fan.Outfit = PixelOutfit.Tracksuit; fan.At(0f, 306f, F, PixelCutsceneArt.ActHelpUp, true);
-                s.Front = (c, t) => { StoryArt.Note(c, 236, 112, 24, 32, Paper);
-                    c.FillPolygon(new[] { 248f, 255f, 248f, 241f }, new[] { 115f, 123f, 134f, 123f }, StoryArt.KiteRed); c.Line(242, 140, 251, 138, Rgba.Hex(0x3A3A58)); };
+                s.Front = (c, t) => { StoryArt.Note(c, 244, 126, 24, 32, Paper);
+                    c.FillPolygon(new[] { 256f, 263f, 256f, 249f }, new[] { 129f, 137f, 148f, 137f }, StoryArt.KiteRed); c.Line(249, 154, 257, 152, Rgba.Hex(0x3A3A58)); };
             },
             ["beat_back_row"] = (s, k) =>
             {
