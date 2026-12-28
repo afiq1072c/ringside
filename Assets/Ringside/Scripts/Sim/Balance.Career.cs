@@ -18,6 +18,8 @@ namespace Ringside
         public const int MaxTier = 3;
         /// <summary>Base stat of an NPC opponent per tier (before spread).</summary>
         public static readonly int[] OpponentStatBase = { 38, 50, 61, 72 };
+        /// <summary>Extra on every opponent at each level: below the top company two matches in three were won.</summary>
+        public static readonly int[] OpponentEdge = { 0, 10, 10, 0 };
         /// <summary>± stat spread per tier. Tier 0 is LAWLESS: chaos opponents, wild variance.</summary>
         public static readonly int[] OpponentStatSpread = { 16, 8, 7, 6 };
         /// <summary>Training soft cap per tier (tier-gated training).</summary>
@@ -228,6 +230,8 @@ namespace Ringside
         public const double InjuryLawlessMultiplier = 1.4;
         /// <summary>A new wrestler cannot be hurt in the first weeks.</summary>
         public const int InjuryFreeWeeks = 8;
+        /// <summary>After one injury the ring leaves you alone for this long, unless the body is worn out.</summary>
+        public const int InjuryGapWeeks = 20;
         public const int InjuryWeeksMin = 2;
         public const int InjuryWeeksMax = 5;
         public const int InjuryStatPenalty = 5;
