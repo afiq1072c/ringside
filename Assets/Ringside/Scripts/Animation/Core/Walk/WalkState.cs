@@ -119,8 +119,15 @@ namespace Ringside.Walk
                 spot.PersonId = p.Id;
                 spot.Alert = p.Alert;
                 _people.Add(p);
-                Stands.Add(spot.X + Beside);
+                Stands.Add(spot.X + (p.OnTheLeft ? -Beside : Beside));
             }
+        }
+
+        /// <summary>Turn toward the person of this spot (to the right when nobody is there).</summary>
+        public void Face(WalkSpot spot)
+        {
+            var p = string.IsNullOrEmpty(spot?.PersonId) ? null : _people.Find(x => x.Id == spot.PersonId);
+            Face(p == null || !p.OnTheLeft);
         }
 
         /// <summary>Turn on the spot, toward somebody.</summary>

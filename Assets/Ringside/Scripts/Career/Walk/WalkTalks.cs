@@ -34,7 +34,9 @@ namespace Ringside.Walk
                     p.Id = Sparring; p.Kind = WalkSpotKind.Sparring; p.Pose = "idle";
                     list.Add(p);
                 }
-                list.Add(Staff(Coach, "The coach", place, WalkSpotKind.Coach, SpotX(room, WalkSpotKind.Coach), PixelOutfit.Tracksuit, Archetype.Technician));
+                var coach = Staff(Coach, "The coach", place, WalkSpotKind.Coach, SpotX(room, WalkSpotKind.Coach), PixelOutfit.Tracksuit, Archetype.Technician);
+                coach.OnTheLeft = coach.FacesRight = c.SchoolLevel > 0; // out of the way of the students
+                list.Add(coach);
             }
             else if (place == WalkPlace.LockerRoom)
             {
@@ -399,7 +401,7 @@ namespace Ringside.Walk
                 t.Text = c.SchoolLevel <= 1 ? "Mind the dust. Two of them are in there already, and one of them can even fall. We have a school."
                     : c.SchoolLevel == 2 ? "Hear that? That is the sound of a ring being used wrong. Beautiful. Give me a year."
                     : "There it is, over the door. Long after your knees are gone, somebody will walk under that name and want to be you.";
-                t.Add(new WalkChoice { Label = "Go and look", Do = WalkDo.GoSee, X = SpotX(WalkRooms.Gym, WalkSpotKind.Coach) + 80, Detail = CareerManager.SchoolStepEffect(c.SchoolLevel) });
+                t.Add(new WalkChoice { Label = "Go and look", Do = WalkDo.GoSee, X = SpotX(WalkRooms.Gym, WalkSpotKind.Coach) + 165, Detail = CareerManager.SchoolStepEffect(c.SchoolLevel) });
             }
             else if (bought.Buys == Purchase.GymKit)
             {

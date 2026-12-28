@@ -29,7 +29,8 @@ namespace PixelPreview
             for (int step = 1; step <= 3; step++)
             {
                 var view = WalkScenery.Room(WalkPlace.Gym, 3, new WalkKeepsakes { GymKit = true, School = step, SchoolName = "Axel Esparza" }).Crop(560, 0, WalkRooms.ViewWidth, WalkRooms.Height);
-                view.Draw(man, 170 - man.OriginX, WalkRooms.FeetY - man.OriginY);
+                view.Draw(man, 110 - man.OriginX, WalkRooms.FeetY - 7 - man.OriginY);
+                view.Draw(man, (step == 2 ? 365 : 200) - (man.Width - 1 - man.OriginX), WalkRooms.FeetY - man.OriginY, true);
                 Png.Save(view, Path.Combine(outDir, $"school_{step}.png"));
             }
             foreach (WalkPlace place in Enum.GetValues(typeof(WalkPlace)))

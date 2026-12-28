@@ -316,7 +316,7 @@ namespace Ringside.UI
             {
                 // From the far side, or half in front of them: first walk to where you'd stand to talk.
                 if (Mathf.Abs(_state.X - spot.X) > 6f) { _state.WalkTo(spot.X); _clickSpot = spot; return; }
-                _state.Face(true);
+                _state.Face(spot);
             }
             var talk = IsShowNight ? WalkTalks.ShowNight(C, _night, spot.PersonId) : WalkTalks.For(C, spot);
             if (talk == null) return;

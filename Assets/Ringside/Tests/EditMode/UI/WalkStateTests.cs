@@ -296,6 +296,20 @@ namespace Ringside.Tests
         }
 
         [Test]
+        public void TheCoachStepsAside_ForTheSchool()
+        {
+            var s = new WalkState();
+            var coach = new WalkPerson { Id = "coach", Name = "The coach", Kind = WalkSpotKind.Coach, X = 760, OnTheLeft = true };
+            s.Enter(WalkRooms.Gym, new[] { coach }, 760);
+            Assert.That(s.Stands[0], Is.LessThanOrEqualTo(760 - 84));
+            Assert.That(s.Near.Kind, Is.EqualTo(WalkSpotKind.Coach));
+            s.Face(s.Near);
+            Assert.That(s.FacingRight, Is.False);
+            // At the ropes and at the sparring mat there is still room for everybody.
+            Assert.That(s.Stands[0] - 590, Is.GreaterThanOrEqualTo(64));
+        }
+
+        [Test]
         public void PeopleInTheLockerRoom_HaveRoomBetweenThem()
         {
             var r = WalkRooms.LockerRoom;
