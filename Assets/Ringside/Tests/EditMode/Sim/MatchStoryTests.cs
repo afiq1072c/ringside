@@ -208,7 +208,7 @@ namespace Ringside.Tests.Sim
                 var next = new TemplateComposer(i) { History = heard, RemembersAll = true, Opened = 0 };
                 next.Register("k", "one", "two", "three"); next.Reserve("k", "four", "five", "six");
                 string line = next.Compose("k");
-                Assert.That(line, Is.AnyOf("one", "two", "three"), "the reserve is closed");
+                Assert.That(line, Is.EqualTo("one").Or.EqualTo("two").Or.EqualTo("three"), "the reserve is closed");
                 Assert.That(heard.Count, Is.EqualTo(heard.Distinct().Count()));
             }
             Assert.That(heard.Count, Is.EqualTo(3));
