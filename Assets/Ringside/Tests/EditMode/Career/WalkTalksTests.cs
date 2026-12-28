@@ -229,7 +229,7 @@ namespace Ringside.Tests.Career
             var talk = WalkTalks.For(c, weights);
             Assert.That(talk.Choices.Where(x => x.Do == WalkDo.Act).All(x => !x.Enabled && x.Detail.StartsWith("Injured")), Is.True);
             var bench = WalkTalks.For(c, WalkRooms.LockerRoom.Spots.Find(s => s.Kind == WalkSpotKind.Bench));
-            Assert.That(bench.Choices.Select(x => x.Label), Is.EqualTo(new[] { "Rest", "Rehab", "Get up" }));
+            Assert.That(bench.Choices.Select(x => x.Label), Is.EqualTo(c.NeedsRehab ? new[] { "Rest", "Rehab", "Get up" } : new[] { "Rest", "Get up" }));
         }
 
         // ------------------------------------------------------------------ the whole hub, on foot
@@ -428,7 +428,8 @@ namespace Ringside.Tests.Career
                     bool real = c.Offers.Any(o => !o.IsSafetyNet), asked = c.Events.Count > 0;
                     if (!real && !asked) Assert.That(WalkTalks.RoomAlert(c, WalkPlace.Office), Is.False, "no mark for the side job");
                     if (real) Assert.That(WalkTalks.RoomAlert(c, WalkPlace.Office), Is.True);
-                    if (c.Offers.Any(o => o.IsSafetyNet)) jobs++;
+                    if (c.Offers.Any(o => o.IsSafetyNet)) { jobs++; Assert.That(c.Player.Tier, Is.LessThanOrEqualTo(Balance.SpotShowMaxPlayerTier)); }
+                    Assert.That(c.GetAvailableActions().Any(a => a.Type == CareerActionType.Rehab), Is.EqualTo(c.NeedsRehab), "rehab is for the hurt");
                     if (card == null) continue;
                     cards++;
                     if (!real && !asked && card.OpponentName.Length > 0)

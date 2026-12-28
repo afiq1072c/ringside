@@ -114,7 +114,7 @@ namespace Ringside.UI
         {
             if (p.Injury.WeeksRemaining > 0) return ("HURT: " + (string.IsNullOrEmpty(p.Injury.Description) ? "injured" : p.Injury.Description) + ", " + p.Injury.WeeksRemaining + " wk out", UiKit.Red);
             if (p.Injury.StatPenalty > 0) return ("Playing hurt: -" + p.Injury.StatPenalty + " to stats until rehab", UiKit.Orange);
-            if (p.Wear >= Balance.UiWearDanger) return ("Running on fumes: wear " + p.Wear + ". Rest or rehab.", UiKit.Red);
+            if (p.Wear >= Balance.UiWearDanger) return ("Running on fumes: wear " + p.Wear + ". Rest.", UiKit.Red);
             if (p.Wear >= Balance.UiWearWarn) return ("Worn down: wear " + p.Wear, UiKit.Orange);
             if (p.Confidence < Balance.UiConfidenceLow) return ("Shaken: confidence " + p.Confidence, UiKit.Orange);
             if (p.Age >= Balance.AgeDeclineFastStart) return ("Healthy, but the clock is loud (age " + p.Age + ")", UiKit.Orange);

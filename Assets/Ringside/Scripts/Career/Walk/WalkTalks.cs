@@ -321,6 +321,7 @@ namespace Ringside.Walk
             foreach (var kind in new[] { CareerActionType.Rest, CareerActionType.Rehab })
             {
                 bool rest = kind == CareerActionType.Rest;
+                if (!rest && !c.NeedsRehab) continue;
                 var a = actions.Find(x => x.Type == kind);
                 int after = Math.Max(0, p.Wear - (rest ? Balance.RestWearRecovery + (c.Owns(Purchase.IceBath) ? Balance.IceBathRestBonus : 0) : Balance.RehabWearRecovery));
                 t.Add(Act(c, rest ? "Rest" : "Rehab", (a?.Description ?? "Not right now.") + " Wear " + p.Wear + " -> " + after + ".",

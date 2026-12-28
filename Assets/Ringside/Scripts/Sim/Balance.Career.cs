@@ -84,7 +84,6 @@ namespace Ringside
         public const int SkipTimeDefaultWeeks = 4;
         /// <summary>Quick-week policy: rest when wear is at or above this.</summary>
         public const int QuickWeekRestWear = 60;
-        public const int QuickWeekRehabWear = 80;
         /// <summary>Non-fall choice events expire (safe option applied) after this many weeks.</summary>
         public const int EventExpiryWeeks = 2;
         public const int MaxPendingEvents = 4;
@@ -204,6 +203,8 @@ namespace Ringside
         public const double ProveItOfferRate = 0.14;
         public const double LegendReturnsOfferRate = 0.06;
         public const int SafetyNetMaxTier = 1;
+        /// <summary>The top two levels don't send their people to an indie hall for pocket money.</summary>
+        public const int SpotShowMaxPlayerTier = 1;
         /// <summary>The spot show is a side job, not a second career: at most one every so many weeks.</summary>
         public const int SpotShowGapWeeks = 4;
         /// <summary>Short of this many training weeks' fees, the spot show pays double.</summary>

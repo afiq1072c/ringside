@@ -168,6 +168,9 @@ namespace Ringside.Career
         public IReadOnlyList<Offer> Offers => _s.Offers;
         public IReadOnlyList<CareerEvent> Events => _s.Events;
         public bool IsInjured => _s.Player.Injury.WeeksRemaining > 0;
+
+        /// <summary>Rehab is for the hurt. Offered to everybody it was simply a better rest, for free.</summary>
+        public bool NeedsRehab => IsInjured || _s.Player.Injury.StatPenalty > 0;
         /// <summary>Comeback-is-a-different-game content is unlocked (second climb onward).</summary>
         public bool ComebackUnlocked => _s.Player.FallsThisWrestler >= 1;
         public bool VeteransResolve => _s.IsComebackClimb;
@@ -258,8 +261,8 @@ namespace Ringside.Career
             if (!IsInjured)
                 foreach (StatType st in Enum.GetValues(typeof(StatType)))
                     l.Add(new CareerAction { Type = CareerActionType.Train, Stat = st, Label = "Train " + st, Description = p.Stat(st) + " (cap " + TrainCap(_s, st) + ")" });
-            l.Add(new CareerAction { Type = CareerActionType.Rest, Label = "Rest", Description = "Recover wear, no match this week." });
-            l.Add(new CareerAction { Type = CareerActionType.Rehab, Label = "Rehab", Description = "Heal injuries faster, clears injury stat penalty." });
+            l.Add(new CareerAction { Type = CareerActionType.Rest, Label = "Rest", Description = "Recover wear and some confidence, no match this week." });
+            if (NeedsRehab) l.Add(new CareerAction { Type = CareerActionType.Rehab, Label = "Rehab", Description = "Heal injuries faster, clears injury stat penalty." });
             l.Add(new CareerAction { Type = CareerActionType.Presence, Label = "Presence", Description = "Promo work: a little Charisma and popularity." });
             foreach (var e in _s.Events)
                 for (int i = 0; i < e.Options.Count; i++)
@@ -544,7 +547,7 @@ namespace Ringside.Career
             // A new deal from your own company is not left to lapse while you rest.
             var lapsing = _s.Offers.Find(o => o.IsReSign && o.ExpiresWeek <= _s.Week + 1 && OfferScore(o) > 0);
             if (lapsing != null) return CareerAction.Accept(lapsing.Id);
-            if (IsInjured || p.Injury.StatPenalty > 0 || p.Wear >= Balance.QuickWeekRehabWear) return CareerAction.Rehab();
+            if (NeedsRehab) return CareerAction.Rehab();
             if (p.Wear >= Balance.QuickWeekRestWear) return CareerAction.Rest();
             var best = BestOffer();
             if (best != null) return CareerAction.Accept(best.Id);
