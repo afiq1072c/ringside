@@ -26,5 +26,8 @@ namespace Ringside.Quality
         public double Stars;         // raw, clamped 1..5
         public double DisplayStars;  // rounded to nearest 0.5
         public string Notes = "";    // human-readable reasons (callback, squash, etc.) for tuning logs
+        // What happened, so the sentence after the match says nothing that did not.
+        public int Tier, NearFalls;
+        public bool FinisherEnding, SurpriseEnding, NobodyPinnedEnding;
     }
 }
