@@ -164,7 +164,7 @@ namespace Ringside.UI
             nc.Add(UiKit.KeyValue("Prestige", p.Prestige.ToString("0.0")));
             nc.Add(UiKit.KeyValue("Legacy", p.Legacy.ToString()));
             nc.Add(UiKit.KeyValue("Record", UiFormat.Record(p.Wins, p.Losses) + " (" + p.Matches + " matches)"));
-            nc.Add(UiKit.KeyValue("Streak", p.WinStreak > 0 ? p.WinStreak + " wins" : p.LosingStreak > 0 ? p.LosingStreak + " losses" : "-"));
+            nc.Add(UiKit.KeyValue("Streak", p.WinStreak > 0 ? UiFormat.Count(p.WinStreak, "win", "wins") : p.LosingStreak > 0 ? UiFormat.Count(p.LosingStreak, "loss", "losses") : "-"));
             nc.Add(UiKit.KeyValue("Titles won", p.TitlesWon.ToString()));
             nc.Add(UiKit.KeyValue("Best match", p.BestStars > 0 ? UiKit.Stars(p.BestStars) : "-"));
             nc.Add(UiKit.KeyValue("Falls", p.FallsThisWrestler.ToString()));
@@ -273,7 +273,7 @@ namespace Ringside.UI
                 return c;
             }
             c.Add(UiKit.Section("Road to " + UiFormat.TierLabel(tp.NextTier)));
-            const float fullWidth = 640f;
+            const float fullWidth = 540f; // fits half a page
             float req = Mathf.Max(1, tp.PopularityRequired);
             float firstReq = Mathf.Max(req, tp.PopularityRequiredFirstClimb);
             float width = fullWidth * (req / firstReq); // second climb: the bar itself is SHORTER

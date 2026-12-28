@@ -621,7 +621,7 @@ namespace Ringside.Career
         /// <summary>"the Cup", but never "the The Circuit Invitational".</summary>
         static string The(string name) => name.StartsWith("The ", StringComparison.Ordinal) ? name : "the " + name;
 
-        static string StarText(double stars) => stars.ToString("0.0") + "★";
+        static string StarText(double stars) => MatchQualityScorer.RoundToHalf(stars).ToString("0.0") + "★"; // as on the match card
 
         void WearAndInjury(PendingMatch pm)
         {

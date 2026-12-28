@@ -300,20 +300,13 @@ namespace Ringside.UI
                 if (i == Rooms.Length - 1) b.style.marginRight = 0;
                 if (!WalkTalks.RoomAlert(C, place) && !(place == WalkPlace.LockerRoom && App.StoryNews)) continue;
                 var mark = Small("!", 15, UiKit.Ink, true);
-                mark.style.position = Position.Absolute; mark.style.right = 2; mark.style.top = -14;
+                mark.style.position = Position.Absolute; mark.style.right = 2; mark.style.top = -20;
                 mark.style.backgroundColor = UiKit.Yellow;
                 UiKit.Border(mark, 2, UiKit.Ink);
                 UiKit.Radius(mark, 10);
                 mark.style.paddingLeft = mark.style.paddingRight = 6;
                 cell.Add(mark);
             }
-        }
-
-        /// <summary>How high the prompt may sit: under the plates at the top left where it would cover them.</summary>
-        float PromptTop(float x)
-        {
-            var c = _column.layout;
-            return float.IsNaN(c.yMax) || x > c.xMax + 6f ? 8f : c.yMax + 6f;
         }
 
         /// <summary>The one thing from the week worth telling, for a few seconds.</summary>
@@ -374,6 +367,7 @@ namespace Ringside.UI
         /// <summary>Over the wrestler's head, gliding after them.</summary>
         void PlacePrompt(float dt)
         {
+            Show(_travel, !App.Router.HasModal && !IsShowNight); // a talk box takes the bottom of the screen
             var near = _state.Near;
             if (near == null || _gone || _act != null || Blocked) { HidePrompt(); return; }
             _prompt.style.display = DisplayStyle.Flex;
@@ -381,9 +375,12 @@ namespace Ringside.UI
             var at = ToPanel(_state.X, WalkRooms.FeetY - OverHead);
             float width = _prompt.layout.width;
             if (float.IsNaN(width)) width = 0f;
-            float x = Mathf.Clamp(at.x - width * 0.5f, 8f, Mathf.Max(8f, _picture.layout.width - width - 8f));
+            // Beside the plates at the top left, never on them or on the wrestler's face.
+            var plates = _column.layout;
+            float min = !float.IsNaN(plates.xMax) && at.y < plates.yMax + 6f ? plates.xMax + 8f : 8f;
+            float x = Mathf.Max(min, Mathf.Clamp(at.x - width * 0.5f, 8f, Mathf.Max(8f, _picture.layout.width - width - 8f)));
             _promptX = float.IsNaN(_promptX) || Motion.Reduced ? x : Mathf.Lerp(_promptX, x, 1f - Mathf.Exp(-18f * dt));
-            Motion.SetTranslate(_prompt, _promptX, Mathf.Max(PromptTop(_promptX), at.y));
+            Motion.SetTranslate(_prompt, _promptX, Mathf.Max(8f, at.y));
         }
 
         // ------------------------------------------------------------------ effects

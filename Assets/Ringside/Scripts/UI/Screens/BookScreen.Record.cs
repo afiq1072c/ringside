@@ -46,7 +46,7 @@ namespace Ringside.UI
                 if (perTier[t, 0] + perTier[t, 1] > 0)
                     tr.Add(UiKit.Chip(UiFormat.TierName(t) + ": " + UiFormat.Record(perTier[t, 0], perTier[t, 1]), UiFormat.TierColor(t)));
             rc.Add(tr);
-            rc.Add(UiKit.Text("Streak: " + (p.WinStreak > 0 ? p.WinStreak + " wins" : p.LosingStreak > 0 ? p.LosingStreak + " losses" : "none") +
+            rc.Add(UiKit.Text("Streak: " + (p.WinStreak > 0 ? UiFormat.Count(p.WinStreak, "win", "wins") : p.LosingStreak > 0 ? UiFormat.Count(p.LosingStreak, "loss", "losses") : "none") +
                               " · legacy " + p.Legacy + " · prestige " + p.Prestige.ToString("0.0"), 14, UiKit.Muted));
             page.Add(rc);
 

@@ -131,6 +131,10 @@ namespace Ringside.UI
                 case "e": key = Key.E; return true;
                 case "1": key = Key.Digit1; return true;
                 case "2": key = Key.Digit2; return true;
+                case "3": key = Key.Digit3; return true;
+                case "q": key = Key.Q; return true;
+                case "w": key = Key.W; return true;
+                case "s": key = Key.S; return true;
                 default: key = Key.None; return false;
             }
         }

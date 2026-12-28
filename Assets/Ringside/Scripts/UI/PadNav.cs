@@ -26,6 +26,8 @@ namespace Ringside.UI
 
         GameRoot _app;
         Label _hints;
+        VisualElement _raised;
+        const float HintStrip = 24f;
         int _dirX, _dirY;
         float _nextRepeat;
         // Where the highlight was, so a card that rebuilds itself (a volume button) doesn't lose the player's place.
@@ -242,6 +244,13 @@ namespace Ringside.UI
                     case Place.Match: text = pad ? "A  skip entrance    LB / RB  speed    Y  skip to result    START  pause" : ""; break;
                 }
             if (_hints.text != text) _hints.text = text;
+            // A page moves up a little so the strip never lies on its buttons. The title is a picture to the edge.
+            var page = _app.Router.Current;
+            if (page?.Root != null && page.Root != _raised && place == Place.Page && text.Length > 0 && !(page is TitleScreen))
+            {
+                _raised = page.Root;
+                _raised.style.bottom = HintStrip;
+            }
             var show = text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             if (_hints.style.display != show) _hints.style.display = show;
         }

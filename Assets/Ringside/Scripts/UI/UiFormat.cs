@@ -105,6 +105,7 @@ namespace Ringside.UI
         public static string Record(int w, int l) => w + "–" + l;
 
         public static string Week(int w) => "Week " + w;
+        public static string Count(int n, string one, string many) => n + " " + (n == 1 ? one : many);
 
         public static string MilestoneTitle(MilestoneType t) => MilestoneTracker.Label(t);
 

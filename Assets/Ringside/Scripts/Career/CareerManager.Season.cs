@@ -29,7 +29,8 @@ namespace Ringside.Career
 
         public int SeasonWeeksLeft => Math.Max(0, Season.EndWeek - _s.Week);
 
-        void StartSeason()
+        /// <param name="titleJustWon">The last season asked for a title win and got it: ask for something else now.</param>
+        void StartSeason(bool titleJustWon = false)
         {
             var g = Season;
             var p = _s.Player;
@@ -41,7 +42,7 @@ namespace Ringside.Career
             g.StartPopularity = p.TierPopularity[p.Tier];
             g.EndWeek = _s.Week + Balance.SeasonWeeks;
             if (_s.YoungLion.Active) { g.Kind = "dojo"; g.Target = 1; g.EndWeek = _s.Week + Balance.YoungLionMaxWeeks; }
-            else if (!string.IsNullOrEmpty(_s.CurrentTitleId) || IsContender()) { g.Kind = "title"; g.Target = 1; }
+            else if (!titleJustWon && (!string.IsNullOrEmpty(_s.CurrentTitleId) || IsContender())) { g.Kind = "title"; g.Target = 1; }
             else
             {
                 switch (g.Number % 3)
@@ -81,7 +82,7 @@ namespace Ringside.Career
                 p.Money += Balance.TierPay[p.Tier] * Balance.SeasonRewardPayWeeks;
                 AddPopularity(Balance.SeasonRewardPopularity);
                 Log("SEASON_MET", "Season " + g.Number + " goal met: " + SeasonTask() + ".");
-                StartSeason();
+                StartSeason(g.Kind == "title");
             }
             else if (_s.Week + 1 >= g.EndWeek)
             {

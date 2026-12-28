@@ -180,8 +180,9 @@ namespace Ringside.Walk
                 var o = e.Options[i];
                 string full = Clean(o.Label), label = full;
                 if (label.Length > MaxLabel && subject != null) label = label.Replace(subject.Name, Short(subject.Name));
+                bool cut = label.Length > MaxLabel;
                 label = Clip(label, MaxLabel);
-                string detail = label == full ? o.ConsequencePreview : full + ". " + o.ConsequencePreview;
+                string detail = !cut ? o.ConsequencePreview : full + ". " + o.ConsequencePreview;
                 ask.Add(Act(c, label, detail, CareerAction.Resolve(e.Id, i)));
             }
             ask.Add(onward);

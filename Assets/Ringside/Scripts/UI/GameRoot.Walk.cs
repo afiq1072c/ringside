@@ -14,12 +14,14 @@ namespace Ringside.UI
     public sealed partial class GameRoot
     {
         WalkPlace _walkPlace = WalkPlace.LockerRoom;
-        int? _walkX;
+        int? _walkX = HomeX;
+        /// <summary>Between the player's own locker and the bench, with nothing in reach: a key still held down must not open the door to the gym.</summary>
+        const int HomeX = 270;
 
         void ForgetWalk()
         {
             _walkPlace = WalkPlace.LockerRoom;
-            _walkX = null;
+            _walkX = HomeX;
         }
 
         /// <summary>The only way home: the room the player was last in, where they stood.</summary>
@@ -47,7 +49,7 @@ namespace Ringside.UI
         {
             if (!(Router.Current is WalkScreen w)) return;
             _walkPlace = w.IsShowNight ? WalkPlace.LockerRoom : w.Place;
-            _walkX = w.IsShowNight ? (int?)null : w.X;
+            _walkX = w.IsShowNight ? HomeX : w.X;
         }
 
         /// <summary>The week is over and all its cards are closed: pick up walking where it stopped.</summary>
