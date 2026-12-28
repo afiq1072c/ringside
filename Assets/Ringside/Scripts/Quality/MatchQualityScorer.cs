@@ -208,7 +208,7 @@ namespace Ringside.Quality
             if (log.WinnerTrailedBeforeFinish(Balance.FinishComebackLookback))
             { v += Balance.FinishComebackBonus; notes.Add($"comeback finish +{Balance.FinishComebackBonus:0.0}"); }
 
-            if (log.CallbackFinisher) { v += Balance.FinishCallbackBonus; notes.Add($"callback finisher +{Balance.FinishCallbackBonus:0.0}"); }
+            if (log.CallbackFinisher && !log.NoFall) { v += Balance.FinishCallbackBonus; notes.Add($"callback finisher +{Balance.FinishCallbackBonus:0.0}"); }
 
             if (log.NearFallsBeforeFinish == 0 && !log.NoFall) { v -= Balance.FinishSquashPenalty; notes.Add($"squash -{Balance.FinishSquashPenalty:0.0}"); }
             return Clamp(v, 0, Balance.FinishPayoffMax);

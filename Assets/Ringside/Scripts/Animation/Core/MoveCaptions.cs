@@ -52,7 +52,7 @@ namespace Ringside.Animation
             return text;
         }
 
-        static readonly string[] Plural = { "CORNER CHOPS", "HEADSCISSORS" };
+        static readonly string[] Plural = { "CORNER CHOPS", "CORNER PUNCHES", "HEADSCISSORS" };
 
         /// <summary>The label as words for the booth: "a body slam", "an Irish whip", "a DDT", "corner chops"; null when it has no label.</summary>
         public static string Words(string sequence)
