@@ -23,6 +23,7 @@ namespace Ringside.Animation
         public static PixelWrestlerView Build(Transform parent, PixelLook look) => new PixelWrestlerView();
         public void SetSortingBase(int order) => SortingBase = order;
         public void SetBlood(int level) { }
+        public void Wear(PixelLook look) { }
         public void FlashWhite(int frames) { }
         public void FrameTick() { }
         public void SetVisible(bool visible) => Visible = visible;
