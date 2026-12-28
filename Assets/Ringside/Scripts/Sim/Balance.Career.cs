@@ -226,6 +226,8 @@ namespace Ringside
         public const double InjuryPerWear = 0.0006;
         /// <summary>Tier 0 lawless: more injuries.</summary>
         public const double InjuryLawlessMultiplier = 1.4;
+        /// <summary>A new wrestler cannot be hurt in the first weeks.</summary>
+        public const int InjuryFreeWeeks = 8;
         public const int InjuryWeeksMin = 2;
         public const int InjuryWeeksMax = 5;
         public const int InjuryStatPenalty = 5;
