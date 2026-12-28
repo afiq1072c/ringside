@@ -627,6 +627,8 @@ namespace Ringside.Career
         public List<TitleReign> TitleReigns = new List<TitleReign>();
         public string CurrentTitleId = "";
         public string CurrentTagTitleId = "";
+        /// <summary>The belt still to be defended once before leaving for a bigger company.</summary>
+        public string FarewellTitleId = "";
         public int LastTitleShotWeek = -1000;
         public int LastTagTitleShotWeek = -1000;
         public MarkedManState MarkedMan = new MarkedManState();
