@@ -174,7 +174,7 @@ namespace Ringside.Sim
             bool endersOnly = _exOpen && _exLink >= Balance.SeqMaxLinks;
             var list = SequenceCatalog.From(_pos);
             int ai = ArchIndex(_w[atk]);
-            double total = 0;
+            double total = 0, fresh = 0;
             var w = new double[list.Count];
             for (int i = 0; i < list.Count; i++)
             {
@@ -191,8 +191,9 @@ namespace Ringside.Sim
                 double x = l.W[ai] * SetUpMultiplier(mv, KindMultiplier(mix, mv, hopeSpot)) * Freshness(atk, mv) * ChoiceWeight(atk, team, mv) * StyleLean(atk, mv);
                 if (mv.IsBig) x *= mix.Big;
                 if (_debt > Balance.DebtRestHoldTrigger && mv.Kind == MoveKind.RestHold) x *= Balance.DebtRestHoldWeightMultiplier;
-                w[i] = x; total += x;
+                w[i] = x; total += x; fresh += x / UsedUp(atk, mv);
             }
+            if (opener && total > 0 && total < fresh * Balance.WornOutShare && Roll() >= total / (fresh * Balance.WornOutShare)) return null; // he has opened with them all: a move of its own instead
             if (total <= 0)
             {
                 if (!opener) { _pos = RingPosition.Neutral; _posCtrl = -1; _exOpen = false; }
@@ -223,14 +224,26 @@ namespace Ringside.Sim
         void RememberMove(int slot, string move)
         {
             _lastMoveBy[slot] = move;
+            _usedBy[slot].TryGetValue(move, out int used);
+            _usedBy[slot][move] = used + 1;
             _recentMoves[_recentAt] = move; _recentAt = (_recentAt + 1) % _recentMoves.Length;
         }
 
         /// <summary>Weight scale that keeps a man from doing the same thing over and over.</summary>
         double Freshness(int slot, MoveDef mv)
         {
-            if (_lastMoveBy[slot] == mv.Name) return Balance.RepeatOwnMoveWeight;
-            return Array.IndexOf(_recentMoves, mv.Name) >= 0 ? Balance.RepeatRecentMoveWeight : 1.0;
+            double used = UsedUp(slot, mv);
+            if (_lastMoveBy[slot] == mv.Name) return used * Balance.RepeatOwnMoveWeight;
+            return used * (Array.IndexOf(_recentMoves, mv.Name) >= 0 ? Balance.RepeatRecentMoveWeight : 1.0);
+        }
+
+        readonly Dictionary<string, int>[] _usedBy = { new Dictionary<string, int>(), new Dictionary<string, int>(), new Dictionary<string, int>(), new Dictionary<string, int>() };
+
+        /// <summary>Every time he has done a move in this match makes the next one less likely.</summary>
+        double UsedUp(int slot, MoveDef mv)
+        {
+            if (!_usedBy[slot].TryGetValue(mv.Name, out int n)) return 1.0;
+            return Math.Max(Balance.RepeatMatchFloor, Math.Pow(Balance.RepeatMatchWeight, n));
         }
 
         // ------------------------------------------------------------------ counters
@@ -252,7 +265,7 @@ namespace Ringside.Sim
             if (rows.Count == 0) return null;
             int ai = ArchIndex(_w[counterer]);
             bool strikeOnly = StrikeOnly(TeamOf(counterer));
-            double total = 0;
+            double total = 0, fresh = 0;
             var w = new double[rows.Count];
             for (int i = 0; i < rows.Count; i++)
             {
@@ -260,10 +273,11 @@ namespace Ringside.Sim
                 if (c.MinBeat > _beat || (chain && !c.Chain)) continue;
                 if (!chain && _beat == MatchBeat.FeelingOut && c.Counter.IsBig) continue;
                 if (strikeOnly && c.Counter.Kind != MoveKind.Strike) continue;
-                w[i] = c.W[ai] * StyleLean(counterer, c.Counter); total += w[i];
+                double x = c.W[ai] * StyleLean(counterer, c.Counter);
+                fresh += x; w[i] = x * UsedUp(counterer, c.Counter); total += w[i];
             }
             if (total <= 0) return null;
-            double r = Roll() * total;
+            double r = Roll() * Math.Max(total, fresh * Balance.WornOutShare); // he has used them all: a plain block instead
             for (int i = 0; i < rows.Count; i++) { r -= w[i]; if (r <= 0 && w[i] > 0) return rows[i]; }
             return null;
         }

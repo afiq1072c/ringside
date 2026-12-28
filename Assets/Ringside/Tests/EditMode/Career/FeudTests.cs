@@ -102,6 +102,8 @@ namespace Ringside.Tests.Career
             var next = PresetWrestlers.PromotionsAt(cm.Save.Player.Tier + 1)[0];
             cm.Save.Player.Tier = next.Tier;
             cm.Save.HomePromotionId = next.Id;
+            // a deal with the new company, or an old one that ends this week sends the player down again
+            cm.Save.Contract = new Contract { Active = true, PromotionId = next.Id, Tier = next.Tier, WeeksTotal = 30, WeeksRemaining = 30, StartWeek = cm.Week };
             Advance(cm);
             Assert.That(cm.Save.World.Npc(foe).PromotionId, Is.EqualTo(cm.Save.HomePromotionId));
             Assert.That(CareerTestUtil.HasLog(cm, "FEUD", "goes cold"), Is.False);

@@ -46,6 +46,12 @@ namespace Ringside.Career
                 new StoryNote(Kid, "You're out of the chair before I land. How do you always know?"),
                 new StoryNote(Me, "Fifteen years I kept away from rings. Now I know every field in the county."),
                 new StoryNote(Me, "{player} asked who taught Theo to dive. Nobody did. That was the trouble."),
+                new StoryNote(Kid, "Same field, same goat. I think the goat is a fan."),
+                new StoryNote(Me, "Mended the van with a bootlace. Theo would have used the good tape."),
+                new StoryNote(Kid, "Nobody rang again. That's all right. I wasn't waiting."),
+                new StoryNote(Me, "{player} was waiting. I put the kettle on."),
+                new StoryNote(Me, "Theo was in the back yards for two years. I never told {player} that. I should."),
+                new StoryNote(Kid, "Two years? Then I'm early."),
             },
             [StoryChapter.GoodSuit] = new[]
             {
