@@ -18,8 +18,6 @@ namespace Ringside
         public const float UiShortToastSeconds = 2.5f;
         /// <summary>News items shown on the World screen.</summary>
         public const int UiNewsFeedCount = 14;
-        /// <summary>Career-log lines shown in the hub's "this week" feed.</summary>
-        public const int UiWeekFeedLines = 10;
         /// <summary>Career History timeline rows per page.</summary>
         public const int UiHistoryPageSize = 40;
         /// <summary>Skip Time choices offered in the hub (weeks).</summary>
@@ -43,7 +41,6 @@ namespace Ringside
         public const float UiWheelScroll = 60f;
         /// <summary>Manager UI reference resolution: smaller = everything larger on screen.</summary>
         public const int UiReferenceWidth = 1366, UiReferenceHeight = 768;
-        public const int UiHubTopBarMinHeight = 92;
         /// <summary>Frame cap (vsync on as well).</summary>
         public const int UiTargetFrameRate = 60;
 
@@ -112,9 +109,6 @@ namespace Ringside
         /// <summary>Title screen: still drift period (s, one there-and-back), darkening alpha over it.</summary>
         public const float UiTitleStillDriftSeconds = 46f, UiTitleStillDim = 0.22f;
 
-        /// <summary>Training: flash card length (ms), fade in/out (ms), strip height (% of screen); Training tab header height (px).</summary>
-        public const float UiTrainFlashMs = 1200f, UiTrainFlashFadeInMs = 160f, UiTrainFlashFadeOutMs = 320f, UiTrainFlashHeightPct = 40f;
-        public const float UiTrainHeaderHeight = 216f;
 
         /// <summary>Celebration / tier intro backdrop: pan length (s) and darkening alpha.</summary>
         public const float UiCelebrateStillPanSeconds = 16f, UiCelebrateStillDim = 0.55f, UiTierIntroStillDim = 0.45f;
