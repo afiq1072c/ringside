@@ -46,7 +46,7 @@ namespace Ringside.Animation
             PixelCanvas Canvas(string spriteName)
             {
                 if (!_canvases.TryGetValue(spriteName, out var c))
-                    _canvases[spriteName] = c = PixelWrestlerPainter.Paint(_look, spriteName);
+                    using (Ringside.Presentation.Hitch.Time("sprite " + spriteName)) _canvases[spriteName] = c = PixelWrestlerPainter.Paint(_look, spriteName);
                 return c;
             }
 

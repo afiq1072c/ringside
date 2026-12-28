@@ -18,6 +18,7 @@ namespace Ringside.Presentation
         static Sprite[] FramesFor(PixelFxKind k)
         {
             if (_frames.TryGetValue(k, out var f) && f[0] != null) return f;
+            using var timed = Hitch.Time("effect " + k);
             var canv = PixelFxPainter.Frames(k);
             f = new Sprite[canv.Length];
             for (int i = 0; i < canv.Length; i++) f[i] = PixelSprites.ToSprite(canv[i], k + "" + i, new Vector2(0.5f, 0.5f));
