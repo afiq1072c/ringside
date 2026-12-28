@@ -381,7 +381,10 @@ namespace Ringside.Career
             _ctx = new WeekContext { Action = a, Week = _s.Week };
             var arng = CareerRng.For(_s.Seed, _s.Week, CareerRng.StreamAction);
 
-            ApplyAction(a, arng);
+            // A promo lands after the card is made: what it does to the crowd never changes tonight's match, so the
+            // card shown before the week (CardThisWeek) holds.
+            bool promo = a.Type == CareerActionType.Presence;
+            if (!promo) ApplyAction(a, arng);
             _ctx.CanWrestle = CanWrestleThisWeek(a);
 
             // World ticks on the same clock as the player.
@@ -395,6 +398,7 @@ namespace Ringside.Career
             HandleWorldOutput(_ctx.World);
 
             var pm = PlanMatch();
+            if (promo) ApplyAction(a, arng);
             if (pm != null)
             {
                 pm.IsQuick = _quick;
@@ -650,7 +654,10 @@ namespace Ringside.Career
         {
             var p = _s.Player;
             p.Charisma = Math.Min(Math.Max(p.Charisma, Balance.ArchetypeCap(p.Tier, (int)p.Archetype, (int)StatType.Charisma)), p.Charisma + Balance.PresenceCharismaGain);
-            AddPopularity(Balance.PresencePopularityGain + rng.Next(Balance.PresencePopularityRng + 1));
+            int heard = Balance.PresencePopularityGain + rng.Next(Balance.PresencePopularityRng + 1);
+            if (_s.Week - _s.LastPromoWeek < Balance.PromoFreshWeeks) heard = (int)Math.Round(heard * Balance.PromoStaleShare);
+            _s.LastPromoWeek = _s.Week;
+            AddPopularity(heard);
             // Promo callout: heat on the hottest rivalry.
             RivalryRecord hot = null;
             foreach (var r in _s.Rivalries) if (!r.GrudgeAvailable && r.Meter > 0 && r.Meter < Balance.RivalryMax && (hot == null || r.Meter > hot.Meter)) hot = r;
