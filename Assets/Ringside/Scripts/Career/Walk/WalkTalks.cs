@@ -97,6 +97,8 @@ namespace Ringside.Walk
             if (s.Feud != null && s.Feud.Active) Add(s.Feud.OpponentId);
             if (s.Partner.Active) Add(s.Partner.NpcId);
             if (!c.RivalWentHome) Add(s.Rival.NpcId);
+            var grads = c.SchoolGraduates; // the newest one still around
+            for (int i = grads.Count - 1, had = cast.Count; i >= 0 && cast.Count == had; i--) Add(s.World.Roster.Find(n => n.Name == grads[i])?.Id);
             var rest = s.World.Available(s.HomePromotionId);
             rest.RemoveAll(n => !Here(c, n) || cast.Contains(n) || n.Id == s.Rival.NpcId);
             rest.Sort((a, b) => Pick(c, c.Week, a.Id, 2).CompareTo(Pick(c, c.Week, b.Id, 2)));
@@ -269,6 +271,7 @@ namespace Ringside.Walk
             var pupil = c.GetAvailableActions().Find(a => a.Type == CareerActionType.TakeProtege);
             if (pupil != null) t.Add(Act(c, "Take a protégé", pupil.Description + " Uses the week.", pupil));
             AddOffer(c, t, "The coach", Purchase.GymKit);
+            AddSchool(c, t);
             return t.Add(Leave("Not now"));
         }
 
@@ -365,12 +368,39 @@ namespace Ringside.Walk
             t.Add(new WalkChoice { Label = label, Do = WalkDo.More, Next = ask, Detail = cost + ". " + effect });
         }
 
+        /// <summary>The coach has a dream too: a school, one step at a time, for a wrestler who has seen the top.</summary>
+        static void AddSchool(CareerManager c, WalkTalk t)
+        {
+            if (!c.SchoolUnlocked || c.SchoolLevel >= CareerManager.SchoolSteps || c.Player.Money * 3 < c.SchoolStepCost) return;
+            int step = c.SchoolLevel + 1;
+            string cost = Money(c.SchoolStepCost), effect = CareerManager.SchoolStepEffect(step);
+            var ask = new WalkTalk
+            {
+                Speaker = "The coach",
+                Text = step == 1 ? "There is a hall behind this wall, empty for years. Knock through, lay some mats, and we teach kids to do this properly."
+                    : step == 2 ? "They are queueing for one mat. Give them a ring of their own and I will give you wrestlers."
+                    : "It is a real school now. It should carry a name, and the good ones should leave it with a contract.",
+            };
+            string why = c.Player.Money < c.SchoolStepCost ? "Costs " + cost + ". You have " + Money(c.Player.Money) + "." : !c.CanBuySchool ? "Not right now." : null;
+            ask.Add(new WalkChoice { Label = "Do it", Do = WalkDo.BuySchool, Enabled = why == null, Detail = why ?? cost + ", then " + Money(step * Balance.SchoolUpkeepPerStep) + " a year. " + effect + " No week used." });
+            ask.Add(Leave("Not now"));
+            ask.Default = 1;
+            t.Add(new WalkChoice { Label = step == 1 ? "Open a wrestling school" : step == 2 ? "The school: a second ring" : "The school: put a name on it", Do = WalkDo.More, Next = ask, Detail = cost + ". " + effect });
+        }
+
         /// <summary>What is said once the money has changed hands.</summary>
         public static WalkTalk Paid(CareerManager c, WalkChoice bought, string speaker)
         {
             var t = new WalkTalk { Speaker = speaker };
             if (bought.Do == WalkDo.HirePhysio) t.Text = "There. Wear is down to " + c.Player.Wear + ". Try not to undo it all by Friday.";
             else if (bought.Do == WalkDo.HireCoach) t.Text = "Good. " + Weeks(c.CoachWeeksLeft) + ", every session with me watching. Do not be late.";
+            else if (bought.Do == WalkDo.BuySchool)
+            {
+                t.Text = c.SchoolLevel <= 1 ? "Mind the dust. Two of them are in there already, and one of them can even fall. We have a school."
+                    : c.SchoolLevel == 2 ? "Hear that? That is the sound of a ring being used wrong. Beautiful. Give me a year."
+                    : "There it is, over the door. Long after your knees are gone, somebody will walk under that name and want to be you.";
+                t.Add(new WalkChoice { Label = "Go and look", Do = WalkDo.GoSee, X = SpotX(WalkRooms.Gym, WalkSpotKind.Coach) + 80, Detail = CareerManager.SchoolStepEffect(c.SchoolLevel) });
+            }
             else if (bought.Buys == Purchase.GymKit)
             {
                 t.Text = "Look at that. New rack, new plates, and the sign is lit. Now go and earn it.";
@@ -382,7 +412,7 @@ namespace Ringside.Walk
                 t.Add(new WalkChoice { Label = "Go and look", Do = WalkDo.GoSee, X = WalkRooms.LockerRoom.Standing[2] + 214, Detail = c.PurchaseEffect(bought.Buys) });
             }
             else t.Text = "Try it on. Look at you! The lamps and the smoke will be at the curtain on your next show night. " + c.PurchaseEffect(bought.Buys);
-            return t.Add(Leave(bought.Do == WalkDo.Buy ? "Worth every cent" : "Thanks"));
+            return t.Add(Leave(bought.Do == WalkDo.Buy || bought.Do == WalkDo.BuySchool ? "Worth every cent" : "Thanks"));
         }
 
         static bool TakesBookings(CareerManager c) => !c.IsYoungLion && !c.IsOnExcursion;
@@ -746,6 +776,7 @@ namespace Ringside.Walk
             if (r != null && r.Meter >= 50) return new[] { HeatLines };
             if (s.YoungLion.Active && s.YoungLion.ClassmateId == n.Id) return new[] { ClassmateLines };
             if (r != null && r.Meetings > 0 && c.Week - r.LastWeek <= 4) return new[] { r.PlayerWonLast ? JustBeatenLines : JustWonLines };
+            foreach (var name in c.SchoolGraduates) if (name == n.Name) return new[] { c.SchoolFounder == s.Player.Name ? PupilLines : GraduateLines };
             var title = c.World.TopTitle(s.HomePromotionId);
             if (title != null && !title.Vacant && !title.ChampionIsPlayer && title.ChampionId == n.Id) return new[] { ChampionLines };
             if (r != null && r.PlayerWins != r.PlayerLosses) return new[] { r.PlayerWins > r.PlayerLosses ? TrailingLines : LeadingLines };
@@ -756,6 +787,7 @@ namespace Ringside.Walk
         {
             var r = c.Rivalry(n.Id);
             return line.Replace("{me}", c.Player.Name)
+                .Replace("{founder}", c.SchoolFounder ?? "")
                 .Replace("{theirs}", r == null ? "0" : r.PlayerLosses.ToString())
                 .Replace("{yours}", r == null ? "0" : r.PlayerWins.ToString());
         }

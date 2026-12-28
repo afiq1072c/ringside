@@ -385,6 +385,35 @@ namespace Ringside.Tests.Career
         }
 
         [Test]
+        public void TheCoachSellsTheSchool_StepByStep_AndItsGraduatesComeBy()
+        {
+            var c = CareerManager.NewCareer(CareerTestUtil.Options(3));
+            WalkChoice Offered() => Everything(c)["coach"].SelectMany(t => t.Choices).FirstOrDefault(x => x.Do == WalkDo.BuySchool);
+            c.Player.Money = 2000000;
+            Assert.That(Offered(), Is.Null, "not before the top");
+            c.Player.HighestTier = Balance.MaxTier;
+            for (int step = 1; step <= CareerManager.SchoolSteps; step++)
+            {
+                Assert.That(Offered()?.Enabled, Is.True, "step " + step);
+                CheckBoxes(c, "school " + step);
+                Assert.That(c.BuySchool(), Is.True);
+                Assert.That(WalkTalks.Keepsakes(c).School, Is.EqualTo(step));
+                CheckText(WalkTalks.Paid(c, new WalkChoice { Do = WalkDo.BuySchool }, "The coach"));
+            }
+            Assert.That(Offered(), Is.Null);
+            for (int w = 0; w < 60 && c.SchoolGraduates.Count == 0; w++) { c.Player.Money = 2000000; c.QuickWeek(); }
+            Assert.That(c.SchoolGraduates, Is.Not.Empty);
+            bool met = false;
+            for (int w = 0; w < 30 && !met; w++)
+            {
+                met = WalkTalks.People(c, WalkPlace.LockerRoom).Any(p => c.SchoolGraduates.Contains(p.Name));
+                CheckBoxes(c, "graduate");
+                if (!met) { c.Player.Money = 2000000; c.QuickWeek(); }
+            }
+            Assert.That(met, Is.True);
+        }
+
+        [Test]
         public void WhoeverTakesTheMoney_SaysSomethingBack()
         {
             var c = CareerManager.NewCareer(CareerTestUtil.Options(3));

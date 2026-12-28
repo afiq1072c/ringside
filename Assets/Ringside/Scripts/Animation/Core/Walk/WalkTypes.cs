@@ -137,6 +137,8 @@ namespace Ringside.Walk
         HirePhysio, HireCoach,
         /// <summary>One of the big things money is for: <see cref="WalkChoice.Buys"/>. No week used.</summary>
         Buy,
+        /// <summary>The next step of the wrestling school. No week used.</summary>
+        BuySchool,
         /// <summary>Open <see cref="WalkChoice.Page"/> full screen; no week used.</summary>
         OpenPage,
         /// <summary>One week by itself, with a sensible move picked.</summary>

@@ -340,7 +340,7 @@ namespace Ringside.UI
                 box.Say(choice.Next, Head(choice.Next, spot));
                 return;
             }
-            if (choice.Do == WalkDo.HirePhysio || choice.Do == WalkDo.HireCoach || choice.Do == WalkDo.Buy) { Pay(box, spot, choice); return; }
+            if (choice.Do == WalkDo.HirePhysio || choice.Do == WalkDo.HireCoach || choice.Do == WalkDo.Buy || choice.Do == WalkDo.BuySchool) { Pay(box, spot, choice); return; }
             box.Close();
             switch (choice.Do)
             {
@@ -364,13 +364,13 @@ namespace Ringside.UI
         void Pay(WalkTalkBox box, WalkSpot spot, WalkChoice choice)
         {
             int had = C.Player.Money;
-            bool big = choice.Do == WalkDo.Buy;
-            bool paid = choice.Do == WalkDo.HirePhysio ? C.HirePhysio() : choice.Do == WalkDo.HireCoach ? C.HireCoach() : C.Buy(choice.Buys);
+            bool school = choice.Do == WalkDo.BuySchool, big = choice.Do == WalkDo.Buy || school;
+            bool paid = choice.Do == WalkDo.HirePhysio ? C.HirePhysio() : choice.Do == WalkDo.HireCoach ? C.HireCoach() : school ? C.BuySchool() : C.Buy(choice.Buys);
             if (!paid) { box.Close(); return; }
             UiSound.Play(UiSfx.Coin, 0.7f);
             App.Autosave();
             _renderer.Own = WalkTalks.Keepsakes(C);
-            if (big && choice.Buys == Purchase.Entrance) Dress(true); // tried on, there and then
+            if (choice.Do == WalkDo.Buy && choice.Buys == Purchase.Entrance) Dress(true); // tried on, there and then
             SetPeople();
             RefreshHud();
             if (big) { UiSound.Play(UiSfx.Fanfare, 0.6f); Flash(); }
