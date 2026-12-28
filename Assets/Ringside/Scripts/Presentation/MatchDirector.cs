@@ -176,6 +176,8 @@ namespace Ringside.Presentation
                 }
             }
             PrepareCut(opts.ReplayInterventions);
+            _commentator.Context.Story = _cut.Story;
+            _shownMoves.RealHolds = _cut.Clinic;
             _hud.SetMode(opts.ReplayInterventions != null ? "REPLAY" : "");
             _hud.ShowControls(true);
             SetSpeed(opts.ResolveSpeed(cfg));
@@ -739,6 +741,7 @@ namespace Ringside.Presentation
             var seq = SeqSustain(main, Db.Moves.Move(sequence ?? SequenceFor(main))); // a hold that goes on into the next link stays on
             var move = MoveCatalog.ByName(main.MoveName);
             bool finisher = main.MoveName == MoveCatalog.FinisherMoveId;
+            if (_pixel && main.Hit && move != null && move.Kind == MoveKind.RestHold) seq = HoldOn(seq);
             string sellName = seq.Sell;
             int hitStop = finisher ? Balance.HitStopFramesFinisher : (move != null && move.Value >= Balance.HeavyHitValue) ? Balance.HitStopFramesHeavy
                         : move != null && move.Value <= 2 ? Balance.HitStopFramesLight : Balance.HitStopFrames;
