@@ -49,6 +49,10 @@ namespace Ringside.Presentation
         Sprite[] _crowdFrames;
         float _intensity, _pop, _crowdClock;
         int _crowdToggle;
+        /// <summary>How bright the hall is (1 = as painted), where it is going, and the phones held up while it is dark.</summary>
+        float _house = 1f, _houseWant = 1f;
+        SpriteRenderer _phones, _background;
+        Sprite[] _phoneFrames;
         readonly CrowdReactions _reactions = new CrowdReactions();
         /// <summary>Sprites (and textures) built for this view, freed with it.</summary>
         readonly List<Sprite> _owned = new List<Sprite>();
@@ -85,7 +89,7 @@ namespace Ringside.Presentation
             // The canvas top-left is screen px (-MarginX, -MarginY); screen (240,135) is world (0,0).
             var pivot = new Vector2((Balance.PixelArenaMarginX + Balance.PixelRefWidth / 2f) / L.Width,
                                     1f - (Balance.PixelArenaMarginY + Balance.PixelRefHeight / 2f) / L.Height);
-            Layer("Background", L.Background, pivot, BackgroundOrder);
+            _background = Layer("Background", L.Background, pivot, BackgroundOrder);
             _crowdFrames = new Sprite[L.Crowd.Length];
             for (int i = 0; i < L.Crowd.Length; i++) _owned.Add(_crowdFrames[i] = PixelSprites.ToSprite(L.Crowd[i], "crowd" + i, pivot));
             _crowd = Layer("Crowd", null, pivot, CrowdOrder);
@@ -111,6 +115,36 @@ namespace Ringside.Presentation
             Layer("StorySeat", StoryRingside.Seat(story, Tier, _layers.Width, _layers.Height), pivot, CrowdOrder + 6);
             var kites = StoryRingside.Kites(story, Tier, _layers.Width, _layers.Height);
             if (kites != null) Layer("StoryKites", kites, pivot, CrowdOrder + 5);
+        }
+
+        /// <summary>
+        /// House lights up (they fade in), or down at once: the hall goes dark around a lit ring, and phones come up in the
+        /// crowd. The titantron, the ring and whoever the story put in the front row stay lit.
+        /// </summary>
+        public void HouseLights(bool up)
+        {
+            _houseWant = up ? 1f : Balance.HouseLightsDown;
+            if (up || _layers == null) return;
+            _house = _houseWant;
+            if (_phones == null)
+            {
+                var pivot = new Vector2((Balance.PixelArenaMarginX + Balance.PixelRefWidth / 2f) / _layers.Width,
+                                        1f - (Balance.PixelArenaMarginY + Balance.PixelRefHeight / 2f) / _layers.Height);
+                _phoneFrames = new Sprite[2];
+                for (int i = 0; i < 2; i++) _owned.Add(_phoneFrames[i] = PixelSprites.ToSprite(PixelArenaPainter.Phones(_layers, i), "phones" + i, pivot));
+                _phones = Layer("Phones", null, pivot, CrowdOrder + 1);
+                _phones.sprite = _phoneFrames[0];
+            }
+            ShowHouse();
+        }
+
+        void ShowHouse()
+        {
+            var tint = PixelArenaPainter.HouseTint(_house);
+            Color c = new Color32(tint.R, tint.G, tint.B, 255);
+            _background.color = c; _crowd.color = c;
+            if (_barricade != null) _barricade.color = c;
+            if (_phones != null) _phones.color = new Color(1f, 1f, 1f, Mathf.InverseLerp(1f, Balance.HouseLightsDown, _house));
         }
 
         SpriteRenderer Layer(string name, PixelCanvas c, Vector2 pivot, int order)
@@ -233,6 +267,11 @@ namespace Ringside.Presentation
         void Update()
         {
             float dt = MatchTime.DeltaTime;
+            if (_house != _houseWant)
+            {
+                _house = Mathf.MoveTowards(_house, _houseWant, dt * (1f - Balance.HouseLightsDown) / Balance.HouseLightsSeconds);
+                ShowHouse();
+            }
             _pop = Mathf.MoveTowards(_pop, 0f, dt * 0.8f);
             // The crowd's mood (calm / cheer / stand) picks the pair of frames; the pair alternates faster the more excited it is.
             _reactions.Tick(dt, _intensity);
@@ -241,6 +280,7 @@ namespace Ringside.Presentation
             {
                 _crowdClock = 0f;
                 _crowdToggle ^= 1;
+                if (_phones != null) _phones.sprite = _phoneFrames[_crowdToggle];
             }
             int idx = Mathf.Min(CrowdReactions.FrameIndex(_reactions.Mood, _crowdToggle), _crowdFrames.Length - 1);
             if (_crowd.sprite != _crowdFrames[idx]) _crowd.sprite = _crowdFrames[idx];

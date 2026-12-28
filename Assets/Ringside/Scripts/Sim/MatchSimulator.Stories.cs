@@ -65,7 +65,7 @@ namespace Ringside.Sim
             double at = _targetTicks * _pick.SurpriseAt;
             if (Due(MatchSurprise.EarlyTry) && FallTick >= at && _beat <= MatchBeat.Heat && FallTick < at + 14) return EarlyTryTick();
             if (Due(MatchSurprise.DoubleDown) && FallTick >= at && _beat >= MatchBeat.Comeback && FallTick < _targetTicks) { DoubleDownTick(); return true; }
-            if (Due(MatchSurprise.BackAtNine) && FallTick >= at && _beat == MatchBeat.Heat && !_hopeActive && FallTick + 12 < _targetTicks * ComebackForcedAt && CanWinTick(_heatTeam) && _streakLen < Balance.MaxConsecutiveTicks - 3)
+            if (Due(MatchSurprise.BackAtNine) && _outsideSeqs == 0 && FallTick >= at && _beat == MatchBeat.Heat && !_hopeActive && FallTick + 12 < _targetTicks * ComebackForcedAt && CanWinTick(_heatTeam) && _streakLen < Balance.MaxConsecutiveTicks - 3)
             {
                 _scareWinner = _heatTeam;
                 ScareTick();
