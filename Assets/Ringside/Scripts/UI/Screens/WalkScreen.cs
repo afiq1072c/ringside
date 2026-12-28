@@ -340,6 +340,7 @@ namespace Ringside.UI
             {
                 case WalkDo.HirePhysio: Hire(C.HirePhysio); break;
                 case WalkDo.HireCoach: Hire(C.HireCoach); break;
+                case WalkDo.Buy: Hire(() => C.Buy(choice.Buys)); break;
                 case WalkDo.Act: Act(spot, choice.Action); break;
                 case WalkDo.OpenPage: App.ShowPage(choice.Page); break;
                 case WalkDo.QuickWeek: App.DoQuickWeek(); break;
@@ -360,6 +361,7 @@ namespace Ringside.UI
             if (!buy()) return;
             UiSound.Play(UiSfx.Coin, 0.7f);
             App.Autosave();
+            _renderer.Own = WalkTalks.Keepsakes(C); // a big thing stands in the room at once
             SetPeople();
             RefreshHud();
         }

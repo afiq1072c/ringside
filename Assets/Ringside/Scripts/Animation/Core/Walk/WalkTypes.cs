@@ -135,6 +135,8 @@ namespace Ringside.Walk
         /// <summary>Spend the week: <see cref="WalkChoice.Action"/>.</summary>
         Act,
         HirePhysio, HireCoach,
+        /// <summary>One of the big things money is for: <see cref="WalkChoice.Buys"/>. No week used.</summary>
+        Buy,
         /// <summary>Open <see cref="WalkChoice.Page"/> full screen; no week used.</summary>
         OpenPage,
         /// <summary>One week by itself, with a sensible move picked.</summary>
@@ -155,6 +157,7 @@ namespace Ringside.Walk
         public bool Enabled = true;
         public WalkDo Do;
         public CareerAction Action;
+        public Purchase Buys;
         public WalkPage Page;
         public int Weeks;
         public WalkTalk Next;
