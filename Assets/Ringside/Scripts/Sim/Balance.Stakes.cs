@@ -11,6 +11,8 @@ namespace Ringside
         public const int FormWinsSentDown = 3;
         public const int FormWinsWarning = 4;
         public const int SentDownCooldownWeeks = 30;
+        /// <summary>Popularity from which bad form earns a last-chance match, not a release.</summary>
+        public const int FormPopularSafe = 60;
 
         // A body that never rests.
         public const int WornFrom = 55;

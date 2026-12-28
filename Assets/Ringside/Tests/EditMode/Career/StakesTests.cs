@@ -56,5 +56,63 @@ namespace Ringside.Tests.Career
             }
             Assert.That(cm.Season.Met + cm.Season.Missed, Is.GreaterThan(3));
         }
+        /// <summary>Twelve straight losses on the record at level 2, then one more week with a match in it.</summary>
+        static CareerManager AfterALosingRun(int seed, int popularity, out int tier)
+        {
+            tier = 0;
+            var cm = Play(seed, false, 0);
+            for (int i = 0; i < 150 && cm.Player.Tier < 2; i++) cm.QuickWeek();
+            if (cm.Player.Tier < 2 || cm.PendingFall != null) return null;
+            var s = cm.Save;
+            tier = cm.Player.Tier;
+            s.CurrentTitleId = ""; s.CurrentTagTitleId = "";
+            s.LastSentDownWeek = -1000; s.LastChance = false;
+            s.Player.TierPopularity[tier] = popularity;
+            s.Player.WeekEnteredTier = 0;
+            for (int i = 0; i < Balance.FormMatches; i++)
+                s.MatchHistory.Add(new MatchRecord { Week = s.Week, Tier = tier, PlayerName = s.Player.Name, Won = false });
+            int n = s.MatchHistory.Count;
+            for (int i = 0; i < 6 && s.MatchHistory.Count == n; i++) cm.QuickWeek();
+            return s.MatchHistory.Count > n ? cm : null;
+        }
+
+        [Test]
+        public void APopularWrestlerInBadForm_GetsOneLastMatch_NotTheSack()
+        {
+            int popular = 0, unpopular = 0;
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                var cm = AfterALosingRun(seed, 90, out int tier);
+                if (cm != null && cm.Player.Tier == tier && cm.OnLastChance)
+                {
+                    popular++;
+                    int n = cm.Save.MatchHistory.Count;
+                    for (int i = 0; i < 8 && cm.OnLastChance; i++) cm.QuickWeek();
+                    if (cm.Save.MatchHistory.Count > n && cm.Save.MatchHistory[n].Won) Assert.That(cm.Player.Tier, Is.EqualTo(tier), "seed " + seed);
+                }
+                var other = AfterALosingRun(seed, 30, out int t2);
+                if (other != null && other.Player.Tier < t2) unpopular++;
+            }
+            Assert.That(popular, Is.GreaterThan(5));
+            Assert.That(unpopular, Is.GreaterThan(5));
+        }
+
+        [Test]
+        public void ThePopular_AreNeverFiredWithoutTheirLastMatch()
+        {
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var cm = Play(seed, false, 0);
+                for (int w = 0; w < 200; w++)
+                {
+                    int tier = cm.Player.Tier;
+                    bool warned = cm.OnLastChance, popular = cm.Player.TierPopularity[tier] >= Balance.FormPopularSafe + 10;
+                    int logged = cm.Save.History.Count(e => e.Detail.Contains("Go and win somewhere smaller"));
+                    cm.QuickWeek();
+                    if (cm.Save.History.Count(e => e.Detail.Contains("Go and win somewhere smaller")) > logged && popular)
+                        Assert.That(warned, Is.True, "seed " + seed + " week " + cm.Week);
+                }
+            }
+        }
     }
 }
