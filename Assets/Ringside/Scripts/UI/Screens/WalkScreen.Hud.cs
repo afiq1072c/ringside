@@ -367,7 +367,7 @@ namespace Ringside.UI
         /// <summary>Over the wrestler's head, gliding after them.</summary>
         void PlacePrompt(float dt)
         {
-            Show(_travel, !App.Router.HasModal && !IsShowNight); // a talk box takes the bottom of the screen
+            if (_travel != null) Show(_travel, !App.Router.HasModal); // a talk box takes the bottom of the screen
             var near = _state.Near;
             if (near == null || _gone || _act != null || Blocked) { HidePrompt(); return; }
             _prompt.style.display = DisplayStyle.Flex;
