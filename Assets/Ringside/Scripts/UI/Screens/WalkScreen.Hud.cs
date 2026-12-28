@@ -156,7 +156,7 @@ namespace Ringside.UI
             // A real button in the corner: the way out for the mouse (and the test bot).
             var corner = IsShowNight
                 ? UiKit.Button("", GoOut, UiKit.Paper, null, 16)
-                : UiKit.Button("Back to menus", () => { if (_act == null && !App.Busy) App.ShowHub(); }, UiKit.Paper, null, 16);
+                : UiKit.Button("Back to menus", () => { if (_act == null && !App.Busy) App.ShowHome(); }, UiKit.Paper, null, 16);
             if (IsShowNight) InputHints.Bind(corner, () => InputHints.For("Skip to the ring  [Tab]", "Skip to the ring  [Y]"));
             corner.focusable = false; // Space and Enter belong to the room
             corner.style.position = Position.Absolute; corner.style.right = 14; corner.style.top = 12; corner.style.marginRight = 0;
