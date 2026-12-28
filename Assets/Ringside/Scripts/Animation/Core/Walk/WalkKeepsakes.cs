@@ -25,15 +25,18 @@ namespace Ringside.Walk
         public int Pictures;
         /// <summary>The big things bought: equipment in the gym, an ice bath by the physio, a robe and the lights to wear it in.</summary>
         public bool GymKit, IceBath, Entrance;
+        /// <summary>The wrestling school in the gym: 0 for none, then its three steps, and the founder's name for the sign.</summary>
+        public int School;
+        public string SchoolName;
 
         public bool EmptyCase => Belt == 0 && Cups == 0 && !FiveStars && !HundredMatches && !OldFriend;
 
         int Key => Belt | SecondBelt << 3 | Cups << 6 | Pictures << 9 | Bit(BeltIsTag, 12) | Bit(SecondIsTag, 13) | Bit(FiveStars, 14)
             | Bit(HundredMatches, 15) | Bit(OldFriend, 16) | Bit(Champion, 17) | Bit(TagChampion, 18) | Bit(Injured, 19)
-            | Bit(GymKit, 20) | Bit(IceBath, 21) | Bit(Entrance, 22);
+            | Bit(GymKit, 20) | Bit(IceBath, 21) | Bit(Entrance, 22) | School << 23;
         static int Bit(bool on, int at) => on ? 1 << at : 0;
 
-        public bool Equals(WalkKeepsakes o) => Key == o.Key;
+        public bool Equals(WalkKeepsakes o) => Key == o.Key && (SchoolName ?? "") == (o.SchoolName ?? "");
         public override bool Equals(object o) => o is WalkKeepsakes k && Equals(k);
         public override int GetHashCode() => Key;
     }

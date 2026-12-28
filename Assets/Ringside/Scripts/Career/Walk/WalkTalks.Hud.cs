@@ -42,7 +42,13 @@ namespace Ringside.Walk
         }
 
         /// <summary>A fall is on its way: what the signs say ("" for none).</summary>
-        public static string Warning(CareerManager c) => Clip(Clean(c.FallForeshadow), MaxWarning);
+        public static string Warning(CareerManager c)
+        {
+            // an unanswered re-sign offer lapses with the week, and the contract with it
+            bool last = false;
+            foreach (var o in c.Offers) last |= o.IsReSign && o.ExpiresWeek <= c.Week + 1;
+            return Clip(last ? "Last week to re-sign. See the promoter, or you are released." : Clean(c.FallForeshadow), MaxWarning);
+        }
 
         /// <summary>What the trophy case and the locker have to show for this wrestler's career. The reigns of whoever was
         /// managed before stay in the save, so only those since the last retirement count.</summary>
@@ -54,6 +60,7 @@ namespace Ringside.Walk
                 Champion = !string.IsNullOrEmpty(s.CurrentTitleId) || !string.IsNullOrEmpty(s.FarewellTitleId), TagChampion = !string.IsNullOrEmpty(s.CurrentTagTitleId), Injured = c.IsInjured,
                 FiveStars = p.BestStars >= MilestoneTracker.FiveStars, HundredMatches = p.Matches >= MilestoneTracker.MatchMilestone, OldFriend = s.Generation > 0,
                 GymKit = c.Owns(Purchase.GymKit), IceBath = c.Owns(Purchase.IceBath), Entrance = c.Owns(Purchase.Entrance),
+                School = c.SchoolLevel, SchoolName = c.SchoolLevel > 0 ? c.SchoolFounder : null,
                 Pictures = p.Matches >= 60 ? 3 : p.Matches >= 15 ? 2 : p.Matches >= 1 ? 1 : 0,
             };
             int since = 0;

@@ -96,6 +96,8 @@ namespace Ringside.UI
         /// <summary>Where the card begins, measured from the top of the screen (NaN before it has been laid out).</summary>
         public float Top => _card.layout.y;
 
+        public string Speaker => _name.text;
+
         /// <summary>A new line in the same box.</summary>
         public void Say(WalkTalk talk, VisualElement head)
         {

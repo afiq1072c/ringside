@@ -84,6 +84,7 @@ namespace Ringside.Presentation
         void Construct(int tier, int seed, ArenaVenue venue)
         {
             Tier = tier;
+            using var timed = Hitch.Time("arena");
             var L = Layers(tier, seed, venue);
             SkyColor = new Color32(L.Sky.R, L.Sky.G, L.Sky.B, 255);
             // The canvas top-left is screen px (-MarginX, -MarginY); screen (240,135) is world (0,0).

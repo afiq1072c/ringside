@@ -230,6 +230,7 @@ namespace Ringside.Presentation
             _level = level;
             _shaping = false; _shape = _shapeGoal = 1f; _hold = _holdGoal = 1f; // a new track is never shaped until asked
             if (track == null) { _active = -1; return; }
+            using var timed = Hitch.Time("music " + track);
             var clip = Resources.Load<AudioClip>("Ringside/Music/" + track);
             if (clip == null) { Debug.LogWarning("[Ringside] music missing: " + track); _active = -1; return; }
             // The new track takes the quietest source so nothing audible is cut.

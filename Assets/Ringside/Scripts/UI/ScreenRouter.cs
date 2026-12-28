@@ -421,6 +421,32 @@ namespace Ringside.UI
             catch (Exception e) { Debug.LogWarning("[Ringside] curtain: " + e.Message); }
         }
 
+        /// <summary>Goes black first and does <paramref name="work"/> behind it, so a slow job never shows as a frozen picture.</summary>
+        public static void Behind(Transform parent, Action work)
+        {
+            bool shown = false;
+            try
+            {
+                Dip(parent);
+                if (_black?.panel != null && !Motion.Reduced && parent != null)
+                {
+                    _fade?.Pause();
+                    int frames = 0;
+                    _fade = Cinematics.Loop(_black, _ =>
+                    {
+                        if (++frames <= 2) return true; // the black is on the screen by then
+                        _fade = null;
+                        try { work(); }
+                        finally { Dip(parent); } // lifts from now, not from before the work
+                        return false;
+                    });
+                    shown = _fade != null;
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("[Ringside] curtain: " + e.Message); }
+            if (!shown) work();
+        }
+
         static VisualElement Make(Transform parent)
         {
             var settings = ScriptableObject.CreateInstance<PanelSettings>();

@@ -471,6 +471,9 @@ namespace Ringside.Career
             GenerateEvents(rng);
             StableWeek();
             GoalWeek();
+            SchoolWeek();
+            // A crowd that could not love you more is noticed upstairs: the wait for the call does not drag.
+            if (_s.Player.Tier < Balance.MaxTier && _s.Player.TierPopularity[_s.Player.Tier] >= Balance.MaxedPopularity) AddPrestige(Balance.MaxedPrestigePerWeek);
             FormWeek();
             SeasonWeek();
             FallClock(CareerRng.For(_s.Seed, week, CareerRng.StreamFall));
