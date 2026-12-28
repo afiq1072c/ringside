@@ -70,6 +70,7 @@ namespace Ringside.Career
         static readonly string[] SchoolNames = { "Rosa Quill", "Dev Okafor", "Ida Berg", "Sol Ferreira", "Kit Marsh", "Ren Tanaka" };
 
         public int SchoolLevel => _s.SchoolLevel;
+        public string SchoolFounder => _s.SchoolFounder;
         public IReadOnlyList<string> SchoolGraduates => _s.SchoolGraduates ?? (_s.SchoolGraduates = new List<string>());
 
         /// <summary>A name in the business: it opens once somebody of yours has reached the top.</summary>
@@ -90,7 +91,7 @@ namespace Ringside.Career
         {
             if (!CanBuySchool) return false;
             _s.Player.Money -= SchoolStepCost;
-            if (_s.SchoolLevel++ == 0) _s.SchoolUpkeepWeek = _s.Week + Balance.SchoolYearWeeks;
+            if (_s.SchoolLevel++ == 0) { _s.SchoolUpkeepWeek = _s.Week + Balance.SchoolYearWeeks; _s.SchoolFounder = _s.Player.Name; }
             _s.Player.Legacy += Balance.SchoolLegacy;
             Log("SCHOOL", SchoolStepName(_s.SchoolLevel) + ". " + (_s.SchoolLevel == SchoolSteps ? "The thing is built: it will outlast every career in it." : "The gym is louder than it was."));
             return true;
@@ -113,7 +114,7 @@ namespace Ringside.Career
             _s.SchoolGraduates.Add(kid.Name);
             _s.Player.Legacy += Balance.SchoolGraduateLegacy;
             Log("SCHOOL", kid.Name + " graduates from your school and signs with " + pd.Name + ".");
-            _s.World.AddNews(new NewsItem { Week = _s.Week, Tier = pd.Tier, Kind = "player_tier", Headline = kid.Name + ", out of " + _s.Player.Name + "'s school, makes a debut" });
+            _s.World.AddNews(new NewsItem { Week = _s.Week, Tier = pd.Tier, Kind = "player_tier", Headline = kid.Name + ", out of " + _s.SchoolFounder + "'s school, makes a debut" });
         }
 
         /// <summary>The training cap right now: the level's, or past it with a coach.</summary>

@@ -633,6 +633,8 @@ namespace Ringside.Career
         /// <summary>The manager's own school: how far it has grown, and who has come out of it.</summary>
         public int SchoolLevel;
         public int SchoolUpkeepWeek;
+        /// <summary>Whose name is on the school: it stays through later generations.</summary>
+        public string SchoolFounder = "";
         public List<string> SchoolGraduates = new List<string>();
         public int LastInjuryWeek = -1000;
         /// <summary>The big things money buys. The gym and the bath are the manager's and outlast a wrestler.</summary>

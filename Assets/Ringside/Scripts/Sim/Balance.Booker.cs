@@ -25,6 +25,6 @@ namespace Ringside
         public const int ReignBeforeCallsWeeks = 16;
         public const int ReignBeforeCallsDefenses = 3;
         public const int ReignBeforeCallsMaxedWeeks = 6, MaxedPopularity = 95;
-        public const double MaxedPrestigePerWeek = 2;
+        public const double MaxedPrestigePerWeek = 1;
     }
 }
