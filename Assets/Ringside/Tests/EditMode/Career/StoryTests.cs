@@ -382,6 +382,41 @@ namespace Ringside.Tests.Career
         }
 
         [Test]
+        public void TheStoryNeverStandsStill([Values(false, true)] bool slow)
+        {
+            var worst = new Dictionary<StoryChapter, int>(); var longest = new Dictionary<StoryChapter, int>(); var goals = new HashSet<string>(); var where = new Dictionary<StoryChapter, string>();
+            foreach (int seed in new[] { 11, 2024, 515, 77, 4001, 9, 1234, 60601 })
+            {
+                var o = CareerTestUtil.Options(seed);
+                o.InteractiveMatches = true;
+                int n = 0, quiet = 0;
+                if (slow) o.SimOverride = cfg => CareerTestUtil.Result(cfg, ++n % 2 == 0);
+                var cm = CareerManager.NewCareer(o);
+                var at = StoryChapter.Boots; int began = 0;
+                void Tell(IEnumerable<StoryChapter> l) { foreach (var c in l) { cm.MarkStory(c); at = c; began = cm.Week; quiet = 0; } }
+                for (int w = 0; w < 200 && !cm.StorySeen(StoryChapter.LastNight); w++)
+                {
+                    if (cm.PendingMatch != null) Tell(cm.StoryBeforeMatch(cm.PendingMatch));
+                    cm.QuickWeek();
+                    if (cm.PendingMatch != null) continue;
+                    quiet++;
+                    Tell(cm.StoryAfterWeek());
+                    var beat = cm.StoryBeatNow();
+                    if (beat != null) { cm.MarkBeat(beat, beat.Answers.Length == 0 ? -1 : w % 2); quiet = 0; }
+                    cm.StoryNoteNow(out bool fresh);
+                    if (fresh || cm.IsOnExcursion || cm.PendingFall != null) quiet = 0;
+                    if (!worst.ContainsKey(at) || quiet > worst[at]) { worst[at] = quiet; where[at] = seed + "@" + cm.Week; }
+                    string goal = cm.StoryGoalNow();
+                    if (goal != null) { Assert.LessOrEqual(goal.Length, 90, goal); if (at == StoryChapter.LearnToFall) goals.Add(goal); }
+                    longest[at] = Math.Max(longest.TryGetValue(at, out int x) ? x : 0, cm.Week - began);
+                }
+            }
+            foreach (var c in worst.Keys) TestContext.WriteLine(c + ": quiet " + worst[c] + " (" + where[c] + "), stretch up to " + longest[c]);
+            Assert.GreaterOrEqual(goals.Count, 4, "the goal line moves in the back yards: " + string.Join(" / ", goals));
+            foreach (var c in worst.Keys) Assert.LessOrEqual(worst[c], 5, c + " " + where[c]);
+        }
+
+        [Test]
         public void Answers_DoExactlyWhatTheySay()
         {
             foreach (var b in StoryScript.Beats)
