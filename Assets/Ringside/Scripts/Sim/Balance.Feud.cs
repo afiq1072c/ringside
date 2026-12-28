@@ -4,6 +4,8 @@ namespace Ringside
     {
         /// <summary>Feuds (Career/CareerManager.Feud.cs): one opponent at a time, built up over a few weeks.</summary>
         public const int FeudFirstWeek = 20;
+        /// <summary>Calling out the same name on the mic is news once in this many weeks.</summary>
+        public const int CalloutLogWeeks = 8;
         public const int FeudRestWeeks = 4;
         public const int FeudMatchEveryWeeks = 4;
         public const int FeudGivesUpWeeks = 20;
