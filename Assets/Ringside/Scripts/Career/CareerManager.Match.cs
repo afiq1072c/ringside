@@ -311,6 +311,7 @@ namespace Ringside.Career
                 {
                     // The other faction sits out for a while once you have had your fill of them.
                     if (avail.Count - enemies.Count >= 2) avail.RemoveAll(enemies.Contains);
+                    if (avail.FindAll(n => !SeenEnough(n.Id)).Count >= 2) avail.RemoveAll(n => SeenEnough(n.Id));
                     int i = rng.Next(avail.Count); o1 = avail[i]; avail.RemoveAt(i);
                     o2 = avail[rng.Next(avail.Count)];
                 }

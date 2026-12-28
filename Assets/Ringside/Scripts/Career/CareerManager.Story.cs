@@ -171,8 +171,9 @@ namespace Ringside.Career
             switch (c)
             {
                 case StoryChapter.GoodSuit:
-                    return way.Qualified ? "The back yards are nearly behind us. Somebody will ring."
-                        : _s.Story.Beats.Contains("back_row") ? "A man in a good suit came to watch. Make it out of the back yards."
+                    bool watched = _s.Story.Beats.Contains("back_row");
+                    return way.Qualified ? (watched ? "The back yards are nearly behind us. The man in the good suit saw it." : "The back yards are nearly behind us. Somebody will ring.")
+                        : watched ? "A man in a good suit came to watch. Make it out of the back yards."
                         : half ? "Halfway out of the back yards. Somebody is watching." : null;
                 case StoryChapter.EmptyChair:
                     return way.Qualified ? "Television is about to ring." : half ? "Halfway to television. Silas Crane is watching too." : null;
