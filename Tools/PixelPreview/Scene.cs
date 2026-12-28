@@ -33,11 +33,18 @@ namespace PixelPreview
         /// <summary>The dark hall's layers never change during a film: each is made once.</summary>
         static readonly Dictionary<(PixelCanvas Of, int What), PixelCanvas> Dimmed = new Dictionary<(PixelCanvas Of, int What), PixelCanvas>();
 
-        PixelCanvas Dim(PixelCanvas src)
+        PixelCanvas Dim(PixelCanvas src) => House >= 1f ? src : Dim(src, House);
+
+        static PixelCanvas Dim(PixelCanvas src, float light)
         {
-            if (House >= 1f) return src;
-            var key = (src, (int)(House * 255f));
-            return Dimmed.TryGetValue(key, out var c) ? c : Dimmed[key] = Tint(src, PixelArenaPainter.HouseTint(House));
+            var key = (src, (int)(light * 255f));
+            return Dimmed.TryGetValue(key, out var c) ? c : Dimmed[key] = Tint(src, PixelArenaPainter.HouseTint(light));
+        }
+
+        PixelCanvas Shade()
+        {
+            var key = (Arena.RingBack, -10);
+            return Dimmed.TryGetValue(key, out var c) ? c : Dimmed[key] = PixelArenaPainter.RingShade(Arena);
         }
 
         PixelCanvas PhonesNow()
@@ -57,6 +64,7 @@ namespace PixelPreview
             c.Draw(Dim(Arena.Crowd[CrowdFrame % Arena.Crowd.Length]), 0, 0);
             if (House < 1f) c.Draw(PhonesNow(), 0, 0);
             c.Draw(Arena.RingBack, 0, 0);
+            if (House < 1f) c.Draw(Shade(), 0, 0);
             if (Ropes != null) PixelArenaPainter.PaintRopes(Arena, Ropes);
             int rx = PixelRopes.OriginX + mx, ry = PixelRopes.OriginY + my;
             c.Draw(Arena.RopesBack, rx, ry);
@@ -74,7 +82,7 @@ namespace PixelPreview
             }
             DrawActors(false);
             c.Draw(Arena.RopesFront, rx, ry);
-            c.Draw(Arena.RingFront, 0, 0);
+            c.Draw(House < 1f ? Dim(Arena.RingFront, Balance.RingFrontDown) : Arena.RingFront, 0, 0);
             DrawActors(true); // outside the front ropes (floor, apron, mid-dive)
             if (Arena.Barricade != null) c.Draw(Dim(Arena.Barricade), 0, -BarricadeDy);
             c.Draw(Arena.Lights, 0, 0);

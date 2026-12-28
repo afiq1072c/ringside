@@ -26,6 +26,11 @@ namespace Ringside
         public const double FightCameraMedium = 1.33, FightCameraClose = 1.67, FightCameraTight = 2.0;
         /// <summary>The story's last fight: how bright the hall is with the house lights down (the ring and its lamps stay lit), and how long they take to come up.</summary>
         public const float HouseLightsDown = 0.38f, HouseLightsSeconds = 1.6f;
+        /// <summary>The ring under one lamp while the hall is dark: how much is taken off the mat under it and at the ropes, in how many rings of light.</summary>
+        public const float RingShadeMiddle = 0.36f, RingShadeEdge = 0.70f;
+        public const int RingShadeSteps = 6;
+        /// <summary>How bright the front of the ring (skirt and posts) is then.</summary>
+        public const float RingFrontDown = 0.62f;
         /// <summary>Phones held up in the dark: about one watcher in this many.</summary>
         public const int HousePhonesOneIn = 12;
         /// <summary>Seconds between two whole scales while pushing in or pulling out (at 1080p: two steps to Medium, four to Close).</summary>
