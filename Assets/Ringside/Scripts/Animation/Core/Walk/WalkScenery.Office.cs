@@ -9,7 +9,7 @@ namespace Ringside.Walk
         /// The promoter's office: the door back, the trophy case, posters and files, the desk under its window. A
         /// converted storeroom on the way up; green walls, red carpet and dark wood at the top.
         /// </summary>
-        static void Office(PixelCanvas c, WalkRoom room, Style s)
+        static void Office(PixelCanvas c, WalkRoom room, Style s, WalkKeepsakes own)
         {
             var rng = new Random(47);
             int door = 0, trophies = 0, promoter = 0;
@@ -20,7 +20,7 @@ namespace Ringside.Walk
                     case WalkSpotKind.Trophies: trophies = p.X; break;
                     case WalkSpotKind.Promoter: promoter = p.X; break;
                 }
-            int desk = promoter + 154; // the promoter stands 72 right of the spot, the desk beyond them
+            int desk = promoter + 164; // the promoter stands 90 right of the spot, the desk beyond them
 
             if (s.Shabby)
             {
@@ -51,7 +51,7 @@ namespace Ringside.Walk
             }
 
             // ---- what stands on the floor
-            TrophyCase(c, trophies, s);
+            TrophyCase(c, trophies, s, own);
             FilingCabinet(c, promoter - 92, s);
             DeskAndChair(c, desk, s);
             if (s.Fine) PotPlant(c, desk + 62);
@@ -155,12 +155,12 @@ namespace Ringside.Walk
             c.FillRect(x + 8, y + 43, 24, 4, Ink); c.FillRect(x + 12, y + 49, 16, 2, Red);
         }
 
-        /// <summary>A glass case; what is in it grows with the company.</summary>
-        static void TrophyCase(PixelCanvas c, int x, Style s)
+        /// <summary>A glass case, empty on the first day; it holds only what this wrestler has really won.</summary>
+        static void TrophyCase(PixelCanvas c, int x, Style s, WalkKeepsakes own)
         {
             const int Half = 62, Top = 36, Bottom = 214;
             var frame = s.Shabby ? Rgba.Hex(0x6A5448) : s.Fine ? Rgba.Hex(0x7A3A2A) : Rgba.Hex(0x6E7286);
-            var gold = Rgba.Hex(0xE8BC48); var silver = Rgba.Hex(0xC8CCD8); var tin = Rgba.Hex(0x8A8A90);
+            var gold = Rgba.Hex(0xE8BC48); var silver = Rgba.Hex(0xC8CCD8);
             Shadow(c, x, Bottom + 2, Half + 10, 6);
             Box(c, x - Half - 5, Top - 8, 2 * Half + 10, 12, frame);
             Box(c, x - Half, Top, 2 * Half, Bottom - Top, frame);
@@ -173,19 +173,19 @@ namespace Ringside.Walk
             const int Shelf1 = 82, Shelf2 = 130, Shelf3 = 174;
             foreach (int y in new[] { Shelf1, Shelf2, Shelf3 }) { c.FillRect(x - Half + 8, y, 2 * Half - 16, 5, Ink); c.FillRect(x - Half + 8, y + 1, 2 * Half - 16, 2, s.Shabby ? Wood.Shade(0.7f) : new Rgba(196, 232, 244, 255)); }
 
-            Belt(c, x, Shelf1 - 14, s.Tier == 0 ? tin : gold, s.Tier == 0 ? Rgba.Hex(0x5A3A30) : Rgba.Hex(0x1C1826));
-            Cup(c, x - 38, Shelf2, 26, s.Tier == 0 ? tin : silver);
-            if (s.Tier >= 1) Cup(c, x + 38, Shelf2, 32, gold);
-            if (s.Tier >= 2) Cup(c, x, Shelf2, 38, gold);
-            if (s.Tier == 2) { Cup(c, x + 36, Shelf3, 24, silver); Medal(c, x - 36, Shelf3); }
-            if (s.Tier >= 3)
+            if (own.SecondBelt > 0) { ShownBelt(c, x, Shelf1 - 29, own.SecondBelt, own.SecondIsTag); ShownBelt(c, x, Shelf1 - 11, own.Belt, own.BeltIsTag); }
+            else if (own.Belt > 0) ShownBelt(c, x, Shelf1 - 16, own.Belt, own.BeltIsTag);
+            var cups = new[] { (0, 38, gold), (-38, 28, silver), (38, 32, gold), (-19, 22, silver), (20, 24, gold) };
+            for (int i = Math.Min(own.Cups, cups.Length) - 1; i >= 0; i--) Cup(c, x + cups[i].Item1, Shelf2, cups[i].Item2, cups[i].Item3);
+            if (own.HundredMatches) Medal(c, x - 38, Shelf3);
+            if (own.FiveStars) StarPlaque(c, x, Shelf3);
+            if (own.OldFriend) FramedPicture(c, x + 38, Shelf3);
+            if (own.EmptyCase) // dust, and cobwebs in the corners
             {
-                Cup(c, x - 45, Shelf1, 26, gold); Cup(c, x + 45, Shelf1, 26, gold);
-                Belt(c, x, Shelf3 - 12, gold, Rgba.Hex(0x8C2C32));
-                Cup(c, x - 18, Shelf2, 22, silver); Cup(c, x + 19, Shelf2, 22, silver);
-            }
-            if (s.Tier == 0) // cobwebs in the corners
                 for (int i = 1; i <= 3; i++) c.Line(x + Half - 9, Top + 8 + i * 7, x + Half - 9 - i * 7, Top + 8, new Rgba(220, 220, 230, 90), true);
+                foreach (int y in new[] { Shelf1, Shelf2, Shelf3 }) c.FillRect(x - 40, y - 1, 80, 1, new Rgba(220, 220, 230, 70), true);
+                Box(c, x - 14, Shelf1 - 12, 28, 12, Paper.Shade(0.85f)); c.FillRect(x - 9, Shelf1 - 7, 18, 2, Ink); // a card waiting for something to stand by it
+            }
             // the glass
             var shine = new Rgba(235, 250, 255, 30);
             Poly(c, shine, x - 44, Top + 8, x - 26, Top + 8, x - Half + 8, 112, x - Half + 8, 74);
@@ -220,6 +220,28 @@ namespace Ringside.Walk
             c.FillEllipse(x, y + 1, 7, 6, metal.Shade(0.7f));
             c.FillEllipse(x, y + 1, 3, 3, Red);
             c.FillRect(x - 8, y - 6, 6, 2, metal.Lighten(0.5f));
+        }
+
+        /// <summary>A belt as good as its company: tin from the yard, silver, then gold.</summary>
+        static void ShownBelt(PixelCanvas c, int x, int y, int level, bool tag) => Belt(c, x, y,
+            level <= 1 ? Tape.Lighten(0.12f) : level == 2 ? Rgba.Hex(0xC8CCD8) : Rgba.Hex(0xE8BC48),
+            tag ? Rgba.Hex(0x8C2C32) : level <= 1 ? Rgba.Hex(0x5A3A30) : Rgba.Hex(0x1C1826));
+
+        /// <summary>The five-star match: one gold star on a dark board.</summary>
+        static void StarPlaque(PixelCanvas c, int x, int y)
+        {
+            Box(c, x - 15, y - 34, 30, 34, Rgba.Hex(0x5A2A34));
+            var g = Rgba.Hex(0xF5C842);
+            Poly(c, g, x, y - 31, x + 3, y - 22, x + 12, y - 22, x + 5, y - 16, x + 8, y - 7, x, y - 12, x - 8, y - 7, x - 5, y - 16, x - 12, y - 22, x - 3, y - 22);
+            c.FillRect(x - 9, y - 5, 18, 2, Paper);
+        }
+
+        /// <summary>The wrestler who came before, in a silver frame.</summary>
+        static void FramedPicture(PixelCanvas c, int x, int y)
+        {
+            Box(c, x - 14, y - 36, 28, 36, Rgba.Hex(0xB8BCC8));
+            c.FillRect(x - 10, y - 32, 20, 28, Rgba.Hex(0x8A7A68));
+            Oval(c, x, y - 22, 4, 5, Rgba.Hex(0xC8A88C)); Poly(c, Rgba.Hex(0x4A3E3A), x - 9, y - 4, x - 7, y - 13, x + 7, y - 13, x + 9, y - 4);
         }
 
         static void Medal(PixelCanvas c, int x, int y)

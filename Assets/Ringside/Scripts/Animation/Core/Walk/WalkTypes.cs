@@ -106,11 +106,11 @@ namespace Ringside.Walk
             new WalkSpot { Kind = WalkSpotKind.Door, X = 1400, Label = "Promoter's office", To = WalkPlace.Office, ToX = 90 });
 
         // door to the locker room | trophy case | the promoter beside the desk
-        public static readonly WalkRoom Office = Make(WalkPlace.Office, "Promoter's office", 680, 40, 640, 90,
+        public static readonly WalkRoom Office = Make(WalkPlace.Office, "Promoter's office", 712, 40, 672, 90,
             new int[0],
             new WalkSpot { Kind = WalkSpotKind.Door, X = 80, Label = "Locker room", To = WalkPlace.LockerRoom, ToX = 1390 },
-            new WalkSpot { Kind = WalkSpotKind.Trophies, X = 270, Label = "Look at the trophy case" },
-            new WalkSpot { Kind = WalkSpotKind.Promoter, X = 450, Label = "Talk to the promoter" });
+            new WalkSpot { Kind = WalkSpotKind.Trophies, X = 302, Label = "Look at the trophy case" },
+            new WalkSpot { Kind = WalkSpotKind.Promoter, X = 482, Label = "Talk to the promoter" });
 
         // the walk on show night: poster on the wall early on, the curtain at the end
         public static readonly WalkRoom Corridor = Make(WalkPlace.Corridor, "Backstage", 1440, 60, 1380, 90,

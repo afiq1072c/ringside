@@ -20,20 +20,22 @@ namespace Ringside.Walk
                     case WalkSpotKind.Door: door = p.X; break;
                 }
 
-            GymWall(c, s, rng);
-            var windows = s.Shabby ? new[] { 24, 246, 628 } : new[] { 24, 246, 478, 628, 782 };
+            if (s.Home) GarageWall(c, rng); else GymWall(c, s, rng);
+            var windows = s.Home ? new[] { 246 } : s.Shabby ? new[] { 24, 246, 628 } : new[] { 24, 246, 478, 628, 782 };
             foreach (int x in windows) Window(c, x, s);
-            GymFloorMat(c, s);
+            if (s.Home) { GarageDoor(c, ropes); GarageFloor(c); }
+            else GymFloorMat(c, s);
             Ambient(c);
 
             // ---- the wall
+            if (s.Home) { TinShelf(c, 10, 62, 92); Pegboard(c, coach + 20, 74); }
             Poster(c, 232, 84, Rgba.Hex(0x7E3A34), s);
             Mirror(c, spar - 66, s);
             Clock(c, coach - 40, 40);
-            TrophyShelf(c, coach - 34, 120, s);
+            if (!s.Home) TrophyShelf(c, coach - 34, 120, s);
             JumpRopes(c, spar + 58, s);
             Poster(c, coach - 34, 62, Rgba.Hex(0x3A5468), s);
-            Whiteboard(c, coach + 26, 74);
+            if (!s.Home) Whiteboard(c, coach + 26, 74);
             Poster(c, door + 56, 70, Rgba.Hex(0x6A5A2E), s);
             if (!s.Shabby)
             {
@@ -47,7 +49,7 @@ namespace Ringside.Walk
             Rack(c, weights, s);
             PlateTree(c, weights + 88, s);
             MedicineBalls(c, spar - 76, s);
-            Ring(c, ropes, s);
+            if (s.Home) HomeRing(c, ropes); else Ring(c, ropes, s);
             CoachCorner(c, coach, s);
             HeavyBag(c, door - 66, s);
             Doorway(c, door, "LOCKER ROOM", Rgba.Hex(0x7A3A2E), s);
@@ -348,10 +350,10 @@ namespace Ringside.Walk
             Box(c, x - w / 2 - 6, 2, w + 12, Floor - 2, Rgba.Hex(0x2E2A34));
             if (s.Shabby) paint = paint.Mix(Rgba.Hex(0x5A4A40), 0.4f);
             Box(c, x - w / 2, 8, w, Floor - 8, paint);
-            Sign(c, x, 24, label, Paper, Ink);
+            Sign(c, x, 88, label, Paper, Ink); // under the window: the top of the picture lies behind the info plates
             Box(c, x - 18, 46, 36, 34, Rgba.Hex(0x6E8A98)); // wired glass
             c.Line(x - 14, 76, x + 8, 50, Rgba.Hex(0xA8C4CC)); c.FillRect(x - 1, 48, 2, 30, Ink);
-            foreach (int y in new[] { 92, 140 }) { c.FillRect(x - w / 2 + 8, y, w - 16, 36, paint.Shade(0.82f)); c.FillRect(x - w / 2 + 8, y + 34, w - 16, 2, paint.Lighten(0.12f)); }
+            foreach (int y in new[] { 106, 142 }) { c.FillRect(x - w / 2 + 8, y, w - 16, 32, paint.Shade(0.82f)); c.FillRect(x - w / 2 + 8, y + 30, w - 16, 2, paint.Lighten(0.12f)); }
             Box(c, x + w / 2 - 16, 116, 12, 7, Lamp.Shade(0.85f));
             Box(c, x - w / 2 + 2, 178, w - 4, 12, Steel.Shade(0.7f)); // kick plate
             if (s.Shabby) { Peel(c, x - w / 2 + 6, 156, 20, Rgba.Hex(0x8A7060)); Peel(c, x + 6, 96, 16, Rgba.Hex(0x8A7060)); }

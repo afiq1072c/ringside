@@ -93,6 +93,9 @@ namespace Ringside.UI
             schedule.Execute(Tick).Every(0);
         }
 
+        /// <summary>Where the card begins, measured from the top of the screen (NaN before it has been laid out).</summary>
+        public float Top => _card.layout.y;
+
         /// <summary>A new line in the same box.</summary>
         public void Say(WalkTalk talk, VisualElement head)
         {

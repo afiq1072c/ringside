@@ -120,6 +120,14 @@ namespace Ringside.Tests
         }
 
         [Test]
+        public void TalkingPeople_StandABodyApart()
+        {
+            var s = Gym(760, Who("coach", WalkSpotKind.Coach, 0));
+            Assert.That(s.Stands[0] - s.Near.X, Is.GreaterThanOrEqualTo(84));
+            Assert.IsNotNull(s.SpotAt(s.Stands[0]), "a click on the coach must reach them");
+        }
+
+        [Test]
         public void Mark_PutsNewsOnTheLocker_AndLeavesTheSharedRoomAlone()
         {
             var s = new WalkState();
@@ -219,6 +227,19 @@ namespace Ringside.Tests
                     Assert.AreEqual(WalkRooms.Get(place).Width, room.Width);
                     Assert.AreEqual(WalkRooms.Height, room.Height);
                     Assert.AreEqual(room.Width * room.Height, room.CountOpaque(), place + " " + tier);
+                }
+        }
+
+        [Test]
+        public void Keepsakes_ArePainted_InTheCaseAndTheLocker()
+        {
+            var own = new WalkKeepsakes { Belt = 4, SecondBelt = 1, Cups = 9, FiveStars = true, HundredMatches = true, OldFriend = true, Champion = true, TagChampion = true, Injured = true, Pictures = 3 };
+            foreach (var place in new[] { WalkPlace.LockerRoom, WalkPlace.Office })
+                for (int tier = 0; tier <= Balance.MaxTier; tier++)
+                {
+                    var with = WalkScenery.Room(place, tier, own); var without = WalkScenery.Room(place, tier);
+                    Assert.AreEqual(with.Width * with.Height, with.CountOpaque());
+                    Assert.IsFalse(with.Pixels.SequenceEqual(without.Pixels), place + " " + tier);
                 }
         }
 

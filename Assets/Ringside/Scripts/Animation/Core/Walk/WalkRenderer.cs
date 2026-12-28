@@ -23,26 +23,37 @@ namespace Ringside.Walk
             public int Top, HeadX;
         }
 
-        readonly Dictionary<(WalkPlace, int), (PixelCanvas room, PixelCanvas front)> _rooms =
-            new Dictionary<(WalkPlace, int), (PixelCanvas, PixelCanvas)>();
+        readonly Dictionary<(WalkPlace, int, WalkKeepsakes), (PixelCanvas room, PixelCanvas front)> _rooms =
+            new Dictionary<(WalkPlace, int, WalkKeepsakes), (PixelCanvas, PixelCanvas)>();
         readonly Dictionary<(string, string, PixelOutfit), Sprite> _sprites = new Dictionary<(string, string, PixelOutfit), Sprite>();
         readonly Dictionary<PixelLook, string> _keys = new Dictionary<PixelLook, string>();
         readonly PixelLook _nobody = new PixelLook();
         /// <summary>How far above the floor line the "!" of a thing hangs (px).</summary>
         const int ThingMarkUp = 208;
 
+        /// <summary>Tonight's poster (<see cref="WalkScenery.NightPoster"/>), hung over the painted one.</summary>
+        public PixelCanvas Poster;
+        /// <summary>What the career has put in the trophy case and the locker.</summary>
+        public WalkKeepsakes Own;
+
         public PixelCanvas Render(WalkState s, PixelLook player, float time, int tier, WalkAct act = null, PixelCanvas into = null)
         {
             var c = into ?? new PixelCanvas(WalkRooms.ViewWidth, WalkRooms.Height);
             var place = s.Room.Place;
-            if (!_rooms.TryGetValue((place, tier), out var set))
+            // only two rooms show them; the others need no new paint
+            var own = place == WalkPlace.LockerRoom || place == WalkPlace.Office ? Own : default;
+            if (!_rooms.TryGetValue((place, tier, own), out var set))
             {
                 if (_rooms.Count > 3) _rooms.Clear(); // each room is a few MB of pixels
-                _rooms[(place, tier)] = set = (WalkScenery.Room(place, tier), WalkScenery.Foreground(place, tier));
+                _rooms[(place, tier, own)] = set = (WalkScenery.Room(place, tier, own), WalkScenery.Foreground(place, tier));
             }
             int cam = s.CameraX;
             for (int y = 0; y < c.Height; y++)
                 Array.Copy(set.room.Pixels, y * set.room.Width + cam, c.Pixels, y * c.Width, c.Width);
+
+            if (place == WalkPlace.Corridor && Poster != null)
+                foreach (var spot in s.Room.Spots)
+                    if (spot.Kind == WalkSpotKind.Poster) c.Draw(Poster, spot.X - Poster.Width / 2 - cam, WalkScenery.PosterTop);
 
             int me = s.PixelX, face = s.FacingRight ? 1 : -1;
             bool acting = act != null && !act.Done(time);
@@ -135,7 +146,7 @@ namespace Ringside.Walk
             }
             if (!_sprites.TryGetValue((key, pose, outfit), out var s))
             {
-                var painted = PixelLargePainter.Paint(look, pose, 0, PixelFace.Auto, outfit);
+                var painted = outfit == PixelOutfit.Suit ? Office(look, pose) : PixelLargePainter.Paint(look, pose, 0, PixelFace.Auto, outfit);
                 if (painted == null) return null;
                 if (_sprites.Count >= MaxSprites) _sprites.Clear();
                 _sprites[(key, pose, outfit)] = s = Measure(painted);
@@ -144,6 +155,15 @@ namespace Ringside.Walk
             c.FillEllipse(x, feet, 34f, 7f, Shade, true);
             c.Draw(sp, x - (flip ? sp.Width - 1 - sp.OriginX : sp.OriginX), feet - sp.OriginY, flip);
             return s;
+        }
+
+        /// <summary>A businessperson: the tailored figure from the story, in a brown suit with a green tie.</summary>
+        static PixelCanvas Office(PixelLook look, string pose)
+        {
+            var c = StoryFigures.Crane(look, pose == "idle" || pose == "idle-b" || pose == "act-point" ? pose : "idle", 0);
+            StoryArt.Recolour(c, p => p.Equals(StoryFigures.Cloth) ? Rgba.Hex(0x7A5236) : p.Equals(StoryFigures.Lit) ? Rgba.Hex(0xA0764E)
+                : p.Equals(StoryFigures.Fold) ? Rgba.Hex(0x563824) : p.Equals(StoryFigures.Tie) ? Rgba.Hex(0x2E7A54) : p);
+            return c;
         }
 
         static Sprite Measure(PixelCanvas c)

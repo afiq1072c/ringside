@@ -97,6 +97,13 @@ namespace PixelPreview
             Still("gym_2", WalkPlace.Gym, 450, false);
             Still("gym_3", WalkPlace.Gym, 880);
             Still("locker_1", WalkPlace.LockerRoom, 90);
+            foreach (int tier in new[] { 0, 1 })
+                foreach (int x in new[] { 200, 520, 900, 1330 })
+                {
+                    Renderer.Poster = WalkScenery.NightPoster(Me, new PixelLook { Skin = Rgba.Hex(0x9A6242), Trunks = Rgba.Hex(0x2E8A9A), Boots = Rgba.Hex(0x2A2632), Archetype = Archetype.Powerhouse, Head = PixelHead.Mohawk }, tier == 1);
+                    Png.Save(Renderer.Render(At(WalkPlace.Corridor, x), Me, 0.2f, tier).Upscale(2), Path.Combine(outDir, $"walk_back_{tier}_{x}.png"));
+                }
+            Renderer.Poster = null;
             var news = At(WalkPlace.LockerRoom, 260, false);
             news.Mark(WalkSpotKind.Locker, true);
             Png.Save(Renderer.Render(news, Me, 0.2f, 1).Upscale(2), Path.Combine(outDir, "walk_locker_news.png"));

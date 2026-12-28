@@ -17,7 +17,7 @@ namespace Ringside.Walk
         public const float WalkFramePx = 22f, RunFramePx = 28f;
         /// <summary>A spot with somebody at it is where the player stands to talk: they stand this far to the right, so
         /// neither covers the other, and a click on them still reaches.</summary>
-        const int Beside = 72, PersonReach = 76;
+        const int Beside = 90, PersonReach = 94;
         /// <summary>How far the view looks ahead, and how fast it gets there (slower than walking, so it never scrolls back).</summary>
         const int LookAhead = 48;
         const float LookRate = 60f;

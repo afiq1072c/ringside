@@ -17,7 +17,7 @@ namespace Ringside.Walk
         static readonly Rgba Steel = Rgba.Hex(0x9A9AA8), Iron = Rgba.Hex(0x34323E), Wood = Rgba.Hex(0xA8743E);
         static readonly Rgba Paper = Rgba.Hex(0xD8D0BC), Lamp = Rgba.Hex(0xFFE9A8), Red = Rgba.Hex(0xB0343A), Blue = Rgba.Hex(0x2E4A78);
 
-        public static PixelCanvas Room(WalkPlace place, int tier)
+        public static PixelCanvas Room(WalkPlace place, int tier, WalkKeepsakes own = default)
         {
             var room = WalkRooms.Get(place);
             var c = new PixelCanvas(room.Width, H);
@@ -25,9 +25,9 @@ namespace Ringside.Walk
             switch (place)
             {
                 case WalkPlace.Gym: Gym(c, room, s); break;
-                case WalkPlace.LockerRoom: LockerRoom(c, room, s); break;
-                case WalkPlace.Office: Office(c, room, s); break;
-                default: Corridor(c, room, s); break;
+                case WalkPlace.LockerRoom: LockerRoom(c, room, s, own); break;
+                case WalkPlace.Office: Office(c, room, s, own); break;
+                default: if (tier <= 0) Yard(c, room, s); else Corridor(c, room, s); break;
             }
             return c;
         }
@@ -60,7 +60,20 @@ namespace Ringside.Walk
             }
             if (place == WalkPlace.Gym) { Plate(42); Dumbbell(300, 256); Bag(852, 70); Plate(1006); }
             else if (place == WalkPlace.LockerRoom) { Bag(14, 66); Dumbbell(560, 258); Bag(886, 76); Slab(1216, 262, 50); Cable(1430); }
-            else if (place == WalkPlace.Office) { Slab(0, 260, 40); Slab(342, 262, 48); Slab(616, 258, 64); Slab(628, 254, 40); }
+            else if (place == WalkPlace.Office) { Slab(0, 260, 40); Slab(342, 262, 48); Slab(648, 258, 64); Slab(660, 254, 40); }
+            else if (tier <= 0)
+            {
+                // long grass, a football, a watering can
+                var rng = new Random(9);
+                for (int i = 0; i < c.Width / 9; i++)
+                {
+                    int x = rng.Next(c.Width), h = 5 + rng.Next(9);
+                    if (x % 420 > 200) continue; // in clumps
+                    for (int k = -2; k <= 2; k++) c.Line(x + k * 2, H - 1, x + k * 3, H - h + Math.Abs(k) * 2, k == 0 ? rim : dark);
+                }
+                c.FillEllipse(470, 262, 11, 9, rim); c.FillEllipse(470, 263, 10, 8, dark);
+                Slab(1140, 254, 34); c.Line(1174, 262, 1190, 250, rim); c.Line(1174, 263, 1190, 251, dark);
+            }
             else { Slab(0, 254, 56); Slab(8, 258, 40); Cable(440); Slab(752, 257, 80); Slab(760, 263, 64); Cable(1190); }
             return c;
         }
@@ -70,12 +83,13 @@ namespace Ringside.Walk
         sealed class Style
         {
             public readonly int Tier;
-            public readonly bool Shabby, Fine;
+            /// <summary>Home is the garage and the basement of the first months.</summary>
+            public readonly bool Home, Shabby, Fine;
             public readonly Rgba Stripe;
             public Style(int tier)
             {
                 Tier = tier;
-                Shabby = tier <= 1; Fine = tier >= 3;
+                Home = tier <= 0; Shabby = tier <= 1; Fine = tier >= 3;
                 Stripe = tier >= 4 ? Rgba.Hex(0xD8A830) : Rgba.Hex(0x2D7FC8);
             }
             /// <summary>A wall colour as this company keeps it: dingy, plain or freshly painted.</summary>

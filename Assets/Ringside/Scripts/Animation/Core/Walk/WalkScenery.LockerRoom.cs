@@ -7,7 +7,7 @@ namespace Ringside.Walk
     {
         /// <summary>Painted block, your own locker, the bench, rows of steel lockers, the TV, the physio's table, the
         /// calendar, the office door and the way out to the ring.</summary>
-        static void LockerRoom(PixelCanvas c, WalkRoom room, Style s)
+        static void LockerRoom(PixelCanvas c, WalkRoom room, Style s, WalkKeepsakes own)
         {
             var rng = new Random(23);
             int gym = 0, locker = 0, bench = 0, tv = 0, physio = 0, calendar = 0, office = 0;
@@ -23,10 +23,10 @@ namespace Ringside.Walk
                 }
             int[] stand = room.Standing;
 
-            BlockWall(c, s.Wall(Rgba.Hex(0x7A8A80)), s, rng);
-            TileFloor(c, s);
+            if (s.Home) { BasementWall(c, rng); BasementFloor(c, bench); }
+            else { BlockWall(c, s.Wall(Rgba.Hex(0x7A8A80)), s, rng); TileFloor(c, s); }
             Ambient(c);
-            if (s.Shabby)
+            if (s.Shabby && !s.Home)
                 foreach (var (x, y) in new[] { (136, 9), (408, 40), (940, 66), (1345, 9) }) Crack(c, rng, x, y, 8);
 
             // ---- the bench corner: a rail of hooks over the seat
@@ -38,11 +38,21 @@ namespace Ringside.Walk
 
             // ---- the lockers, in two banks with the mirror between them
             int mirror = (stand[1] + stand[2]) / 2 - 25;
-            LockerBank(c, stand[0] - 32, mirror - 40, s, 3);
-            LockerBank(c, mirror + 40, stand[2] + 128, s, 5);
+            if (s.Home)
+            {
+                Laundry(c, stand[0] - 32, mirror - 40);
+                BoxShelves(c, mirror + 40, stand[2] + 118);
+                Boiler(c, stand[2] + 156);
+                CellarWindow(c, calendar - 104);
+            }
+            else
+            {
+                LockerBank(c, stand[0] - 32, mirror - 40, s, 3);
+                LockerBank(c, mirror + 40, stand[2] + 128, s, 5);
+            }
             BulbMirror(c, mirror, s);
             BootRack(c, mirror, s);
-            OwnLocker(c, locker, s);
+            OwnLocker(c, locker, s, own);
 
             // ---- the TV and the physio's side (the physio stands right of the spot, so the table keeps left)
             WallTv(c, tv, s);
@@ -69,7 +79,7 @@ namespace Ringside.Walk
         }
 
         /// <summary>The player's own: wider, painted red, stood open with a photo taped inside the door.</summary>
-        static void OwnLocker(PixelCanvas c, int x, Style s)
+        static void OwnLocker(PixelCanvas c, int x, Style s, WalkKeepsakes own)
         {
             const int Half = 33, Top = 20, Bottom = 200;
             var paint = s.Shabby ? Rgba.Hex(0x8A4038) : s.Fine ? Rgba.Hex(0xB8323C) : Rgba.Hex(0x9C343A);
@@ -91,6 +101,9 @@ namespace Ringside.Walk
             Box(c, x + 8, 54, 13, 15, gold.Shade(0.8f));
             Jacket(c, x - 18, 76, s.Stripe.Shade(s.Shabby ? 0.65f : 0.95f));
             Towel(c, x + 13, 76, 50, Paper.Shade(0.9f));
+            // the belts of a champion
+            if (own.Champion) LockerBelt(c, x, own.TagChampion ? 141 : 147, s, Rgba.Hex(0x1C1826));
+            if (own.TagChampion) LockerBelt(c, x, own.Champion ? 158 : 147, s, Rgba.Hex(0x7E2A34));
             // the red boots on their own step
             c.FillRect(x - Half + 8, Bottom - 9, 2 * Half - 16, 3, paint.Shade(0.8f));
             Boots(c, x - 15, Bottom - 9, Rgba.Hex(0xE03038));
@@ -105,6 +118,48 @@ namespace Ringside.Walk
             Oval(c, d - 11, 94, 2, 2.5f, Rgba.Hex(0xE0A882)); c.FillRect(d - 13, 98, 5, 6, Ink);
             c.FillRect(d - 21, 77, 10, 6, new Rgba(196, 176, 120, 230), true);
             if (s.Shabby) { c.Line(d - 26, 150, d - 10, 166, paint.Shade(0.6f)); c.Line(x + 26, 110, x + 30, 140, paint.Shade(0.6f)); }
+            // what the career has added to the door: a ticket from the first night, a page from the paper, one more picture
+            if (own.Pictures >= 1) { Box(c, d - 27, 60, 21, 13, Rgba.Hex(0xD8A050)); c.FillRect(d - 23, 64, 13, 2, Ink); c.FillRect(d - 23, 68, 8, 1, Ink); }
+            if (own.Pictures >= 2)
+            {
+                Box(c, d - 28, 117, 24, 30, Paper.Shade(0.9f));
+                c.FillRect(d - 25, 120, 18, 3, Ink); c.FillRect(d - 25, 126, 9, 10, Rgba.Hex(0x6A6670));
+                foreach (int ly in new[] { 126, 129, 132, 135, 139, 142 }) c.FillRect(ly < 137 ? d - 14 : d - 25, ly, ly < 137 ? 7 : 18, 1, Rgba.Hex(0x6A6670));
+            }
+            if (own.Pictures >= 3)
+            {
+                Box(c, d - 29, 152, 26, 24, Paper); c.FillRect(d - 26, 155, 20, 16, Rgba.Hex(0x3A2E52)); // both arms up under the lights
+                Oval(c, d - 16, 162, 2, 2, Rgba.Hex(0xE0A882)); c.FillRect(d - 18, 165, 5, 6, Red);
+                c.Line(d - 18, 166, d - 22, 158, Rgba.Hex(0xE0A882)); c.Line(d - 14, 166, d - 10, 158, Rgba.Hex(0xE0A882));
+            }
+            if (own.Injured) Crutches(c, x + Half + 5, Bottom + 6);
+        }
+
+        /// <summary>A belt over a hook in the narrow locker: the plate in front, both ends hanging.</summary>
+        static void LockerBelt(PixelCanvas c, int x, int y, Style s, Rgba strap)
+        {
+            var gold = s.Home ? Rgba.Hex(0xB8B4A8) : Rgba.Hex(0xF0C040);
+            Poly(c, Ink, x - 24, y + 7, x - 24, y - 5, x - 8, y - 8, x + 8, y - 8, x + 24, y - 5, x + 24, y + 7, x + 8, y + 8, x - 8, y + 8);
+            Poly(c, strap, x - 22, y + 5, x - 22, y - 3, x - 8, y - 6, x + 8, y - 6, x + 22, y - 3, x + 22, y + 5, x + 8, y + 6, x - 8, y + 6);
+            foreach (int dx in new[] { -17, 17 }) Oval(c, x + dx, y + 1, 2, 3, gold.Shade(0.85f));
+            Oval(c, x, y, 10, 8, gold);
+            c.FillEllipse(x, y, 5, 4, gold.Shade(0.7f)); c.FillEllipse(x, y, 2, 2, Red);
+            c.FillRect(x - 6, y - 6, 5, 2, gold.Lighten(0.5f));
+            c.FillEllipse(x, y, 26, 16, new Rgba(255, 226, 150, 26), true);
+        }
+
+        /// <summary>A pair of crutches leant on the end of the locker.</summary>
+        static void Crutches(PixelCanvas c, int x, int foot)
+        {
+            foreach (var (dx, lean) in new[] { (7, 0), (0, -3) })
+            {
+                int px = x + dx, top = foot - 106;
+                Thick(c, px + lean - 3, top + 4, px, foot - 34, 4, Ink); Thick(c, px + lean + 5, top + 4, px + 2, foot - 34, 4, Ink);
+                c.Line(px + lean - 2, top + 4, px + 1, foot - 34, Wood.Lighten(0.2f)); c.Line(px + lean + 6, top + 4, px + 3, foot - 34, Wood.Lighten(0.2f));
+                Box(c, px + lean - 6, top, 16, 7, Paper); // the pad
+                Box(c, px + lean - 3, top + 38, 11, 5, Paper);
+                Box(c, px - 1, foot - 36, 6, 36, Wood); c.FillRect(px - 1, foot - 4, 6, 5, Ink);
+            }
         }
 
         /// <summary>A fat old television on a wall shelf, up out of everybody's way, with the wrestling on.</summary>
