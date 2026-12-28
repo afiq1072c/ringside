@@ -22,15 +22,14 @@ namespace Ringside.Career
                 case "wins": return "Win " + g.Target + " matches";
                 case "stars": return "Have " + g.Target + " matches rated " + Balance.SeasonStars.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " stars or better";
                 case "name": return "Gain " + g.Target + " popularity";
-                case "title": return "Win a title match";
+                case "title": return string.IsNullOrEmpty(_s.CurrentTitleId) ? "Win a title match" : "Defend your title";
                 default: return "";
             }
         }
 
         public int SeasonWeeksLeft => Math.Max(0, Season.EndWeek - _s.Week);
 
-        /// <param name="titleJustWon">The last season asked for a title win and got it: ask for something else now.</param>
-        void StartSeason(bool titleJustWon = false)
+        void StartSeason()
         {
             var g = Season;
             var p = _s.Player;
@@ -42,7 +41,7 @@ namespace Ringside.Career
             g.StartPopularity = p.TierPopularity[p.Tier];
             g.EndWeek = _s.Week + Balance.SeasonWeeks;
             if (_s.YoungLion.Active) { g.Kind = "dojo"; g.Target = 1; g.EndWeek = _s.Week + Balance.YoungLionMaxWeeks; }
-            else if (!titleJustWon && (!string.IsNullOrEmpty(_s.CurrentTitleId) || IsContender())) { g.Kind = "title"; g.Target = 1; }
+            else if (!string.IsNullOrEmpty(_s.CurrentTitleId) || IsContender()) { g.Kind = "title"; g.Target = 1; }
             else
             {
                 switch (g.Number % 3)
@@ -81,8 +80,8 @@ namespace Ringside.Career
                 p.Legacy += Balance.SeasonRewardLegacy;
                 p.Money += Balance.TierPay[p.Tier] * Balance.SeasonRewardPayWeeks;
                 AddPopularity(Balance.SeasonRewardPopularity);
-                Log("SEASON_MET", "Season " + g.Number + " goal met: " + SeasonTask() + ".");
-                StartSeason(g.Kind == "title");
+                Log("SEASON_MET", "Season " + g.Number + " goal met: " + (g.Kind == "title" ? "Win a title match" : SeasonTask()) + ".");
+                StartSeason();
             }
             else if (_s.Week + 1 >= g.EndWeek)
             {
