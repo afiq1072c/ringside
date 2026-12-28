@@ -274,7 +274,9 @@ namespace Ringside
         /// <summary>At this much hype everyone expected something great, and nothing is a surprise any more.</summary>
         public const double BeyondNoSurpriseHype = 1.1;
         /// <summary>From this much it stole the show: the results and the news say so.</summary>
-        public const double StoleTheShow = 0.75;
+        public const double StoleTheShow = 0.7, StoleTheShowStars = 3.0;
+        /// <summary>Weeks before it can be said again: early in a career nobody expects anything, and it would come every month.</summary>
+        public const int StoleTheShowEveryWeeks = 8;
         // In-match performance (0 to 3.0)
         public const double PerformanceMax = 3.0;
         public const double InternalLogicMax = 0.6;

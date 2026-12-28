@@ -69,7 +69,7 @@ namespace Ringside.Quality
             if (plan != 0) notes.Add($"game plan {plan:+0.00;-0.00}");
             double charisma = CharismaStars(cfg);
             if (Math.Abs(charisma) >= 0.05) notes.Add($"charisma {charisma:+0.00;-0.00}");
-            r.Beyond = Beyond(cfg, result, r, log);
+            r.Beyond = Beyond(cfg, result, r, log); r.Quiet = cfg.StoleOneLately;
             if (r.Beyond > 0) notes.Add($"better than its billing +{r.Beyond:0.00}");
             r.Stars = Clamp(r.Hype.Total + r.Performance + r.Beyond + plan + charisma, Balance.QualityMin, Balance.QualityMax);
             r.DisplayStars = RoundToHalf(r.Stars);

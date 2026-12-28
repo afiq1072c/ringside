@@ -388,6 +388,7 @@ namespace Ringside.Career
             pm.Config.CareerMomentLabel = pm.CareerMomentLabel;
             if (pm.Stakes == Stakes.Standard && !string.IsNullOrEmpty(pm.Label) && pm.Label != "Weekly show" && !pm.IsTutorialMatch)
                 pm.Config.Occasion = pm.Label == Balance.LabelContender ? Balance.HypeContender : Balance.HypeOccasion;
+            for (int i = _s.MatchHistory.Count - 1; i >= 0 && _s.MatchHistory[i].Week > _s.Week - Balance.StoleTheShowEveryWeeks; i--) pm.Config.StoleOneLately |= _s.MatchHistory[i].StoleTheShow;
             pm.AvgPopularity = (_s.Player.TierPopularity[_s.Player.Tier] + pm.OpponentPopularity) / 2.0;
             pm.Hype = MatchQualityScorer.ComputeHype(pm.Config, pm.AvgPopularity) ?? new HypeReport();
         }

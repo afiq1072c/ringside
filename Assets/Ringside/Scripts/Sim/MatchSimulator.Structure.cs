@@ -27,7 +27,7 @@ namespace Ringside.Sim
         public BodyPart TargetBodyPart => _targetPart;
         public double BodyPartDamage(int slot) => _partDamage[slot];
         /// <summary>The part of this man that has been worked on enough to see him nurse it (None = he is fine).</summary>
-        public BodyPart HurtPart(int slot) => _partDamage[slot] < (_pick.Story == MatchStory.Limb ? Balance.HurtShowsDamageLimb : Balance.HurtShowsDamage) ? BodyPart.None : _worked[slot];
+        public BodyPart HurtPart(int slot) => _legWork[slot] >= Balance.HurtShowsDamagePlan ? BodyPart.Leg : _partDamage[slot] < (_pick.Story == MatchStory.Limb ? Balance.HurtShowsDamageLimb : Balance.HurtShowsDamage) ? BodyPart.None : _worked[slot];
 
         // feeling out
         int _chainsDone, _chainLinksLeft, _holder = -1, _brashPending = -1;
@@ -39,6 +39,8 @@ namespace Ringside.Sim
         bool _hopeActive; int _hopeLeft, _lastHopeEnd = -999;
         BodyPart _targetPart;
         readonly double[] _partDamage = new double[4];
+        /// <summary>What a "Work the leg" plan has done to a leg, whoever is on top: for the eye only, it never moves the odds.</summary>
+        readonly double[] _legWork = new double[4];
         // comeback
         int _comebackTeam = -1, _comboLeft;
         bool _comebackPeaked;
@@ -356,7 +358,7 @@ namespace Ringside.Sim
 
         BodyPart PickBodyPart(Archetype a)
         {
-            var weights = Balance.BodyPartWeights[(int)a]; // Arm, Leg, Back, Neck
+            var weights = _pick.Story == MatchStory.Limb ? Balance.LimbPartWeights : Balance.BodyPartWeights[(int)a]; // Arm, Leg, Back, Neck
             double total = 0; foreach (var x in weights) total += x;
             double r = Roll() * total;
             for (int i = 0; i < weights.Length; i++) { r -= weights[i]; if (r <= 0) return (BodyPart)(i + 1); }
@@ -391,14 +393,17 @@ namespace Ringside.Sim
         /// <summary>The heat controller's hits on the defender work the target body part. Returns the part worked (or None).</summary>
         BodyPart WorkBodyPart(int atkTeam, int def, MoveDef move)
         {
-            if (_targetPart == BodyPart.None || atkTeam != _heatTeam) return BodyPart.None;
+            bool heat = _targetPart != BodyPart.None && atkTeam == _heatTeam, plan = PlanOf(atkTeam) == GamePlan.WorkLeg;
+            if (!heat && !plan) return BodyPart.None;
             double dmg = move.IsBig ? Balance.BodyPartBigDamage
                        : move.Kind == MoveKind.RestHold || move.Kind == MoveKind.Chain ? Balance.BodyPartHoldDamage
                        : move.Kind == MoveKind.Strike ? Balance.BodyPartStrikeDamage : 0;
             if (dmg <= 0) return BodyPart.None;
+            if (plan) _legWork[def] += dmg;
+            if (!heat) return BodyPart.Leg;
             dmg *= _shape.Damage;
             if (_tick <= _workPartUntil[atkTeam]) dmg *= Balance.WorkPartDamageMultiplier;
-            if (PlanOf(atkTeam) == GamePlan.WorkLeg) dmg *= Balance.PlanLegDamageMultiplier;
+            if (plan) dmg *= Balance.PlanLegDamageMultiplier;
             _partDamage[def] += dmg; _worked[def] = _targetPart;
             return _targetPart;
         }

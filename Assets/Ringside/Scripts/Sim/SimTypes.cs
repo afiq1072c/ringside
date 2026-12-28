@@ -164,6 +164,8 @@ namespace Ringside.Sim
         public bool HasHistory;                // past meetings or rivalry (chemistry bonus)
         /// <summary>Hype of an ordinary booking with something riding on it (0 = a plain show).</summary>
         public double Occasion;
+        /// <summary>This wrestler stole a show a few weeks ago: tonight can be as good, but nobody makes a fuss of it again so soon.</summary>
+        public bool StoleOneLately;
         public bool CareerMomentFlag;          // first title shot, comeback, final match, tier debut, rival returns
         public string CareerMomentLabel = "";
         public int Seed;

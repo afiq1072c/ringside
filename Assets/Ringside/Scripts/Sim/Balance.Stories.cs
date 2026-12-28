@@ -42,14 +42,16 @@ namespace Ringside
         public const double LimbGivesOutDamage = 7.0;
         /// <summary>From this much damage to one part he holds it whenever he stands still, and limps on a leg: early in a match about
         /// one body part, only after a long beating in any other (a match ends around 60 to 120).</summary>
-        public const double HurtShowsDamage = 90.0, HurtShowsDamageLimb = 20.0;
+        public const double HurtShowsDamage = 90.0, HurtShowsDamageLimb = 12.0, HurtShowsDamagePlan = 10.0;
+        /// <summary>A match about one body part picks one that reads from the back row: Arm, Leg, Back, Neck.</summary>
+        public static readonly double[] LimbPartWeights = { 0.30, 0.62, 0.08, 0.0 };
         /// <summary>Standing still: frames he holds what hurts, then frames he stands up straight, over and over.</summary>
         public const int HurtHoldFrames = 110, HurtRestFrames = 50, HurtSwapFrames = 28;
         /// <summary>A limping step takes this many times as long as a normal one, and he is this much slower.</summary>
         public const double LimpStepFactor = 1.6;
         public const float LimpSpeed = 0.7f;
         /// <summary>How much likelier a move is shown as one that hurts the part being worked on.</summary>
-        public const double WorksThePartWeight = 5.0;
+        public const double WorksThePartWeight = 9.0;
         // ---- the attack before the bell: frames
         public const int AmbushTauntFrames = 34, AmbushRunPxPerFrame = 4, AmbushStrideFrames = 6, AmbushRaiseFrames = 8, AmbushStrikeFrames = 12,
                          AmbushBlows = 3, AmbushRiseFrames = 26;

@@ -20,7 +20,9 @@ namespace Ringside.Quality
         public double Performance;
         /// <summary>Better than its billing (0..1.2): a story, a surprise or a fine match where nobody expected one.</summary>
         public double Beyond;
-        public bool StoleTheShow => Beyond >= Balance.StoleTheShow;
+        public bool StoleTheShow => !Quiet && Beyond >= Balance.StoleTheShow && Stars >= Balance.StoleTheShowStars;
+        /// <summary>It happened a few weeks ago already: the match keeps its stars, but nobody makes a fuss of it.</summary>
+        public bool Quiet;
         public double Stars;         // raw, clamped 1..5
         public double DisplayStars;  // rounded to nearest 0.5
         public string Notes = "";    // human-readable reasons (callback, squash, etc.) for tuning logs

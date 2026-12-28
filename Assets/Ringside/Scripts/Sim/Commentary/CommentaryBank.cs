@@ -590,11 +590,11 @@ namespace Ringside.Sim.Commentary
             if (e.Type == MatchEventType.StoryBeat || e.Type == MatchEventType.Surprise) { slots["finisher"] = e.MoveName; slots["last"] = MoveCatalog.ByName(e.MoveName) != null || e.MoveName == MatchSimulator.FlashPinMove ? MoveDescription(e.MoveName) : "the " + e.MoveName; }
             slots["part"] = PartWord(e.BodyPart);
             slots["cutoffMove"] = ctx.ShownAs == null ? CutOffMove(ctx.WrestlerOf(actor)) : ctx.LandedMove != null && ctx.LandedBy == actor ? ctx.WordsFor(ctx.LandedMove) : "one big shot";
-            slots["partLine"] = e.BodyPart != BodyPart.None ? PartLine(e.BodyPart) : "";
+            slots["partLine"] = e.BodyPart != BodyPart.None ? FreshPartLine(e.BodyPart) : "";
             slots["sellLine"] = e.BodyPart != BodyPart.None ? $"Look how that {PartWord(e.BodyPart)} is being favored." + "|" + $"That {PartWord(e.BodyPart)} has taken a beating, and the fight goes on." : "";
             // The career's "remember, a former champion" lines are about the player, who is always slot 0.
             if (actor != 0) { slots.Remove("formerChampionLine"); slots.Remove("returningLine"); slots.Remove("beenThereLine"); }
-            return _composer.Compose(key, slots);
+            return NotePartLine(_composer.Compose(key, slots), e.BodyPart);
         }
 
         /// <summary>Why the loser lost, in one clause (design constraint 4: losses explicable from commentary).</summary>
@@ -800,7 +800,18 @@ namespace Ringside.Sim.Commentary
         }
 
         static string PartLine(BodyPart p) =>
-            $"That is a clear target: {PartWord(p)}.|That {PartWord(p)} is the target tonight.|Watch that {PartWord(p)} get worked over.|Smart: take away the {PartWord(p)}, take away the offense.";
+            $"That is a clear target: {PartWord(p)}.|That {PartWord(p)} is the target tonight.|Watch that {PartWord(p)} get worked over.|Smart: take away the {PartWord(p)}, take away the offense."
+            + $"|Everything is going at that {PartWord(p)}.|You can see the plan: the {PartWord(p)}, and nothing but.";
+
+        readonly HashSet<string> _partSaid = new HashSet<string>();
+        /// <summary>The lines about that part which this match has not heard yet ("" once they are used up).</summary>
+        string FreshPartLine(BodyPart p) => string.Join("|", Array.FindAll(PartLine(p).Split('|'), l => !_partSaid.Contains(l)));
+
+        string NotePartLine(string line, BodyPart p)
+        {
+            if (p != BodyPart.None) foreach (var l in PartLine(p).Split('|')) if (line.Contains(l)) _partSaid.Add(l);
+            return line;
+        }
 
         static string CutOffMove(WrestlerSnapshot w)
         {
@@ -1851,7 +1862,7 @@ namespace Ringside.Sim.Commentary
                 "WHACK! {move} from {a}!");
             c.Register("exchange.won",
                 "{d} drops to a knee! {a} wins the exchange!",
-                "{count} shots traded, and it's {d} who breaks! {a} wins it!",
+                "{count} shots traded, and it's {d} who backs down first!",
                 "{d} finally crumbles! {a} won the war of wills!",
                 "{a} stands tall! {d} is down on one knee! The {crowdNoun} {crowdReaction}!",
                 "That last one did it: {d} drops! {a} wins the test of will!",

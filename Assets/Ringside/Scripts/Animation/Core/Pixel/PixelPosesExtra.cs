@@ -123,9 +123,12 @@ namespace Ringside.Animation.Pixel
             HurtBackHold = "hurt-back-hold", HurtBackHoldB = "hurt-back-hold-b",
             LimpA = "limp-a", LimpB = "limp-b", LimpC = "limp-c", LimpD = "limp-d",
             HurtNeck = "hurt-neck", HurtNeckB = "hurt-neck-b", AmbushDown = "ambush-down", AmbushDownB = "ambush-down-b",
-            LegHold = "leg-hold", LegHoldB = "leg-hold-b", LegHeld = "leg-held", LegHeldB = "leg-held-b";
+            LegHold = "leg-hold", LegHoldB = "leg-hold-b", LegHeld = "leg-held", LegHeldB = "leg-held-b",
+            LegKick = "leg-kick", LowDropkick = "low-dropkick", ChopBlock = "chop-block";
         /// <summary>The walk on a bad leg, in the order of the normal walk cycle.</summary>
         public static readonly string[] LimpCycle = { LimpA, LimpB, LimpC, LimpD };
+        /// <summary>The walk of a man holding his arm, and of one holding his back: normal steps, the upper body as when he stands.</summary>
+        public static readonly string[] ArmWalkCycle = { "arm-walk-a", "arm-walk-b", "arm-walk-c", "arm-walk-d" }, BackWalkCycle = { "back-walk-a", "back-walk-b", "back-walk-c", "back-walk-d" };
 
         /// <summary>Every extra sprite name (side views and views authored as their own sprite).</summary>
         public static readonly string[] Names =
@@ -144,7 +147,8 @@ namespace Ringside.Animation.Pixel
             SplashLeap, SplashHit, SplashLand,
             AmbushRunA, AmbushRunB, AmbushRaise, AmbushStrike, HurtArm, HurtArmB, HurtLeg, HurtLegB, HurtBackHold, HurtBackHoldB,
             LimpA, LimpB, LimpC, LimpD,
-            HurtNeck, HurtNeckB, AmbushDown, AmbushDownB, LegHold, LegHoldB, LegHeld, LegHeldB,
+            HurtNeck, HurtNeckB, AmbushDown, AmbushDownB, LegHold, LegHoldB, LegHeld, LegHeldB, LegKick, LowDropkick, ChopBlock,
+            ArmWalkCycle[0], ArmWalkCycle[1], ArmWalkCycle[2], ArmWalkCycle[3], BackWalkCycle[0], BackWalkCycle[1], BackWalkCycle[2], BackWalkCycle[3],
             Armbar + ReachSuffix, Armbar + FadeSuffix, Armbar + TapSuffix, Armbar + TapBSuffix,
             Armbarred + ReachSuffix, Armbarred + FadeSuffix, Armbarred + TapSuffix, Armbarred + TapBSuffix,
             Crab + ReachSuffix, Crab + FadeSuffix, Crab + TapSuffix, Crab + TapBSuffix,
@@ -369,6 +373,11 @@ namespace Ringside.Animation.Pixel
             // Head bowed, the elbow up and the hand clamped round the back of the neck.
             Add(HurtNeck, S, true, 4, 36, 2, 32, -1, 18, 0, 30, -2, 23, -1, 18, 2, 30, 8, 32, 0, 34, -3, 18, -5, 10, -7, 2, 1, 18, 3, 10, 4, 2);
             d[HurtNeckB] = d[HurtNeck].ShiftUpper(HurtNeckB, 0, -1);
+            for (int i = 0; i < 4; i++)
+            {
+                d[ArmWalkCycle[i]] = d[HurtArm].OnLegsOf(ArmWalkCycle[i], d[PixelPoseMap.WalkCycle[i]]);
+                d[BackWalkCycle[i]] = d[HurtBackHold].OnLegsOf(BackWalkCycle[i], d[PixelPoseMap.WalkCycle[i]]);
+            }
             // On hands and knees after the attack, then pushing up off one foot.
             Add(AmbushDown, S, true, 13, 14, 9, 15, -4, 14, 6, 15, 7, 8, 8, 2, 7, 15, 10, 8, 11, 2, -4, 14, -5, 2, -14, 3, -4, 14, -2, 2, -11, 3);
             Add(AmbushDownB, S, true, 11, 21, 8, 20, -4, 14, 5, 19, 7, 11, 8, 2, 6, 19, 11, 12, 10, 3, -4, 14, -5, 2, -14, 3, -4, 14, 5, 11, 4, 2);
@@ -376,6 +385,10 @@ namespace Ringside.Animation.Pixel
             Add(LegHeld, S, true, -16, 5, -12, 5, 0, 4, -10, 6, -13, 2, -17, 2, -10, 4, -8, 9, -6, 13, 0, 4, 7, 9, 10, 2, 0, 5, 7, 12, 13, 14).FaceDown = false;
             Add(LegHeldB, S, true, -13, 12, -10, 9, 0, 4, -9, 9, -4, 6, 3, 8, -9, 9, -3, 10, 3, 10, 0, 4, 7, 9, 10, 2, 0, 5, 7, 12, 13, 14);
             // Kneeling at the feet with the ankle in both hands, then leaning back to twist it.
+            // going for the knee: a flat kick, both feet from the side, a shoulder driven in low
+            Add(LegKick, S, false, -5, 37, -4, 32, -1, 19, -5, 30, -9, 26, -10, 31, -2, 30, 2, 26, 1, 31, -2, 19, -2, 10, -3, 2, 1, 19, 8, 14, 16, 11);
+            Add(LowDropkick, S, false, -15, 12, -11, 11, 2, 9, -9, 12, -12, 7, -14, 2, -9, 9, -8, 5, -11, 2, 1, 10, 9, 12, 16, 13, 2, 8, 9, 9, 17, 10);
+            Add(ChopBlock, S, false, 11, 15, 8, 13, -5, 13, 7, 14, 11, 10, 15, 12, 7, 11, 12, 8, 16, 9, -6, 13, -12, 8, -18, 4, -4, 13, -1, 5, -8, 2);
             Add(LegHold, S, false, 0, 27, -1, 22, -3, 9, -2, 19, 2, 13, 7, 13, 0, 19, 4, 14, 7, 15, -3, 9, 2, 2, -8, 2, -3, 9, 5, 10, 5, 2);
             Add(LegHoldB, S, false, -6, 26, -5, 21, -4, 9, -6, 18, -1, 12, 5, 13, -4, 18, 1, 13, 6, 15, -4, 9, 2, 2, -8, 2, -4, 9, 5, 10, 5, 2);
 
