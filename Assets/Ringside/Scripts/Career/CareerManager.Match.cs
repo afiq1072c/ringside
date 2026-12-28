@@ -515,7 +515,8 @@ namespace Ringside.Career
             }
             int streak = _s.Player.LosingStreak;
             if (streak >= Balance.CareerStreakBreakerAt)
-                shift -= Math.Min(_s.Player.Tier == 0 ? Balance.CareerStreakBreakerMaxDrop : Balance.CareerStreakBreakerMaxDropPro, (streak - Balance.CareerStreakBreakerAt + 1) * Balance.CareerStreakBreakerStatDrop);
+                // (a losing run takes the level's extra bite away too)
+                shift -= Math.Min((_s.Player.Tier == 0 ? Balance.CareerStreakBreakerMaxDrop : Balance.CareerStreakBreakerMaxDropPro) + Balance.OpponentEdge[_s.Player.Tier], (streak - Balance.CareerStreakBreakerAt + 1) * Balance.CareerStreakBreakerStatDrop);
             if (shift != 0)
             {
                 int Adj(int v) => Math.Max(Balance.StatMin, Math.Min(Balance.StatMax, v + shift));
@@ -763,8 +764,9 @@ namespace Ringside.Career
             if (pm.PlayerIsChampion)
             {
                 var reign = CurrentReign(t.Id);
-                bool farewell = t.Id == _s.FarewellTitleId;
-                if (farewell) _s.FarewellTitleId = "";
+                bool farewell = t.Id == _s.FarewellTitleId || t.Id == _s.FarewellTagTitleId;
+                if (t.Id == _s.FarewellTitleId) _s.FarewellTitleId = "";
+                if (t.Id == _s.FarewellTagTitleId) _s.FarewellTagTitleId = "";
                 if (won && farewell)
                 {
                     if (reign != null) { reign.Defenses++; reign.EndWeek = _s.Week; }
@@ -789,7 +791,7 @@ namespace Ringside.Career
                     if (t.IsTag) _s.LastTagTitleShotWeek = _s.Week; else _s.LastTitleShotWeek = _s.Week; // no instant rematch
                     t.ChampionIsPlayer = false;
                     t.Vacated = true; // losing sets the vacated flag: the next reign starts lower
-                    if (t.IsTag) { _s.CurrentTagTitleId = ""; } else if (_s.CurrentTitleId == t.Id) _s.CurrentTitleId = "";
+                    if (t.IsTag) { if (_s.CurrentTagTitleId == t.Id) _s.CurrentTagTitleId = ""; } else if (_s.CurrentTitleId == t.Id) _s.CurrentTitleId = "";
                     var opp = _s.World.Npc(pm.OpponentId);
                     if (opp != null) _s.World.CrownNpc(t, _s.Week, opp.Id); else _s.World.VacateTitle(t);
                     Log("TITLE_LOSS", "Lost the " + t.Name + " to " + pm.OpponentName + " (" + StarText(stars) + ")");
@@ -827,25 +829,39 @@ namespace Ringside.Career
         /// <summary>Signing somewhere bigger as champion: the belt is not dropped, it gets one last defence.</summary>
         void KeepBeltForFarewell()
         {
-            var t = string.IsNullOrEmpty(_s.CurrentTitleId) ? null : _s.World.Title(_s.CurrentTitleId);
-            if (t == null || !t.ChampionIsPlayer || t.IsTag) return;
-            _s.FarewellTitleId = t.Id;
-            _s.CurrentTitleId = "";
-            Log("FAREWELL", "Before you go: " + PresetWrestlers.Promotion(t.PromotionId).Name + " wants the " + t.Name + " defended one last time.");
+            foreach (bool tag in new[] { false, true })
+            {
+                string id = tag ? _s.CurrentTagTitleId : _s.CurrentTitleId;
+                var t = string.IsNullOrEmpty(id) ? null : _s.World.Title(id);
+                if (t == null || !t.ChampionIsPlayer) continue;
+                if (tag) { _s.FarewellTagTitleId = t.Id; _s.CurrentTagTitleId = ""; }
+                else { _s.FarewellTitleId = t.Id; _s.CurrentTitleId = ""; }
+                Log("FAREWELL", "Before you go: " + PresetWrestlers.Promotion(t.PromotionId).Name + " wants the " + t.Name + " defended one last time.");
+            }
         }
 
         PendingMatch PlanFarewell(Random rng)
         {
             var t = string.IsNullOrEmpty(_s.FarewellTitleId) ? null : _s.World.Title(_s.FarewellTitleId);
-            if (t == null || !t.ChampionIsPlayer) { _s.FarewellTitleId = ""; return null; }
-            var pm = PlanTitleMatch(t, rng, true, "Farewell defence");
-            if (pm == null) VacatePlayerTitles("moved on");
-            return pm;
+            if (t != null && t.ChampionIsPlayer)
+            {
+                var pm = PlanTitleMatch(t, rng, true, "Farewell defence");
+                if (pm == null) VacatePlayerTitles("moved on");
+                return pm;
+            }
+            _s.FarewellTitleId = "";
+            var team = string.IsNullOrEmpty(_s.FarewellTagTitleId) ? null : _s.World.Title(_s.FarewellTagTitleId);
+            if (team == null || !team.ChampionIsPlayer) { _s.FarewellTagTitleId = ""; return null; }
+            var tag = PlanTagMatch(rng, PresetWrestlers.Promotion(team.PromotionId), team);
+            // (a team that has split up, or a partner who is hurt, cannot defend anything)
+            if (tag == null || !team.ChampionIsPlayer) { VacatePlayerTitles("moved on"); return null; }
+            tag.PlayerIsChampion = true;
+            return tag;
         }
 
         void VacatePlayerTitles(string why, bool keepFarewell = false)
         {
-            foreach (var id in new[] { _s.CurrentTitleId, _s.CurrentTagTitleId, keepFarewell ? "" : _s.FarewellTitleId })
+            foreach (var id in new[] { _s.CurrentTitleId, _s.CurrentTagTitleId, keepFarewell ? "" : _s.FarewellTitleId, keepFarewell ? "" : _s.FarewellTagTitleId })
             {
                 if (string.IsNullOrEmpty(id)) continue;
                 var t = _s.World.Title(id);
@@ -858,7 +874,7 @@ namespace Ringside.Career
                 }
             }
             _s.CurrentTitleId = ""; _s.CurrentTagTitleId = "";
-            if (!keepFarewell) _s.FarewellTitleId = "";
+            if (!keepFarewell) { _s.FarewellTitleId = ""; _s.FarewellTagTitleId = ""; }
         }
 
         // ------------------------------------------------------------------ tournaments

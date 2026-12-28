@@ -220,7 +220,11 @@ namespace Ringside.Career
         {
             if (string.IsNullOrEmpty(_s.CurrentTitleId)) return false;
             var reign = CurrentReign(_s.CurrentTitleId);
-            return reign != null && _s.Week - reign.StartWeek < Balance.ReignBeforeCallsWeeks && reign.Defenses < Balance.ReignBeforeCallsDefenses;
+            if (reign == null) return false;
+            // Nothing left to prove here: the calls come after a short reign.
+            bool maxed = _s.Player.TierPopularity[_s.Player.Tier] >= Balance.MaxedPopularity;
+            return _s.Week - reign.StartWeek < (maxed ? Balance.ReignBeforeCallsMaxedWeeks : Balance.ReignBeforeCallsWeeks)
+                && reign.Defenses < (maxed ? 1 : Balance.ReignBeforeCallsDefenses);
         }
 
         void AddContractOffer(PromotionDef pd, Random rng, bool resign)

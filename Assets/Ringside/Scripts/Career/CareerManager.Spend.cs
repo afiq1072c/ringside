@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Ringside.World;
 
 namespace Ringside.Career
 {
@@ -60,6 +62,59 @@ namespace Ringside.Career
             else if (what == Purchase.IceBath) { _s.OwnsIceBath = true; Log("SPEND", "A steel ice bath is bolted down in the locker room."); }
             else { _s.OwnsEntrance = true; Log("SPEND", _s.Player.Name + " has a gold robe now, and lights and smoke to walk out in."); }
             return true;
+        }
+
+        // ------------------------------------------------------------------ the school
+
+        public const int SchoolSteps = 3;
+        static readonly string[] SchoolNames = { "Rosa Quill", "Dev Okafor", "Ida Berg", "Sol Ferreira", "Kit Marsh", "Ren Tanaka" };
+
+        public int SchoolLevel => _s.SchoolLevel;
+        public string SchoolFounder => _s.SchoolFounder;
+        public IReadOnlyList<string> SchoolGraduates => _s.SchoolGraduates ?? (_s.SchoolGraduates = new List<string>());
+
+        /// <summary>A name in the business: it opens once somebody of yours has reached the top.</summary>
+        public bool SchoolUnlocked => _s.SchoolLevel > 0 || _s.Player.HighestTier >= Balance.MaxTier || _s.HallOfFame.Exists(h => h.PeakTier >= Balance.MaxTier);
+
+        public int SchoolStepCost => _s.SchoolLevel < SchoolSteps ? Balance.SchoolCosts[_s.SchoolLevel] : 0;
+        public int SchoolUpkeep => _s.SchoolLevel * Balance.SchoolUpkeepPerStep;
+
+        public static string SchoolStepName(int step) => step == 1 ? "Open a school" : step == 2 ? "A second ring" : step == 3 ? "Your name over the door" : "";
+
+        public static string SchoolStepEffect(int step) => step == 1 ? "Students arrive. Your next wrestler starts stronger."
+            : step == 2 ? "More students. The next wrestler starts stronger still." : step == 3 ? "A graduate joins the roster every year." : "";
+
+        public bool CanBuySchool => _pending == null && PendingFall == null && _s.SchoolLevel < SchoolSteps && SchoolUnlocked && _s.Player.Money >= SchoolStepCost;
+
+        /// <summary>Pay for the next step. Takes no week.</summary>
+        public bool BuySchool()
+        {
+            if (!CanBuySchool) return false;
+            _s.Player.Money -= SchoolStepCost;
+            if (_s.SchoolLevel++ == 0) { _s.SchoolUpkeepWeek = _s.Week + Balance.SchoolYearWeeks; _s.SchoolFounder = _s.Player.Name; }
+            _s.Player.Legacy += Balance.SchoolLegacy;
+            Log("SCHOOL", SchoolStepName(_s.SchoolLevel) + ". " + (_s.SchoolLevel == SchoolSteps ? "The thing is built: it will outlast every career in it." : "The gym is louder than it was."));
+            return true;
+        }
+
+        /// <summary>Once a year the school is paid for, and a finished one sends somebody out into the business.</summary>
+        void SchoolWeek()
+        {
+            if (_s.SchoolLevel == 0 || _s.Week < _s.SchoolUpkeepWeek) return;
+            _s.SchoolUpkeepWeek = _s.Week + Balance.SchoolYearWeeks;
+            if (_s.Player.Money < SchoolUpkeep) { Log("SCHOOL", "No money for the school this year. It gets by, just."); return; }
+            _s.Player.Money -= SchoolUpkeep;
+            if (_s.SchoolLevel < SchoolSteps) { Log("SCHOOL", "Another year of the school paid for."); return; }
+            var pd = PresetWrestlers.Promotion(_s.HomePromotionId);
+            var rng = CareerRng.For(_s.Seed, _s.Week, CareerRng.StreamEvents, 83);
+            var kid = WorldState.FromTemplate(PresetWrestlers.Generate(rng, pd.Tier), pd.Tier, pd.Id, false);
+            int n = SchoolGraduates.Count;
+            kid.Name = SchoolNames[n % SchoolNames.Length] + (n >= SchoolNames.Length ? " II" : "");
+            _s.World.AddNpc(kid, rng);
+            _s.SchoolGraduates.Add(kid.Name);
+            _s.Player.Legacy += Balance.SchoolGraduateLegacy;
+            Log("SCHOOL", kid.Name + " graduates from your school and signs with " + pd.Name + ".");
+            _s.World.AddNews(new NewsItem { Week = _s.Week, Tier = pd.Tier, Kind = "player_tier", Headline = kid.Name + ", out of " + _s.SchoolFounder + "'s school, makes a debut" });
         }
 
         /// <summary>The training cap right now: the level's, or past it with a coach.</summary>
