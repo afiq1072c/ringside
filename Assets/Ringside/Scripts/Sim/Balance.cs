@@ -254,6 +254,16 @@ namespace Ringside
         // MatchQuality = clamp(PreMatchHype + InMatchPerformance, 1.0, 5.0)
         // =====================================================================
         public const double QualityMin = 1.0;
+        // What is usual on each tier for each part of the score (share of its maximum), and how far it usually strays.
+        // The sentence after a match names what was unusual for that level, not what is always low there.
+        public static readonly double[] UsualLogic = { 0.49, 0.48, 0.51, 0.56 };
+        public static readonly double[] UsualShape = { 0.51, 0.78, 0.79, 0.80 };
+        public static readonly double[] UsualCrowd = { 0.13, 0.38, 0.59, 0.80 };
+        public static readonly double[] UsualFinish = { 0.49, 0.63, 0.63, 0.63 };
+        public static readonly double[] UsualNovelty = { 0.78, 0.91, 0.93, 0.94 };
+        public const double LogicSpread = 0.21, ShapeSpread = 0.22, CrowdSpread = 0.06, FinishSpread = 0.27, NoveltySpread = 0.14;
+        /// <summary>Spreads from the usual before a part of the match is worth naming.</summary>
+        public const double WorthSaying = 0.5;
         public const double QualityMax = 5.0;
         // Pre-match hype (0 to 2.0)
         public const double HypeMax = 2.0;

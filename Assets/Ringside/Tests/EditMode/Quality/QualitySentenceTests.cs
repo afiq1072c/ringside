@@ -31,9 +31,23 @@ namespace Ringside.Tests.Quality
         [Test]
         public void NamesWhatEarnedAndWhatCost()
         {
-            Assert.That(QualitySentence.For(Report(0.6, 0.6, 1, 0.1, 0.6, 3)), Is.EqualTo("A hot crowd lifted it, but a flat finish held it back."));
-            Assert.That(QualitySentence.For(Report(0.1, 0.1, 0.1, 0, 0.2, 1.5)), Is.EqualTo("What held it back: a flat finish."));
-            Assert.That(QualitySentence.For(Report(0.9, 1, 0.8, 0.8, 0.7, 4.5)), Is.EqualTo("What made it: a build full of near-falls and selling that made every big hit count."));
+            Assert.That(QualitySentence.For(Report(0.6, 0.6, 1, 0.1, 0.6, 3)), Is.EqualTo("A crowd louder than usual lifted it, but a flat finish held it back."));
+            Assert.That(QualitySentence.For(Report(0.1, 0.1, 0.1, 0, 0.2, 1.5)), Is.EqualTo("What held it back: too little variety."));
+            var great = Report(1, 1, 0.13, 0.5, 0.78, 4.5);
+            great.NearFalls = 3;
+            Assert.That(QualitySentence.For(great), Is.EqualTo("What made it: selling that made every big hit count and a build full of near-falls."));
+        }
+
+        [Test]
+        public void WhatIsAlwaysLowOnATier_IsNotBlamed()
+        {
+            // A backyard crowd is small on every night: that is the venue, not the match.
+            for (int tier = 0; tier < 4; tier++)
+            {
+                var usual = Report(Balance.UsualLogic[tier], Balance.UsualShape[tier], Balance.UsualCrowd[tier], Balance.UsualFinish[tier], Balance.UsualNovelty[tier], 3);
+                usual.Tier = tier;
+                Assert.That(QualitySentence.For(usual), Is.EqualTo("A solid match, about what this level expects."));
+            }
         }
     }
 }

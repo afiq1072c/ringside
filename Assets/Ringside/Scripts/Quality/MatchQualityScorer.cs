@@ -74,6 +74,11 @@ namespace Ringside.Quality
             r.Stars = Clamp(r.Hype.Total + r.Performance + r.Beyond + plan + charisma, Balance.QualityMin, Balance.QualityMax);
             r.DisplayStars = RoundToHalf(r.Stars);
             r.Notes = string.Join("; ", notes);
+            r.Tier = ClampTier(cfg.Tier);
+            r.NearFalls = log.NearFallsBeforeFinish;
+            r.FinisherEnding = log.FinishedWithFinisher;
+            r.SurpriseEnding = log.SurprisePin;
+            r.NobodyPinnedEnding = result.FinishType == FinishType.CountOut || result.FinishType == FinishType.Disqualification;
             return r;
         }
 
