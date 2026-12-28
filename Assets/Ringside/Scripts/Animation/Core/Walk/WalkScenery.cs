@@ -27,7 +27,7 @@ namespace Ringside.Walk
                 case WalkPlace.Gym: Gym(c, room, s); break;
                 case WalkPlace.LockerRoom: LockerRoom(c, room, s); break;
                 case WalkPlace.Office: Office(c, room, s); break;
-                default: Corridor(c, room, s); break;
+                default: if (tier <= 0) Yard(c, room, s); else Corridor(c, room, s); break;
             }
             return c;
         }
@@ -61,6 +61,19 @@ namespace Ringside.Walk
             if (place == WalkPlace.Gym) { Plate(42); Dumbbell(300, 256); Bag(852, 70); Plate(1006); }
             else if (place == WalkPlace.LockerRoom) { Bag(14, 66); Dumbbell(560, 258); Bag(886, 76); Slab(1216, 262, 50); Cable(1430); }
             else if (place == WalkPlace.Office) { Slab(0, 260, 40); Slab(342, 262, 48); Slab(616, 258, 64); Slab(628, 254, 40); }
+            else if (tier <= 0)
+            {
+                // long grass, a football, a watering can
+                var rng = new Random(9);
+                for (int i = 0; i < c.Width / 9; i++)
+                {
+                    int x = rng.Next(c.Width), h = 5 + rng.Next(9);
+                    if (x % 420 > 200) continue; // in clumps
+                    for (int k = -2; k <= 2; k++) c.Line(x + k * 2, H - 1, x + k * 3, H - h + Math.Abs(k) * 2, k == 0 ? rim : dark);
+                }
+                c.FillEllipse(470, 262, 11, 9, rim); c.FillEllipse(470, 263, 10, 8, dark);
+                Slab(1140, 254, 34); c.Line(1174, 262, 1190, 250, rim); c.Line(1174, 263, 1190, 251, dark);
+            }
             else { Slab(0, 254, 56); Slab(8, 258, 40); Cable(440); Slab(752, 257, 80); Slab(760, 263, 64); Cable(1190); }
             return c;
         }

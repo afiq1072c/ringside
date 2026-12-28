@@ -78,7 +78,7 @@ namespace Ringside.Animation.Pixel
 
         // ------------------------------------------------------------------ Silas Crane
 
-        static readonly Rgba Cloth = Rgba.Hex(0x35333F), Lit = Rgba.Hex(0x545064), Fold = Rgba.Hex(0x24222C), Shoe = Rgba.Hex(0x18161E),
+        internal static readonly Rgba Cloth = Rgba.Hex(0x35333F), Lit = Rgba.Hex(0x545064), Fold = Rgba.Hex(0x24222C), Shoe = Rgba.Hex(0x18161E),
             Shirt = Rgba.Hex(0xE8E6EC), Tie = Rgba.Hex(0x9A1C28), Gold = Rgba.Hex(0xF2C64A);
 
         /// <summary>Crane in a pose: idle, walk, <see cref="Watch"/>, <see cref="Offer"/>, act-point, idle.down, idle.up, <see cref="Call"/>.</summary>

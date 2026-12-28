@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using Ringside.Animation;
 using Ringside.Animation.Pixel;
 using Ringside.Career;
+using Ringside.Data;
 using Ringside.Walk;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -15,19 +16,19 @@ namespace Ringside.UI
     public sealed partial class WalkScreen
     {
         /// <summary>Rows above the feet where the prompt and the week's changes sit: just over a wrestler's head.</summary>
-        const int OverHead = 188;
+        const int OverHead = 188, HighestHead = 78;
         const int NewsMs = 6000, NewsLetters = 120;
         /// <summary>Kinds of career log entry worth telling after a week.</summary>
         static readonly string[] Notable = { "MATCH", "TITLE", "MILESTONE", "TIER_", "FALL", "INJUR", "RECOVERED", "TOURNAMENT", "SHOWDOWN", "GOAL_", "CONTRACT", "RELEASE", "RIVALRY", "FEUD" };
 
-        VisualElement _picture, _image, _prompt, _goalPlate, _warnPlate, _fallPlate, _newsPlate, _tipPlate, _travel, _arrow, _column;
+        VisualElement _picture, _image, _prompt, _goalPlate, _warnPlate, _fallPlate, _newsPlate, _tipPlate, _travel, _arrow, _column, _bill;
         Label _promptText, _room, _who, _numbers, _wear, _hurt, _goal, _warn, _fall, _news, _tip;
         IVisualElementScheduledItem _newsHide;
         Texture2D _texture;
         PixelCanvas _canvas;
         Color32[] _pixels;
         /// <summary>Where the picture lies in the panel: its corner and the size of one of its pixels.</summary>
-        float _left, _top, _scale = 1f, _promptX = float.NaN;
+        float _left, _top, _scale = 1f, _lift, _promptX = float.NaN;
 
         protected override void Build(VisualElement root)
         {
@@ -40,10 +41,16 @@ namespace Ringside.UI
             if (!_entered)
             {
                 Enter(_startPlace, _startX);
+                if (IsShowNight && _night.Config?.TeamB != null && _night.Config.TeamB.Count > 0)
+                {
+                    var them = _night.Config.TeamB[0];
+                    _renderer.Poster = WalkScenery.NightPoster(_look, PixelSprites.LookFrom(WrestlerLook.FromName(them.Name, them.Archetype), them.Archetype, them.Name), _night.IsTitleMatch);
+                }
                 _entered = true;
             }
 
             _picture = UiKit.Fill(new VisualElement { name = "WalkPicture" });
+            _picture.style.backgroundColor = UiKit.Ink; // below the picture while it is lifted
             _image = new VisualElement { pickingMode = PickingMode.Ignore };
             _image.style.position = Position.Absolute;
             _picture.Add(_image);
@@ -90,8 +97,20 @@ namespace Ringside.UI
             float iw = WalkRooms.ViewWidth * _scale, ih = WalkRooms.Height * _scale;
             _left = (w - iw) * 0.5f;
             _top = (h - ih) * 0.75f;
-            _image.style.left = _left; _image.style.top = _top;
+            _image.style.left = _left; _image.style.top = _top - _lift;
             _image.style.width = iw; _image.style.height = ih;
+        }
+
+        /// <summary>While people talk the picture moves up, so the box covers the floor and not their legs. Heads stay on
+        /// the screen.</summary>
+        void Lift(float dt)
+        {
+            float want = 0f;
+            if (App.Router.TopModal is WalkTalkBox box && box.Top > 0f)
+                want = Mathf.Clamp(_top + (WalkRooms.FeetY + 8) * _scale - box.Top, 0f, Mathf.Max(0f, _top + HighestHead * _scale - _picture.layout.height * 0.07f));
+            if (Mathf.Abs(want - _lift) < 0.5f) { if (_lift == want) return; _lift = want; }
+            else _lift = Motion.Reduced ? want : Mathf.Lerp(_lift, want, 1f - Mathf.Exp(-10f * dt));
+            _image.style.top = _top - _lift;
         }
 
         void Draw()
@@ -109,7 +128,7 @@ namespace Ringside.UI
         }
 
         /// <summary>A spot of the room in the panel: room column, picture row.</summary>
-        Vector2 ToPanel(float roomX, float y) => new Vector2(_left + (roomX - _state.CameraX) * _scale, _top + y * _scale);
+        Vector2 ToPanel(float roomX, float y) => new Vector2(_left + (roomX - _state.CameraX) * _scale, _top - _lift + y * _scale);
 
         // ------------------------------------------------------------------ the HUD
 
@@ -227,8 +246,10 @@ namespace Ringside.UI
                 middle.style.top = 12;
                 var tonight = Plate();
                 string arena = string.IsNullOrEmpty(_night.ArenaName) ? "" : " at " + _night.ArenaName;
-                tonight.Add(Small("Tonight: " + _night.OpponentName + arena, 18, UiKit.Paper, true));
+                string bill = _night.IsTitleMatch ? (_night.PlayerIsChampion ? "Title defense: " : "Title match: ") : _night.IsGrudge ? "Grudge match: " : "Tonight: ";
+                tonight.Add(Small(bill + _night.OpponentName + arena, 18, UiKit.Paper, true));
                 middle.Add(tonight);
+                _bill = tonight;
 
                 // Above the heads at the right edge: the way to go.
                 _arrow = UiKit.Headline(">>>", 72);
@@ -367,6 +388,7 @@ namespace Ringside.UI
         /// <summary>Over the wrestler's head, gliding after them.</summary>
         void PlacePrompt(float dt)
         {
+            if (_bill != null) Show(_bill, !App.Router.HasModal); // heads come up there
             if (_travel != null) Show(_travel, !App.Router.HasModal); // a talk box takes the bottom of the screen
             var near = _state.Near;
             if (near == null || _gone || _act != null || Blocked) { HidePrompt(); return; }

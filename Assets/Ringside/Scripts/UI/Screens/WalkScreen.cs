@@ -192,7 +192,7 @@ namespace Ringside.UI
             // A failure in a part being tried out must not freeze the screen: say so once and keep going.
             try { Move(now, dt); }
             catch (Exception e) { if (!_moveFailed) { _moveFailed = true; Debug.LogException(e); } }
-            try { Draw(); PlacePrompt(dt); PlaceArrow(now); }
+            try { Lift(dt); Draw(); PlacePrompt(dt); PlaceArrow(now); }
             catch (Exception e) { if (!_drawFailed) { _drawFailed = true; Debug.LogException(e); } }
         }
 

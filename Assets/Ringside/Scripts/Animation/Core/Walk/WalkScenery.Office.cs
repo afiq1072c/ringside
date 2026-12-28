@@ -20,7 +20,7 @@ namespace Ringside.Walk
                     case WalkSpotKind.Trophies: trophies = p.X; break;
                     case WalkSpotKind.Promoter: promoter = p.X; break;
                 }
-            int desk = promoter + 154; // the promoter stands 72 right of the spot, the desk beyond them
+            int desk = promoter + 164; // the promoter stands 90 right of the spot, the desk beyond them
 
             if (s.Shabby)
             {

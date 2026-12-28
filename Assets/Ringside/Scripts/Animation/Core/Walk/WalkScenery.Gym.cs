@@ -348,10 +348,10 @@ namespace Ringside.Walk
             Box(c, x - w / 2 - 6, 2, w + 12, Floor - 2, Rgba.Hex(0x2E2A34));
             if (s.Shabby) paint = paint.Mix(Rgba.Hex(0x5A4A40), 0.4f);
             Box(c, x - w / 2, 8, w, Floor - 8, paint);
-            Sign(c, x, 24, label, Paper, Ink);
+            Sign(c, x, 88, label, Paper, Ink); // under the window: the top of the picture lies behind the info plates
             Box(c, x - 18, 46, 36, 34, Rgba.Hex(0x6E8A98)); // wired glass
             c.Line(x - 14, 76, x + 8, 50, Rgba.Hex(0xA8C4CC)); c.FillRect(x - 1, 48, 2, 30, Ink);
-            foreach (int y in new[] { 92, 140 }) { c.FillRect(x - w / 2 + 8, y, w - 16, 36, paint.Shade(0.82f)); c.FillRect(x - w / 2 + 8, y + 34, w - 16, 2, paint.Lighten(0.12f)); }
+            foreach (int y in new[] { 106, 142 }) { c.FillRect(x - w / 2 + 8, y, w - 16, 32, paint.Shade(0.82f)); c.FillRect(x - w / 2 + 8, y + 30, w - 16, 2, paint.Lighten(0.12f)); }
             Box(c, x + w / 2 - 16, 116, 12, 7, Lamp.Shade(0.85f));
             Box(c, x - w / 2 + 2, 178, w - 4, 12, Steel.Shade(0.7f)); // kick plate
             if (s.Shabby) { Peel(c, x - w / 2 + 6, 156, 20, Rgba.Hex(0x8A7060)); Peel(c, x + 6, 96, 16, Rgba.Hex(0x8A7060)); }

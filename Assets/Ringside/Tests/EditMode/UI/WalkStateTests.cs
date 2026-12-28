@@ -120,6 +120,14 @@ namespace Ringside.Tests
         }
 
         [Test]
+        public void TalkingPeople_StandABodyApart()
+        {
+            var s = Gym(760, Who("coach", WalkSpotKind.Coach, 0));
+            Assert.That(s.Stands[0] - s.Near.X, Is.GreaterThanOrEqualTo(84));
+            Assert.IsNotNull(s.SpotAt(s.Stands[0]), "a click on the coach must reach them");
+        }
+
+        [Test]
         public void Mark_PutsNewsOnTheLocker_AndLeavesTheSharedRoomAlone()
         {
             var s = new WalkState();
