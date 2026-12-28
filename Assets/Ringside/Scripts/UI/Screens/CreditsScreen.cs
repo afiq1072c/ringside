@@ -31,8 +31,8 @@ namespace Ringside.UI
             scroll.Add(col);
 
             Section(col, "Music",
-                "Red Boots score (theme, menus, entrance themes, match music, comeback, stings) by afiq, made with Treblo. Treblo's terms give the maker the songs and allow commercial use; they don't promise they can be copyrighted.",
-                "\"Final Boss: Before It Has Begun\" by afiq, made with Treblo.",
+                "Red Boots score (theme, menus, entrance themes, match music, comeback, stings) by vainerd, made with Treblo. Treblo's terms give the maker the songs and allow commercial use; they don't promise they can be copyrighted.",
+                "\"Final Boss: Before It Has Begun\" by vainerd, made with Treblo.",
                 "Pixabay Content License (commercial use allowed, credit not required):",
                 "Fight intro: audioera, \"Sport Rock Energetic Intro\"");
             Section(col, "Sound effects",
