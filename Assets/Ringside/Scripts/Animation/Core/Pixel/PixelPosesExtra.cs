@@ -20,6 +20,9 @@ namespace Ringside.Animation.Pixel
             PoseNames.Idle, PixelPoseMap.IdleB, PoseNames.Ready, PixelPoseMap.WalkA, PixelPoseMap.WalkB, PixelPoseMap.WalkC, PixelPoseMap.WalkD,
             PixelPosesExtra.RunA, PixelPosesExtra.RunB, PixelPosesExtra.RunC, PixelPosesExtra.RunD,
             PoseNames.Strike, PoseNames.HitReact, PoseNames.Stagger, PixelPoseMap.Hop, PixelPosesExtra.RopeStep,
+            PixelPosesExtra.HurtArm, PixelPosesExtra.HurtArmB, PixelPosesExtra.HurtLeg, PixelPosesExtra.HurtLegB,
+            PixelPosesExtra.HurtBackHold, PixelPosesExtra.HurtBackHoldB,
+            PixelPosesExtra.LimpA, PixelPosesExtra.LimpB, PixelPosesExtra.LimpC, PixelPosesExtra.LimpD,
         };
 
         static readonly HashSet<string> Bases = new HashSet<string>(DirectionalBases, StringComparer.OrdinalIgnoreCase);
@@ -114,6 +117,16 @@ namespace Ringside.Animation.Pixel
         public const string Leapfrog = "leapfrog", ToeHold = "toe-hold", Snapmare = "snapmare", Headscissors = "headscissors",
             Stomp = "stomp", BigBoot = "big-boot";
 
+        // ---- match stories: the attack before the bell, holding what was worked over, and limping on it
+        public const string AmbushRunA = "ambush-run-a", AmbushRunB = "ambush-run-b", AmbushRaise = "ambush-raise", AmbushStrike = "ambush-strike",
+            HurtArm = "hurt-arm", HurtArmB = "hurt-arm-b", HurtLeg = "hurt-leg", HurtLegB = "hurt-leg-b",
+            HurtBackHold = "hurt-back-hold", HurtBackHoldB = "hurt-back-hold-b",
+            LimpA = "limp-a", LimpB = "limp-b", LimpC = "limp-c", LimpD = "limp-d",
+            HurtNeck = "hurt-neck", HurtNeckB = "hurt-neck-b", AmbushDown = "ambush-down", AmbushDownB = "ambush-down-b",
+            LegHold = "leg-hold", LegHoldB = "leg-hold-b", LegHeld = "leg-held", LegHeldB = "leg-held-b";
+        /// <summary>The walk on a bad leg, in the order of the normal walk cycle.</summary>
+        public static readonly string[] LimpCycle = { LimpA, LimpB, LimpC, LimpD };
+
         /// <summary>Every extra sprite name (side views and views authored as their own sprite).</summary>
         public static readonly string[] Names =
         {
@@ -129,6 +142,9 @@ namespace Ringside.Animation.Pixel
             ChairWindup, ChairSwing, Wrecked,
             Leapfrog, ToeHold, Snapmare, Headscissors, Stomp, BigBoot,
             SplashLeap, SplashHit, SplashLand,
+            AmbushRunA, AmbushRunB, AmbushRaise, AmbushStrike, HurtArm, HurtArmB, HurtLeg, HurtLegB, HurtBackHold, HurtBackHoldB,
+            LimpA, LimpB, LimpC, LimpD,
+            HurtNeck, HurtNeckB, AmbushDown, AmbushDownB, LegHold, LegHoldB, LegHeld, LegHeldB,
             Armbar + ReachSuffix, Armbar + FadeSuffix, Armbar + TapSuffix, Armbar + TapBSuffix,
             Armbarred + ReachSuffix, Armbarred + FadeSuffix, Armbarred + TapSuffix, Armbarred + TapBSuffix,
             Crab + ReachSuffix, Crab + FadeSuffix, Crab + TapSuffix, Crab + TapBSuffix,
@@ -323,6 +339,50 @@ namespace Ringside.Animation.Pixel
             Add(ChairWindup, S, false, -1, 38, -2, 33, -1, 19, -3, 31, -4, 37, -6, 41, -1, 31, 1, 37, -4, 41, -3, 19, -6, 10, -8, 2, 1, 19, 5, 10, 7, 2);
             Add(ChairSwing, S, false, 7, 34, 5, 30, 0, 18, 4, 28, 10, 28, 15, 27, 6, 28, 11, 29, 16, 28, -2, 18, -7, 10, -12, 2, 2, 18, 9, 11, 11, 2);
             Add(Wrecked, S, true, -13, 13, -10, 10, 0, 3, -9, 9, -13, 6, -17, 9, -7, 9, -3, 12, 1, 15, 0, 3, 8, 11, 14, 14, 1, 3, 10, 8, 17, 10);
+
+            // ================================================================ match stories
+            //              head    neck    pelvis  shB     elB     haB     shF     elF     haF     hipB    knB     anB     hipF    knF     anF
+            // Charging in with the hands clasped high, then planted and arched back, then clubbing down across the back.
+            Add(AmbushRunA, S, false, 8, 35, 6, 31, 0, 18, 3, 29, 2, 36, 5, 40, 6, 29, 9, 35, 7, 41, -1, 18, -6, 12, -11, 9, 1, 18, 6, 11, 8, 2);
+            Add(AmbushRunB, S, false, 8, 37, 6, 33, 0, 20, 3, 31, 2, 38, 5, 42, 6, 31, 9, 37, 7, 43, -1, 20, 4, 13, 7, 3, 1, 20, -4, 14, -10, 11);
+            Add(AmbushRaise, S, false, 0, 37, -1, 33, 0, 19, -2, 31, -5, 39, -7, 44, 1, 31, 3, 40, -4, 45, -2, 19, -6, 10, -9, 2, 2, 19, 7, 11, 9, 2);
+            Add(AmbushStrike, S, false, 11, 29, 8, 27, -1, 17, 5, 26, 10, 21, 15, 17, 8, 25, 13, 22, 18, 18, -2, 17, -4, 9, -9, 2, 0, 17, 8, 11, 9, 2);
+            d[AmbushStrike].HairTrail = new Pt(-2, 1);
+            // The hurt arm hangs across the body with the other hand holding it.
+            Add(HurtArm, S, true, 7, 32, 5, 28, -1, 18, 3, 27, 10, 22, 8, 20, 3, 25, 4, 18, 6, 11, -3, 18, -5, 10, -6, 2, 1, 18, 3, 10, 4, 2);
+            // Weight off the bad leg, the foot barely touching, both hands at the knee.
+            Add(HurtLeg, S, true, 6, 33, 4, 29, -3, 18, 2, 28, 2, 20, 6, 14, 5, 27, 9, 21, 8, 14, -4, 18, -4, 10, -4, 2, -1, 18, 6, 13, 4, 5);
+            // Bent over, one hand reached round to the small of the back and the other braced on a knee.
+            Add(HurtBackHold, S, true, 9, 31, 6, 29, -2, 18, 4, 27, 8, 20, 6, 13, 4, 28, -4, 27, -4, 20, -3, 18, -5, 10, -6, 2, 0, 18, 4, 10, 4, 2);
+            // Limp: short step onto the bad (front) leg, drop onto it, long relieved step on the good one, drag the bad one up.
+            Add(LimpA, S, true, 4, 36, 3, 31, 0, 18, 1, 29, -3, 23, -4, 18, 4, 29, 6, 22, 4, 16, -2, 18, -4, 10, -7, 2, 1, 18, 4, 10, 6, 2);
+            Add(LimpB, S, true, 7, 33, 5, 29, 0, 17, 3, 27, 0, 21, 1, 16, 6, 26, 7, 20, 3, 14, -1, 17, 4, 11, 0, 5, 1, 17, 2, 9, 1, 2);
+            Add(LimpC, S, true, 2, 39, 1, 34, 0, 20, -1, 32, 0, 25, 3, 20, 2, 32, 2, 25, 2, 19, -1, 20, 5, 12, 6, 2, 1, 20, -2, 11, -6, 4);
+            Add(LimpD, S, true, 3, 37, 2, 32, 1, 19, 0, 30, 0, 23, 2, 18, 3, 30, 3, 23, 3, 17, 0, 19, 2, 10, 2, 2, 2, 19, -1, 11, -5, 2);
+            Both(HurtArm, true, 1, 36, 0, 32, 0, 18, -5, 30, -7, 23, 1, 23, 5, 29, 7, 22, -1, 22, -3, 18, -4, 10, -4, 2, 3, 18, 4, 10, 4, 2);
+            Both(HurtLeg, true, 1, 33, 1, 29, -1, 18, -4, 27, -6, 20, 1, 14, 6, 27, 9, 20, 4, 14, -4, 18, -4, 10, -4, 2, 2, 18, 5, 12, 3, 5);
+            Both(HurtBackHold, true, 0, 33, 0, 29, 0, 18, -5, 28, -11, 24, -3, 19, 5, 28, 11, 24, 3, 19, -3, 18, -5, 10, -5, 2, 3, 18, 5, 10, 5, 2);
+            Both(LimpA, true, 0, 37, 0, 32, 0, 18, -5, 30, -8, 24, -7, 19, 5, 30, 8, 23, 4, 15, -3, 18, -3, 10, -3, 2, 3, 18, 3, 11, 3, 3);
+            Both(LimpB, true, 3, 34, 2, 29, 1, 17, -4, 27, -9, 23, -9, 18, 7, 27, 8, 20, 4, 13, -2, 17, -3, 10, -3, 5, 4, 17, 3, 9, 3, 2);
+            Both(LimpC, true, -2, 39, -1, 34, -1, 20, -6, 32, -8, 26, -7, 21, 4, 32, 7, 26, 6, 21, -4, 20, -3, 11, -3, 2, 2, 20, 3, 12, 4, 5);
+            Both(LimpD, true, 0, 37, 0, 32, 0, 18, -5, 30, -8, 24, -6, 19, 5, 30, 8, 23, 5, 15, -3, 18, -3, 10, -3, 2, 3, 18, 5, 11, 4, 3);
+            // Head bowed, the elbow up and the hand clamped round the back of the neck.
+            Add(HurtNeck, S, true, 4, 36, 2, 32, -1, 18, 0, 30, -2, 23, -1, 18, 2, 30, 8, 32, 0, 34, -3, 18, -5, 10, -7, 2, 1, 18, 3, 10, 4, 2);
+            d[HurtNeckB] = d[HurtNeck].ShiftUpper(HurtNeckB, 0, -1);
+            // On hands and knees after the attack, then pushing up off one foot.
+            Add(AmbushDown, S, true, 13, 14, 9, 15, -4, 14, 6, 15, 7, 8, 8, 2, 7, 15, 10, 8, 11, 2, -4, 14, -5, 2, -14, 3, -4, 14, -2, 2, -11, 3);
+            Add(AmbushDownB, S, true, 11, 21, 8, 20, -4, 14, 5, 19, 7, 11, 8, 2, 6, 19, 11, 12, 10, 3, -4, 14, -5, 2, -14, 3, -4, 14, 5, 11, 4, 2);
+            // A leg hold: the man on his back with one leg hauled up, and in the second frame clutching the thigh.
+            Add(LegHeld, S, true, -16, 5, -12, 5, 0, 4, -10, 6, -13, 2, -17, 2, -10, 4, -8, 9, -6, 13, 0, 4, 7, 9, 10, 2, 0, 5, 7, 12, 13, 14).FaceDown = false;
+            Add(LegHeldB, S, true, -13, 12, -10, 9, 0, 4, -9, 9, -4, 6, 3, 8, -9, 9, -3, 10, 3, 10, 0, 4, 7, 9, 10, 2, 0, 5, 7, 12, 13, 14);
+            // Kneeling at the feet with the ankle in both hands, then leaning back to twist it.
+            Add(LegHold, S, false, 0, 27, -1, 22, -3, 9, -2, 19, 2, 13, 7, 13, 0, 19, 4, 14, 7, 15, -3, 9, 2, 2, -8, 2, -3, 9, 5, 10, 5, 2);
+            Add(LegHoldB, S, false, -6, 26, -5, 21, -4, 9, -6, 18, -1, 12, 5, 13, -4, 18, 1, 13, 6, 15, -4, 9, 2, 2, -8, 2, -4, 9, 5, 10, 5, 2);
+
+            // The second frame of each hold is a breath down.
+            foreach (var (from, to) in new[] { (HurtArm, HurtArmB), (HurtLeg, HurtLegB), (HurtBackHold, HurtBackHoldB) })
+                foreach (var view in new[] { "", PixelDirections.DownSuffix, PixelDirections.UpSuffix })
+                    d[to + view] = d[from + view].ShiftUpper(to + view, 0, -1);
 
             // ================================================================ selling, taunts
             Add(HurtGut, S, true, 7, 27, 5, 26, -1, 18, 3, 26, 4, 20, 5, 19, 4, 25, 5, 19, 6, 18, -2, 18, -4, 10, -6, 2, 1, 18, 4, 10, 4, 2);
