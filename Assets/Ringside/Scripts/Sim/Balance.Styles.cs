@@ -23,9 +23,9 @@ namespace Ringside
                 Name = "Powerhouse", Tempo = 0.80, Linger = 1.25, SetUps = 0.75, MatWork = 1.5, Sequences = 0.7, HoldFinish = 0.12, Edge = -0.008,
                 Lean = new Dictionary<string, double>
                 {
-                    ["Shoulder Block"] = 3.0, ["Slam"] = 2.0, ["Spinebuster"] = 2.0, ["Back Body Drop"] = 1.8, ["Clothesline"] = 1.5, ["Lariat"] = 1.5,
+                    ["Shoulder Block"] = 4.0, ["Slam"] = 2.0, ["Spinebuster"] = 2.0, ["Back Body Drop"] = 1.8, ["Clothesline"] = 1.5, ["Lariat"] = 1.5,
                     ["Corner Splash"] = 2.0, ["Corner Whip"] = 1.4, ["Back Suplex"] = 2.0, ["Big Boot"] = 2.5, ["Push Off"] = 2.0, ["Stomp"] = 1.6, ["Superplex"] = 1.5,
-                    ["Irish Whip"] = 0.55, ["Side Headlock"] = 0.9, ["Forearm"] = 1.1, ["Elbow Drop"] = 0.9, ["German Suplex"] = 0.8,
+                    ["Irish Whip"] = 0.55, ["Side Headlock"] = 0.6, ["Forearm"] = 1.1, ["Elbow Drop"] = 0.9, ["German Suplex"] = 0.8,
                     ["Waistlock"] = 0.3, ["Gut Kick"] = 0.5, ["DDT"] = 0.3, ["Kick"] = 0.3, ["Headlock Takeover"] = 0.4, ["Snapmare"] = 0.3, ["Duck"] = 0.4, ["Taunt"] = 0.8,
                     ["Wristlock"] = 0.2, ["Arm Wringer"] = 0.3, ["Hip Toss"] = 0.3, ["Arm Drag"] = 0.05, ["Dropkick"] = 0.05, ["Leapfrog"] = 0.05, ["Drop-Down"] = 0.05,
                     ["Drop Toe Hold"] = 0.05, ["Headscissors"] = 0, ["Moonsault"] = 0, ["Superkick"] = 0, ["Cutter"] = 0, ["Sidestep"] = 0.5,
@@ -34,10 +34,10 @@ namespace Ringside
             },
             new WrestlerStyle
             {
-                Name = "Technician", Tempo = 0.95, Linger = 1.0, SetUps = 1.1, MatWork = 1.0, Sequences = 1.2, HoldFinish = 0.40, Edge = -0.024,
+                Name = "Technician", Tempo = 0.95, Linger = 1.0, SetUps = 1.1, MatWork = 1.0, Sequences = 1.2, HoldFinish = 0.40, Edge = -0.012,
                 Lean = new Dictionary<string, double>
                 {
-                    ["Wristlock"] = 2.2, ["Arm Wringer"] = 2.5, ["Waistlock"] = 1.0, ["Headlock Takeover"] = 2.5, ["Drop Toe Hold"] = 2.2, ["Grapple"] = 2.0,
+                    ["Wristlock"] = 2.2, ["Arm Wringer"] = 2.5, ["Waistlock"] = 0.6, ["Headlock Takeover"] = 2.5, ["Drop Toe Hold"] = 2.2, ["Grapple"] = 2.0,
                     ["German Suplex"] = 1.5, ["Snapmare"] = 1.6, ["Slam"] = 1.1, ["Back Suplex"] = 1.5, ["Side Headlock"] = 1.1, ["Elbow Drop"] = 0.8,
                     ["Irish Whip"] = 0.25, ["Corner Whip"] = 0.15, ["Gut Kick"] = 0.5, ["DDT"] = 0.7, ["Kick"] = 0.7, ["Arm Drag"] = 0.8, ["Hip Toss"] = 0.6,
                     ["Clothesline"] = 0.2, ["Lariat"] = 0.15, ["Punch"] = 0.25, ["Stomp"] = 0.3, ["Shoulder Block"] = 0.1, ["Corner Chops"] = 0.3, ["Corner Splash"] = 0.3,
@@ -48,7 +48,7 @@ namespace Ringside
             },
             new WrestlerStyle
             {
-                Name = "High-Flyer", Tempo = 1.25, Linger = 0.85, SetUps = 0.6, MatWork = 0.7, Sequences = 1.1, HoldFinish = 0.05, Edge = -0.026,
+                Name = "High-Flyer", Tempo = 1.25, Linger = 0.85, SetUps = 0.6, MatWork = 0.7, Sequences = 1.1, HoldFinish = 0.05, Edge = -0.032,
                 Lean = new Dictionary<string, double>
                 {
                     ["Arm Drag"] = 2.0, ["Headscissors"] = 3.0, ["Dropkick"] = 2.2, ["Moonsault"] = 2.5, ["Leapfrog"] = 1.6, ["Drop-Down"] = 1.3, ["Hip Toss"] = 1.0,
@@ -62,12 +62,12 @@ namespace Ringside
             },
             new WrestlerStyle
             {
-                Name = "Showman", Tempo = 1.0, Linger = 1.0, SetUps = 0.9, MatWork = 1.2, Sequences = 0.8, HoldFinish = 0.08, Edge = 0.009,
+                Name = "Showman", Tempo = 1.0, Linger = 1.0, SetUps = 0.9, MatWork = 1.2, Sequences = 0.8, HoldFinish = 0.08, Edge = 0.003,
                 Lean = new Dictionary<string, double>
                 {
                     ["Taunt"] = 2.4, ["Punch"] = 1.8, ["Corner Chops"] = 2.2, ["Corner Whip"] = 1.6, ["DDT"] = 1.8, ["Superkick"] = 2.0, ["Elbow Drop"] = 1.8, ["Gut Kick"] = 1.3,
                     ["Clothesline"] = 1.0, ["Kick"] = 0.9, ["Side Headlock"] = 1.2, ["Hip Toss"] = 0.8, ["Corner Splash"] = 0.8,
-                    ["Irish Whip"] = 0.5, ["Lariat"] = 0.6, ["Forearm"] = 0.8, ["Stomp"] = 0.6, ["Shoulder Block"] = 0.3, ["Dropkick"] = 0.4, ["Slam"] = 0.4,
+                    ["Irish Whip"] = 0.5, ["Lariat"] = 0.6, ["Forearm"] = 0.8, ["Stomp"] = 0.4, ["Shoulder Block"] = 0.3, ["Dropkick"] = 0.4, ["Slam"] = 0.4,
                     ["Waistlock"] = 0.1, ["German Suplex"] = 0, ["Wristlock"] = 0.2, ["Arm Wringer"] = 0.3, ["Arm Drag"] = 0.3, ["Headlock Takeover"] = 0.3, ["Snapmare"] = 0.8,
                     ["Leapfrog"] = 0.4, ["Drop-Down"] = 0.4, ["Headscissors"] = 0.2, ["Moonsault"] = 0, ["Spinebuster"] = 0.2, ["Back Body Drop"] = 0.8, ["Grapple"] = 0.5, ["Drop Toe Hold"] = 0.3,
                 },

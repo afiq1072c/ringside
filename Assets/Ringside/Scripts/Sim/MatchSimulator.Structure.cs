@@ -26,6 +26,8 @@ namespace Ringside.Sim
         /// <summary>The heat's target body part (None before the cut-off) and the damage done to <paramref name="slot"/>.</summary>
         public BodyPart TargetBodyPart => _targetPart;
         public double BodyPartDamage(int slot) => _partDamage[slot];
+        /// <summary>The part of this man that has been worked on enough to see him nurse it (None = he is fine).</summary>
+        public BodyPart HurtPart(int slot) => _partDamage[slot] < (_pick.Story == MatchStory.Limb ? Balance.HurtShowsDamageLimb : Balance.HurtShowsDamage) ? BodyPart.None : _worked[slot];
 
         // feeling out
         int _chainsDone, _chainLinksLeft, _holder = -1, _brashPending = -1;

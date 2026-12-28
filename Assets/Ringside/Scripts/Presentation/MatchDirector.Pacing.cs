@@ -80,7 +80,6 @@ namespace Ringside.Presentation
                 yield return null;
             }
             _breath = 0f;
-            SetShot(FightShot.Wide);
             yield return WaitScaled(left);
         }
 
@@ -101,6 +100,7 @@ namespace Ringside.Presentation
             float t = 0f;
             while ((atk.Core.IsPlaying || atk.Path != null || _lock != null) && t < hold && !_skipRequested) { t += Time.deltaTime * PlayRate; yield return null; }
             if (_skipRequested || _scripted || _sim == null || hold - t < Balance.BusinessMinSeconds || atk.Loc != RingLocation.InRing) yield break;
+            if (atk.Anim.Hurts != BodyPart.None) yield break; // no showing off: he holds what hurts
             int pick = (_sim.CurrentTick * 7 + atk.Slot * 3) % 4;
             var arch = atk.W != null ? atk.W.Archetype : Archetype.Showman;
             string name = arch == Archetype.Showman ? (pick < 2 ? "Crowd Taunt" : "Taunt")
@@ -120,7 +120,7 @@ namespace Ringside.Presentation
             bool signature = !finisher && main.Hit && _signatureAnim != null && main.Actor == _signatureActor;
             var atk = View(main.Actor); var def = View(main.Target);
             if ((!finisher && !signature) || atk == null || def == null || atk.Loc != RingLocation.InRing || def.Loc != RingLocation.InRing) yield break;
-            SetShot(FightShot.Medium);
+            SetShot(finisher ? FightShot.Close : FightShot.Medium);
             if (SeqContinuing(main) || _lock != null || atk.Path != null || def.Path != null) yield break;
             if (atk.Core.IsPlaying) yield return WaitUntilIdle(atk.Core, 0.6f);
             Begin(atk, def);

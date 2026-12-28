@@ -112,19 +112,21 @@ namespace Ringside
         // MOVE VARIANTS: which sequence a sim move is shown as, weighted by archetype
         // (Powerhouse, Technician, HighFlyer, Showman). The sim move itself is one of its options.
         // =====================================================================
+        /// <summary>Weight left on a picture for every time the same wrestler has shown it in this match.</summary>
+        public const double ShownAgainWeight = 0.12;
         public static readonly (string Sim, string Seq, int Pw, int Te, int Hf, int Sh)[] PixelMoveVariants =
         {
             ("Punch", "Punch", 40, 40, 40, 40), ("Punch", "Chop", 14, 16, 18, 26), ("Punch", "Forearm Smash", 22, 18, 8, 14),
             ("Punch", "Headbutt", 14, 4, 2, 8), ("Punch", "Gut Kick", 6, 12, 14, 10),
             ("Forearm", "Forearm", 60, 60, 60, 60), ("Forearm", "Forearm Smash", 30, 25, 20, 25), ("Forearm", "Chop", 10, 15, 20, 20),
             ("Kick", "Kick", 40, 40, 34, 40), ("Kick", "Gut Kick", 20, 22, 10, 18), ("Kick", "Enzuigiri", 2, 12, 28, 8),
-            ("Kick", "Superkick", 6, 10, 18, 24), ("Kick", "Running Knee", 6, 16, 14, 6),
+            ("Kick", "Superkick", 6, 10, 18, 24), ("Kick", "Running Knee", 6, 16, 14, 6), ("Kick", "Big Boot", 12, 0, 0, 6), ("Kick", "Knee Strike", 8, 10, 4, 6),
             ("Clothesline", "Clothesline", 30, 30, 30, 30), ("Clothesline", "Lariat", 26, 6, 4, 20), ("Clothesline", "Whip Clothesline", 14, 14, 10, 16),
             ("Clothesline", "Spear", 14, 2, 4, 8), ("Clothesline", "Running Lariat", 12, 4, 4, 10), ("Clothesline", "Corner Clothesline", 10, 6, 6, 12),
-            ("Clothesline", "Whip Shoulder Block", 10, 8, 4, 6), ("Clothesline", "Running Knee", 2, 10, 12, 4),
+            ("Clothesline", "Whip Shoulder Block", 10, 8, 4, 6), ("Clothesline", "Running Knee", 2, 10, 12, 4), ("Clothesline", "Flying Forearm", 0, 8, 14, 10), ("Clothesline", "Big Boot", 14, 0, 0, 6), ("Clothesline", "Jumping Knee", 4, 10, 8, 6),
             ("Grapple", "Grapple", 50, 34, 50, 50), ("Grapple", "Side Headlock", 16, 14, 10, 14), ("Grapple", "Wristlock", 4, 14, 10, 8),
             ("Grapple", "Armbar", 4, 14, 10, 6), ("Grapple", "Sleeper", 10, 8, 4, 10), ("Grapple", "Boston Crab", 8, 10, 4, 6),
-            ("Grapple", "Sharpshooter", 2, 8, 4, 6), ("Grapple", "Crossface", 2, 12, 4, 4),
+            ("Grapple", "Sharpshooter", 2, 8, 4, 6), ("Grapple", "Crossface", 2, 12, 4, 4), ("Grapple", "Leg Lock", 6, 12, 6, 6),
             ("Slam", "Slam", 30, 18, 24, 28), ("Slam", "Snap Suplex", 6, 16, 12, 10), ("Slam", "Vertical Suplex", 10, 16, 8, 10),
             ("Slam", "German Suplex", 6, 18, 8, 4), ("Slam", "Belly to Belly", 10, 12, 4, 6), ("Slam", "Powerbomb", 18, 4, 4, 8),
             ("Slam", "Piledriver", 10, 6, 4, 8), ("Slam", "DDT", 4, 12, 16, 16), ("Slam", "Neckbreaker", 4, 8, 12, 14),
@@ -133,6 +135,34 @@ namespace Ringside
             ("Dropkick", "Diving Elbow Drop", 12, 10, 6, 16), ("Dropkick", "Diving Splash", 14, 6, 10, 8), ("Dropkick", "Moonsault", 0, 4, 14, 2),
             ("Dropkick", "Missile Dropkick", 0, 8, 10, 4), ("Dropkick", "Springboard", 0, 4, 14, 2), ("Dropkick", "Springboard Crossbody", 0, 2, 10, 2),
             ("Dropkick", "Corner Splash", 20, 6, 4, 10), ("Dropkick", "Elbow Drop", 10, 8, 4, 10), ("Dropkick", "Leg Drop", 6, 4, 2, 12),
+            ("Dropkick", "Flying Crossbody", 0, 8, 18, 8), ("Dropkick", "Spinning Heel Kick", 0, 10, 18, 8), ("Dropkick", "Hurricanrana", 0, 6, 16, 2),
+            ("Dropkick", "Flying Forearm", 8, 10, 8, 14), ("Dropkick", "Jumping Knee", 12, 12, 8, 12), ("Dropkick", "Big Boot", 14, 2, 0, 6), ("Dropkick", "Enzuigiri", 0, 10, 10, 4),
+            // the links of an exchange: the first of each row is the move the simulator names
+            ("Lariat", "Lariat", 40, 30, 20, 40), ("Lariat", "Clothesline", 16, 16, 12, 18), ("Lariat", "Flying Forearm", 4, 14, 24, 16), ("Lariat", "Big Boot", 20, 4, 0, 8), ("Lariat", "Jumping Knee", 6, 14, 12, 8),
+            ("Arm Drag", "Arm Drag", 40, 40, 40, 40), ("Arm Drag", "Hip Toss", 20, 14, 8, 16), ("Arm Drag", "Headscissors", 0, 4, 20, 4),
+            ("Hip Toss", "Hip Toss", 40, 40, 36, 40), ("Hip Toss", "Arm Drag", 6, 16, 20, 12), ("Hip Toss", "Hurricanrana", 0, 4, 14, 2),
+            ("Headscissors", "Headscissors", 40, 40, 40, 40), ("Headscissors", "Hurricanrana", 0, 14, 26, 10),
+            ("Snapmare", "Snapmare", 40, 40, 40, 40), ("Snapmare", "Headlock Takeover", 16, 20, 12, 16),
+            ("Headlock Takeover", "Headlock Takeover", 40, 40, 40, 40), ("Headlock Takeover", "Snapmare", 14, 20, 16, 18),
+            ("Stomp", "Stomp", 40, 40, 34, 40), ("Stomp", "Elbow Drop", 14, 12, 10, 18), ("Stomp", "Leg Drop", 10, 8, 16, 16), ("Stomp", "Knee Drop", 16, 22, 14, 12),
+            ("Elbow Drop", "Elbow Drop", 40, 34, 30, 40), ("Elbow Drop", "Leg Drop", 14, 10, 18, 18), ("Elbow Drop", "Knee Drop", 14, 22, 14, 10), ("Elbow Drop", "Stomp", 14, 6, 4, 10),
+            ("Moonsault", "Moonsault", 40, 40, 40, 40), ("Moonsault", "Diving Splash", 10, 10, 22, 10), ("Moonsault", "Diving Elbow Drop", 10, 14, 14, 16),
+            ("DDT", "DDT", 40, 34, 40, 40), ("DDT", "Neckbreaker", 10, 14, 18, 22), ("DDT", "Snap Suplex", 14, 24, 14, 12), ("DDT", "Vertical Suplex", 18, 16, 4, 10), ("DDT", "Piledriver", 14, 6, 0, 6),
+            ("German Suplex", "German Suplex", 40, 40, 40, 40), ("German Suplex", "Back Suplex", 26, 18, 16, 20),
+            ("Back Suplex", "Back Suplex", 40, 40, 40, 40), ("Back Suplex", "German Suplex", 12, 22, 12, 8),
+            ("Spinebuster", "Spinebuster", 40, 40, 40, 40), ("Spinebuster", "Belly to Belly", 16, 22, 12, 12), ("Spinebuster", "Back Body Drop", 14, 12, 14, 16),
+            ("Back Body Drop", "Back Body Drop", 40, 40, 40, 40), ("Back Body Drop", "Spinebuster", 18, 6, 4, 10), ("Back Body Drop", "Belly to Belly", 12, 18, 8, 8),
+            ("Shoulder Block", "Shoulder Block", 40, 40, 40, 40), ("Shoulder Block", "Clothesline", 16, 10, 8, 14), ("Shoulder Block", "Flying Forearm", 4, 12, 16, 12),
+            ("Corner Splash", "Corner Splash", 40, 40, 40, 40), ("Corner Splash", "Corner Clothesline", 26, 20, 14, 26),
+            ("Cutter", "Cutter", 40, 40, 40, 40), ("Cutter", "Neckbreaker", 14, 16, 14, 18),
+            ("Superkick", "Superkick", 40, 36, 40, 40), ("Superkick", "Jumping Knee", 10, 18, 10, 12), ("Superkick", "Spinning Heel Kick", 0, 10, 20, 8),
+            ("Enzuigiri", "Enzuigiri", 40, 40, 40, 40), ("Enzuigiri", "Spinning Heel Kick", 0, 12, 24, 10),
+            ("Knee Strike", "Knee Strike", 40, 40, 40, 40), ("Knee Strike", "Jumping Knee", 18, 22, 22, 18), ("Knee Strike", "Forearm Smash", 14, 12, 8, 14),
+            ("Big Boot", "Big Boot", 40, 40, 40, 40), ("Big Boot", "Lariat", 18, 10, 6, 16),
+            ("Gut Kick", "Gut Kick", 40, 40, 40, 40), ("Gut Kick", "Knee Lift", 40, 34, 20, 26),
+            ("Corner Chops", "Corner Chops", 40, 40, 40, 40), ("Corner Chops", "Corner Punches", 30, 26, 24, 34),
+            ("Waistlock", "Waistlock", 40, 40, 40, 40), ("Waistlock", "Side Headlock", 20, 10, 10, 16), ("Waistlock", "Arm Wringer", 6, 16, 12, 10), ("Waistlock", "Wristlock", 4, 16, 12, 8),
+            ("Side Headlock", "Side Headlock", 40, 40, 40, 40), ("Side Headlock", "Wristlock", 6, 16, 14, 10), ("Side Headlock", "Waistlock", 12, 12, 6, 6),
             ("Taunt", "Taunt", 40, 40, 40, 40), ("Taunt", "Point", 20, 30, 24, 24), ("Taunt", "Flex", 30, 10, 10, 20), ("Taunt", "Crowd Taunt", 10, 20, 26, 16),
         };
     }

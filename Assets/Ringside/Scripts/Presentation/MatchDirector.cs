@@ -220,6 +220,7 @@ namespace Ringside.Presentation
             _sim.OnEvent += e => _buffer.Add(e);
             _buffer.Clear();
             _commentator = new MatchCommentator(cfg, opts);
+            _shownMoves = new ShownMoves();
             _legal[0] = 0; _legal[1] = 2;
 
             for (int slot = 0; slot < 4; slot++)
@@ -492,8 +493,10 @@ namespace Ringside.Presentation
 
         IEnumerator LiveLoop()
         {
-            if (_opts.Entrances && _pixel && !_highlightMode) yield return EntranceSequence();
             bool ambush = OpensWithAmbush();
+            _ambushFirst = ambush && _pixel;
+            if (_opts.Entrances && _pixel && !_highlightMode) yield return EntranceSequence();
+            if (_ambushFirst && !_skipRequested) yield return Guarded(AmbushSequence(AmbushIn(_cut.EventsAt(1))));
             if (!ambush) _hud.Banner(_cfg.IsTag ? "TAG TEAM!" : "FIGHT!", TeamName(0) + "  vs  " + TeamName(1), Color.white, Real(1.6f));
             if (!_bellRung) _audio.RingBell();
             _bellRung = true;
@@ -502,8 +505,8 @@ namespace Ringside.Presentation
             else Music.PlayFightBed();
             if (!_highlightMode) Music.BeginMatchShaping(!_opts.KeepMusicThroughEntrances); // crowd first, then the bed follows the match
             if (_opts.ResolveIsTitle(_cfg)) _audio.Fanfare();
-            if (ambush) AmbushCall(AmbushIn(_cut.EventsAt(1)));
-            else
+            if (ambush && !_ambushFirst) AmbushCall(AmbushIn(_cut.EventsAt(1)));
+            else if (!ambush)
             {
                 _hud.AddCommentary(OpeningLine(), UiKit.Gold);
                 yield return WaitScaled(1.4f);
@@ -656,7 +659,7 @@ namespace Ringside.Presentation
             }
 
             PlanLines(spoken, main);
-            if (fallStart != null) yield return FallStartSequence(fallStart);
+            if (fallStart != null) { yield return FallStartSequence(fallStart); _hud.EndCommentaryBefore(Time.unscaledTime); } // its lines have been read
             int mainIdx = main != null ? events.IndexOf(main) : events.Count;
             if (HasOutside(events, 0, mainIdx)) yield return PresentOutside(events, 0, mainIdx);
 
@@ -743,6 +746,7 @@ namespace Ringside.Presentation
             bool weapon = move == MoveCatalog.ChairShot || move == MoveCatalog.TableSlam;
             string banner = finisher ? FinishName(atk) : weapon && main.Hit ? move.Name.ToUpperInvariant() : main.Hit && _signatureAnim != null && main.Actor == _signatureActor ? _signatureName : null;
             bool aerial = (move != null && move.Kind == MoveKind.Aerial) || ExtraMoves.IsDive(seq.Name);
+            _shownMoves.Note(main.Actor, sequence ?? SequenceFor(main));
             CaptionMove(atk, def, seq.Name, MoveCaptions.Sub(main.Hit, aerial: aerial), move != null && move.Value >= Balance.HeavyHitValue, banner);
             if (move == MoveCatalog.TableSlam && _tableBreaking) sellName = ExtraMoves.SellWrecked; // he lies in the wreck
             var sell = main.Hit ? Db.Moves.Sell(sellName) : null;

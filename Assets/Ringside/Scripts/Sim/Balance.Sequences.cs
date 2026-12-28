@@ -22,6 +22,10 @@ namespace Ringside
         public const double SeqSetUpFloor = 0.7, SeqGutKickCeiling = 0.5;
         /// <summary>Weight left on a move the same man just did, and on one of the last few moves by anyone.</summary>
         public const double RepeatOwnMoveWeight = 0.2, RepeatRecentMoveWeight = 0.6;
+        /// <summary>Weight left on a move for every time the same man has done it in this match, and the least it can fall to.</summary>
+        public const double RepeatMatchWeight = 0.6, RepeatMatchFloor = 0.05;
+        /// <summary>When the openers or named counters he has left weigh less than this share of what they started with, he does something plain instead.</summary>
+        public const double WornOutShare = 0.5;
         /// <summary>Chance the man who put the other down follows up on the mat (stomp, elbow drop) instead of resetting.</summary>
         public const double SeqDownFollowChance = 0.35;
         /// <summary>Chance a missed link is cut off by a named counter (else the old generic counter).</summary>

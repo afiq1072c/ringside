@@ -268,6 +268,9 @@ namespace Ringside.Presentation
             _hud.AddCommentary((team == _opts.PlayerTeam ? "And now" : "Making their way to the ring") + from + ": " + name + "!", team == _opts.PlayerTeam ? UiKit.Gold : (Color?)null);
         }
 
+        /// <summary>Tonight nobody waits for the bell: the entrances stop short of it and the attack comes first.</summary>
+        bool _ambushFirst;
+
         IEnumerator EntranceSequence()
         {
             var tl = EntranceTimeline.Build(_opts.PlayerTeam, _cfg.IsTag);
@@ -279,7 +282,7 @@ namespace Ringside.Presentation
             for (int i = 0; i < 4; i++) if (_views[i] != null) { _views[i].Anim.Visible = false; _views[i].Anim.WalkTarget = null; }
             ApplyEntranceFrame(tl, 0);
 
-            while (frame < tl.TotalFrames && !_skipEntrance && !_skipRequested)
+            while (frame < (_ambushFirst ? tl.BellFrame : tl.TotalFrames) && !_skipEntrance && !_skipRequested)
             {
                 frame += Time.deltaTime * Balance.AnimFramesPerSecond * PlayRate;
                 int f = Mathf.Min((int)frame, tl.TotalFrames);
@@ -289,7 +292,7 @@ namespace Ringside.Presentation
                     if (!announced[team] && f >= tl.TeamStart[team]) { announced[team] = true; Announce(team); }
                 }
                 ApplyEntranceFrame(tl, f);
-                if (!_bellRung && f >= tl.BellFrame)
+                if (!_bellRung && !_ambushFirst && f >= tl.BellFrame)
                 {
                     _bellRung = true;
                     _hud.HideEntranceCard();
@@ -351,10 +354,10 @@ namespace Ringside.Presentation
             _hud.HideEntranceCard();
             _hud.SetEntranceMode(false);
             _hud.ShowControls(true);
-            if (!_bellRung) { _bellRung = true; _audio.RingBell(); }
+            if (!_bellRung && !_ambushFirst) { _bellRung = true; _audio.RingBell(); }
             _inEntrance = false;
             // Skipped, everything is put where the bell finds it; watched to the end, he walks there himself.
-            if (_skipEntrance || _skipRequested) PlaceReferee();
+            if (_skipEntrance || _skipRequested || _ambushFirst) PlaceReferee();
             _skipEntrance = false;
         }
     }

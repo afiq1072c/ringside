@@ -61,7 +61,20 @@ namespace Ringside.Animation
         }
 
         static readonly HashSet<string> DownTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            { "Diving Elbow Drop", "Diving Splash", "Moonsault", "Elbow Drop", "Leg Drop", "Stomp" };
+            { "Diving Elbow Drop", "Diving Splash", "Moonsault", "Elbow Drop", "Leg Drop", "Stomp", "Knee Drop" };
+
+        /// <summary>The part of the body a move goes for, as it looks (None = all of him).</summary>
+        public static BodyPart Works(string sequence)
+        {
+            switch (sequence)
+            {
+                case "Leg Lock": case "Sharpshooter": case "Knee Drop": return BodyPart.Leg;
+                case "Armbar": case "Wristlock": case "Arm Wringer": case "Arm Drag": return BodyPart.Arm;
+                case "Boston Crab": case "Back Suplex": case "German Suplex": case "Back Body Drop": case "Vertical Suplex": case "Snap Suplex": case "Belly to Belly": case "Spinebuster": return BodyPart.Back;
+                case "Sleeper": case "Crossface": case "Side Headlock": case "Headlock Takeover": case "Neckbreaker": case "DDT": case "Piledriver": return BodyPart.Neck;
+                default: return BodyPart.None;
+            }
+        }
 
         /// <summary>The move lands on a defender lying on the mat (the presentation puts him down first).</summary>
         public static bool TargetDown(string sequence) => sequence != null && DownTargets.Contains(sequence);
@@ -277,6 +290,17 @@ namespace Ringside.Animation
             Move("Running Lariat", SellNames.Knockdown, "run-c 3 >0.5", "run-d 3 >0.5", "lariat 4 >0.4", "lariat 1 !", "lariat 14", "follow 6", "recover 6", "idle 1");
             Setups["Running Knee"] = MoveSetup.RopeRun; Setups["Spear"] = MoveSetup.RopeRun; Setups["Running Lariat"] = MoveSetup.RopeRun;
 
+            // from a stand or against a runner: no set-up, so any link can be shown as one of these
+            Move("Flying Forearm", SellNames.Knockdown, "ready 2", "run-a 3 >0.4", "jump 3 >0.3", "forearm-windup 3 >0.2", "forearm 1 !", "forearm 8", "down 10", "get-up 10", "recover 4", "idle 1");
+            Move("Flying Crossbody", SellNames.Slammed, "ready 2", "jump 4 >0.3", "crossbody 6 >0.4", "crossbody 1 !", "down 14", "get-up 10", "recover 4", "idle 1");
+            Move("Jumping Knee", SellNames.Knockdown, "ready 2", "jump 4 >0.3", "knee-strike 3 >0.3", "knee-strike 1 !", "knee-strike 10", "recover 6", "idle 1");
+            Move("Spinning Heel Kick", SellNames.Knockdown, "ready 2", "kick-chamber 4 >0.2", "jump 3 >0.2", "enzuigiri 3 >0.2", "enzuigiri 1 !", "enzuigiri 6", "down 10", "get-up 10", "recover 4", "idle 1");
+            Move("Hurricanrana", SellNames.Slammed, "ready 2", "jump 4 >0.3", "headscissors 8 >0.2", "headscissors 1 !", "headscissors 8", "down 8", "get-up 8", "idle 1");
+            Move("Knee Drop", SellNames.Slammed, "ready 3", "jump 5 >0.2", "knee-strike 5 >0.2", "kneel 1 !", "kneel 12", "get-up 8", "idle 1");
+            Move("Knee Lift", SellGut, "ready 2", "grapple-start 4 >0.2", "knee-strike 3 >0.1", "knee-strike 1 !", "knee-strike 8", "recover 6", "idle 1");
+            Move("Corner Punches", SellHead, "ready 2", "forearm-windup 4", "forearm 1 !", "forearm 4", "forearm-windup 5", "forearm 5", "forearm-windup 5", "forearm 6", "recover 5", "idle 1");
+            Setups["Knee Drop"] = MoveSetup.Grounded;
+
             // ------------------------------------------------ Irish whip follow-ups (the defender runs back in off the ropes)
             Move("Whip Clothesline", SellNames.Heavy, "ready 4", "windup 5", "strike 1 !", "strike 12", "follow 6", "recover 6", "idle 1");
             Move("Whip Dropkick", SellNames.Heavy, "ready 2", "jump 3", "aerial 3", "aerial 1 !", "aerial 7", "down 14", "get-up 10", "recover 6", "idle 1");
@@ -329,6 +353,7 @@ namespace Ringside.Animation
             Move("Boston Crab", SellHold, "ready 2", "crab 5", "crab 1 !", "crab 14", "crab-b 10", "crab-reach 10", "crab-b 10", "recover 8", "idle 1");
             Move("Sharpshooter", SellHold, "ready 2", "crab-b 5", "crab-b 1 !", "crab-b 14", "crab-reach 10", "crab-b 12", "crab 10", "recover 8", "idle 1");
             Move("Sleeper", SellHold, "ready 2", "headlock 5 >0.2", "sleeper 1 !", "sleeper 18", "sleeper-reach 18 >0.03", "sleeper 12", "get-up 8", "idle 1");
+            Move("Leg Lock", SellHold, "ready 2", "kneel 5", "leg-hold 1 !", "leg-hold 14", "leg-hold-b 12", "leg-hold 12", "leg-hold-b 12", "kneel 6", "get-up 6", "idle 1");
             Move("Crossface", SellHold, "ready 2", "kneel 5", "crossface 1 !", "crossface 12", "crossface-b 10", "crossface-reach 10", "crossface-b 10", "kneel 6", "get-up 6", "idle 1");
             Move("Submission Takedown", SellHold, "ready 2", "headlock 8 >0.3", "kneel 6", "crossface 1 !", "crossface 14", "crossface-b 12", "crossface 12", "crossface-b 12", "kneel 6", "get-up 8", "idle 1");
 
@@ -394,6 +419,25 @@ namespace Ringside.Animation
             {
                 if (v.Sim != simMove) continue;
                 roll -= Weight(v, archetype);
+                if (roll < 0) return v.Seq;
+            }
+            return simMove;
+        }
+
+        /// <summary>The same with the caller's say: each sequence's weight times <paramref name="scale"/> (0 = not now).</summary>
+        public static string Pick(string simMove, Archetype archetype, int tick, int actor, Func<string, double> scale)
+        {
+            if (simMove == null) return null;
+            double total = 0;
+            foreach (var v in Balance.PixelMoveVariants) if (v.Sim == simMove) total += Weight(v, archetype) * scale(v.Seq);
+            if (total <= 0) return simMove;
+            double roll = Hash(simMove, tick, actor) / 4294967296.0 * total;
+            foreach (var v in Balance.PixelMoveVariants)
+            {
+                if (v.Sim != simMove) continue;
+                double w = Weight(v, archetype) * scale(v.Seq);
+                if (w <= 0) continue;
+                roll -= w;
                 if (roll < 0) return v.Seq;
             }
             return simMove;

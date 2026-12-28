@@ -30,7 +30,9 @@ namespace Ringside.Presentation
             for (int slot = 0; slot < 4; slot++)
             {
                 var v = _views[slot];
-                if (v == null || v.Path != null) continue; // a path sets its own facing
+                if (v == null) continue;
+                v.Anim.Hurts = _sim != null && !_highlightMode ? _sim.HurtPart(slot) : BodyPart.None; // seen while he stands and walks
+                if (v.Path != null) continue; // a path sets its own facing
                 var a = v.Anim;
                 bool locked = _lock != null && (_lock.Info.Atk == v || _lock.Info.Def == v);
                 var o = slot == _legal[v.Team] ? Legal(1 - v.Team) : null;
@@ -52,8 +54,27 @@ namespace Ringside.Presentation
                 string f = MoveVariants.FinisherAnim(FinishName(View(main.Actor)));
                 return f != null && Db.Moves.HasMove(f) ? f : s;
             }
-            string v = MoveVariants.Pick(main.MoveName, w != null ? w.Archetype : Archetype.Showman, _sim != null ? _sim.CurrentTick : 0, main.Actor);
+            string v = _shownMoves.Pick(main.MoveName, w != null ? w.Archetype : Archetype.Showman, _sim != null ? _sim.CurrentTick : 0, main.Actor, setup => CanShow(setup, main), main.BodyPart);
             return v != null && Db.Moves.HasMove(v) ? v : s;
+        }
+
+        ShownMoves _shownMoves = new ShownMoves();
+        /// <summary>What each wrestler has shown so far (the checks read it).</summary>
+        public ShownMoves Shown => _shownMoves;
+
+        /// <summary>Is there room for this set-up? A link of an exchange starts where the last one left the pair, so it only takes the set-up that put them there.</summary>
+        bool CanShow(MoveSetup setup, MatchEvent main)
+        {
+            if (setup == MoveSetup.None) return true;
+            if (_tickEvents != null && SeqHandles(_tickEvents, main))
+            {
+                var first = SeqFirstMove(_tickEvents);
+                if (setup == MoveSetup.Superplex) return true; // stages itself
+                if (SeqCounters(_tickEvents).Count > 0 || first == null) return ExtraMoves.TargetDown(main.MoveName) && setup == MoveSetup.Grounded;
+                return first.From == RingPosition.RopeRun ? setup == MoveSetup.IrishWhip : first.From == RingPosition.Corner && setup == MoveSetup.CornerWhip;
+            }
+            var atk = View(main.Actor); var def = View(main.Target);
+            return atk != null && def != null && atk.Loc == RingLocation.InRing && def.Loc == RingLocation.InRing && !Busy(atk) && !Busy(def);
         }
 
         /// <summary>

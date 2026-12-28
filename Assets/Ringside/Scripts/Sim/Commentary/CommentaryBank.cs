@@ -1541,7 +1541,7 @@ namespace Ringside.Sim.Commentary
                 "{a} has seen enough! {cutoffMove} stops {d} cold. {partLine}",
                 "That is the opening {a} wanted. {cutoffMove}, and now the hard part starts for {d}.",
                 "{d} never saw {cutoffMove} coming. {a} has the upper hand. {partLine}",
-                "Here is where it turns! {a} drops {d} with {cutoffMove}!",
+                "Here is where it turns! {a} stops {d} with {cutoffMove}!",
                 "{a} slows it right down with {cutoffMove}. {d} is in for a long few minutes.");
             c.Register("cutoff.hottag",
                 "{a} was ready for the fresh one! {d} runs straight into trouble!",
@@ -1760,9 +1760,9 @@ namespace Ringside.Sim.Commentary
                 "Caught! {a} catches {d} napping!",
                 "{a} was playing possum! Look at the cover!");
             c.Register("story.ambush",
-                "{a} attacks before the bell has even stopped ringing!",
+                "{a} didn't even wait for the bell!",
                 "No handshake, no lock-up! {a} is all over {d}!",
-                "{d} wasn't ready! {a} jumps {d} at the bell!",
+                "{d} was still waving to the crowd! {a} struck from behind, before the bell!",
                 "What is this?! {a} didn't come here to wrestle, {a} came for a fight!",
                 "{a} doesn't wait for the referee! {d} is in trouble already!");
             c.Register("story.rematch",
@@ -1797,7 +1797,7 @@ namespace Ringside.Sim.Commentary
                 "They are wrestling like there is a train to catch!");
             c.Register("story.limb",
                 "Look at what {a} is doing. The {part}, the {part}, always the {part}.",
-                "{a} has picked a target. {d} may not have a {part} left by the end of this.",
+                "{a} has picked a target. {d} may not have much of that {part} left by the end of this.",
                 "Everything {a} does goes back to that {part}. This is cruel, and it is smart.",
                 "{d} can barely use that {part} now, and {a} knows it.",
                 "If {d} loses tonight, that {part} is going to be the reason.");
