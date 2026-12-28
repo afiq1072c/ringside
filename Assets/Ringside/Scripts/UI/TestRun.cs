@@ -48,7 +48,15 @@ namespace Ringside.UI
         {
             var ms = new List<float>();
             yield return null;
-            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime) { ms.Add(Time.unscaledDeltaTime * 1000f); yield return null; }
+            int gc = GC.CollectionCount(0);
+            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+            {
+                float took = Time.unscaledDeltaTime * 1000f;
+                ms.Add(took);
+                if (took > 45f) Debug.Log($"[Ringside] testrun {what} slow frame: {took:0} ms, {t:0.0} s in, {GC.CollectionCount(0) - gc} collections; before it: {Hitch.LastFrame()}");
+                gc = GC.CollectionCount(0);
+                yield return null;
+            }
             ms.Sort();
             float At(double p) => ms[Math.Min(ms.Count - 1, (int)(ms.Count * p))];
             Debug.Log($"[Ringside] testrun {what}: {1000f / ms.Average():0} fps | ms median {At(0.5):0.0} p99 {At(0.99):0.0} worst {ms[ms.Count - 1]:0.0} | over 20 ms {ms.Count(m => m > 20f) * 100f / ms.Count:0.0}% | {Screen.width}x{Screen.height} vsync {QualitySettings.vSyncCount} target {Application.targetFrameRate}");

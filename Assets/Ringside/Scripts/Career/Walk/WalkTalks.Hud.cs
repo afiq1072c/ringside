@@ -42,7 +42,13 @@ namespace Ringside.Walk
         }
 
         /// <summary>A fall is on its way: what the signs say ("" for none).</summary>
-        public static string Warning(CareerManager c) => Clip(Clean(c.FallForeshadow), MaxWarning);
+        public static string Warning(CareerManager c)
+        {
+            // an unanswered re-sign offer lapses with the week, and the contract with it
+            bool last = false;
+            foreach (var o in c.Offers) last |= o.IsReSign && o.ExpiresWeek <= c.Week + 1;
+            return Clip(last ? "Last week to re-sign. See the promoter, or you are released." : Clean(c.FallForeshadow), MaxWarning);
+        }
 
         /// <summary>What the trophy case and the locker have to show for this wrestler's career. The reigns of whoever was
         /// managed before stay in the save, so only those since the last retirement count.</summary>

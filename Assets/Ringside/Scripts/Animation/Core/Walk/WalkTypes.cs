@@ -147,6 +147,8 @@ namespace Ringside.Walk
         WatchTape,
         /// <summary>Say <see cref="WalkChoice.Next"/>.</summary>
         More,
+        /// <summary>Close the box and walk over to <see cref="WalkChoice.X"/> in this room.</summary>
+        GoSee,
     }
 
     public sealed class WalkChoice
@@ -159,7 +161,7 @@ namespace Ringside.Walk
         public CareerAction Action;
         public Purchase Buys;
         public WalkPage Page;
-        public int Weeks;
+        public int Weeks, X;
         public WalkTalk Next;
     }
 

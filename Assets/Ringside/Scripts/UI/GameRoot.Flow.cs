@@ -235,15 +235,18 @@ namespace Ringside.UI
             catch (Exception e) { Debug.LogException(e); }
 
             ApplyAudioSettings();
-            try
+            Curtain.Behind(transform, () =>
             {
-                MatchDirector.Play(pm.Config, opts, result => OnMatchFinished(result, kind));
-            }
-            catch (Exception e)
-            {
-                Debug.LogException(e);
-                OnMatchFinished(null, kind);
-            }
+                try
+                {
+                    using (Hitch.Time("match start")) MatchDirector.Play(pm.Config, opts, result => OnMatchFinished(result, kind));
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e);
+                    OnMatchFinished(null, kind);
+                }
+            });
         }
 
         static string MatchTitle(PendingMatch pm)

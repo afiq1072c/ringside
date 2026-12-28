@@ -350,6 +350,44 @@ namespace Ringside.Tests.Career
         }
 
         [Test]
+        public void LettingAContractGo_IsAskedTwice_AndNeverOnTheSameKeyTwice()
+        {
+            var c = CareerManager.NewCareer(CareerTestUtil.Options(3));
+            for (int w = 0; w < 400 && !c.Offers.Any(o => o.IsReSign); w++) c.QuickWeek();
+            var offer = c.Offers.FirstOrDefault(o => o.IsReSign);
+            Assert.That(offer, Is.Not.Null, "a contract comes up for renewal");
+            CheckBoxes(c, "re-sign");
+
+            bool Ends(WalkChoice x) => x.Action != null && x.Action.Type == CareerActionType.DeclineOffer && x.Action.OfferId == offer.Id;
+            var boxes = Everything(c)["promoter"];
+            var last = boxes.Single(t => t.Choices.Any(Ends));
+            Assert.That(last.Text, Does.StartWith("Are you sure?"));
+            int yes = last.Choices.FindIndex(Ends);
+            Assert.That(last.Default, Is.Not.EqualTo(yes));
+            foreach (var t in boxes)
+                for (int i = 0; i < t.Choices.Count; i++)
+                    if (t.Choices[i].Next == last) Assert.That(i, Is.Not.EqualTo(yes));
+
+            offer.ExpiresWeek = c.Week + 1;
+            Assert.That(WalkTalks.Warning(c), Does.Contain("re-sign"));
+        }
+
+        [Test]
+        public void WhoeverTakesTheMoney_SaysSomethingBack()
+        {
+            var c = CareerManager.NewCareer(CareerTestUtil.Options(3));
+            var bought = new List<WalkChoice> { new WalkChoice { Do = WalkDo.HireCoach }, new WalkChoice { Do = WalkDo.HirePhysio } };
+            foreach (Purchase p in System.Enum.GetValues(typeof(Purchase))) bought.Add(new WalkChoice { Do = WalkDo.Buy, Buys = p });
+            foreach (var b in bought)
+            {
+                var t = WalkTalks.Paid(c, b, "The coach");
+                Assert.That(t.Speaker, Is.EqualTo("The coach"));
+                CheckText(t);
+                foreach (var x in t.Choices.Where(x => x.Do == WalkDo.GoSee)) Assert.That(x.X, Is.InRange(60, 1500));
+            }
+        }
+
+        [Test]
         public void Keepsakes_AreOnlyWhatThisWrestlerWon()
         {
             var c = CareerManager.NewCareer(CareerTestUtil.Options(3));

@@ -365,6 +365,26 @@ namespace Ringside.Walk
             t.Add(new WalkChoice { Label = label, Do = WalkDo.More, Next = ask, Detail = cost + ". " + effect });
         }
 
+        /// <summary>What is said once the money has changed hands.</summary>
+        public static WalkTalk Paid(CareerManager c, WalkChoice bought, string speaker)
+        {
+            var t = new WalkTalk { Speaker = speaker };
+            if (bought.Do == WalkDo.HirePhysio) t.Text = "There. Wear is down to " + c.Player.Wear + ". Try not to undo it all by Friday.";
+            else if (bought.Do == WalkDo.HireCoach) t.Text = "Good. " + Weeks(c.CoachWeeksLeft) + ", every session with me watching. Do not be late.";
+            else if (bought.Buys == Purchase.GymKit)
+            {
+                t.Text = "Look at that. New rack, new plates, and the sign is lit. Now go and earn it.";
+                t.Add(new WalkChoice { Label = "Go and look", Do = WalkDo.GoSee, X = SpotX(WalkRooms.Gym, WalkSpotKind.Weights) + 60, Detail = c.PurchaseEffect(bought.Buys) });
+            }
+            else if (bought.Buys == Purchase.IceBath)
+            {
+                t.Text = "Bolted down, filled and freezing. Ten minutes after every match. I will be counting.";
+                t.Add(new WalkChoice { Label = "Go and look", Do = WalkDo.GoSee, X = WalkRooms.LockerRoom.Standing[2] + 214, Detail = c.PurchaseEffect(bought.Buys) });
+            }
+            else t.Text = "Try it on. Look at you! The lamps and the smoke will be at the curtain on your next show night. " + c.PurchaseEffect(bought.Buys);
+            return t.Add(Leave(bought.Do == WalkDo.Buy ? "Worth every cent" : "Thanks"));
+        }
+
         static bool TakesBookings(CareerManager c) => !c.IsYoungLion && !c.IsOnExcursion;
 
         static string PromoterName(CareerManager c)
@@ -484,7 +504,8 @@ namespace Ringside.Walk
             if (listed.Length > 0) listed = char.ToUpperInvariant(listed[0]) + listed.Substring(1) + ". ";
             string detail = hurt ? "Injured: bookings wait until you're healed." : listed + expiry + " Uses the week.";
             t.Add(Act(c, contract ? "Sign" : "Accept", detail, CareerAction.Accept(o.Id), !hurt));
-            t.Add(Act(c, "Not that one", o.IsReSign ? "Declining a re-sign means release. Uses the week." : "Turns it down. Uses the week.", CareerAction.Decline(o.Id)));
+            if (o.IsReSign) t.Add(new WalkChoice { Label = "Let the contract run out", Do = WalkDo.More, Next = LastWord(c, o, t), Detail = "Ends your time at " + Clean(o.PromotionName) + ". You will be asked again." });
+            else t.Add(Act(c, "Not that one", "Turns it down. Uses the week.", CareerAction.Decline(o.Id)));
 
             // The rest of the card: who, where, what kind, and the small print.
             string kind = contract ? (o.IsReSign ? "A re-signing" : "A contract") : Kind(o.Booking);
@@ -504,6 +525,20 @@ namespace Ringside.Walk
             if (next != null) t.Add(new WalkChoice { Label = "Next offer", Do = WalkDo.More, Next = next });
             t.Add(business);
             t.Add(Leave("Leave"));
+        }
+
+        /// <summary>Walking away from a contract costs a level, the belts and most of the name: asked once more, with the way out
+        /// never on the first answer nor on the one that led here.</summary>
+        static WalkTalk LastWord(CareerManager c, Offer o, WalkTalk offer)
+        {
+            int tier = c.Player.Tier;
+            string cost = "Are you sure? You would be released this week" + (tier > 0 ? ", down to " + TierName(tier - 1) : "")
+                + (!string.IsNullOrEmpty(c.Save.CurrentTitleId) || !string.IsNullOrEmpty(c.Save.CurrentTagTitleId) ? ", without your belt" : "") + ", and people forget fast.";
+            var sure = new WalkTalk { Speaker = offer.Speaker, Text = Clip(cost, MaxText) };
+            sure.Add(new WalkChoice { Label = "Back to the offer", Do = WalkDo.More, Next = offer });
+            sure.Add(Leave("I need to think"));
+            sure.Add(Act(c, "Yes, let it run out", "Ends the contract. Uses the week.", CareerAction.Decline(o.Id)));
+            return sure;
         }
 
         static string Kind(BookingKind b)

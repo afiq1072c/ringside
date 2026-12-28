@@ -86,6 +86,7 @@ namespace Ringside.UI
             if (!_entered || IsShowNight || Root == null) return;
             StopAct();
             _look = PlayerLook();
+            Dress();
             SetPeople();
             RoomMusic();
             RefreshHud();
@@ -100,6 +101,9 @@ namespace Ringside.UI
             var p = C.Player;
             return PixelSprites.LookFrom(WrestlerLook.Of(p), p.Archetype, p.Name);
         }
+
+        /// <summary>The gold robe is for show nights, and for the moment it is bought.</summary>
+        void Dress(bool robe = false) => _walkLook = robe || IsShowNight && C.Owns(Purchase.Entrance) ? _look.InRobe() : _look;
 
         void SetPeople()
         {
@@ -127,6 +131,7 @@ namespace Ringside.UI
         {
             var room = WalkRooms.Get(place);
             _state.Enter(room, People(place), x, (x ?? room.EntryX) < room.Width / 2);
+            Dress();
             MarkThings();
             _clickSpot = null;
             _guardUntil = Time.realtimeSinceStartup + Guard;
@@ -335,12 +340,11 @@ namespace Ringside.UI
                 box.Say(choice.Next, Head(choice.Next, spot));
                 return;
             }
+            if (choice.Do == WalkDo.HirePhysio || choice.Do == WalkDo.HireCoach || choice.Do == WalkDo.Buy) { Pay(box, spot, choice); return; }
             box.Close();
             switch (choice.Do)
             {
-                case WalkDo.HirePhysio: Hire(C.HirePhysio); break;
-                case WalkDo.HireCoach: Hire(C.HireCoach); break;
-                case WalkDo.Buy: Hire(() => C.Buy(choice.Buys)); break;
+                case WalkDo.GoSee: _state.WalkTo(choice.X); break;
                 case WalkDo.Act: Act(spot, choice.Action); break;
                 case WalkDo.OpenPage: App.ShowPage(choice.Page); break;
                 case WalkDo.QuickWeek: App.DoQuickWeek(); break;
@@ -356,14 +360,24 @@ namespace Ringside.UI
             if (matches.Count > 0) App.WatchHighlights(matches[matches.Count - 1], RoomMusic);
         }
 
-        void Hire(Func<bool> buy)
+        /// <summary>Money changes hands: it is seen to go, the thing stands in the room at once, and whoever sold it says so.</summary>
+        void Pay(WalkTalkBox box, WalkSpot spot, WalkChoice choice)
         {
-            if (!buy()) return;
+            int had = C.Player.Money;
+            bool big = choice.Do == WalkDo.Buy;
+            bool paid = choice.Do == WalkDo.HirePhysio ? C.HirePhysio() : choice.Do == WalkDo.HireCoach ? C.HireCoach() : C.Buy(choice.Buys);
+            if (!paid) { box.Close(); return; }
             UiSound.Play(UiSfx.Coin, 0.7f);
             App.Autosave();
-            _renderer.Own = WalkTalks.Keepsakes(C); // a big thing stands in the room at once
+            _renderer.Own = WalkTalks.Keepsakes(C);
+            if (big && choice.Buys == Purchase.Entrance) Dress(true); // tried on, there and then
             SetPeople();
             RefreshHud();
+            if (big) { UiSound.Play(UiSfx.Fanfare, 0.6f); Flash(); }
+            if (_picture?.panel != null)
+                Motion.Floater(App.Router.FxLayer, _picture.LocalToWorld(ToPanel(_state.X, WalkRooms.FeetY - OverHead)), "-" + UiFormat.Money(had - C.Player.Money), UiKit.Yellow, big ? 34 : 24);
+            var said = WalkTalks.Paid(C, choice, box.Speaker);
+            box.Say(said, Head(said, spot));
         }
 
         void Act(WalkSpot spot, CareerAction a)

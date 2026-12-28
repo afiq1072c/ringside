@@ -21,7 +21,7 @@ namespace Ringside.UI
         /// <summary>Kinds of career log entry worth telling after a week.</summary>
         static readonly string[] Notable = { "MATCH", "TITLE", "MILESTONE", "TIER_", "FALL", "INJUR", "RECOVERED", "TOURNAMENT", "SHOWDOWN", "GOAL_", "CONTRACT", "RELEASE", "RIVALRY", "FEUD" };
 
-        VisualElement _picture, _image, _prompt, _goalPlate, _warnPlate, _fallPlate, _newsPlate, _tipPlate, _travel, _arrow, _column, _bill;
+        VisualElement _picture, _image, _prompt, _goalPlate, _warnPlate, _fallPlate, _newsPlate, _tipPlate, _travel, _arrow, _column, _bill, _notes, _corner;
         Label _promptText, _room, _who, _numbers, _wear, _hurt, _goal, _warn, _fall, _news, _tip;
         IVisualElementScheduledItem _newsHide;
         Texture2D _texture;
@@ -38,7 +38,7 @@ namespace Ringside.UI
             root.AddToClassList(PadNav.OwnPadClass);
             PixelMotionAssets.EnsureLoaded();
             _look = PlayerLook();
-            _walkLook = IsShowNight && C.Owns(Purchase.Entrance) ? _look.InRobe() : _look;
+            Dress();
             _renderer.Own = WalkTalks.Keepsakes(C);
             if (!_entered)
             {
@@ -226,8 +226,10 @@ namespace Ringside.UI
             _hurt.style.marginLeft = 12;
             body.Add(_wear); body.Add(_hurt);
             column.Add(where);
+            _notes = Box(column);
+            _notes.style.alignItems = Align.FlexStart;
 
-            var corner = Box(root);
+            var corner = _corner = Box(root);
             corner.style.position = Position.Absolute; corner.style.right = 14; corner.style.top = 12;
             corner.style.flexDirection = FlexDirection.Row;
 
@@ -263,13 +265,13 @@ namespace Ringside.UI
                 return;
             }
 
-            _goalPlate = Line(column, out _goal, UiKit.Paper);
-            _warnPlate = Line(column, out _warn, UiKit.Ink, UiKit.Orange);
-            _fallPlate = Line(column, out _fall, UiKit.Paper, UiKit.Red);
+            _goalPlate = Line(_notes, out _goal, UiKit.Paper);
+            _warnPlate = Line(_notes, out _warn, UiKit.Ink, UiKit.Orange);
+            _fallPlate = Line(_notes, out _fall, UiKit.Paper, UiKit.Red);
             _fallPlate.style.flexDirection = FlexDirection.Row; _fallPlate.style.alignItems = Align.Center;
             var face = HudButton(_fallPlate, () => "Face it", FaceFall, UiKit.Yellow, true);
             face.style.marginLeft = 10; face.style.marginRight = 0;
-            _newsPlate = Line(column, out _news, UiKit.Yellow);
+            _newsPlate = Line(_notes, out _news, UiKit.Yellow);
 
             HudButton(corner, () => InputHints.For("Quick week  [Q]", "Quick week  [X]"), QuickWeek, UiKit.Yellow);
             HudButton(corner, () => InputHints.For("Menu  [Esc]", "Menu  [Start]"), () => { if (_act == null && !_gone) App.ShowGameMenu(); }, UiKit.Paper)
@@ -387,11 +389,24 @@ namespace Ringside.UI
             _promptX = float.NaN;
         }
 
+        /// <summary>While a box is open the picture is up, heads and all: only the name and money plate stays, on the side
+        /// where the wrestler isn't.</summary>
+        void MakeWay()
+        {
+            bool open = App.Router.HasModal;
+            Show(_notes, !open);
+            Show(_corner, !open);
+            bool right = open && ToPanel(_state.X, 0f).x < _picture.layout.width * 0.5f;
+            _column.style.left = right ? new StyleLength(StyleKeyword.Auto) : 14f;
+            _column.style.right = right ? 14f : new StyleLength(StyleKeyword.Auto);
+        }
+
         /// <summary>Over the wrestler's head, gliding after them.</summary>
         void PlacePrompt(float dt)
         {
             Show(_tipPlate, !App.Router.HasModal && !string.IsNullOrEmpty(_tip.text));
             if (_bill != null) Show(_bill, !App.Router.HasModal); // heads come up there
+            MakeWay();
             if (_travel != null) Show(_travel, !App.Router.HasModal); // a talk box takes the bottom of the screen
             var near = _state.Near;
             if (near == null || _gone || _act != null || Blocked) { HidePrompt(); return; }
@@ -430,6 +445,17 @@ namespace Ringside.UI
             foreach (var (text, color) in deltas) list.Add(Small(text, 18, color, true));
             Root.Add(list);
             list.schedule.Execute(() => list.RemoveFromHierarchy()).StartingIn(3000);
+        }
+
+        /// <summary>The room lights up for a moment: something big has just arrived.</summary>
+        void Flash()
+        {
+            if (Motion.Reduced) return;
+            var white = UiKit.Fill(new VisualElement { pickingMode = PickingMode.Ignore });
+            white.style.backgroundColor = new Color(1f, 0.94f, 0.72f);
+            white.style.opacity = 0.75f;
+            Root.Add(white);
+            Motion.Run(white, 700f, t => white.style.opacity = 0.75f * (1f - t), white.RemoveFromHierarchy, Motion.Linear);
         }
 
         /// <summary>To black on the way out; whatever comes next dips back up from it.</summary>
