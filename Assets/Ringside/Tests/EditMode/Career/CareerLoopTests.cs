@@ -132,6 +132,31 @@ namespace Ringside.Tests.Career
         }
 
         [Test]
+        public void IndieSpot_BringsTheOpponentTheOfferNamed()
+        {
+            int taken = 0;
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                var o = CareerTestUtil.Options(seed);
+                o.InteractiveMatches = true;
+                var cm = CareerManager.NewCareer(o);
+                for (int w = 0; w < 80; w++)
+                {
+                    var offer = cm.PendingMatch != null || cm.PendingFall != null || cm.IsInjured ? null : cm.Offers.FirstOrDefault(x => x.IsSafetyNet);
+                    if (offer == null) { cm.QuickWeek(); continue; }
+                    cm.AcceptOffer(offer.Id);
+                    var pm = cm.PendingMatch;
+                    if (pm == null || pm.OfferId != offer.Id) continue;
+                    var named = cm.Save.World.Npc(offer.OpponentId);
+                    if (named == null || named.InjuredWeeks > 0) continue;
+                    Assert.That(pm.OpponentName, Is.EqualTo(offer.OpponentName));
+                    taken++;
+                }
+            }
+            Assert.That(taken, Is.GreaterThan(5));
+        }
+
+        [Test]
         public void WinningAContenderMatch_EarnsATitleShot()
         {
             int won = 0, earned = 0;

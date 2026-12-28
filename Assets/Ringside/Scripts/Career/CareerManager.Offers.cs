@@ -197,11 +197,12 @@ namespace Ringside.Career
                 var pds = PresetWrestlers.PromotionsAt(tier);
                 var pd = pds[rng.Next(pds.Count)];
                 var opp = _s.World.Available(pd.Id);
-                string oppName = opp.Count > 0 ? opp[rng.Next(opp.Count)].Name : "a local hand";
+                opp.RemoveAll(n => Stablemate(n.Id) || (_s.Partner.Active && n.Id == _s.Partner.NpcId));
+                var who = opp.Count > 0 ? opp[rng.Next(opp.Count)] : null;
                 AddOffer(new Offer
                 {
                     Kind = OfferKind.Booking, Booking = BookingKind.IndieSpot, IsSafetyNet = true, PromotionId = pd.Id, PromotionName = pd.Name, Tier = tier, DifficultyTier = tier,
-                    OpponentName = oppName, Pay = Balance.TierPay[tier],
+                    OpponentId = who != null ? who.Id : "", OpponentName = who != null ? who.Name : "a local hand", Pay = Balance.TierPay[tier],
                     Headline = "Indie spot show: " + pd.Name, Description = IndiePitches[_s.Week % IndiePitches.Length],
                 }, rng);
             }
