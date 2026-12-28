@@ -53,5 +53,46 @@ namespace Ringside.StageCheck
             var far = jumps.Where(j => Math.Max(Math.Abs(j.Dx), Math.Abs(j.Dy)) >= 24f).ToList();
             Assert.That(far, Is.Empty, $"{far.Count} teleports, first: {far.FirstOrDefault()}");
         }
+
+        /// <summary>The ambush is an attack before the bell, a man whose arm or leg is worked on is seen nursing it, and the camera is mostly on the two of them.</summary>
+        [Test]
+        public void TheStoriesAreSeen_AndTheCameraIsClose()
+        {
+            StageRunner.LoadArt();
+            var errors = new List<string>();
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            object Get(object o, string f) => o.GetType().GetField(f, any).GetValue(o);
+            var seen = new Dictionary<string, int>();
+            int frames = 0, close = 0; bool struckFirst = false;
+            void Watch(MatchStory story, bool entrances)
+            {
+                seen.Clear(); struckFirst = false; frames = close = 0;
+                StageRunner.OnFrame = (d, f) =>
+                {
+                    foreach (var v in (System.Collections.IEnumerable)Get(d, "_views"))
+                    {
+                        if (v == null) continue;
+                        string s = ((Ringside.Animation.PoseAnimator)Get(v, "Anim")).Pixel.CurrentSprite ?? "";
+                        seen[s] = seen.TryGetValue(s, out int n) ? n + 1 : 1;
+                        if (s == "ambush-strike" && !(bool)Get(d, "_bellRung")) struckFirst = true;
+                    }
+                    frames++;
+                    if (((CameraRig)Get(d, "_cam")).View.Scale > 6) close++;
+                };
+                try { StageRunner.Play(Find(1, r => r.Story == story, out _), entrances, errors, out _); }
+                finally { StageRunner.OnFrame = null; }
+            }
+            foreach (bool entrances in new[] { false, true })
+            {
+                Watch(MatchStory.Ambush, entrances);
+                Assert.That(struckFirst, Is.True, "entrances " + entrances);
+            }
+            Watch(MatchStory.Limb, false);
+            int nursing = seen.Where(k => k.Key.StartsWith("hurt-arm") || k.Key.StartsWith("hurt-leg") || k.Key.StartsWith("hurt-back-hold") || k.Key.StartsWith("hurt-neck") || k.Key.StartsWith("limp")).Sum(k => k.Value);
+            TestContext.Progress.WriteLine($"limb story: nursing it {nursing / 60.0:0} s, camera close {100.0 * close / frames:0}%");
+            Assert.That(nursing, Is.GreaterThan(5 * 60));
+            Assert.That(close / (double)frames, Is.GreaterThan(0.6));
+            Assert.That(errors, Is.Empty);
+        }
     }
 }
