@@ -81,7 +81,7 @@ namespace Ringside.Animation.Pixel
             ["beat_programme"] = (s, k) =>
             {
                 s.SetName = "Backyard";
-                var p = s.Add(k.Player); p.At(0f, 176f, F, "idle").At(4.2f, 176f, F, PixelCutsceneArt.ActStare);
+                var p = s.Add(k.Player); p.At(0f, 176f, F, "idle");
                 Older(s).At(0f, 82f, 254f, "idle");
                 var fan = s.Add(new PixelLook { Skin = Rgba.Hex(0xC89878), Hair = Rgba.Hex(0xC8C4BC), Trunks = Rgba.Hex(0x4E6A58), Boots = Rgba.Hex(0x3A3028), Head = PixelHead.ShortHair, Body = PixelBody.Standard });
                 fan.Outfit = PixelOutfit.Tracksuit; fan.At(0f, 306f, F, PixelCutsceneArt.ActHelpUp, true);
