@@ -375,7 +375,13 @@ namespace Ringside.UI
             RefreshHud();
             if (big) { UiSound.Play(UiSfx.Fanfare, 0.6f); Flash(); }
             if (_picture?.panel != null)
-                Motion.Floater(App.Router.FxLayer, _picture.LocalToWorld(ToPanel(_state.X, WalkRooms.FeetY - OverHead)), "-" + UiFormat.Money(had - C.Player.Money), UiKit.Yellow, big ? 34 : 24);
+            {
+                // Behind the shoulder: the picture is lifted while people talk, so over the head is off the screen.
+                var at = ToPanel(_state.X + (_state.FacingRight ? -80f : 80f), WalkRooms.FeetY - 110);
+                at.x = Mathf.Clamp(at.x, 140f, Mathf.Max(140f, _picture.layout.width - 140f));
+                at.y = Mathf.Max(at.y, 120f);
+                Motion.Floater(App.Router.FxLayer, _picture.LocalToWorld(at), "-" + UiFormat.Money(had - C.Player.Money), UiKit.Yellow, big ? 34 : 24);
+            }
             var said = WalkTalks.Paid(C, choice, box.Speaker);
             box.Say(said, Head(said, spot));
         }
