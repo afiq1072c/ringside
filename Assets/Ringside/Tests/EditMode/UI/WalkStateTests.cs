@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using Ringside.Walk;
 
@@ -210,17 +211,48 @@ namespace Ringside.Tests
         }
 
         [Test]
+        public void Spots_AreTheRoomsOwn_AndThePeoples()
+        {
+            var s = Gym(760, Who("coach", WalkSpotKind.Coach, 0), Who("kade", WalkSpotKind.Person, 270));
+            Assert.AreEqual(WalkRooms.Gym.Spots.Count + 1, s.Spots.Count);
+            Assert.AreEqual("coach", s.Spots.Single(p => p.Kind == WalkSpotKind.Coach).PersonId);
+            Assert.AreEqual(270, s.Spots.Single(p => p.PersonId == "kade").X);
+            s.SetPeople(null);
+            Assert.AreEqual(WalkRooms.Gym.Spots.Count, s.Spots.Count);
+        }
+
+        static readonly WalkRoom[] Indoors = { WalkRooms.Gym, WalkRooms.LockerRoom, WalkRooms.Office };
+
+        [Test]
+        public void Doors_LeadBackAndForth_AndLandInFrontOfTheDoorBack()
+        {
+            Assert.IsTrue(WalkRooms.Office.Spots.Any(p => p.Kind == WalkSpotKind.Door && p.To == WalkPlace.LockerRoom));
+            foreach (var room in Indoors)
+                foreach (var door in room.Spots.Where(p => p.Kind == WalkSpotKind.Door))
+                {
+                    var back = WalkRooms.Get(door.To).Spots.Single(p => p.Kind == WalkSpotKind.Door && p.To == room.Place);
+                    var s = new WalkState();
+                    s.Enter(WalkRooms.Get(door.To), null, door.ToX);
+                    Assert.AreSame(s.Spots.Single(p => p.Kind == WalkSpotKind.Door && p.To == room.Place), s.Near, room.Name + " to " + door.To);
+                    Assert.AreEqual(back.X, s.Near.X);
+                    Assert.That(s.CameraX, Is.InRange(0, s.Room.Width - WalkRooms.ViewWidth));
+                }
+        }
+
+        [Test]
         public void ComingIntoARoom_NobodyStandsOnTheDoorstep()
         {
-            foreach (var room in new[] { WalkRooms.Gym, WalkRooms.LockerRoom })
+            var staff = new[] { WalkSpotKind.Sparring, WalkSpotKind.Coach, WalkSpotKind.Physio, WalkSpotKind.Promoter };
+            foreach (var room in Indoors)
             {
                 var arrivals = new List<int> { room.EntryX };
-                foreach (var other in new[] { WalkRooms.Gym, WalkRooms.LockerRoom })
+                foreach (var other in Indoors)
                     foreach (var door in other.Spots)
                         if (door.Kind == WalkSpotKind.Door && door.To == room.Place) arrivals.Add(door.ToX);
-                var people = new List<WalkPerson>();
-                foreach (var s in room.Spots)
-                    if (s.Kind != WalkSpotKind.Door) people.Add(new WalkPerson { Id = s.Kind.ToString(), Name = "x", Kind = s.Kind, X = s.X });
+                var people = room.Spots.Where(p => staff.Contains(p.Kind))
+                    .Select(p => new WalkPerson { Id = p.Kind.ToString(), Name = "x", Kind = p.Kind, X = p.X }).ToList();
+                // The coach's place in the gym is a standing place too.
+                foreach (int x in room.Standing.Where(x => room.Spots.All(p => p.X != x))) people.Add(Who("w" + x, WalkSpotKind.Person, x));
                 foreach (int x in arrivals)
                 {
                     var state = new WalkState();
