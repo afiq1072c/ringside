@@ -266,5 +266,40 @@ namespace Ringside.Tests.Career
             Assert.That(farewells, Is.GreaterThan(5));
             Assert.That(defended, Is.GreaterThan(0));
         }
+        [Test]
+        public void TagChampionsMovingUp_DefendOnceAsWell()
+        {
+            int farewells = 0, ended = 0;
+            for (int seed = 1; seed <= 30; seed++)
+            {
+                var cm = CareerManager.NewCareer(CareerTestUtil.Options(seed));
+                string belt = null;
+                for (int i = 0; i < 100 && belt == null; i++)
+                {
+                    while (cm.PendingFall == null && cm.Events.Count > 0) cm.ResolveEvent(cm.Events[0].Id, 0);
+                    cm.QuickWeek();
+                    var t = cm.World.TagTitle(cm.Save.HomePromotionId);
+                    if (t != null && cm.Save.Partner.Active && cm.Player.Tier >= 1 && cm.Player.Tier < Balance.MaxTier)
+                    {
+                        belt = t.Id; cm.Save.CurrentTagTitleId = t.Id;
+                        t.Vacant = false; t.ChampionIsPlayer = true; t.ChampionId = ""; t.PartnerId = "";
+                    }
+                }
+                if (belt == null) continue;
+                for (int i = 0; i < 80; i++)
+                {
+                    while (cm.PendingFall == null && cm.Events.Count > 0) cm.ResolveEvent(cm.Events[0].Id, 0);
+                    cm.QuickWeek();
+                    if (cm.Save.FarewellTagTitleId != belt) continue;
+                    farewells++;
+                    for (int w = 0; w < 20 && cm.Save.FarewellTagTitleId == belt; w++) cm.QuickWeek();
+                    if (cm.Save.FarewellTagTitleId != belt) ended++;
+                    break;
+                }
+            }
+            TestContext.Progress.WriteLine("TAGFAREWELL " + farewells + " " + ended);
+            Assert.That(ended, Is.EqualTo(farewells), "a farewell never hangs");
+            Assert.That(farewells, Is.GreaterThan(0));
+        }
     }
 }

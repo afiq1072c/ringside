@@ -47,5 +47,47 @@ namespace Ringside.Tests.Career
             Assert.That(cm.ProjectTraining(StatType.Power, 1), Is.GreaterThan(normal));
             Assert.That(cm.Week, Is.EqualTo(week), "shopping takes no week");
         }
+        [Test]
+        public void TheSchool_OpensAtTheTop_GrowsInSteps_AndSendsOutGraduates()
+        {
+            var cm = CareerManager.NewCareer(CareerTestUtil.Options(5));
+            cm.Player.Money = 2000000;
+            Assert.That(cm.BuySchool(), Is.False, "nobody knows your name yet");
+            cm.Player.HighestTier = Balance.MaxTier;
+            for (int step = 1; step <= CareerManager.SchoolSteps; step++)
+            {
+                Assert.That(CareerManager.SchoolStepEffect(step).Length, Is.LessThan(64));
+                Assert.That(cm.BuySchool(), Is.True);
+                Assert.That(cm.SchoolLevel, Is.EqualTo(step));
+            }
+            Assert.That(cm.BuySchool(), Is.False);
+            int before = cm.Player.Money;
+            for (int w = 0; w < 120; w++)
+            {
+                while (cm.PendingFall == null && cm.Events.Count > 0) cm.ResolveEvent(cm.Events[0].Id, 0);
+                cm.QuickWeek();
+            }
+            Assert.That(cm.SchoolGraduates.Count, Is.EqualTo(2));
+            Assert.That(CareerTestUtil.HasLog(cm, "SCHOOL", "graduates"), Is.True);
+        }
+
+        [Test]
+        public void SeasonGoals_NeverAskTheSameThingTwiceRunning()
+        {
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                var cm = CareerManager.NewCareer(CareerTestUtil.Options(seed));
+                string last = "";
+                for (int w = 0; w < 150; w++)
+                {
+                    int number = cm.Season.Number;
+                    while (cm.PendingFall == null && cm.Events.Count > 0) cm.ResolveEvent(cm.Events[0].Id, 0);
+                    cm.QuickWeek();
+                    if (cm.Season.Number == number) continue;
+                    if (cm.Season.Number == number + 1) Assert.That(cm.Season.Kind, Is.Not.EqualTo(last), "seed " + seed + " week " + cm.Week);
+                    last = cm.Season.Kind;
+                }
+            }
+        }
     }
 }

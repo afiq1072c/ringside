@@ -475,7 +475,8 @@ namespace Ringside.Career
             Log("RETIRE", old.Name + " " + why + ". Hall of Fame: " + old.Wins + "-" + old.Losses + ", " + old.TitlesWon + " titles, legacy " + old.Legacy + ".");
 
             // Legacy bonus: a trait, a stat floor, a popularity head start.
-            int floor = Math.Min(Balance.LegacyStatFloorMax, (int)Math.Round(Balance.LegacyStatFloorBase + old.Legacy * Balance.LegacyStatFloorPerLegacy));
+            int floor = Math.Min(Balance.LegacyStatFloorMax, (int)Math.Round(Balance.LegacyStatFloorBase + old.Legacy * Balance.LegacyStatFloorPerLegacy))
+                + _s.SchoolLevel * Balance.SchoolRookieStats;
             Trait legacyTrait = Trait.ComebackKid;
             foreach (var t in old.Traits) if (t != Trait.OldLion && t != Trait.RingGeneral && t != Trait.Mentor) { legacyTrait = t; break; }
             var pr = _s.Protege;
@@ -514,7 +515,7 @@ namespace Ringside.Career
             _s.IsComebackClimb = false;
             _s.VeteranTraitOffered = 0;
             _s.Fall = new FallState { LastFallWeek = _s.Week };
-            _s.CurrentTitleId = ""; _s.CurrentTagTitleId = ""; _s.FarewellTitleId = "";
+            _s.CurrentTitleId = ""; _s.CurrentTagTitleId = ""; _s.FarewellTitleId = ""; _s.FarewellTagTitleId = "";
             _s.OwnsEntrance = false; // the robe retires with the one who wore it
 
             // A new generation gets a new rival and somebody new behind them; Silas Crane is gone.
