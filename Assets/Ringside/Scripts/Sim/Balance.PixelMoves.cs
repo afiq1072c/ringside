@@ -126,7 +126,7 @@ namespace Ringside
             ("Clothesline", "Whip Shoulder Block", 10, 8, 4, 6), ("Clothesline", "Running Knee", 2, 10, 12, 4), ("Clothesline", "Flying Forearm", 0, 8, 14, 10), ("Clothesline", "Big Boot", 14, 0, 0, 6), ("Clothesline", "Jumping Knee", 4, 10, 8, 6),
             ("Grapple", "Grapple", 50, 34, 50, 50), ("Grapple", "Side Headlock", 16, 14, 10, 14), ("Grapple", "Wristlock", 4, 14, 10, 8),
             ("Grapple", "Armbar", 4, 14, 10, 6), ("Grapple", "Sleeper", 10, 8, 4, 10), ("Grapple", "Boston Crab", 8, 10, 4, 6),
-            ("Grapple", "Sharpshooter", 2, 8, 4, 6), ("Grapple", "Crossface", 2, 12, 4, 4),
+            ("Grapple", "Sharpshooter", 2, 8, 4, 6), ("Grapple", "Crossface", 2, 12, 4, 4), ("Grapple", "Leg Lock", 6, 12, 6, 6),
             ("Slam", "Slam", 30, 18, 24, 28), ("Slam", "Snap Suplex", 6, 16, 12, 10), ("Slam", "Vertical Suplex", 10, 16, 8, 10),
             ("Slam", "German Suplex", 6, 18, 8, 4), ("Slam", "Belly to Belly", 10, 12, 4, 6), ("Slam", "Powerbomb", 18, 4, 4, 8),
             ("Slam", "Piledriver", 10, 6, 4, 8), ("Slam", "DDT", 4, 12, 16, 16), ("Slam", "Neckbreaker", 4, 8, 12, 14),

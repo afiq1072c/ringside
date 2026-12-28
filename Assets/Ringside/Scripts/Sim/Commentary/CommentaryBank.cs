@@ -1760,9 +1760,9 @@ namespace Ringside.Sim.Commentary
                 "Caught! {a} catches {d} napping!",
                 "{a} was playing possum! Look at the cover!");
             c.Register("story.ambush",
-                "{a} attacks before the bell has even stopped ringing!",
+                "{a} didn't even wait for the bell!",
                 "No handshake, no lock-up! {a} is all over {d}!",
-                "{d} wasn't ready! {a} jumps {d} at the bell!",
+                "{d} was still waving to the crowd! {a} struck from behind, before the bell!",
                 "What is this?! {a} didn't come here to wrestle, {a} came for a fight!",
                 "{a} doesn't wait for the referee! {d} is in trouble already!");
             c.Register("story.rematch",

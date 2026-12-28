@@ -40,7 +40,7 @@ namespace Ringside.StageCheck
             for (int k = 0; k < 2; k++)
             {
                 int from = 1 + k * 1500;
-                Watch("ambush", from, r => r.Story == MatchStory.Ambush, "AT THE BELL");
+                Watch("ambush", from, r => r.Story == MatchStory.Ambush, "BEFORE THE BELL");
                 Watch("double down", from, r => r.Surprise == MatchSurprise.DoubleDown, "BOTH DOWN");
                 Watch("stolen", from, r => r.Surprise == MatchSurprise.Stolen && r.Events.Any(e => e.Type == MatchEventType.Finisher && r.Events.Any(s => s.Type == MatchEventType.Surprise && s.Tick == e.Tick)), "own finisher");
                 Watch("at one", from, r => r.Surprise == MatchSurprise.AtOne, "AT ONE");

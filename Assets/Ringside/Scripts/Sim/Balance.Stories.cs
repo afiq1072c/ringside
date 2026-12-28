@@ -40,6 +40,21 @@ namespace Ringside
         public const int DoubleDownCountMin = 6, DoubleDownCountMax = 9;
         /// <summary>Damage to a body part before it can give out on him.</summary>
         public const double LimbGivesOutDamage = 7.0;
+        /// <summary>From this much damage to one part he holds it whenever he stands still, and limps on a leg: early in a match about
+        /// one body part, only after a long beating in any other (a match ends around 60 to 120).</summary>
+        public const double HurtShowsDamage = 90.0, HurtShowsDamageLimb = 20.0;
+        /// <summary>Standing still: frames he holds what hurts, then frames he stands up straight, over and over.</summary>
+        public const int HurtHoldFrames = 110, HurtRestFrames = 50, HurtSwapFrames = 28;
+        /// <summary>A limping step takes this many times as long as a normal one, and he is this much slower.</summary>
+        public const double LimpStepFactor = 1.6;
+        public const float LimpSpeed = 0.7f;
+        /// <summary>How much likelier a move is shown as one that hurts the part being worked on.</summary>
+        public const double WorksThePartWeight = 5.0;
+        // ---- the attack before the bell: frames
+        public const int AmbushTauntFrames = 34, AmbushRunPxPerFrame = 4, AmbushStrideFrames = 6, AmbushRaiseFrames = 8, AmbushStrikeFrames = 12,
+                         AmbushBlows = 3, AmbushRiseFrames = 26;
+        /// <summary>He is hit from this far behind (px), and slides this far.</summary>
+        public const int AmbushReachPx = 20, AmbushSlidePx = 12;
         public const double DefiantKickoutGain = 5.0;
         /// <summary>The first finisher after a rematch bell, by the man who won last time with it: he has seen it before.</summary>
         public const double ScoutedChance = 0.55;

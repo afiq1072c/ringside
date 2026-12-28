@@ -101,6 +101,7 @@ namespace Ringside.Presentation
             float t = 0f;
             while ((atk.Core.IsPlaying || atk.Path != null || _lock != null) && t < hold && !_skipRequested) { t += Time.deltaTime * PlayRate; yield return null; }
             if (_skipRequested || _scripted || _sim == null || hold - t < Balance.BusinessMinSeconds || atk.Loc != RingLocation.InRing) yield break;
+            if (atk.Anim.Hurts != BodyPart.None) yield break; // no showing off: he holds what hurts
             int pick = (_sim.CurrentTick * 7 + atk.Slot * 3) % 4;
             var arch = atk.W != null ? atk.W.Archetype : Archetype.Showman;
             string name = arch == Archetype.Showman ? (pick < 2 ? "Crowd Taunt" : "Taunt")

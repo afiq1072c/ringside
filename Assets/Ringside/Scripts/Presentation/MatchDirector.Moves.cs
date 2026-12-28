@@ -30,7 +30,9 @@ namespace Ringside.Presentation
             for (int slot = 0; slot < 4; slot++)
             {
                 var v = _views[slot];
-                if (v == null || v.Path != null) continue; // a path sets its own facing
+                if (v == null) continue;
+                v.Anim.Hurts = _sim != null && !_highlightMode ? _sim.HurtPart(slot) : BodyPart.None; // seen while he stands and walks
+                if (v.Path != null) continue; // a path sets its own facing
                 var a = v.Anim;
                 bool locked = _lock != null && (_lock.Info.Atk == v || _lock.Info.Def == v);
                 var o = slot == _legal[v.Team] ? Legal(1 - v.Team) : null;
@@ -52,7 +54,7 @@ namespace Ringside.Presentation
                 string f = MoveVariants.FinisherAnim(FinishName(View(main.Actor)));
                 return f != null && Db.Moves.HasMove(f) ? f : s;
             }
-            string v = _shownMoves.Pick(main.MoveName, w != null ? w.Archetype : Archetype.Showman, _sim != null ? _sim.CurrentTick : 0, main.Actor, setup => CanShow(setup, main));
+            string v = _shownMoves.Pick(main.MoveName, w != null ? w.Archetype : Archetype.Showman, _sim != null ? _sim.CurrentTick : 0, main.Actor, setup => CanShow(setup, main), main.BodyPart);
             return v != null && Db.Moves.HasMove(v) ? v : s;
         }
 
