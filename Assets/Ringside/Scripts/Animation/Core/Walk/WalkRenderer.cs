@@ -58,7 +58,7 @@ namespace Ringside.Walk
                     if (i != partner && Math.Max(0, Math.Min(16, people[i].Back)) == back)
                         Person(c, people[i], s.Stands[i] - cam, me - cam, time);
 
-            var outfit = place == WalkPlace.LockerRoom ? PixelOutfit.Tracksuit : PixelOutfit.Gear;
+            var outfit = place == WalkPlace.LockerRoom || place == WalkPlace.Office ? PixelOutfit.Tracksuit : PixelOutfit.Gear;
             if (partner >= 0)
             {
                 var p = people[partner];
