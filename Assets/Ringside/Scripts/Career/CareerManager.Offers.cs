@@ -336,6 +336,7 @@ namespace Ringside.Career
             p.TierWinStreak = 0;
             _s.Fall.WeeksAtPeak = 0;
             int weeksAtOld = _s.Week - p.WeekEnteredTier;
+            _s.LastChance = false;
             p.WeekEnteredTier = _s.Week;
             p.Tier = newTier;
 

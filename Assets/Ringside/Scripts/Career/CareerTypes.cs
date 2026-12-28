@@ -674,6 +674,8 @@ namespace Ringside.Career
         public BookerState Booker = new BookerState();
         public SeasonState Season = new SeasonState();
         public int LastSentDownWeek = -1000;
+        /// <summary>A popular wrestler in bad form: the next match decides whether they stay.</summary>
+        public bool LastChance;
         public FeudState Feud = new FeudState();
         /// <summary>The last week spent training (-1: never), for the reward for a picked booking.</summary>
         public int LastTrainedWeek = -1;

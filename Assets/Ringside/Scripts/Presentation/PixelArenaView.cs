@@ -51,7 +51,7 @@ namespace Ringside.Presentation
         int _crowdToggle;
         /// <summary>How bright the hall is (1 = as painted), where it is going, and the phones held up while it is dark.</summary>
         float _house = 1f, _houseWant = 1f;
-        SpriteRenderer _phones, _background;
+        SpriteRenderer _phones, _background, _ringFront, _ringShade;
         Sprite[] _phoneFrames;
         readonly CrowdReactions _reactions = new CrowdReactions();
         /// <summary>Sprites (and textures) built for this view, freed with it.</summary>
@@ -97,7 +97,7 @@ namespace Ringside.Presentation
             _crowd.sprite = _crowdFrames[0];
             if (L.Titantron != null) _titantron = Layer("Titantron", L.Titantron, pivot, TitantronOrder);
             Layer("RingBack", L.RingBack, pivot, RingBackOrder);
-            Layer("RingFront", L.RingFront, pivot, RingFrontOrder);
+            _ringFront = Layer("RingFront", L.RingFront, pivot, RingFrontOrder);
             BuildRopes(L);
             Layer("Lights", L.Lights, pivot, LightsOrder);
             if (L.Barricade != null) _barricade = Layer("Barricade", L.Barricade, pivot, BarricadeOrder);
@@ -120,7 +120,7 @@ namespace Ringside.Presentation
 
         /// <summary>
         /// House lights up (they fade in), or down at once: the hall goes dark around a lit ring, and phones come up in the
-        /// crowd. The titantron, the ring and whoever the story put in the front row stay lit.
+        /// crowd. The ring is lit by one lamp; the titantron and whoever the story put in the front row stay lit.
         /// </summary>
         public void HouseLights(bool up)
         {
@@ -135,6 +135,7 @@ namespace Ringside.Presentation
                 for (int i = 0; i < 2; i++) _owned.Add(_phoneFrames[i] = PixelSprites.ToSprite(PixelArenaPainter.Phones(_layers, i), "phones" + i, pivot));
                 _phones = Layer("Phones", null, pivot, CrowdOrder + 1);
                 _phones.sprite = _phoneFrames[0];
+                _ringShade = Layer("RingShade", PixelArenaPainter.RingShade(_layers), pivot, RingBackOrder + 1);
             }
             ShowHouse();
         }
@@ -145,7 +146,10 @@ namespace Ringside.Presentation
             Color c = new Color32(tint.R, tint.G, tint.B, 255);
             _background.color = c; _crowd.color = c;
             if (_barricade != null) _barricade.color = c;
-            if (_phones != null) _phones.color = new Color(1f, 1f, 1f, Mathf.InverseLerp(1f, Balance.HouseLightsDown, _house));
+            float down = Mathf.InverseLerp(1f, Balance.HouseLightsDown, _house);
+            var front = PixelArenaPainter.HouseTint(Mathf.Lerp(1f, Balance.RingFrontDown, down));
+            _ringFront.color = new Color32(front.R, front.G, front.B, 255);
+            if (_phones != null) _phones.color = _ringShade.color = new Color(1f, 1f, 1f, down);
         }
 
         SpriteRenderer Layer(string name, PixelCanvas c, Vector2 pivot, int order)
@@ -167,7 +171,7 @@ namespace Ringside.Presentation
             _ropeShown = "";
             float ppu = Balance.PixelPPU;
             var pos = new Vector3((PixelRopes.OriginX - Balance.PixelRefWidth / 2f) / ppu, (Balance.PixelRefHeight / 2f - PixelRopes.OriginY) / ppu, 0f);
-            _ropesBackTex = RopeLayer("RopesBack", L.RopesBack, pos, RingBackOrder + 1);
+            _ropesBackTex = RopeLayer("RopesBack", L.RopesBack, pos, RingBackOrder + 2);
             _ropesFrontTex = RopeLayer("RopesFront", L.RopesFront, pos, RingFrontOrder - 1);
         }
 
