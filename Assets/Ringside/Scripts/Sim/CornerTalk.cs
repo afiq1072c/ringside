@@ -6,7 +6,7 @@ namespace Ringside.Sim
     /// <summary>
     /// The corner's words before the bell. Each line only says what the match maths backs up. With no real hole in the
     /// opposition the plans cost a few points of win chance and buy something else, so the corner talks about that:
-    /// a small lean, a sore body, being the better wrestler (no plan wins most), or a coin toss (a gamble costs nothing).
+    /// a small lean, a sore body, being the favourite or just the better wrestler (no plan wins most), or a coin toss (a gamble costs nothing).
     /// </summary>
     public static class CornerTalk
     {
@@ -29,7 +29,13 @@ namespace Ringside.Sim
         static readonly string[] Better =
         {
             "{W} [has|have] the better of you on paper.", "Hold for hold, {w} [has|have] the edge on you.", "{W} [does|do] most things a bit better than you.",
-            "You're the underdog tonight. {W} [knows|know] it too.", "The smart money is on {w}. You need something they don't expect.", "A straight match suits {w} more than you.",
+            "A straight match suits {w} more than you.", "{W} [is|are] a step up from you. Don't wrestle the match they want.", "Toe to toe, {w} [comes|come] out a little ahead. Make it messy.",
+        };
+        // the same, when the real odds are against you too
+        static readonly string[] Underdog =
+        {
+            "You're the underdog tonight. {W} [knows|know] it too.", "The smart money is on {w}. You need something they don't expect.", "Nobody is picking you over {w}. That can be useful.",
+            "Long odds against {w}. Only a wild match helps you.", "{W} should win a tidy match. So don't give them one.",
         };
         static readonly string[][] Holes = { null, Leg, Chin, Lungs, Better };
 
@@ -52,6 +58,16 @@ namespace Ringside.Sim
             "You're better than {w}. Anything fancy is for the crowd.", "No trick needed for {w}. Want more stars? Risk buys them.",
             "{W} can't match you. Safe is the best bet, bold gets talked about.", "You've got the edge. A plan tonight is about the show, not the win.",
             "Be yourself against {w}. Save the risks for a night you need them.", "You're the favourite. Keep it plain, or give people something to remember.",
+        };
+        // better stats, but the real odds say it is anybody's match: still, no plan wins more than any plan
+        static readonly string[] Edge =
+        {
+            "You look better on paper, but this one is close. Your own match is the best bet.", "Good as you are, {w} can win this. Tricks would cost you.", "Closer than the tape says. Keep it simple against {w}.",
+            "You have the better numbers. {W} won't care. Stay steady.", "No easy night. Chase stars with {w} and you could pay for it.", "Nothing to aim at, and {w} can hang with you. Trust what you do best.",
+        };
+        static readonly string[] Behind =
+        {
+            "Most people pick {w}, and there is no hole to aim at.", "The bookies like {w} tonight. Nothing on tape says why.", "No hole on the tape, and long odds. Give {w} a fight.",
         };
         static readonly string[] Level =
         {
@@ -85,7 +101,7 @@ namespace Ringside.Sim
 
         /// <summary>The line about one weakness of tonight's opposition: the same one before and after the match.</summary>
         public static string Hole(GamePlan weakness, MatchConfig cfg) =>
-            weakness == GamePlan.None ? "" : Fill(Pick(Holes[(int)weakness], cfg, 0), cfg.TeamB);
+            weakness == GamePlan.None ? "" : Fill(Pick(weakness == GamePlan.GoForBroke && MonteCarloOdds.Booked(cfg) < Balance.OddsUnderdog ? Underdog : Holes[(int)weakness], cfg, 0), cfg.TeamB);
 
         /// <summary>Which lines fit when nothing stands out.</summary>
         static string[] Quiet(MatchConfig cfg)
@@ -97,7 +113,11 @@ namespace Ringside.Sim
             foreach (var p in GamePlans.All)
                 if (p != GamePlan.None && Fit(p) >= top) { top = Fit(p); lean = p; }
             if (lean != GamePlan.None) return Leans[(int)lean];
-            return Fit(GamePlan.GoForBroke) <= -Balance.CornerCostlyFit ? Ahead : Level;
+            // Better stats alone don't make a favourite (at the top they win about half): only the real odds do.
+            double odds = MonteCarloOdds.Booked(cfg);
+            if (odds > Balance.OddsFavourite) return Ahead;
+            if (odds < Balance.OddsUnderdog) return Behind;
+            return Fit(GamePlan.GoForBroke) <= -Balance.CornerCostlyFit ? Edge : Level;
         }
 
         /// <summary>Lines take turns from match to match, so the same words never come twice running.</summary>
@@ -123,7 +143,7 @@ namespace Ringside.Sim
         /// <summary>Every line, for the tests that keep them short and honest.</summary>
         public static IEnumerable<string> AllLines(IList<WrestlerSnapshot> them)
         {
-            foreach (var set in new[] { Holes, Leans, Walls, new[] { Sore, Ahead, Level } })
+            foreach (var set in new[] { Holes, Leans, Walls, new[] { Sore, Ahead, Edge, Behind, Level, Underdog } })
                 foreach (var lines in set)
                     if (lines != null) foreach (var l in lines) yield return Fill(l, them);
         }

@@ -32,6 +32,20 @@ namespace Ringside.Sim
             return wins / (double)n;
         }
 
+        static System.Tuple<MatchConfig, double> _last; // one object, so two threads never mix up a booking and its odds
+
+        /// <summary>The odds of a booking with no plan picked: what the fight poster shows and what the corner goes by. The last booking is remembered.</summary>
+        public static double Booked(MatchConfig cfg)
+        {
+            var last = _last;
+            if (last != null && ReferenceEquals(last.Item1, cfg)) return last.Item2;
+            var plain = cfg.WithSeed(cfg.Seed);
+            plain.PlanA = GamePlan.None;
+            double odds = WinRateA(plain);
+            _last = System.Tuple.Create(cfg, odds);
+            return odds;
+        }
+
         static void SwapCorners(MatchConfig c)
         {
             var t = c.TeamA; c.TeamA = c.TeamB; c.TeamB = t;
