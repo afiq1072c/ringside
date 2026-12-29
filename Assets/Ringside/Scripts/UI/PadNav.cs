@@ -98,6 +98,7 @@ namespace Ringside.UI
             // Picking up the pad after the mouse: drop the old focus so the ring is drawn afresh.
             if (InputHints.PadActive && !_wasPad) (scope?.panel?.focusController.focusedElement as VisualElement)?.Blur();
             _wasPad = InputHints.PadActive;
+            if (!InputHints.PadActive && (place == Place.Overlay || place == Place.Pause)) KeyboardFocus(scope, place);
             if (pad == null || !InputHints.PadActive || place == Place.Own || Motion.InputLocked) return;
 
             if (scope != null)
@@ -148,6 +149,23 @@ namespace Ringside.UI
                     if (pad.buttonEast.wasPressedThisFrame) _app.Router.HandleBack();
                     break;
             }
+        }
+
+        /// <summary>
+        /// The results card and the pause menu over a match, by keyboard: the panel's own navigation moves and presses,
+        /// but only once a button has the focus. The page behind has nobody to give it one, so it happens here.
+        /// </summary>
+        void KeyboardFocus(VisualElement scope, Place place)
+        {
+            var kb = Keyboard.current;
+            if (kb == null || Motion.InputLocked) return;
+            if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame ||
+                kb.upArrowKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame)
+                UiKit.KeyboardNav = true;
+            if (!UiKit.KeyboardNav) return;
+            if (scope.panel?.focusController.focusedElement is VisualElement focused && scope.Contains(focused)) return;
+            var items = Buttons(scope);
+            if (items.Count > 0) Focus(Preferred(items, place));
         }
 
         /// <summary>The element whose buttons the pad is on: the topmost thing that takes input.</summary>

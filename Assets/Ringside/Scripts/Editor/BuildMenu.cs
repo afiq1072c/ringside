@@ -47,6 +47,7 @@ namespace Ringside.EditorTools
                 IncludeShader("Universal Render Pipeline/2D/Sprite-Unlit-Default");
                 PlayerSettings.productName = Ringside.Career.GameTitle.Name;
                 PlayerSettings.resizableWindow = true;
+                KeepQuiet(lines);
 
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
@@ -98,6 +99,33 @@ namespace Ringside.EditorTools
                 else if (File.Exists(to)) File.Move(to, from);
             }
             if (moved.Count > 0) AssetDatabase.Refresh();
+        }
+
+        /// <summary>The game sends nothing anywhere (the credits say so): Unity's own statistics are switched off in the project
+        /// before every build. The settings have no public names for all of them, so they are set as stored.</summary>
+        static void KeepQuiet(List<string> lines)
+        {
+            SwitchOff("ProjectSettings/ProjectSettings.asset", lines, "submitAnalytics");
+            SwitchOff("ProjectSettings/UnityConnectSettings.asset", lines, "m_Enabled",
+                "UnityAnalyticsSettings.m_Enabled", "UnityAnalyticsSettings.m_InitializeOnStartup", "UnityAnalyticsSettings.m_TestMode",
+                "CrashReportingSettings.m_Enabled", "PerformanceReportingSettings.m_Enabled", "InsightsSettings.m_EngineDiagnosticsEnabled");
+        }
+
+        static void SwitchOff(string asset, List<string> lines, params string[] names)
+        {
+            var found = AssetDatabase.LoadAllAssetsAtPath(asset);
+            if (found.Length == 0 || found[0] == null) { lines.Add("Statistics: no " + asset); return; }
+            var settings = new SerializedObject(found[0]);
+            foreach (var name in names)
+            {
+                var p = settings.FindProperty(name);
+                if (p == null) { lines.Add("Statistics: no setting " + name); continue; }
+                bool on = p.propertyType == SerializedPropertyType.Boolean ? p.boolValue : p.intValue != 0;
+                if (p.propertyType == SerializedPropertyType.Boolean) p.boolValue = false; else p.intValue = 0;
+                lines.Add("Statistics: " + name + (on ? " was on, now off" : " is off"));
+            }
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
         }
 
         /// <summary>A shader found only by name is left out of a build unless the project always includes it.</summary>
