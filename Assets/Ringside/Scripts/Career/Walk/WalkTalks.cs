@@ -502,8 +502,11 @@ namespace Ringside.Walk
             string what = card.IsDefence ? "a title defence" : card.IsTitle ? "a title match" : card.IsTournament ? "a tournament match" : card.IsGrudge ? "a grudge match"
                 : card.IsTag ? "a tag match" : card.IsBigShow ? "a match on the big show" : "a match";
             if (string.IsNullOrEmpty(card.OpponentName)) return what + " nobody will tell you more about";
-            return (card.IsTag && (card.IsTitle || card.IsDefence) ? what.Replace("title", "tag title") : what) + " against " + Clean(card.OpponentName) + (card.IsTag ? " and partner" : "");
+            return (card.IsTag && (card.IsTitle || card.IsDefence) ? what.Replace("title", "tag title") : what) + " against " + Clean(card.OpponentName) + AndPartner(card.IsTag, card.OpponentName);
         }
+
+        /// <summary>A team is often booked under both names already ("Okafor & Vance").</summary>
+        static string AndPartner(bool tag, string names) => tag && !names.Contains(" & ") ? " and partner" : "";
 
         /// <summary>"title match against Grant Sterling", to follow "your".</summary>
         static string OwnBout(WeekCard card) => string.IsNullOrEmpty(card.OpponentName) ? "match" : Bout(card).Substring(2);
@@ -560,7 +563,7 @@ namespace Ringside.Walk
         {
             bool contract = o.Kind == OfferKind.Contract, hurt = !contract && c.IsInjured;
             string head = Clean(o.Headline).Replace(" (" + Weeks(o.ContractWeeks) + ")", ""), opp = Clean(o.OpponentName);
-            string terms = (opp.Length > 0 && !head.Contains(opp) ? " Against " + opp + (o.IsTag ? " and partner." : ".") : "")
+            string terms = (opp.Length > 0 && !head.Contains(opp) ? " Against " + opp + AndPartner(o.IsTag, opp) + "." : "")
                 + (contract ? " " + Money(o.Pay) + " a week for " + Weeks(o.ContractWeeks) + "." : " Pays " + Money(o.Pay) + ".");
             t.Text = Clip(head, MaxText - terms.Length - 1) + "." + terms;
 
