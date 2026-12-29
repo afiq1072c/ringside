@@ -505,11 +505,14 @@ namespace Ringside.Walk
             return (card.IsTag && (card.IsTitle || card.IsDefence) ? what.Replace("title", "tag title") : what) + " against " + Clean(card.OpponentName) + (card.IsTag ? " and partner" : "");
         }
 
+        /// <summary>"title match against Grant Sterling", to follow "your".</summary>
+        static string OwnBout(WeekCard card) => string.IsNullOrEmpty(card.OpponentName) ? "match" : Bout(card).Substring(2);
+
         /// <summary>A week of work is not a week without a match, and nobody could know that from "uses the week".</summary>
         static string ThenTheMatch(CareerManager c)
         {
             var card = c.CardThisWeek();
-            return card == null ? " Uses the week." : " Then your match this week" + (string.IsNullOrEmpty(card.OpponentName) ? "." : ": " + Bout(card).Substring(2) + ".");
+            return card == null ? " Uses the week." : " Then your " + OwnBout(card) + " this week.";
         }
 
         static WalkChoice FinalRunChoice(CareerManager c, CareerAction run) => Act(c, run.Label, run.Description + " Uses the week.", run);
@@ -580,7 +583,7 @@ namespace Ringside.Walk
             string expiry = left <= 1 ? "Expires this week." : "Expires in " + left + " weeks.";
             string listed = string.Join(", ", facts);
             if (listed.Length > 0) listed = char.ToUpperInvariant(listed[0]) + listed.Substring(1) + ". ";
-            string detail = hurt ? "Injured: bookings wait until you're healed." : listed + expiry + (contract || c.CardThisWeek() == null ? " Uses the week." : " Instead of your own match: " + Bout(c.CardThisWeek()).Substring(2) + ".");
+            string detail = hurt ? "Injured: bookings wait until you're healed." : listed + expiry + (contract || c.CardThisWeek() == null ? " Uses the week." : " Instead of your " + OwnBout(c.CardThisWeek()) + ".");
             t.Add(Act(c, contract ? "Sign" : "Accept", detail, CareerAction.Accept(o.Id), !hurt));
             if (o.IsReSign) t.Add(new WalkChoice { Label = "Let the contract run out", Do = WalkDo.More, Next = LastWord(c, o, t), Detail = "Ends your time at " + Clean(o.PromotionName) + ". You will be asked again." });
             else t.Add(Act(c, "Not that one", "Turns it down." + ThenTheMatch(c), CareerAction.Decline(o.Id)));
