@@ -64,7 +64,7 @@ namespace Ringside.UI
             _shownAt = Time.unscaledTime;
             _root = UiKit.Fill(new VisualElement());
             Deafen(_root);
-            _root.style.backgroundColor = UiKit.Night;
+            _root.style.backgroundColor = Color.black; // nothing of the room behind
             _root.style.overflow = Overflow.Hidden;
             root.Add(_root);
 
@@ -74,7 +74,7 @@ namespace Ringside.UI
             frame.style.position = Position.Absolute;
             frame.style.left = 0; frame.style.right = 0; frame.style.top = Length.Percent(7); frame.style.bottom = Length.Percent(BoxPercent);
             _root.Add(frame);
-            var still = new StillView(Cinematics.TheFall, new Shot(1f, 0.50f, 0.70f, 1.15f, 0.51f, 0.685f)) { AsShot = true };
+            var still = new StillView(Cinematics.TheFall, new Shot(1f, 0.50f, 0.735f, 1.05f, 0.505f, 0.74f)) { AsShot = true };
             if (still.HasImage)
             {
                 frame.Add(still);
@@ -117,6 +117,12 @@ namespace Ringside.UI
                 Answer(answers, _choices, _model.Options[i].label, _model.Options[i].preview, UiKit.Paper, UiKit.Ink, () => BuildConfirm(idx));
             }
             _root.Add(_box);
+            // Long answers make the box taller: the picture always ends where the box begins.
+            _box.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                float top = _box.layout.y, all = _root.layout.height;
+                if (top > 0f && all > top) frame.style.bottom = all - top - 2f;
+            });
 
             // The drama: slow fade to dark, the tint swells, the title slams down and the screen shakes,
             // then the choices rise in one by one. Everything ends fully visible.
@@ -199,13 +205,13 @@ namespace Ringside.UI
             b.style.flexGrow = 1; b.style.flexShrink = 1; b.style.alignItems = Align.Stretch;
             b.style.flexDirection = FlexDirection.Column;
             b.style.unityTextAlign = TextAnchor.MiddleLeft;
-            b.style.paddingTop = b.style.paddingBottom = 6; b.style.marginBottom = 6;
+            b.style.minHeight = 40; b.style.paddingTop = b.style.paddingBottom = 4; b.style.marginBottom = 5;
             var name = UiKit.Text(label, 18, ink, true);
             name.pickingMode = PickingMode.Ignore;
             b.Add(name);
             if (detail.Length > 0)
             {
-                var more = UiKit.Text(detail, 15, ink);
+                var more = UiKit.Text(detail, 14, ink);
                 more.pickingMode = PickingMode.Ignore;
                 b.Add(more);
             }
@@ -261,6 +267,7 @@ namespace Ringside.UI
             Answer(answers, _confirms, "Go back", "", UiKit.Paper, UiKit.Ink, Back);
             _confirms[0].button.name = PadNav.DefaultFocusName;
             Answer(answers, _confirms, "Yes, this is the story", "", UiKit.Red, UiKit.Paper, () => { var cb = _onChosen; Destroy(gameObject); cb?.Invoke(idx); });
+            card.style.minHeight = _box.layout.height; // the picture above stays as it is
             overlay.Add(card);
             root.Add(overlay);
             _box.style.visibility = Visibility.Hidden;
@@ -301,7 +308,7 @@ namespace Ringside.UI
             if (root == null || root.childCount <= 1) return;
             root[root.childCount - 1].RemoveFromHierarchy();
             _box.style.visibility = Visibility.Visible;
-            Aim(_choices, _asked);
+            _box.schedule.Execute(() => Aim(_choices, _asked)); // hidden things can't take the focus, so once it is back
         }
 
         /// <summary>The layer taking input: the confirmation when it is up, else the choices.</summary>
