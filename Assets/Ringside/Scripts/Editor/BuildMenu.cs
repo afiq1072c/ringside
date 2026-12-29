@@ -108,7 +108,18 @@ namespace Ringside.EditorTools
             SwitchOff("ProjectSettings/ProjectSettings.asset", lines, "submitAnalytics");
             SwitchOff("ProjectSettings/UnityConnectSettings.asset", lines, "m_Enabled",
                 "UnityAnalyticsSettings.m_Enabled", "UnityAnalyticsSettings.m_InitializeOnStartup", "UnityAnalyticsSettings.m_TestMode",
-                "CrashReportingSettings.m_Enabled", "PerformanceReportingSettings.m_Enabled", "InsightsSettings.m_EngineDiagnosticsEnabled");
+                "PerformanceReportingSettings.m_Enabled", "InsightsSettings.m_Enabled");
+            // Unity 6.2 and later: kept with the build profile.
+            var engine = Type.GetType("UnityEditor.EngineDiagnostics.EngineDiagnosticsSettings, UnityEditor.CoreModule")?.GetProperty("enabled");
+            if (engine == null) lines.Add("Statistics: no engine diagnostics setting");
+            else
+            {
+                bool was = (bool)engine.GetValue(null);
+                engine.SetValue(null, false);
+                lines.Add("Statistics: engine diagnostics " + (was ? "were on" : "were off") + ", now " + ((bool)engine.GetValue(null) ? "still on" : "off"));
+            }
+            // The old analytics module sends hardware statistics whatever the settings say; the game uses none of it.
+            if (File.ReadAllText("Packages/manifest.json").Contains("com.unity.modules.unityanalytics")) lines.Add("Statistics: the analytics module is still in Packages/manifest.json");
         }
 
         static void SwitchOff(string asset, List<string> lines, params string[] names)
