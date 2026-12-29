@@ -208,17 +208,22 @@ namespace Ringside.UI
             b.style.minHeight = 40; b.style.paddingTop = b.style.paddingBottom = 4; b.style.marginBottom = 5;
             var name = UiKit.Text(label, 18, ink, true);
             name.pickingMode = PickingMode.Ignore;
+            Tight(name);
             b.Add(name);
             if (detail.Length > 0)
             {
                 var more = UiKit.Text(detail, 14, ink);
                 more.pickingMode = PickingMode.Ignore;
+                Tight(more);
                 b.Add(more);
             }
             row.Add(b);
             answers.Add(row);
             into.Add((b, act));
         }
+
+        /// <summary>The theme's own space above and below a label makes three answers too tall.</summary>
+        static void Tight(VisualElement words) => words.style.marginTop = words.style.marginBottom = words.style.paddingTop = words.style.paddingBottom = 0;
 
         /// <summary>The panel's own keyboard moves and presses are not wanted here: <see cref="Update"/> does both.</summary>
         static void Deafen(VisualElement layer)
@@ -308,7 +313,7 @@ namespace Ringside.UI
             if (root == null || root.childCount <= 1) return;
             root[root.childCount - 1].RemoveFromHierarchy();
             _box.style.visibility = Visibility.Visible;
-            _box.schedule.Execute(() => Aim(_choices, _asked)); // hidden things can't take the focus, so once it is back
+            _box.schedule.Execute(() => Aim(_choices, _asked)).StartingIn(50); // hidden things can't take the focus, so once it is back
         }
 
         /// <summary>The layer taking input: the confirmation when it is up, else the choices.</summary>
