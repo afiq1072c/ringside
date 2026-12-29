@@ -48,6 +48,12 @@ namespace Ringside.Career
         static bool Seen(CareerSave s, string id) => s.Story.Beats.Contains(id);
         static bool HasPartner(CareerSave s) => s.Partner.Active && s.Partner.InjuredWeeks <= 0 && !string.IsNullOrEmpty(s.Partner.Name);
 
+        /// <summary>The scene that shows the way to the farewell run.</summary>
+        public const string WhenToStop = "when_to_stop";
+        /// <summary>The story is over and the top has been home for a good while (a fall on the way does not start the count again).</summary>
+        static bool LongAtTheTop(CareerSave s) => s.Player.Tier >= Balance.MaxTier && CareerManager.CanStartFinalRun(s)
+            && s.Week - Math.Min(s.Player.WeekEnteredTier, s.Story.LastWeek) >= Balance.StoryFarewellWeeks;
+
         /// <summary>Every beat, in the order they come within their stretch.</summary>
         public static readonly StoryBeat[] Beats =
         {
@@ -133,6 +139,11 @@ namespace Ringside.Career
             new StoryBeat { Id = "partner_signed", After = StoryChapter.PhoneCall, Crane = true, When = HasPartner, Answers = SignedAnswers() },
 
             // ------------------------------------------------ after Ringside
+            new StoryBeat { Id = WhenToStop, After = StoryChapter.Ringside, When = LongAtTheTop, Answers = new[]
+            {
+                new StoryAnswer { Label = "\"When you want to. Not before.\"", Bond = 1, Confidence = 3, Speaker = Kid, Reply = "Not tonight, then. But I'm glad I know where the door is." },
+                new StoryAnswer { Label = "\"I'd like to see you walk away.\"", Bond = 1, Legacy = 2, Reply = "{player} thought about it for forty miles. \"Walking,\" said {player}. \"Yes.\"" },
+            } },
             new StoryBeat { Id = "sunday", After = StoryChapter.Ringside },
             new StoryBeat { Id = "dutch_back", After = StoryChapter.Ringside, When = s => Seen(s, "dutch_leaves"), Answers = new[]
             {
@@ -278,6 +289,11 @@ namespace Ringside.Career
                 case "best_seat":
                     b.Shot("beat_best_seat", StoryCut.Black, 1.2f, 2.2f, CraneTheme).Cam(1.12f, 0.5f, 0.6f, 1f, 0.5f, 0.6f)
                         .Say(CraneName, "This is the best seat in the house. You can see everything from it.", 1f).Say(CraneName, "That's the trouble with it.", 1f).Tell("He waited for me to get up. I didn't.", 2.4f);
+                    break;
+                case WhenToStop:
+                    b.Shot("beat_when_to_stop", StoryCut.Black, 1.4f, 2.2f, KiteTheme).Cam(1f, 0.5f, 0.58f, 1.25f, 0.52f, 0.62f)
+                        .Say(Kid, "How will I know when to stop?", 1f).Say(Me, "Theo never got to choose. You do.", 1f)
+                        .Say(Me, "Ask the promoter for a farewell run. The last night is yours.", 2f);
                     break;
                 case "sunday":
                     b.Shot("beat_sunday", StoryCut.Black, 1f, 1.4f, "", "", "story_phone", 0.4f).Cam(1f, 0.5f, 0.5f, 1.5f, 0.53f, 0.38f)

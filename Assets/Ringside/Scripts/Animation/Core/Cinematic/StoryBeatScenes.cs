@@ -254,6 +254,13 @@ namespace Ringside.Animation.Pixel
                 s.Add(k.Player).At(0f, 156f, F, "idle").At(5.2f, 156f, F, PixelCutsceneArt.ActKneel);
                 var me = Shape(s.Add(new PixelLook { Body = PixelBody.Heavy })); me.At(0f, 300f, 250f, "idle", true).At(1.4f, 300f, 250f, "down", true);
             },
+            ["beat_when_to_stop"] = (s, k) =>
+            {
+                s.SetName = "dark:LockerRoom"; s.Bench = (246, (int)F);
+                var p = s.Add(k.Player); p.Outfit = PixelOutfit.Tracksuit; p.At(0f, 260f, F, PixelCutsceneArt.ActSit);
+                Older(s).At(0f, 104f, 254f, "idle");
+                s.Front = (c, t) => StoryArt.Boots(c, 346, 252);
+            },
             ["beat_sunday"] = (s, k) =>
             {
                 s.SetName = "kitchen";

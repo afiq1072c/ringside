@@ -417,6 +417,35 @@ namespace Ringside.Tests.Career
         }
 
         [Test]
+        public void AfterTheEnding_NotesLastForYears_AndTheFarewellRunIsShown()
+        {
+            var cm = CareerManager.NewCareer(CareerTestUtil.Options(21));
+            var s = cm.Save;
+            foreach (var c in StoryScript.Order) if (c != StoryChapter.BootsAgain) cm.MarkStory(c);
+            s.Player.Tier = Balance.MaxTier; s.Player.WeekEnteredTier = s.Week; s.Player.Legacy = Balance.FinalRunMinLegacy;
+            int start = s.Week, asked = 0; var said = new List<string>();
+            for (int w = 1; w <= 200; w++)
+            {
+                s.Week = start + w;
+                var note = cm.StoryNoteNow(out bool isNew);
+                if (isNew) { said.Add(note.Value.Text); Assert.LessOrEqual(note.Value.Text.Length, 110); Assert.IsFalse(note.Value.Text.Contains("{")); }
+                var beat = cm.StoryBeatNow();
+                if (beat == null) continue;
+                if (beat.Id == StoryScript.WhenToStop) { asked = w; StringAssert.DoesNotContain("promoter", cm.StoryGoalNow()); }
+                cm.MarkBeat(beat, beat.Answers.Length > 0 ? 0 : -1);
+            }
+            Assert.That(asked, Is.InRange(Balance.StoryFarewellWeeks, Balance.StoryFarewellWeeks + Balance.StoryBeatGapAfterEnd));
+            StringAssert.Contains("promoter", cm.StoryGoalNow());
+            Assert.Greater(said.Count, 50);
+            for (int i = 0; i < said.Count; i++) { int again = said.IndexOf(said[i], i + 1); Assert.IsTrue(again < 0 || again - i >= 30, said[i]); }
+            // The run itself has a line for each of its weeks.
+            s.FinalRun.Active = true; var run = new HashSet<string>();
+            for (int left = Balance.FinalRunWeeks - 1; left >= 0; left--) { s.FinalRun.WeeksRemaining = left; run.Add(cm.StoryNoteNow(out _).Value.Text); }
+            Assert.AreEqual(Balance.FinalRunWeeks, run.Count);
+            StringAssert.Contains("farewell run", cm.StoryGoalNow());
+        }
+
+        [Test]
         public void Answers_DoExactlyWhatTheySay()
         {
             foreach (var b in StoryScript.Beats)

@@ -141,18 +141,19 @@ namespace Ringside.Career
                 // THE COMEBACK IS A DIFFERENT GAME: old rivals resurface (second climb only).
                 if (ComebackUnlocked)
                 {
-                    if (rng.NextDouble() < Balance.OldRivalOfferRate && !HasBooking(BookingKind.OldRivalRematch, null))
+                    if (rng.NextDouble() < Balance.OldRivalOfferRate && _s.Week - _s.LastOldRivalWeek >= Balance.OldRivalGapWeeks && !HasBooking(BookingKind.OldRivalRematch, null))
                     {
                         var old = new List<RivalryRecord>();
                         foreach (var r in _s.Rivalries)
                         {
                             var npc = _s.World.Npc(r.OpponentId);
-                            if (r.HasHistory && npc != null && !HeldBack(npc.Id) && !Stablemate(npc.Id) && !npc.Retired && npc.InjuredWeeks <= 0 && !npc.IsLegend) old.Add(r);
+                            if (r.HasHistory && npc != null && _s.Week - r.LastWeek >= Balance.OldRivalAbsenceWeeks && !HeldBack(npc.Id) && !Stablemate(npc.Id) && !npc.Retired && npc.InjuredWeeks <= 0 && !npc.IsLegend) old.Add(r);
                         }
                         if (old.Count > 0)
                         {
                             var r = old[rng.Next(old.Count)];
                             var npc = _s.World.Npc(r.OpponentId);
+                            _s.LastOldRivalWeek = _s.Week;
                             AddOffer(new Offer
                             {
                                 Kind = OfferKind.Booking, Booking = BookingKind.OldRivalRematch, PromotionId = home.Id, PromotionName = home.Name, Tier = p.Tier, DifficultyTier = npc.Tier,

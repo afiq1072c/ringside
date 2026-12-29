@@ -11,15 +11,37 @@ namespace Ringside.Career
     public sealed partial class CareerManager
     {
         static readonly string[] ShowReasons = { "Win bonus night", "A scout is watching", "Main event try-out", "Hometown crowd", "Cameras rolling" };
+        // For a champion, or anybody in the biggest company: nobody is scouting them or trying them out any more.
+        const string SellOut = "Sell-out night", TvMain = "TV main event", YoungName = "A young name to test";
 
-        string ShowReason() => ShowReasons[CareerRng.Hash(_s.Seed, _s.Week, CareerRng.StreamEvents, 67) % ShowReasons.Length];
+        /// <summary>The biggest company, or a belt round the waist.</summary>
+        bool AtTheTop => _s.Player.Tier >= Balance.MaxTier || !string.IsNullOrEmpty(_s.CurrentTitleId);
+
+        /// <summary>Weeks in a row in the biggest company (0 below it). The story reads this to speak of a farewell.</summary>
+        public int WeeksAtTop => _s.Player.Tier >= Balance.MaxTier ? _s.Week - _s.Player.WeekEnteredTier : 0;
+
+        /// <summary>Whether the farewell run can be started now.</summary>
+        public bool FarewellOpen => CanStartFinalRun();
+
+        string ShowReason(NpcWrestler opponent)
+        {
+            int roll = CareerRng.Hash(_s.Seed, _s.Week, CareerRng.StreamEvents, 67);
+            if (!AtTheTop) return ShowReasons[roll % ShowReasons.Length];
+            var reasons = opponent != null && opponent.Age <= Balance.YoungNameMaxAge
+                ? new[] { SellOut, TvMain, YoungName, YoungName, ShowReasons[0] }
+                : new[] { SellOut, TvMain, ShowReasons[0], ShowReasons[3], ShowReasons[4] };
+            return reasons[roll % reasons.Length];
+        }
 
         void ReasonAfterMatch(PendingMatch pm, bool won)
         {
-            if (!won || Array.IndexOf(ShowReasons, pm.Label) < 0) return;
+            if (!won || Array.IndexOf(ShowReasons, pm.Label) < 0 && pm.Label != SellOut && pm.Label != TvMain && pm.Label != YoungName) return;
             var p = _s.Player;
             string got;
-            if (pm.Label == ShowReasons[0]) { int money = Math.Max(Balance.ShowBonusMinMoney, Balance.TierPay[pm.Tier]); p.Money += money; got = "a $" + money + " bonus"; }
+            if (pm.Label == SellOut) { int gate = Balance.TierPay[pm.Tier] * Balance.SellOutPayShare; p.Money += gate; got = "a $" + gate + " share of the gate"; }
+            else if (pm.Label == TvMain) { p.Legacy += Balance.TvMainLegacy; got = "one more night people will remember: +" + Balance.TvMainLegacy + " legacy"; }
+            else if (pm.Label == YoungName) { AddConfidence(Balance.ShowHomeConfidence); got = "not yet, kid: +" + Balance.ShowHomeConfidence + " confidence"; }
+            else if (pm.Label == ShowReasons[0]) { int money = Math.Max(Balance.ShowBonusMinMoney, Balance.TierPay[pm.Tier]); p.Money += money; got = "a $" + money + " bonus"; }
             else if (pm.Label == ShowReasons[1]) { AddPrestige(Balance.ShowScoutPrestige); got = "the scout takes your name down"; }
             else if (pm.Label == ShowReasons[2]) { AddPopularity(Balance.ShowTryOutPopularity); got = "+" + Balance.ShowTryOutPopularity + " popularity"; }
             else if (pm.Label == ShowReasons[3]) { AddConfidence(Balance.ShowHomeConfidence); got = "+" + Balance.ShowHomeConfidence + " confidence"; }
