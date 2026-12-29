@@ -213,6 +213,7 @@ namespace Ringside.Presentation
         public void SetMomentum(double a, double b) { }
         public void SetNames(string a, string b) { }
         public void SetSkipLabel(string text) { }
+        public void EndPlay() { }
         public void SetSpeed(float speed) { }
         public void SetTitle(string t) { }
         public void ShowControls(bool speed) { }

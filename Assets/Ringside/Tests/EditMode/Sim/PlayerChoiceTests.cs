@@ -40,9 +40,55 @@ namespace Ringside.Tests.Sim
         public void Scouting_DescribesTheOpponent_WithoutNamingAPlan()
         {
             var c = SpeedyOpponent(GamePlan.None);
-            string s = GamePlans.Scouting(c.TeamA, c.TeamB);
-            Assert.That(s, Does.Contain("on the move"));
-            foreach (var p in GamePlans.All) Assert.That(s, Does.Not.Contain(GamePlans.Name(p)));
+            Assert.That(GamePlans.Best(c.TeamA, c.TeamB), Is.EqualTo(GamePlan.WorkLeg));
+            Assert.That(GamePlans.Scouting(c), Does.StartWith(CornerTalk.Hole(GamePlan.WorkLeg, c)));
+            foreach (string s in CornerTalk.AllLines(c.TeamB))
+                foreach (var p in GamePlans.All) Assert.That(s.ToLowerInvariant(), Does.Not.Contain(GamePlans.Name(p).ToLowerInvariant()));
+        }
+
+        static MatchConfig Even(int matches, int gap = 0, int wear = 0)
+        {
+            var c = MatchConfig.Singles(WrestlerSnapshot.Uniform("Me", 50), WrestlerSnapshot.Uniform("Him", 50 + gap), 1, 7);
+            c.CareerMatches = matches; c.OwnWear = wear;
+            return c;
+        }
+
+        static string[] Heard(int gap, int wear) => Enumerable.Range(1, 60).Select(i => GamePlans.Scouting(Even(i, gap, wear))).ToArray();
+
+        [Test]
+        public void WithNoHole_TheCornerStillGivesAReasonToChoose_AndTurnsItsWords()
+        {
+            var level = Heard(0, 0); var ahead = Heard(-6, 0); var sore = Heard(0, 80);
+            foreach (var set in new[] { level, ahead, sore })
+            {
+                Assert.That(set.Distinct().Count(), Is.GreaterThanOrEqualTo(5));
+                for (int i = 1; i < set.Length; i++) Assert.That(set[i], Is.Not.EqualTo(set[i - 1]));
+            }
+            Assert.That(level.Intersect(ahead), Is.Empty, "level and better are different nights");
+            Assert.That(level.Intersect(sore), Is.Empty, "a sore body comes first");
+        }
+
+        [Test]
+        public void ASoreBody_IsNotSentIntoALongNight_AgainstGreatLungs()
+        {
+            var c = Even(3, 0, 80);
+            c.TeamB[0].Stamina = 62; c.TeamB[0].Power = 38;
+            Assert.That(GamePlans.Best(c.TeamA, c.TeamB), Is.EqualTo(GamePlan.None));
+            Assert.That(Heard(0, 80), Does.Not.Contain(CornerTalk.Scouting(c)));
+            Assert.That(Heard(0, 80).Any(s => CornerTalk.Scouting(c).StartsWith(s)), Is.False);
+        }
+
+        [Test]
+        public void EveryCornerLine_IsFilledIn_ForOneAndForATeam()
+        {
+            var tag = MatchConfig.Tag(WrestlerSnapshot.Uniform("Me", 50), WrestlerSnapshot.Uniform("Pal", 50), WrestlerSnapshot.Uniform("Ann", 50), WrestlerSnapshot.Uniform("Bo", 50), 1, 1);
+            foreach (var them in new[] { Even(1).TeamB, tag.TeamB })
+                foreach (string s in CornerTalk.AllLines(them))
+                {
+                    Assert.That(s.IndexOfAny(new[] { '{', '}', '[', ']', '|' }), Is.EqualTo(-1), s);
+                    Assert.That(s, Does.Match("^[A-Z].*[.]$"));
+                    Assert.That(s.Length, Is.LessThanOrEqualTo(85), s);
+                }
         }
 
         [Test]

@@ -195,6 +195,8 @@ namespace Ringside.Sim
         public MatchStory LastStorySeen;
         /// <summary>Matches of this career so far: the booth keeps some of its lines for later (commentary only).</summary>
         public int CareerMatches;
+        /// <summary>The player's body wear going in. Only the corner reads it (CornerTalk).</summary>
+        public int OwnWear;
 
         public bool IsTag => TeamA.Count == 2 && TeamB.Count == 2;
 
