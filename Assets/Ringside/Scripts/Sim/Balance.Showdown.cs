@@ -25,6 +25,8 @@ namespace Ringside
         public const int StoryBondMax = 10, StoryBondStart = 4;
         /// <summary>Between chapters: the first note this many weeks after one, then one every so many weeks.</summary>
         public const int StoryNoteFirstWeek = 1, StoryNoteEveryWeeks = 3, StoryNoteEveryLate = 4;
+        /// <summary>After the ending and this long at the top, the story brings up the farewell run.</summary>
+        public const int StoryFarewellWeeks = 60;
         /// <summary>The story's goal line says "halfway" from this share of the way to the next company.</summary>
         public const double StoryGoalHalfway = 0.5;
         /// <summary>The booth's story lines: no more than this many a match, the first after this sim tick and then this far apart.</summary>
