@@ -477,6 +477,7 @@ namespace Ringside.Career
             StableWeek();
             GoalWeek();
             SchoolWeek();
+            TurnoverWeek();
             // A crowd that could not love you more is noticed upstairs: the wait for the call does not drag.
             if (_s.Player.Tier < Balance.MaxTier && _s.Player.TierPopularity[_s.Player.Tier] >= Balance.MaxedPopularity) AddPrestige(Balance.MaxedPrestigePerWeek);
             FormWeek();

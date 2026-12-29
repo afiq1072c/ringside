@@ -142,6 +142,8 @@ namespace Ringside.Career
                 if (m.Kind == MatchKind.Tag || m.OpponentId == partnerId || m.OpponentId == _s.Rival.NpcId || m.OpponentId == Feud.OpponentId || Stablemate(m.OpponentId)) continue;
                 var n = _s.World.Npc(m.OpponentId);
                 if (n == null || n.Retired || n.IsLegend || n.InjuredWeeks > 0 || n.PromotionId != _s.HomePromotionId) continue;
+                // At the top a feud (three or four more matches) is not opened with somebody already seen this often.
+                if (_s.Player.Tier >= Balance.MaxTier && SeenEnough(n.Id, Balance.FeudSeenAlready)) continue;
                 var r = Rivalry(n.Id);
                 if (r != null && (r.GrudgeAvailable || r.GrudgesResolved > 0)) continue; // that one has had its night
                 int h = r == null ? 0 : r.Meter;

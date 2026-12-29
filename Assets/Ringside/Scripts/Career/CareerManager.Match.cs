@@ -262,7 +262,9 @@ namespace Ringside.Career
             if (defense)
             {
                 _s.World.RefreshContenders(t);
-                string first = t.Contenders.Find(id => !Stablemate(id) && !SeenEnough(id, 2)) ?? t.Contenders.Find(id => !Stablemate(id));
+                // A contender met twice this year waits: somebody else on the card gets the shot.
+                string first = t.Contenders.Find(id => !Stablemate(id) && !SeenEnough(id, 2))
+                    ?? (pd.Tier < Balance.MaxTier ? t.Contenders.Find(id => !Stablemate(id)) : null);
                 opp = first != null ? _s.World.Npc(first) : PickOpponent(rng, pd.Id);
                 // The rival in the same promotion always wants the belt.
                 var r = _s.World.Npc(_s.Rival.NpcId);
