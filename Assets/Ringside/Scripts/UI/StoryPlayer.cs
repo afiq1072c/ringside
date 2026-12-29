@@ -69,7 +69,6 @@ namespace Ringside.UI
             // "Not done yet" stands first, where the outline starts: retiring can't be taken back.
             for (int i = StoryScript.FinalAnswers.Length - 1; i >= 0; i--) ask.Answers.Add((StoryScript.FinalAnswers[i].label, "", StoryScript.FinalAnswers[i].means, true));
             int answer = 1;
-            ask.Below = true; // the boots are at the bottom of the picture
             ask.Pick = i => { answer = StoryScript.FinalAnswers.Length - 1 - i; StoryScript.FinalReply(film, answer, name); };
             Run(app, new List<StorySequence> { film }, 0f, 0f, () => answered(answer), null, ask);
         }
@@ -114,8 +113,6 @@ namespace Ringside.UI
         {
             public readonly List<(string label, string effects, string price, bool can)> Answers = new List<(string, string, string, bool)>();
             public Action<int> Pick;
-            /// <summary>The answers stand in the black under the picture (room for one line of talk above them), where they hide nothing.</summary>
-            public bool Below;
         }
 
         /// <summary>A chapter again, from the locker's story card.</summary>
@@ -195,9 +192,9 @@ namespace Ringside.UI
             // A scene that asks can be skipped up to its question, not past it: the answer is the player's.
             Action leave = () => { if (ask == null) finish(); else if (!asking) t = 1e6f; };
             var choice = new VisualElement { name = "Choice", pickingMode = PickingMode.Ignore };
-            choice.style.position = Position.Absolute; choice.style.left = 0; choice.style.right = 0; choice.style.bottom = 22;
+            choice.style.position = Position.Absolute; choice.style.left = 0; choice.style.right = 0; choice.style.bottom = 26;
             choice.style.flexDirection = FlexDirection.Row; choice.style.justifyContent = Justify.Center; choice.style.alignItems = Align.Stretch;
-            if (ask != null && ask.Below) { choice.style.bottom = 26; root.Add(choice); } else strip.Add(choice);
+            root.Add(choice); // in the black under the picture, where the answers hide no boots
             Button skip = null;
             Action<int> pick = i =>
             {
@@ -208,12 +205,13 @@ namespace Ringside.UI
                 skip.style.display = DisplayStyle.Flex;
                 root.AddToClassList(PadNav.OwnPadClass);
                 app.Router.SetDismiss(root, leave);
-                who.style.display = DisplayStyle.Flex; words.style.paddingTop = 8; line.style.fontSize = 36;
+                who.style.display = DisplayStyle.Flex; who.style.height = 28; words.style.paddingTop = 8; line.style.fontSize = 36;
                 choice.Clear();
                 answered.Pick(i);
                 if (effects.Length == 0) return;
                 var did = UiKit.Text(effects, 22, UiKit.Yellow, true); // what it did, while the reply is said
                 did.style.backgroundColor = new Color(0f, 0f, 0f, 0.6f); did.style.paddingLeft = did.style.paddingRight = 14; did.style.paddingTop = did.style.paddingBottom = 4;
+                UiKit.Tight(did);
                 choice.Add(did);
             };
 
@@ -276,7 +274,10 @@ namespace Ringside.UI
                             asking = true; askedAt = now;
                             skip.style.display = DisplayStyle.None; // there is nothing to skip, and the pad must not land on it
                             app.Router.SetDismiss(root, null); // Esc has nothing to do here, and the hint must not offer it
-                            if (ask.Below) { who.style.display = DisplayStyle.None; words.style.paddingTop = 0; line.style.fontSize = 30; UiKit.Tight(line); } // room for the answers
+                            var said = q.Shots[q.Shots.Count - 1].Lines;
+                            // Room for the answers: smaller words, and no empty line where nobody is named.
+                            who.style.display = said.Count > 0 && said[said.Count - 1].Speaker.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                            who.style.height = 24; words.style.paddingTop = 0; line.style.fontSize = 30; UiKit.Tight(line); UiKit.Tight(who);
                             root.RemoveFromClassList(PadNav.OwnPadClass); // the pad moves between the answers
                             Ask(choice, ask, pick, i => aim = i);
                         }
