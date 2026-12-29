@@ -34,7 +34,7 @@ namespace Ringside.UI
             text.Add(UiKit.Tight(UiKit.Text("HALL OF FAME", 18, UiKit.Red, true)));
             var name = UiKit.Headline(who.Name.ToUpperInvariant(), who.Name.Length > 16 ? 44 : 56);
             text.Add(UiKit.Tight(name));
-            text.Add(UiKit.Tight(UiKit.Text(UiFormat.ArchetypeName(who.Archetype) + " · " + sum.Time + " · retired at " + who.Age + " · reached " + UiFormat.TierName(who.PeakTier), 17, UiKit.Muted, true)));
+            text.Add(UiKit.Tight(UiKit.Text(UiFormat.ArchetypeName(who.Archetype) + " · " + sum.Time + (who.Age >= 30 ? " · retired at " + who.Age : "") + " · reached " + UiFormat.TierName(who.PeakTier), 17, UiKit.Muted, true)));
 
             var numbers = UiKit.Row(12);
             numbers.style.marginTop = 10; numbers.style.marginBottom = 6;

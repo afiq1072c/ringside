@@ -26,7 +26,7 @@ namespace Ringside.Career
                     MakeTitleShotOffer(t, BookingKind.TitleShot, "Title shot: the " + t.Name + " is vacant");
                 }
             }
-            else if (!away && m.CrossesIntoCareer && m.Kind == MarqueeKind.TournamentSlotOpens)
+            else if (!away && m.CrossesIntoCareer && m.Kind == MarqueeKind.TournamentSlotOpens && !_s.FinalRun.Active)
             {
                 var pd = PresetWrestlers.Promotion(m.PromotionId);
                 if (pd != null && _s.Offers.Count < Balance.MaxConcurrentOffers && !HasOfferFrom(pd.Id, BookingKind.TournamentSlot))
@@ -83,7 +83,7 @@ namespace Ringside.Career
                     case CalendarKind.BigShow: _ctx.BigShow = true; _ctx.BigShowName = e.Name; break;
                     case CalendarKind.RoadToTitle: _ctx.RoadToTitle = true; break;
                     default:
-                        if (!_s.YoungLion.Active && !_s.Excursion.Active && !_s.Tournament.Active && (p.TierPopularity[p.Tier] >= Balance.ContenderPopularity[p.Tier] || _s.TournamentInvite == pd.Id) && !IsInjured)
+                        if (!_s.YoungLion.Active && !_s.Excursion.Active && !_s.FinalRun.Active && !_s.Tournament.Active && (p.TierPopularity[p.Tier] >= Balance.ContenderPopularity[p.Tier] || _s.TournamentInvite == pd.Id) && !IsInjured)
                         {
                             _s.Tournament = new TournamentState { Active = true, Name = e.Name, PromotionId = pd.Id, Tier = pd.Tier, RoundRobin = e.Kind == CalendarKind.RoundRobinTournament };
                             _s.TournamentInvite = "";

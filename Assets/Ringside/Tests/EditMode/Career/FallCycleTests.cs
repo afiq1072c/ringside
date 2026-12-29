@@ -123,8 +123,11 @@ namespace Ringside.Tests.Career
             var rookie = cm.Player;
             Assert.That(rookie.Name, Is.Not.EqualTo("Test Kid"));
             Assert.That(rookie.Tier, Is.EqualTo(0));
-            int floor = System.Math.Min(Balance.LegacyStatFloorMax, (int)System.Math.Round(Balance.LegacyStatFloorBase + hof.Legacy * Balance.LegacyStatFloorPerLegacy));
-            Assert.That(new[] { rookie.Power, rookie.Speed, rookie.Toughness, rookie.Charisma, rookie.Stamina }.Min(), Is.GreaterThanOrEqualTo(floor - 1 - 0), "stat floor (minus at most a week of nothing)");
+            // Room to train: nothing starts at the backyard cap, and the type still has its highs and lows.
+            var stats = new[] { rookie.Power, rookie.Speed, rookie.Toughness, rookie.Charisma, rookie.Stamina };
+            Assert.That(stats.Max(), Is.LessThanOrEqualTo(Balance.ArchetypeCap(0, 0, 0) - Balance.RookieRoomToTrain));
+            Assert.That(stats.Max() - stats.Min(), Is.GreaterThanOrEqualTo(Balance.RookieArchetypeBias));
+            Assert.That(rookie.TierPopularity[0], Is.LessThanOrEqualTo(Balance.LegacyPopularityHeadStartMax));
             Assert.That(rookie.TierPopularity[0], Is.GreaterThan(0), "popularity head start");
             Assert.That(rookie.FallsThisWrestler, Is.EqualTo(0), "a fresh first climb");
         }

@@ -47,7 +47,7 @@ namespace Ringside.UI
             c.Add(head);
             c.Add(UiKit.Text("Legacy " + e.Legacy + " · peak " + UiFormat.TierName(e.PeakTier) + " · " + e.Titles + " title" + (e.Titles == 1 ? "" : "s") +
                              " · " + UiFormat.Record(e.Wins, e.Matches - e.Wins) + " · best match " + UiKit.Stars(e.BestStars) +
-                             " · retired at " + e.Age + " (" + UiFormat.Week(e.RetiredWeek) + ")", 16));
+                             (e.Age >= 30 ? " · retired at " + e.Age : " · retired") + " (" + UiFormat.Week(e.RetiredWeek) + ")", 16));
             if (e.Traits.Count > 0)
             {
                 var tr = UiKit.Row(); tr.style.marginTop = 4;
