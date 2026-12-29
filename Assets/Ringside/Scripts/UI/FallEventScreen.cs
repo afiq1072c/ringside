@@ -12,15 +12,15 @@ namespace Ringside.UI
         public string Prose = "";
         public string FramingLine = "This is where legends are made.";
         public bool IsFirstFall;
-        /// <summary>Shown on the first fall only: the fall is the design, not a punishment.</summary>
+        /// <summary>Shown on the first fall only, under the prose.</summary>
         public string FirstFallExplainer = "Every great career has a fall. This isn't a game over, it's the second act: you keep your stats, your name and your legacy, and the climb back is faster and different.";
         public List<(string label, string preview)> Options = new List<(string, string)>();
     }
 
     /// <summary>
-    /// The Fall: a full-screen dramatic moment, never a menu. Title, prose, options with
-    /// CONSEQUENCE PREVIEWS, the "this is the story" framing line, a music sting, and an
-    /// "Are you sure?" confirmation before anything happens.
+    /// The Fall: a full-screen dramatic moment, never a menu. The wrestler alone in the picture with the title beside
+    /// them; below it a talk box like the rooms use, with the prose and the answers and what each one costs. A music
+    /// sting, and an "Are you sure?" in the same box before anything happens.
     /// </summary>
     public sealed class FallEventScreen : MonoBehaviour
     {
@@ -28,13 +28,13 @@ namespace Ringside.UI
         AudioSource _audio;
         Action<int> _onChosen;
         FallScreenModel _model;
-        VisualElement _root;
+        VisualElement _root, _box;
         // The keys are read here: the outline is ours to move, so it cannot sit on the room behind.
         readonly List<(Button button, Action act)> _choices = new List<(Button, Action)>(), _confirms = new List<(Button, Action)>();
-        int _aim;
-        float _shownAt;
+        int _aim, _asked;
+        float _shownAt, _confirmAt;
 
-        /// <summary>The "Are you sure?" card is up.</summary>
+        /// <summary>The "Are you sure?" box is up.</summary>
         public bool Confirming => _doc != null && _doc.rootVisualElement != null && _doc.rootVisualElement.childCount > 1;
 
         public static FallEventScreen Show(Transform parent, FallScreenModel model, Action<int> onChosen)
@@ -64,18 +64,21 @@ namespace Ringside.UI
             _shownAt = Time.unscaledTime;
             _root = UiKit.Fill(new VisualElement());
             Deafen(_root);
-            _root.style.backgroundColor = UiKit.Night;
-            _root.style.justifyContent = Justify.Center;
-            _root.style.alignItems = Align.Center;
+            _root.style.backgroundColor = Color.black; // nothing of the room behind
             _root.style.overflow = Overflow.Hidden;
             root.Add(_root);
 
-            // The locker room in the rain: a slow push-in on the still, rain streaking down over it, under the tint.
-            var still = new StillView(Cinematics.TheFall, new Shot(1.20f, 0.56f, 0.50f, 1.34f, 0.60f, 0.42f));
+            // The locker room fills the screen above the box, so the box never lies on the wrestler: a slow push-in on
+            // somebody sitting there, head to boots.
+            var frame = new VisualElement { pickingMode = PickingMode.Ignore };
+            frame.style.position = Position.Absolute;
+            frame.style.left = 0; frame.style.right = 0; frame.style.top = Length.Percent(7); frame.style.bottom = Length.Percent(BoxPercent);
+            _root.Add(frame);
+            var still = new StillView(Cinematics.TheFall, new Shot(1f, 0.50f, 0.735f, 1.05f, 0.505f, 0.74f)) { AsShot = true };
             if (still.HasImage)
             {
-                _root.Add(still);
-                if (!still.Staged) _root.Add(new PixelParticles(ParticleKind.Rain, new Rect(0, 0, 1, 1)));
+                frame.Add(still);
+                if (!still.Staged) frame.Add(new PixelParticles(ParticleKind.Rain, new Rect(0, 0, 1, 1)));
                 still.Play(Balance.UiFallStillPushSeconds * 1000f, Motion.Linear);
             }
 
@@ -92,70 +95,34 @@ namespace Ringside.UI
             _root.Add(topBar);
             _root.Add(botBar);
 
-            // Between the letterbox bars (the key hints sit in the lower one). Nothing is squeezed to fit: the choices
-            // stand side by side, and a window too small even for that scrolls.
-            var page = UiKit.Scroll();
-            page.style.position = Position.Absolute;
-            page.style.left = 0; page.style.right = 0; page.style.top = Length.Percent(7); page.style.bottom = Length.Percent(7);
-            page.contentContainer.style.minHeight = Length.Percent(100);
-            page.contentContainer.style.justifyContent = Justify.Center;
-            page.contentContainer.style.alignItems = Align.Center;
-            _root.Add(page);
-
-            var col = UiKit.Column();
-            col.style.maxWidth = 1180; col.style.width = Length.Percent(90);
-            col.style.flexShrink = 0;
-            page.Add(col);
-
+            // The title stands on the lockers beside the wrestler.
+            var beside = UiKit.Column();
+            beside.pickingMode = PickingMode.Ignore;
+            beside.style.position = Position.Absolute;
+            beside.style.left = Length.Percent(4); beside.style.width = Length.Percent(36); beside.style.top = 0; beside.style.bottom = 0;
+            beside.style.justifyContent = Justify.Center;
+            frame.Add(beside);
             var title = UiKit.Headline(_model.Title, 80, UiKit.Yellow);
-            title.style.unityTextAlign = TextAnchor.MiddleCenter;
             title.style.unityTextOutlineColor = new Color(0.35f, 0.02f, 0.08f);
-            col.Add(title);
+            beside.Add(title);
+            var framing = UiKit.Text("\u201C" + _model.FramingLine + "\u201D", 20, UiKit.Yellow);
+            framing.style.unityFontStyleAndWeight = FontStyle.Italic;
+            Backing(framing);
+            beside.Add(framing);
 
-            var prose = UiKit.Text(_model.Prose, 22, UiKit.Paper);
-            prose.style.unityTextAlign = TextAnchor.MiddleCenter;
-            prose.style.marginBottom = 18;
-            Backing(prose);
-            col.Add(prose);
-
-            var reveal = new List<VisualElement>();
-            if (_model.IsFirstFall)
-            {
-                var ex = UiKit.Card(UiKit.Yellow, 14);
-                ex.Add(UiKit.Text("This is the point, not a punishment.", 20, null, true));
-                ex.Add(UiKit.Text(_model.FirstFallExplainer, 17));
-                col.Add(ex);
-                reveal.Add(ex);
-            }
-
-            var choices = UiKit.Row();
-            choices.style.flexWrap = Wrap.NoWrap;
-            choices.style.alignItems = Align.Stretch;
-            choices.style.flexShrink = 0;
-            col.Add(choices);
+            _box = Box("", _model.Prose, _model.IsFirstFall ? _model.FirstFallExplainer : "", out var answers);
             for (int i = 0; i < _model.Options.Count; i++)
             {
                 int idx = i;
-                var (label, preview) = _model.Options[i];
-                var card = UiKit.Card(UiKit.Paper, 14);
-                Action ask = () => BuildConfirm(idx);
-                var b = UiKit.Button(label, ask, i == 0 ? UiKit.Yellow : UiKit.Paper, null, 22);
-                _choices.Add((b, ask));
-                card.Add(b);
-                card.Add(UiKit.Text(preview, 17, UiKit.Muted));
-                card.style.flexGrow = 1; card.style.flexShrink = 1; card.style.flexBasis = 0; // equal widths
-                card.style.marginRight = 8; card.style.marginLeft = 8;
-                choices.Add(card);
-                reveal.Add(card);
+                Answer(answers, _choices, _model.Options[i].label, _model.Options[i].preview, UiKit.Paper, UiKit.Ink, () => BuildConfirm(idx));
             }
-
-            var framing = UiKit.Text("\u201C" + _model.FramingLine + "\u201D", 20, UiKit.Yellow);
-            framing.style.unityFontStyleAndWeight = FontStyle.Italic;
-            framing.style.unityTextAlign = TextAnchor.MiddleCenter;
-            framing.style.marginTop = 10;
-            Backing(framing);
-            col.Add(framing);
-            reveal.Add(framing);
+            _root.Add(_box);
+            // Long answers make the box taller: the picture always ends where the box begins.
+            _box.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                float top = _box.layout.y, all = _root.layout.height;
+                if (top > 0f && all > top) frame.style.bottom = all - top - 2f;
+            });
 
             // The drama: slow fade to dark, the tint swells, the title slams down and the screen shakes,
             // then the choices rise in one by one. Everything ends fully visible.
@@ -173,8 +140,7 @@ namespace Ringside.UI
                     tint.style.backgroundColor = Color.Lerp(new Color(0.55f, 0.06f, 0.16f, 0.30f), new Color(0.36f, 0.10f, 0.52f, 0.34f), k);
                 }).Every(16);
             }
-            prose.style.opacity = Motion.Reduced ? 1f : 0f;
-            foreach (var r in reveal) r.style.opacity = Motion.Reduced ? 1f : 0f;
+            framing.style.opacity = _box.style.opacity = Motion.Reduced ? 1f : 0f;
             Motion.Run(title, Balance.UiCelebrateSlamMs, t =>
             {
                 Motion.SetScale(title, Mathf.LerpUnclamped(1.8f, 1f, t));
@@ -182,8 +148,8 @@ namespace Ringside.UI
             }, () =>
             {
                 Motion.Shake(_root, Balance.UiFallShakeMs, Balance.UiFallShakePx);
-                Motion.FadeSlideIn(prose, 0, 16, 500f, 150f);
-                for (int i = 0; i < reveal.Count; i++) Motion.FadeSlideIn(reveal[i], 0, 26, 420f, 450f + i * 140f);
+                Motion.FadeSlideIn(framing, 0, 16, 500f, 150f);
+                Motion.FadeSlideIn(_box, 0, 26, 420f, 450f);
             }, Motion.OutCubic, words);
             _root.schedule.Execute(() => Aim(_choices, 0)).StartingIn(50);
         }
@@ -192,10 +158,72 @@ namespace Ringside.UI
         static void Backing(VisualElement words)
         {
             words.style.backgroundColor = new Color(0f, 0f, 0f, 0.68f);
-            words.style.alignSelf = Align.Center;
+            words.style.alignSelf = Align.FlexStart;
             words.style.paddingLeft = 16; words.style.paddingRight = 16; words.style.paddingTop = 6; words.style.paddingBottom = 6;
             UiKit.Radius(words, 8);
         }
+
+        /// <summary>How much of the screen, from the bottom, the box and the lower bar take.</summary>
+        const float BoxPercent = 40f;
+
+        /// <summary>The rooms' talk box: words on the left, answers on the right, standing on the lower bar.</summary>
+        static VisualElement Box(string head, string text, string more, out VisualElement answers)
+        {
+            var box = UiKit.Card(new Color(UiKit.Ink.r, UiKit.Ink.g, UiKit.Ink.b, 0.95f), 14);
+            UiKit.Border(box, 3, UiKit.Paper);
+            box.style.flexDirection = FlexDirection.Row;
+            box.style.position = Position.Absolute;
+            box.style.left = Length.Percent(4); box.style.right = Length.Percent(4); box.style.bottom = Length.Percent(7.5f);
+            box.style.marginLeft = box.style.marginRight = box.style.marginTop = box.style.marginBottom = 0;
+            box.style.minHeight = Length.Percent(BoxPercent - 9f);
+            var words = UiKit.Column();
+            words.style.width = Length.Percent(38); words.style.flexShrink = 0; words.style.paddingRight = 18;
+            if (head.Length > 0) words.Add(UiKit.Title(head, 34, UiKit.Yellow));
+            words.Add(UiKit.Text(text, 21, UiKit.Paper));
+            if (more.Length > 0)
+            {
+                var extra = UiKit.Text(more, 17, UiKit.Yellow);
+                extra.style.marginTop = 10;
+                words.Add(extra);
+            }
+            box.Add(words);
+            answers = UiKit.Column();
+            answers.style.flexGrow = 1; answers.style.flexShrink = 1; answers.style.flexBasis = 0;
+            answers.style.justifyContent = Justify.Center;
+            box.Add(answers);
+            return box;
+        }
+
+        static void Answer(VisualElement answers, List<(Button button, Action act)> into, string label, string detail, Color back, Color ink, Action act)
+        {
+            var row = UiKit.Row();
+            row.style.flexWrap = Wrap.NoWrap;
+            var number = UiKit.Text((into.Count + 1).ToString(), 15, UiKit.Yellow, true);
+            number.style.width = 18; number.style.flexShrink = 0;
+            row.Add(number);
+            var b = UiKit.Button("", act, back, ink, 18);
+            b.style.flexGrow = 1; b.style.flexShrink = 1; b.style.alignItems = Align.Stretch;
+            b.style.flexDirection = FlexDirection.Column;
+            b.style.unityTextAlign = TextAnchor.MiddleLeft;
+            b.style.minHeight = 40; b.style.paddingTop = b.style.paddingBottom = 4; b.style.marginBottom = 5;
+            var name = UiKit.Text(label, 18, ink, true);
+            name.pickingMode = PickingMode.Ignore;
+            Tight(name);
+            b.Add(name);
+            if (detail.Length > 0)
+            {
+                var more = UiKit.Text(detail, 14, ink);
+                more.pickingMode = PickingMode.Ignore;
+                Tight(more);
+                b.Add(more);
+            }
+            row.Add(b);
+            answers.Add(row);
+            into.Add((b, act));
+        }
+
+        /// <summary>The theme's own space above and below a label makes three answers too tall.</summary>
+        static void Tight(VisualElement words) => words.style.marginTop = words.style.marginBottom = words.style.paddingTop = words.style.paddingBottom = 0;
 
         /// <summary>The panel's own keyboard moves and presses are not wanted here: <see cref="Update"/> does both.</summary>
         static void Deafen(VisualElement layer)
@@ -239,35 +267,19 @@ namespace Ringside.UI
             _confirms.Clear();
             var overlay = UiKit.Fill(new VisualElement());
             Deafen(overlay);
-            overlay.style.backgroundColor = new Color(0, 0, 0, 0.6f);
-            overlay.style.justifyContent = Justify.Center;
-            overlay.style.alignItems = Align.Center;
-            var card = UiKit.Card(UiKit.Paper, 22);
-            card.style.maxWidth = 640;
-            UiKit.Border(card, 4, UiKit.Ink);
-            card.style.borderBottomWidth = 9;
-            card.Add(UiKit.Title("Are you sure?", 40));
-            card.Add(UiKit.Text(_model.Options[idx].label, 22, null, true));
-            card.Add(UiKit.Text(_model.Options[idx].preview, 18, UiKit.Muted));
-            var row = UiKit.Row(); row.style.marginTop = 14;
-            Action yes = () => { var cb = _onChosen; Destroy(gameObject); cb?.Invoke(idx); };
-            var yesButton = UiKit.Button("Yes, this is the story", yes, UiKit.Red, UiKit.Paper);
-            row.Add(yesButton);
-            var goBack = UiKit.Button("Go back", Back, UiKit.Paper);
-            goBack.name = PadNav.DefaultFocusName;
-            row.Add(goBack);
-            _confirms.Add((yesButton, yes));
-            _confirms.Add((goBack, Back));
-            card.Add(row);
+            // The same box asks again, so the picture stays in view.
+            var card = Box("Are you sure?", _model.Options[idx].label + ". " + _model.Options[idx].preview, "", out var answers);
+            Answer(answers, _confirms, "Go back", "", UiKit.Paper, UiKit.Ink, Back);
+            _confirms[0].button.name = PadNav.DefaultFocusName;
+            Answer(answers, _confirms, "Yes, this is the story", "", UiKit.Red, UiKit.Paper, () => { var cb = _onChosen; Destroy(gameObject); cb?.Invoke(idx); });
+            card.style.minHeight = _box.layout.height; // the picture above stays as it is
             overlay.Add(card);
             root.Add(overlay);
+            _box.style.visibility = Visibility.Hidden;
+            _asked = idx;
+            _confirmAt = Time.unscaledTime;
             UiSound.Play(UiSfx.Open, 0.7f);
-            Motion.Run(overlay, Balance.UiModalInMs, t =>
-            {
-                overlay.style.opacity = Mathf.Clamp01(t * 1.6f);
-                Motion.SetScale(card, Mathf.LerpUnclamped(Balance.UiModalStartScale, 1f, t));
-            }, () => { overlay.style.opacity = 1f; Motion.SetScale(card, 1f); }, Motion.OutBack);
-            overlay.schedule.Execute(() => Aim(_confirms, 1)); // on the safe answer
+            overlay.schedule.Execute(() => Aim(_confirms, 0)); // on the safe answer
         }
 
         /// <summary>The Fall screen on show, if any (cheap check for keyboard shortcuts).</summary>
@@ -287,17 +299,21 @@ namespace Ringside.UI
                        kb.leftArrowKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame ? -1 : 0;
             if (step != 0) { Aim(items, _aim + step); return; }
             // Not in the first moment: the press that brought the Fall on must not answer it.
-            if (Time.unscaledTime - _shownAt > 1f && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
+            if (Time.unscaledTime - _shownAt <= 1f || Time.unscaledTime - _confirmAt < 0.2f) return;
+            for (int i = 0; i < items.Count && i < 9; i++)
+                if (kb[UnityEngine.InputSystem.Key.Digit1 + i].wasPressedThisFrame) { items[i].act(); return; }
+            if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)
                 items[Mathf.Clamp(_aim, 0, items.Count - 1)].act();
         }
 
-        /// <summary>Close the "Are you sure?" card, if it is up.</summary>
+        /// <summary>Close the "Are you sure?" box, if it is up.</summary>
         public void Back()
         {
             var root = _doc != null ? _doc.rootVisualElement : null;
             if (root == null || root.childCount <= 1) return;
             root[root.childCount - 1].RemoveFromHierarchy();
-            Aim(_choices, 0);
+            _box.style.visibility = Visibility.Visible;
+            _box.schedule.Execute(() => Aim(_choices, _asked)).StartingIn(50); // hidden things can't take the focus, so once it is back
         }
 
         /// <summary>The layer taking input: the confirmation when it is up, else the choices.</summary>

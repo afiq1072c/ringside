@@ -279,24 +279,24 @@ namespace Ringside.Career
                 case FallCycleType.Injury:
                     fe.Title = "THE KNEE";
                     fe.Prose = "It went on a routine bump. You heard it before you felt it. The doctor's face says the rest: you can't keep working like this at the top of the card.";
-                    fe.Options.Add(Opt("Rest", "Rest: lose " + Balance.FallRestWeeks + " weeks, keep stats. Drop to Tier " + down + "."));
-                    fe.Options.Add(Opt("Surgery", "Surgery: out " + Balance.FallSurgeryWeeks + " weeks, wear fully healed, fewer injuries for " + Balance.FallSurgeryProtectWeeks + " weeks. Drop to Tier " + down + "."));
-                    fe.Options.Add(Opt("Fight through it", "Fight: stay at Tier " + t + " for now. +" + Balance.FallFightThroughWear + " wear; in " + Balance.FallFightThroughWeeks + " weeks the knee gives out (worse injury) and you drop anyway."));
+                    fe.Options.Add(Opt("Rest", "Lose " + Balance.FallRestWeeks + " weeks, keep stats. Drop to Tier " + down + "."));
+                    fe.Options.Add(Opt("Surgery", "Out " + Balance.FallSurgeryWeeks + " weeks, wear fully healed, fewer injuries for " + Balance.FallSurgeryProtectWeeks + " weeks. Drop to Tier " + down + "."));
+                    fe.Options.Add(Opt("Fight through it", "Stay at Tier " + t + " for now. +" + Balance.FallFightThroughWear + " wear; in " + Balance.FallFightThroughWeeks + " weeks the knee gives out (worse injury) and you drop anyway."));
                     fe.SafeOptionIndex = 0;
                     break;
                 case FallCycleType.Scandal:
                     fe.Title = "THE HEADLINE";
                     fe.Prose = "A photo, a quote out of context, and a promoter who needs someone to blame. The office wants you gone from the top of the card by Monday.";
-                    fe.Options.Add(Opt("Own it", "Own it: drop to Tier " + down + ". -" + Balance.FallScandalConfidenceHit + " confidence, but fans respect it: +" + Balance.FallScandalPopularityBonus + " popularity there."));
-                    fe.Options.Add(Opt("Lay low", "Lay low: suspended " + Balance.FallScandalSuspensionWeeks + " weeks, then drop to Tier " + down + "."));
-                    fe.Options.Add(Opt("Deny everything", "Deny: stay at Tier " + t + " for now, -" + Balance.FallScandalPrestigeHit + " prestige. The story breaks in " + Balance.FallScandalDenyWeeks + " weeks and you drop anyway."));
+                    fe.Options.Add(Opt("Own it", "Drop to Tier " + down + ". -" + Balance.FallScandalConfidenceHit + " confidence, but fans respect it: +" + Balance.FallScandalPopularityBonus + " popularity there."));
+                    fe.Options.Add(Opt("Lay low", "Suspended " + Balance.FallScandalSuspensionWeeks + " weeks, then drop to Tier " + down + "."));
+                    fe.Options.Add(Opt("Deny everything", "Stay at Tier " + t + " for now, -" + Balance.FallScandalPrestigeHit + " prestige. The story breaks in " + Balance.FallScandalDenyWeeks + " weeks and you drop anyway."));
                     fe.SafeOptionIndex = 0;
                     break;
                 default:
                     fe.Title = "THE TORCH";
                     fe.Prose = "There's a kid in the back who moves the way you used to. Everyone sees it. The question is whether you hand them the torch or make them take it.";
                     fe.Options.Add(Opt("Pass the torch", "Retire into the Hall of Fame. " + (_s.Protege.Active ? _s.Protege.Name : "A new rookie") + " carries your legacy: a stat floor, a trait, a popularity head start."));
-                    fe.Options.Add(Opt("Not yet", "Decline: drop to Tier " + down + " as a stubborn veteran. Age and wear hit harder every time you refuse."));
+                    fe.Options.Add(Opt("Not yet", "Drop to Tier " + down + " as a stubborn veteran. Age and wear hit harder every time you refuse."));
                     fe.Options.Add(Opt("One last run", "Stay at Tier " + t + " for a " + Balance.FinalRunWeeks + "-week farewell run and a Final Match. Then decide."));
                     fe.SafeOptionIndex = 1;
                     break;

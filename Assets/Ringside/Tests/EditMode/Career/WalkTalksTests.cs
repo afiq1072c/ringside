@@ -435,7 +435,7 @@ namespace Ringside.Tests.Career
                     if (!real && !asked && card.OpponentName.Length > 0)
                         Assert.That(all["promoter"][0].Text, Does.Contain(card.OpponentName).And.Contain(card.PromotionName));
                     foreach (var x in all.Values.SelectMany(t => t).SelectMany(t => t.Choices).Where(x => x.Enabled && x.Action?.Type == CareerActionType.Train))
-                        Assert.That(x.Detail, Does.Contain("Then your ").And.Contain(card.OpponentName + (card.IsTag ? " and partner" : "") + " this week."));
+                        Assert.That(x.Detail, Does.Contain("Then your ").And.Contain(card.OpponentName + (card.IsTag && !card.OpponentName.Contains(" & ") ? " and partner" : "") + " this week."));
                 }
             }
             Assert.That(cards, Is.GreaterThan(60));
