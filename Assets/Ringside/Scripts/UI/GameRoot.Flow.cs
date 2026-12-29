@@ -66,7 +66,7 @@ namespace Ringside.UI
             var pm = Career.PendingMatch;
             if (report != null && report.AwaitingMatch && pm != null)
             {
-                bool watch = kind == WeekKind.Normal || pm.IsTutorialMatch || pm.IsShowdown;
+                bool watch = kind == WeekKind.Normal || pm.IsTutorialMatch || pm.IsShowdown || pm.IsFinalMatch;
                 if (!watch)
                 {
                     try { report = Career.SimulatePendingMatch(); }
@@ -301,20 +301,38 @@ namespace Ringside.UI
             Busy = true;
             if (report != null) Autosave();
             var steps = new List<Action<Action>>();
+            int i = 0;
+            bool retired = false;
+
+            // Somebody retired in the office or after a fall: that is all this week is about.
+            if (_weekBefore != null && Career.Save.Generation > _weekBefore.Generation)
+            {
+                retired = true;
+                AddRetirementSteps(steps, false);
+                RunSteps();
+                return;
+            }
+            // The final match: the question comes in the ring, after the bell (and after the story's ending, if this was that too).
+            bool lastBell = report != null && !StoryPlayer.Off && Career.FinalMatchQuestion != null && report.Log.Exists(e => e.Type == "FINAL_MATCH");
+            int answer = 1;
+            Action<Action> askInTheRing = next => StoryPlayer.FinalBell(this, report.Match != null && report.Match.Won, a => { answer = a; next(); });
 
             bool wonIt = report?.Match != null && report.Match.Won;
             // A story chapter (or the Showdown's ending) takes the place of this week's career scene.
-            bool storyWeek = _storyThisWeek || _showdownEnding != null ||
+            bool storyWeek = _storyThisWeek || lastBell || _showdownEnding != null ||
                 (Career.StoryRunning && (Career.StoryAfterWeek(report?.Match != null && !wonIt).Count > 0 || Career.StoryBeatNow(report?.Match != null && !wonIt) != null));
             _storyThisWeek = false;
-            bool afterTheEnding = _showdownEnding != null;
+            bool afterTheEnding = _showdownEnding != null || lastBell;
+            bool asked = false;
             if (_showdownEnding != null && Career.StoryRunning && !Career.StorySeen(StoryChapter.Ringside))
             {
                 // The end of the story is the ending, won or lost.
                 bool won = _showdownEnding.Won;
                 _showdownEnding = null;
                 steps.Add(next => StoryPlayer.Play(this, new List<StoryChapter> { StoryChapter.Ringside }, won, next));
-                steps.Add(next => StoryPlayer.Epilogue(this, next));
+                if (lastBell) steps.Add(askInTheRing);
+                steps.Add(next => StoryPlayer.Epilogue(this, answer == 0, next));
+                asked = true;
             }
             if (_showdownEnding != null)
             {
@@ -324,6 +342,17 @@ namespace Ringside.UI
                 {
                     if (end.Won) Music.PlayShowdown(); else Music.Stop(0.6f);
                     Router.PushModal(ShowdownCutscene.Ending(this, end, next));
+                });
+            }
+            if (lastBell)
+            {
+                if (!asked) steps.Add(askInTheRing);
+                steps.Add(next =>
+                {
+                    Career.AnswerFinalMatch(answer);
+                    Autosave();
+                    if (answer == 0) { steps.Clear(); i = 0; retired = true; AddRetirementSteps(steps, true); }
+                    next();
                 });
             }
             // A week with more to report folds an unwatched result into that one card.
@@ -358,27 +387,46 @@ namespace Ringside.UI
             // Or a short scene, in a week that has no chapter.
             steps.Add(next => StoryPlayer.Beat(this, Career.StoryBeatNow(report?.Match != null && !wonIt), next));
 
-            Action finish = () =>
+            RunSteps();
+
+            void Finish()
             {
                 Busy = false;
                 ComputeWeekDeltas();
                 Music.HubTier = Career.Player.Tier;
                 Music.PlayHub(); // a watched match leaves the fight music, sting or silence behind
-                WalkOn(); // after the music: the room may pick its own
+                if (retired) StartOver(); else WalkOn(); // after the music: the room may pick its own
                 PlayWeekFeedback();
                 if (Career.PendingFall != null) OpenFall(Career.PendingFall);
-            };
+            }
 
-            int i = 0;
-            Action advance = null;
-            advance = () =>
+            void RunSteps()
             {
-                if (i >= steps.Count) { finish(); return; }
+                if (i >= steps.Count) { Finish(); return; }
                 var s = steps[i++];
-                try { s(advance); }
-                catch (Exception e) { Debug.LogException(e); advance(); }
-            };
-            advance();
+                try { s(RunSteps); }
+                catch (Exception e) { Debug.LogException(e); RunSteps(); }
+            }
+        }
+
+        /// <summary>
+        /// After a career, in this order: the goodbye (and for the first wrestler "The Boots, Again"), the career on one page,
+        /// the new wrestler, and then the room they start in. Their debut is a week away.
+        /// </summary>
+        void AddRetirementSteps(List<Action<Action>> steps, bool seenInTheRing)
+        {
+            var hall = Career.Save.HallOfFame;
+            var who = hall[hall.Count - 1];
+            // Nothing else of that week is reported: it belonged to somebody whose career is over.
+            Career.ClearMissedEvents();
+            Career.AcknowledgeTierIntro();
+            _weekBefore = null;
+            _weekLog.Clear();
+            LastWeekDeltas.Clear();
+            LastReport = null;
+            steps.Add(next => StoryPlayer.Goodbye(this, who, seenInTheRing, next));
+            steps.Add(next => Router.PushModal(CareerSummaryPage.Build(this, CareerSummary.Of(Career.Save, who), next)));
+            steps.Add(ShowNewRookie);
         }
 
         void ShowMatchResultCard(MatchRecord rec, Action next)

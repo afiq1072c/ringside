@@ -52,6 +52,14 @@ namespace Ringside.UI
             _walkX = w.IsShowNight ? HomeX : w.X;
         }
 
+        /// <summary>A new wrestler's first day: the room is built afresh for them, and nobody stands where the last one stood.</summary>
+        void StartOver()
+        {
+            ForgetWalk();
+            Router.SetVisible(true);
+            Router.Show(new WalkScreen(_walkPlace, _walkX));
+        }
+
         /// <summary>The week is over and all its cards are closed: pick up walking where it stopped.</summary>
         void WalkOn()
         {

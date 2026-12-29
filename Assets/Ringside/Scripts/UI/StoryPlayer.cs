@@ -47,15 +47,48 @@ namespace Ringside.UI
             app.TipsQuiet = true; // no tip straight after a chapter
             if (career.PendingMatch == null) app.Autosave();
             if (Off) { next?.Invoke(); return; }
-            Run(app, films, 0f, 0f, next);
+            Run(app, films, 0f, 0f, next, veteran: career.StoryVeteran);
         }
 
         /// <summary>After the ending: what became of everybody, and the credits. Its own film, so skipping the ending does not lose it.</summary>
-        public static void Epilogue(GameRoot app, Action next)
+        public static void Epilogue(GameRoot app, bool retired, Action next)
         {
             if (Off) { next?.Invoke(); return; }
             app.TipsQuiet = true;
-            Run(app, new List<StorySequence> { StoryScript.Epilogue(app.Career.Player.Name) }, 0f, 0f, next);
+            Run(app, new List<StorySequence> { StoryScript.Epilogue(app.Career.Player.Name, retired) }, 0f, 0f, next);
+        }
+
+        /// <summary>After the bell of the final match, still in the ring: do the boots stay there? The answer is handed on once the
+        /// film is over (0 = they stay), so until then the career, and its wrestler in these pictures, is as it was.</summary>
+        public static void FinalBell(GameRoot app, bool won, Action<int> answered)
+        {
+            app.TipsQuiet = true;
+            string name = app.Career.Player.Name;
+            var film = StoryScript.FinalBell(name, won);
+            var ask = new Question();
+            // "Not done yet" stands first, where the outline starts: retiring can't be taken back.
+            for (int i = StoryScript.FinalAnswers.Length - 1; i >= 0; i--) ask.Answers.Add((StoryScript.FinalAnswers[i].label, "", StoryScript.FinalAnswers[i].means, true));
+            int answer = 1;
+            ask.Pick = i => { answer = StoryScript.FinalAnswers.Length - 1 - i; StoryScript.FinalReply(film, answer, name); };
+            Run(app, new List<StorySequence> { film }, 0f, 0f, () => answered(answer), null, ask);
+        }
+
+        /// <summary>The goodbye of a wrestler who has just retired: the boots in the ring (unless that was just seen), and for the
+        /// first of them the story's last chapter.</summary>
+        public static void Goodbye(GameRoot app, HallOfFameEntry who, bool seenInTheRing, Action next)
+        {
+            var career = app.Career;
+            var films = new List<StorySequence>();
+            if (!seenInTheRing) films.Add(StoryScript.Farewell(who.Name));
+            foreach (var c in career.StoryAfterWeek())
+            {
+                films.Add(StoryScript.Build(c, career.StoryName(c)));
+                career.MarkStory(c);
+            }
+            app.TipsQuiet = true;
+            app.Autosave();
+            if (Off || films.Count == 0) { next?.Invoke(); return; }
+            Run(app, films, 0f, 0f, next, veteran: who);
         }
 
         /// <summary>A short scene between two chapters. When it asks something, the answer is applied as it is given; either way it is marked as told.</summary>
@@ -89,13 +122,14 @@ namespace Ringside.UI
             bool won = c == StoryChapter.Ringside ? career.Save.ShowdownResult >= 0 : career.Story.FirstMatchWon;
             var films = new List<StorySequence> { StoryScript.Build(c, career.StoryName(c), won) };
             if (c == StoryChapter.Ringside) films.Add(StoryScript.Epilogue(career.StoryName(c)));
-            Run(app, films, 0.8f, 0.2f, Music.PlayHub);
+            Run(app, films, 0.8f, 0.2f, Music.PlayHub, veteran: career.StoryVeteran);
         }
 
         // ------------------------------------------------------------------ the film
 
-        static void Run(GameRoot app, List<StorySequence> films, float fadeOut, float hold, Action done, string friend = null, Question ask = null)
+        static void Run(GameRoot app, List<StorySequence> films, float fadeOut, float hold, Action done, string friend = null, Question ask = null, HallOfFameEntry veteran = null)
         {
+            Cinematics.Veteran = veteran;
             Cinematics.FoeName = null; // the Rival of these scenes is Grant Sterling, not last week's opponent
             Cinematics.FriendName = friend;
             var root = UiKit.Fill(new VisualElement { name = "Story", pickingMode = PickingMode.Position });
@@ -145,6 +179,7 @@ namespace Ringside.UI
                 if (finished) return;
                 finished = true;
                 sound.End();
+                Cinematics.Veteran = null;
                 Curtain.Dip(app.transform);
                 try { done?.Invoke(); } // under the black, so the next screen is there when it lifts
                 catch (Exception e) { Debug.LogException(e); }
@@ -171,6 +206,7 @@ namespace Ringside.UI
                 root.AddToClassList(PadNav.OwnPadClass);
                 choice.Clear();
                 answered.Pick(i);
+                if (effects.Length == 0) return;
                 var did = UiKit.Text(effects, 22, UiKit.Yellow, true); // what it did, while the reply is said
                 did.style.backgroundColor = new Color(0f, 0f, 0f, 0.6f); did.style.paddingLeft = did.style.paddingRight = 14; did.style.paddingTop = did.style.paddingBottom = 4;
                 choice.Add(did);

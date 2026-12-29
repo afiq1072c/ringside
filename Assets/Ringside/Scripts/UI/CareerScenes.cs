@@ -120,7 +120,6 @@ namespace Ringside.UI
                 var d = e.Detail ?? "";
                 switch (e.Type)
                 {
-                    case "FINAL_MATCH": Add(100, "farewell", "THANK YOU"); break;
                     case "TITLE_LOSS": Add(90, Turn("title_loss", "title_loss_alone"), "AND THE BELT IS GONE"); break;
                     case "INJURY": Add(85, Turn("injury", "injury_locker"), "SOMETHING GAVE"); break;
                     case "BETRAYAL":
