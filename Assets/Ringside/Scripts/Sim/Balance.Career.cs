@@ -433,11 +433,16 @@ namespace Ringside
         // =====================================================================
         // MENTOR / LEGACY MODE
         // =====================================================================
-        public const int LegacyStatFloorBase = 40;
-        public const double LegacyStatFloorPerLegacy = 0.15;
-        public const int LegacyStatFloorMax = 55;
-        public const double LegacyPopularityPerLegacy = 0.4;
-        public const int LegacyPopularityHeadStartMax = 35;
+        /// <summary>The next generation: points on every stat per point of the last one's legacy, capped.</summary>
+        public const double LegacyStatBonusPerLegacy = 0.05;
+        public const int LegacyStatBonusMax = 5;
+        /// <summary>A protégé's training: one point for every few above a rookie's, capped.</summary>
+        public const int ProtegePerStatBonus = 6;
+        public const int ProtegeStatBonusMax = 4;
+        /// <summary>No rookie starts closer to the backyard cap than this.</summary>
+        public const int RookieRoomToTrain = 6;
+        public const double LegacyPopularityPerLegacy = 0.2;
+        public const int LegacyPopularityHeadStartMax = 12;
 
         // =====================================================================
         // FINAL MATCH ARC

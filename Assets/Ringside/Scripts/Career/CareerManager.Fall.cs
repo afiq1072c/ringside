@@ -295,7 +295,7 @@ namespace Ringside.Career
                 default:
                     fe.Title = "THE TORCH";
                     fe.Prose = "There's a kid in the back who moves the way you used to. Everyone sees it. The question is whether you hand them the torch or make them take it.";
-                    fe.Options.Add(Opt("Pass the torch", "Retire into the Hall of Fame. " + (_s.Protege.Active ? _s.Protege.Name : "A new rookie") + " carries your legacy: a stat floor, a trait, a popularity head start."));
+                    fe.Options.Add(Opt("Pass the torch", "Retire into the Hall of Fame. " + (_s.Protege.Active ? _s.Protege.Name : "A new rookie") + " carries your legacy: a little extra on every stat, a trait, a popularity head start."));
                     fe.Options.Add(Opt("Not yet", "Drop to Tier " + down + " as a stubborn veteran. Age and wear hit harder every time you refuse."));
                     fe.Options.Add(Opt("One last run", "Stay at Tier " + t + " for a " + Balance.FinalRunWeeks + "-week farewell run and a Final Match. Then decide."));
                     fe.SafeOptionIndex = 1;
@@ -436,6 +436,10 @@ namespace Ringside.Career
             _s.FinalRun.Active = true;
             _s.FinalRun.WeeksRemaining = Balance.FinalRunWeeks;
             _s.FinalRun.TimesStarted++;
+            // The farewell is for its own matches: no cup to get through first.
+            _s.Tournament = new TournamentState();
+            _s.TournamentInvite = "";
+            _s.Offers.RemoveAll(o => o.Booking == BookingKind.TournamentSlot);
             Log("FINAL_RUN", "The farewell run begins: " + Balance.FinalRunWeeks + " weeks, then the Final Match" + (_s.FinalRun.TimesStarted > 1 ? " (again)" : ""));
         }
 
@@ -510,19 +514,26 @@ namespace Ringside.Career
             _s.HallOfFame.Add(hof);
             Log("RETIRE", old.Name + " " + why + ". Hall of Fame: " + old.Wins + "-" + old.Losses + ", " + old.TitlesWon + " titles, legacy " + old.Legacy + ".");
 
-            // Legacy bonus: a trait, a stat floor, a popularity head start.
-            int floor = Math.Min(Balance.LegacyStatFloorMax, (int)Math.Round(Balance.LegacyStatFloorBase + old.Legacy * Balance.LegacyStatFloorPerLegacy))
+            // Legacy bonus: a trait, a few points on every stat, a small popularity head start (and the legend as a trainer).
+            int bonus = Math.Min(Balance.LegacyStatBonusMax, (int)Math.Round(old.Legacy * Balance.LegacyStatBonusPerLegacy))
                 + _s.SchoolLevel * Balance.SchoolRookieStats;
             Trait legacyTrait = Trait.ComebackKid;
             foreach (var t in old.Traits) if (t != Trait.OldLion && t != Trait.RingGeneral && t != Trait.Mentor) { legacyTrait = t; break; }
             var pr = _s.Protege;
             string name = pr.Active ? pr.Name : "";
             var arch = pr.Active ? pr.Archetype : old.Archetype;
-            var rookie = MakeRookie(rng, name, arch, pr.Active ? pr.Hometown : old.Hometown, "live up to " + old.Name, "never stepping out of the shadow", "points to the rafters for " + old.Name, "", floor, new List<Trait> { legacyTrait });
-            if (pr.Active)
+            var rookie = MakeRookie(rng, name, arch, pr.Active ? pr.Hometown : old.Hometown, "live up to " + old.Name, "never stepping out of the shadow", "points to the rafters for " + old.Name, "", 0, new List<Trait> { legacyTrait });
+            // Added on top, so the type keeps its highs and lows; always under the backyard cap, with room to train.
+            foreach (StatType st in Enum.GetValues(typeof(StatType)))
             {
-                rookie.Power = Math.Max(rookie.Power, (int)pr.Power); rookie.Speed = Math.Max(rookie.Speed, (int)pr.Speed); rookie.Toughness = Math.Max(rookie.Toughness, (int)pr.Toughness);
-                rookie.Charisma = Math.Max(rookie.Charisma, (int)pr.Charisma); rookie.Stamina = Math.Max(rookie.Stamina, (int)pr.Stamina);
+                int taught = 0;
+                if (pr.Active)
+                {
+                    double trained = st == StatType.Power ? pr.Power : st == StatType.Speed ? pr.Speed : st == StatType.Toughness ? pr.Toughness : st == StatType.Charisma ? pr.Charisma : pr.Stamina;
+                    taught = Math.Max(0, Math.Min(Balance.ProtegeStatBonusMax, (int)((trained - Balance.RookieStatBase) / Balance.ProtegePerStatBonus)));
+                }
+                int most = Balance.ArchetypeCap(0, (int)arch, (int)st) - Balance.RookieRoomToTrain;
+                rookie.SetStat(st, Math.Min(most, rookie.Stat(st) + bonus + taught));
             }
             rookie.TierPopularity[0] = Math.Min(Balance.LegacyPopularityHeadStartMax, (int)Math.Round(old.Legacy * Balance.LegacyPopularityPerLegacy));
             DealNewLook(rookie, old, rng);
@@ -564,7 +575,7 @@ namespace Ringside.Career
             _s.Rival.TierHistory.Add(0);
             _s.ShowdownPlayed = false; _s.ShowdownWeeksReady = 0; _s.ShowdownResult = 0; // a new Rival gets their own Showdown
 
-            Log("MENTOR", "Legacy mode: " + rookie.Name + " begins in the backyard (stat floor " + floor + ", trait " + legacyTrait + ", popularity head start " + rookie.TierPopularity[0] + "). "
+            Log("MENTOR", "Legacy mode: " + rookie.Name + " begins in the backyard (+" + bonus + " to every stat, trait " + legacyTrait + ", popularity head start " + rookie.TierPopularity[0] + "). "
                 + old.Name + " is now a trainer. New rival: " + rnpc.Name + ".");
         }
     }

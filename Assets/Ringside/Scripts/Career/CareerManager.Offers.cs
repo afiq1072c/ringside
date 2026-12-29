@@ -70,6 +70,22 @@ namespace Ringside.Career
                 Missed("offer", "Offer expired: " + o.Headline);
                 if (o.IsReSign) Release("let the " + o.PromotionName + " deal lapse");
             }
+            RefreshTitleOffers();
+        }
+
+        /// <summary>A title shot is at the belt, not the man who held it when it was offered.</summary>
+        internal void RefreshTitleOffers()
+        {
+            for (int i = _s.Offers.Count - 1; i >= 0; i--)
+            {
+                var o = _s.Offers[i];
+                if (o.Booking != BookingKind.TitleShot && o.Booking != BookingKind.ProveItTitleShot && o.Booking != BookingKind.TagTitleShot) continue;
+                var t = o.Booking == BookingKind.TagTitleShot ? _s.World.TagTitle(o.PromotionId) : _s.World.TopTitle(o.PromotionId);
+                if (t == null) continue;
+                if (t.ChampionIsPlayer || Stablemate(t.ChampionId)) { _s.Offers.RemoveAt(i); continue; }
+                if (!o.IsTag) o.OpponentId = t.ChampionId;
+                o.OpponentName = t.Vacant ? "Top contender" : t.ChampionName;
+            }
         }
 
         /// <summary>

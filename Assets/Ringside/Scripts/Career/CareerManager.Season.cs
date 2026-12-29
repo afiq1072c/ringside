@@ -51,7 +51,9 @@ namespace Ringside.Career
                 {
                     var open = new List<string> { "wins", "stars", "name" };
                     open.Remove(g.Kind);
+                    if (p.Tier == 0) open.Remove("stars"); // a backyard match almost never rates that high
                     if (p.TierPopularity[p.Tier] + Balance.SeasonPopularityGain > 100) open.Remove("name");
+                    if (open.Count == 0) open.Add("wins");
                     g.Kind = open[CareerRng.Hash(_s.Seed, _s.Week, CareerRng.StreamEvents, 79) % open.Count];
                 }
                 g.Target = g.Kind == "title" ? 1 : g.Kind == "stars" ? Balance.SeasonStarMatches : g.Kind == "wins" ? Balance.SeasonWins : Balance.SeasonPopularityGain;
