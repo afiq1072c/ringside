@@ -250,7 +250,7 @@ namespace Ringside.UI
                 middle.style.top = 12;
                 var tonight = Plate();
                 string arena = string.IsNullOrEmpty(_night.ArenaName) ? "" : " at " + _night.ArenaName;
-                string bill = _night.IsTitleMatch ? (_night.PlayerIsChampion ? "Title defense: " : "Title match: ") : _night.IsGrudge ? "Grudge match: " : "Tonight: ";
+                string bill = _night.IsFinalMatch ? "The final match: " : _night.IsTitleMatch ? (_night.PlayerIsChampion ? "Title defense: " : "Title match: ") : _night.IsGrudge ? "Grudge match: " : "Tonight: ";
                 tonight.Add(Small(bill + _night.OpponentName + arena, 18, UiKit.Paper, true));
                 middle.Add(tonight);
                 _bill = tonight;

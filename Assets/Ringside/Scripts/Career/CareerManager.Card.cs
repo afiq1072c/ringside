@@ -12,7 +12,7 @@ namespace Ringside.Career
         public string PromotionName = "";
         /// <summary>Both empty when the night is a surprise.</summary>
         public string OpponentId = "", OpponentName = "";
-        public bool IsTitle, IsDefence, IsTag, IsGrudge, IsTournament, IsBigShow;
+        public bool IsTitle, IsDefence, IsTag, IsGrudge, IsTournament, IsBigShow, IsFinal;
         public string Label = "";
     }
 
@@ -58,7 +58,7 @@ namespace Ringside.Career
                 PromotionName = PresetWrestlers.Promotion(string.IsNullOrEmpty(pm.PromotionId) ? _s.HomePromotionId : pm.PromotionId)?.Name ?? "",
                 OpponentId = pm.OpponentId ?? "", OpponentName = pm.OpponentName ?? "", Label = pm.Label ?? "",
                 IsTitle = pm.IsTitleMatch, IsDefence = pm.IsTitleMatch && pm.PlayerIsChampion, IsTag = pm.IsTag,
-                IsGrudge = pm.IsGrudge, IsTournament = pm.IsTournament, IsBigShow = pm.IsBigShow,
+                IsGrudge = pm.IsGrudge, IsTournament = pm.IsTournament, IsBigShow = pm.IsBigShow, IsFinal = pm.IsFinalMatch,
             };
             if (pm.IsShowdown) { card.OpponentId = ""; card.OpponentName = ""; card.Label = ""; }
             return card;
