@@ -348,7 +348,7 @@ namespace Ringside.Career
             var cfg = MatchConfig.Singles(PlayerSnapshot(), oppSnap, _s.Player.Tier, MatchSeed(), stakes);
             cfg.CareerMatches = _s.MatchHistory.Count;
             cfg.ArenaName = ArenaName(pd);
-            var pm = NewPending(cfg, pd, opp, kind, string.IsNullOrEmpty(label) ? (_ctx.BigShow ? _ctx.BigShowName : ShowReason()) : label);
+            var pm = NewPending(cfg, pd, opp, kind, string.IsNullOrEmpty(label) ? (_ctx.BigShow ? _ctx.BigShowName : ShowReason(opp)) : label);
             pm.IsMarkedManMatch = marked;
             pm.IsGrudge = stakes == Stakes.Grudge;
             var r = Rivalry(opp.Id);
