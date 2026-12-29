@@ -20,10 +20,19 @@ namespace Ringside.UI
         bool _full;
 
         public NewCareerScreen(bool restyle = false) => _restyle = restyle;
+        /// <summary>The look page for a new generation: <paramref name="then"/> runs when they are done with it.</summary>
+        public NewCareerScreen(Action then) { _restyle = true; _then = then ?? (() => { }); }
+        readonly Action _then;
+
+        void LeaveRestyle()
+        {
+            if (_then != null) _then();
+            else App.ShowPage(WalkPage.You);
+        }
 
         public override bool OnBack()
         {
-            if (_restyle) App.ShowPage(WalkPage.You);
+            if (_restyle) LeaveRestyle();
             else if (_full) ShowFull(false);
             else App.ShowTitle();
             return true;
@@ -290,15 +299,15 @@ namespace Ringside.UI
         {
             UiKit.Pad(root, 28);
             var top = UiKit.Row();
-            top.Add(UiKit.Headline("CHANGE YOUR LOOK", 56));
+            top.Add(UiKit.Headline(_then != null ? "THE NEW KID'S LOOK" : "CHANGE YOUR LOOK", 56));
             top.Add(UiKit.Grow());
             top.Add(UiKit.Button("Keep the new look", () =>
             {
                 App.Career.Player.Look = _choice;
                 App.Autosave();
-                App.ShowPage(WalkPage.You);
+                LeaveRestyle();
             }, UiKit.Red, UiKit.Paper, 22));
-            top.Add(UiKit.Button("Cancel", () => App.ShowPage(WalkPage.You), UiKit.Paper));
+            top.Add(UiKit.Button(_then != null ? "Leave as dealt" : "Cancel", LeaveRestyle, UiKit.Paper));
             root.Add(top);
             var scroll = UiKit.Scroll();
             root.Add(scroll);

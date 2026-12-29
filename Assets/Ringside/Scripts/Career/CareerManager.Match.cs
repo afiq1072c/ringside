@@ -230,19 +230,44 @@ namespace Ringside.Career
             return spm;
         }
 
+        /// <summary>The career's last night: its main rival, grudge stakes (or the belt they hold) and told as an epic.</summary>
         PendingMatch PlanFinalMatch(Random rng, PromotionDef pd)
         {
-            NpcWrestler opp = null;
-            var rnpc = _s.World.Npc(_s.Rival.NpcId);
-            if (rnpc != null && !rnpc.Retired && rnpc.Tier == _s.Player.Tier) opp = rnpc;
+            var opp = MainRival();
             var t = _s.World.TopTitle(pd.Id);
-            PendingMatch pm;
-            if (t != null && !t.ChampionIsPlayer && opp == null) pm = PlanTitleMatch(t, rng, false, "The Final Match");
-            else pm = PlanSingles(rng, pd, opp ?? PickOpponent(rng, pd.Id), Stakes.Standard, MatchKind.Singles, "The Final Match");
-            if (pm == null) pm = PlanSingles(rng, pd, PickOpponent(rng, pd.Id), Stakes.Standard, MatchKind.Singles, "The Final Match");
+            PendingMatch pm = null;
+            if (opp != null)
+            {
+                if (t != null && !t.ChampionIsPlayer && t.ChampionId == opp.Id) pm = PlanTitleMatch(t, rng, false, "The Final Match");
+                if (pm == null)
+                {
+                    pm = PlanSingles(rng, pd, opp, Stakes.Grudge, MatchKind.Grudge, "The Final Match");
+                    pm.IsGrudge = true;
+                }
+            }
+            else if (t != null && !t.ChampionIsPlayer) pm = PlanTitleMatch(t, rng, false, "The Final Match");
+            if (pm == null) pm = PlanSingles(rng, pd, PickOpponent(rng, pd.Id), Stakes.Grudge, MatchKind.Singles, "The Final Match");
             pm.IsFinalMatch = true;
+            pm.Config.Showdown = true;
             SetMoment(pm, "Final match");
             return pm;
+        }
+
+        /// <summary>The story's rival while they are still around; otherwise whoever the career keeps coming back to.</summary>
+        NpcWrestler MainRival()
+        {
+            var rival = _s.World.Npc(_s.Rival.NpcId);
+            if (rival != null && !rival.Retired && !RivalWentHome) return rival;
+            NpcWrestler best = null;
+            double most = 0;
+            foreach (var r in _s.Rivalries)
+            {
+                var n = _s.World.Npc(r.OpponentId);
+                if (n == null || n.Retired || n.IsRival || Stablemate(n.Id) || (_s.Partner.Active && n.Id == _s.Partner.NpcId)) continue;
+                double weight = r.PlayerWins + r.PlayerLosses + r.BestStars + r.GrudgesResolved * 3;
+                if (weight > most) { most = weight; best = n; }
+            }
+            return best;
         }
 
         PendingMatch PlanTournamentMatch(Random rng, PromotionDef pd)
