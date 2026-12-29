@@ -289,10 +289,22 @@ namespace Ringside.Career
         public static readonly string[] PinFinishers =
         {
             "Lights Out Lariat", "Final Word", "Sunset Flip Bomb", "Brainbuster", "Spinebuster", "Shooting Star",
-            "Last Call", "Powerbomb", "Diving Elbow", "Rolling Cutter",
+            "Last Call", "Powerbomb", "Diving Elbow", "Rolling Cutter", "Night Shift Driver", "Midnight Moonsault", "Curfew Superkick",
         };
-        public static readonly string[] HoldFinishers = { "Ankle Lock", "Crossface", "Boston Crab", "Sharpshooter", "Cross Armbreaker" };
+        public static readonly string[] HoldFinishers = { "Ankle Lock", "Crossface", "Boston Crab", "Sharpshooter", "Cross Armbreaker",
+            "Sleeper Hold", "Figure Four", "Juji Armbar", "Scorpion Deathlock", "Rear Naked Choke",
+        };
         public static string[] FinishersFor(FinishType type) => type == FinishType.Submission ? HoldFinishers : PinFinishers;
+
+        /// <summary>Another listed finisher of the same kind than <paramref name="taken"/>, the same one every time for <paramref name="key"/>.</summary>
+        public static string OtherFinisher(string taken, FinishType type, string key)
+        {
+            var list = FinishersFor(type);
+            int h = 0;
+            foreach (char c in key ?? "") h = (h * 31 + c) & 0x7fffffff;
+            int i = h % list.Length;
+            return list[i] == taken ? list[(i + 1) % list.Length] : list[i];
+        }
 
         /// <summary>The finish a listed name needs; any other name keeps what it had.</summary>
         public static FinishType TypeFor(string name, FinishType had) =>

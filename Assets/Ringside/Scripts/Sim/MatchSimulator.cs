@@ -641,18 +641,20 @@ namespace Ringside.Sim
             if (w.FinisherType == FinishType.Pinfall && !_cfg.Tutorial && !Hardcore
                 && TeamOf(atk) == _heatTeam && _targetPart != BodyPart.None && _partDamage[def] >= Balance.SubmissionFinishMinDamage
                 && (_shape.HoldFinish || Roll() < _styles[atk].HoldFinish + HabitHoldFinish(atk)))
-                return (SubmissionName(_targetPart), FinishType.Submission, _targetPart);
+                return (SubmissionName(_targetPart, _w[def].FinisherName), FinishType.Submission, _targetPart);
             return (w.FinisherName, w.FinisherType, TeamOf(atk) == _heatTeam ? _targetPart : BodyPart.None);
         }
 
-        static string SubmissionName(BodyPart p)
+        /// <summary>The hold for a worked body part, never the finisher of the one caught in it.</summary>
+        static string SubmissionName(BodyPart p, string theirs)
         {
+            string Pick(string first, string other) => first == theirs ? other : first;
             switch (p)
             {
-                case BodyPart.Arm: return "Cross Armbreaker";
-                case BodyPart.Leg: return "Ankle Lock";
-                case BodyPart.Back: return "Boston Crab";
-                default: return "Crossface";
+                case BodyPart.Arm: return Pick("Cross Armbreaker", "Juji Armbar");
+                case BodyPart.Leg: return Pick("Ankle Lock", "Figure Four");
+                case BodyPart.Back: return Pick("Boston Crab", "Half Crab");
+                default: return Pick("Crossface", "Sleeper Hold");
             }
         }
 

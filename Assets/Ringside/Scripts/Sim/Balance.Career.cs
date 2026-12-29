@@ -361,6 +361,8 @@ namespace Ringside
         public const int NpcPopularityBase = 20;
         public const double NpcPopularityPerCharisma = 0.33;
         public const int ContenderListSize = 3;
+        /// <summary>Matches (and no worse than one loss more than wins) before a backyard newcomer is in a title picture.</summary>
+        public const int ProvenMatches = 4;
         /// <summary>An NPC win counts as an upset when the winner's stat average is this far below the loser's.</summary>
         public const double UpsetStatMargin = 5;
         /// <summary>Champion-injured marquee: chance to hit any promotion instead of the player's home promotion.</summary>

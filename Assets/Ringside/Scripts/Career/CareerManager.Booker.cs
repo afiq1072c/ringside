@@ -83,7 +83,7 @@ namespace Ringside.Career
                 }
                 case Idea.Series:
                 {
-                    if (top == null || top.ChampionIsPlayer || !string.IsNullOrEmpty(_s.CurrentTitleId) || HasEarnedShot() || HeldBack(top.ChampionId, true)) return null;
+                    if (top == null || top.ChampionIsPlayer || !ProvenForBelt || !string.IsNullOrEmpty(_s.CurrentTitleId) || HasEarnedShot() || HeldBack(top.ChampionId, true)) return null;
                     _s.World.RefreshContenders(top);
                     foreach (var id in top.Contenders)
                     {
@@ -100,7 +100,7 @@ namespace Ringside.Career
                 default:
                 {
                     var rival = _s.World.Npc(_s.Rival.NpcId);
-                    if (top == null || top.ChampionIsPlayer || top.ChampionId == _s.Rival.NpcId || !string.IsNullOrEmpty(_s.CurrentTitleId)
+                    if (top == null || top.ChampionIsPlayer || !ProvenForBelt || top.ChampionId == _s.Rival.NpcId || !string.IsNullOrEmpty(_s.CurrentTitleId)
                         || rival == null || RivalHeldBack() || rival.PromotionId != pd.Id || rival.InjuredWeeks > 0 || HasEarnedShot()) return null;
                     _s.World.CrownNpc(top, _s.Week, rival.Id);
                     Log("BOOKER", rival.Name + " takes the " + top.Name + ", and says your name before the bell has stopped ringing.");
