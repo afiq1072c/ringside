@@ -337,12 +337,13 @@ namespace Ringside.UI
             {
                 int n = i; var a = ask.Answers[i];
                 var b = UiKit.Button("", () => pick(n), UiKit.Ink, UiKit.Paper, 20);
-                b.style.width = 470; b.style.marginLeft = b.style.marginRight = 12; b.style.paddingTop = b.style.paddingBottom = 10;
+                b.style.width = 470; b.style.marginLeft = b.style.marginRight = 12; b.style.paddingTop = b.style.paddingBottom = 6;
                 b.style.flexDirection = FlexDirection.Column; b.style.alignItems = Align.Center; b.style.justifyContent = Justify.Center;
                 UiKit.SetButtonBorder(b, UiKit.Paper, 4);
                 var say = UiKit.Text(a.label, 23, UiKit.Paper, true); say.style.whiteSpace = WhiteSpace.Normal; say.style.unityTextAlign = TextAnchor.MiddleCenter;
                 var does = UiKit.Text(a.price, 16, UiKit.Yellow); does.style.whiteSpace = WhiteSpace.Normal; does.style.unityTextAlign = TextAnchor.MiddleCenter;
                 say.pickingMode = does.pickingMode = PickingMode.Ignore;
+                UiKit.Tight(say); UiKit.Tight(does); // low boxes: they stand over the picture
                 b.Add(say); if (a.price.Length > 0) b.Add(does);
                 b.SetEnabled(a.can);
                 // One answer always has the outline, whatever the player holds; the mouse takes it along.

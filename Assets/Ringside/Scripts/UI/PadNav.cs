@@ -266,6 +266,7 @@ namespace Ringside.UI
             if (pad || UiKit.KeyboardNav)
                 switch (place)
                 {
+                    case Place.Modal when !_app.Router.CanDismiss: text = pad ? "A  select    RIGHT STICK  scroll" : "ENTER  select"; break;
                     case Place.Page:
                     case Place.Modal: text = pad ? "A  select    B  back    RIGHT STICK  scroll" : "ENTER  select    ESC  back"; break;
                     // A Fall must be answered: there is only something to go back from once an answer is picked.
