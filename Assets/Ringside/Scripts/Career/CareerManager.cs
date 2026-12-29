@@ -277,12 +277,10 @@ namespace Ringside.Career
 
         bool CanTakeProtege() => ComebackUnlocked && !_s.Protege.Active && !IsInjured;
 
-        bool CanStartFinalRun()
-        {
-            var p = _s.Player;
-            if (_s.FinalRun.Active) return false;
-            return p.Age >= Balance.FinalRunMinAge || p.Legacy >= Balance.FinalRunMinLegacy || ComebackUnlocked;
-        }
+        bool CanStartFinalRun() => CanStartFinalRun(_s);
+
+        internal static bool CanStartFinalRun(CareerSave s) =>
+            !s.FinalRun.Active && (s.Player.Age >= Balance.FinalRunMinAge || s.Player.Legacy >= Balance.FinalRunMinLegacy || s.Player.FallsThisWrestler >= 1);
 
         // ------------------------------------------------------------------ action conveniences
 

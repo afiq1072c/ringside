@@ -105,6 +105,7 @@ namespace Ringside.Career
             isNew = false;
             var last = StoryLast();
             if (!StoryRunning || last == null || IsOnExcursion || IsYoungLion) return null;
+            if (_s.FinalRun.Active && last == StoryChapter.Ringside) { isNew = true; return StoryNotes.Farewell(_s.FinalRun.WeeksRemaining, _s.Player.Name); }
             int since = _s.Week - _s.Story.LastWeek - Balance.StoryNoteFirstWeek;
             if (since < 0) return null;
             var notes = StoryNotes.After(last.Value, _s.Player.Name);
@@ -114,7 +115,7 @@ namespace Ringside.Career
             // A chapter can wait a long time for the next company: small things, further apart, until it moves on.
             int late = since - notes.Count * every;
             isNew = late % Balance.StoryNoteEveryLate == 0;
-            var wait = StoryNotes.Waiting(_s.Player.Name);
+            var wait = StoryNotes.Waiting(last.Value, _s.Player.Name);
             return wait[late / Balance.StoryNoteEveryLate % wait.Count];
         }
 
@@ -154,6 +155,8 @@ namespace Ringside.Career
             if (c == StoryChapter.GoodSuit && tier >= 1) return "Out of the back yards at last. Somebody noticed.";
             if (c == StoryChapter.EmptyChair && tier >= 2) return "On television now. Silas Crane has seen it too.";
             if (c == StoryChapter.Greenwich && tier >= 3) return "The Grand Dome. The building where Theo fell.";
+            if (c == StoryChapter.BootsAgain && _s.FinalRun.Active) return "The farewell run. One last night, and it is " + _s.Player.Name + "'s own.";
+            if (c == StoryChapter.BootsAgain && _s.Story.Beats.Contains(StoryScript.WhenToStop) && CanStartFinalRun()) return "A farewell run, whenever it feels right. Ask the promoter for it.";
             var weeks = WeeksToLastNight();
             if (!weeks.HasValue) return StoryGoalOnTheWay(c, tier) ?? StoryScript.GoalOf(c);
             if (tier < Balance.ShowdownTitleMinTier) return "Get back to the Grand Dome. Grant Sterling is still up there.";

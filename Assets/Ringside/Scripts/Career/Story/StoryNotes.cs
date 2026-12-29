@@ -126,6 +126,31 @@ namespace Ringside.Career
                 new StoryNote(Me, "Grant sent a photograph. Him, his dad, and a very small fish."),
                 new StoryNote(Kid, "They nearly fit now."),
                 new StoryNote(Me, "{player} still looks for the chair before the bell. Every night."),
+                new StoryNote(Grant, "Dad wants to know what a suplex is. I offered to show him. He said no."),
+                new StoryNote(Me, "They found me a better chair, with a cushion. I gave it back."),
+                new StoryNote(Kid, "I can hear you hold your breath, you know. From the top rope."),
+                new StoryNote(Me, "Somebody asked {player} about Theo on the radio. {player} talked for an hour."),
+                new StoryNote(Me, "It is thirty-one steps from the curtain to my chair. I counted tonight."),
+                new StoryNote(Grant, "Caught one as long as my hand. Dad says I have small hands."),
+                new StoryNote(Kid, "A kid asked who taught me to fall. I pointed at you."),
+                new StoryNote(Me, "Crane's watch is in my drawer. I have never wound it."),
+                new StoryNote(Me, "We drove past the old farmer's field. There's a ring in it again."),
+                new StoryNote(Kid, "Do you ever miss it? Being in there?"),
+                new StoryNote(Me, "I said no. Then I said yes. Then {player} bought me chips."),
+                new StoryNote(Grant, "Watched {player} on television with the sound off. Dad did the commentary."),
+                new StoryNote(Me, "The doctor says I should sit down more. I told him what I do for a living."),
+                new StoryNote(Me, "A letter came for Theo, from a fan who hadn't heard. I wrote back four pages."),
+                new StoryNote(Grant, "I teach six kids in the village hall now. The first thing I teach them is how to say no."),
+                new StoryNote(Me, "Taught {player} Theo's song. Neither of us can sing."),
+                new StoryNote(Kid, "The boots fit. I didn't want to say."),
+                new StoryNote(Me, "I said they were {player}'s, whenever {player} wanted them."),
+                new StoryNote(Kid, "Keep them by the chair. I like knowing where they are."),
+                new StoryNote(Me, "Somebody flew a kite indoors tonight. Nobody stopped them."),
+                new StoryNote(Me, "The same four people sit behind me every week. I know all their names now."),
+                new StoryNote(Grant, "Dad forgot his chair at the pond. I gave him mine."),
+                new StoryNote(Kid, "I rang home from the airport. Then I realised I'd rung you."),
+                new StoryNote(Me, "Some nights I forget to be afraid until {player} is already up again."),
+                new StoryNote(Me, "I found the photograph on the floor. New nail. It hangs straight now."),
             },
         };
 
@@ -166,11 +191,29 @@ namespace Ringside.Career
             new StoryNote(Me, "A child in the front row asked whose boots those were. So I told the story."),
         };
 
-        public static List<StoryNote> Waiting(string player)
+        /// <summary>What is left to say when a stretch has used up its own notes. After the ending that can be years, so its own come round again too.</summary>
+        public static List<StoryNote> Waiting(StoryChapter after, string player)
         {
             var l = new List<StoryNote>();
             foreach (var n in Between) l.Add(new StoryNote(Fill(n.From, player), Fill(n.Text, player)));
+            if (after == StoryChapter.Ringside) l.AddRange(After(after, player));
             return l;
+        }
+
+        /// <summary>The farewell run, one a week, down to the week of the final match.</summary>
+        static readonly StoryNote[] LastWeeks =
+        {
+            new StoryNote(Kid, "My choice. Nobody else's. I keep saying it out loud."),
+            new StoryNote(Me, "{player} is signing everything tonight. Programmes, arms, a crutch."),
+            new StoryNote(Grant, "We're coming to the last one. Both of us. Dad has ironed a shirt."),
+            new StoryNote(Me, "Cleaned the boots. Tomorrow they walk to the chair with me."),
+        };
+
+        /// <summary>The farewell run's note with this many weeks to go.</summary>
+        public static StoryNote Farewell(int weeksLeft, string player)
+        {
+            var n = LastWeeks[System.Math.Max(0, System.Math.Min(LastWeeks.Length - 1, LastWeeks.Length - 1 - weeksLeft))];
+            return new StoryNote(Fill(n.From, player), Fill(n.Text, player));
         }
 
         /// <summary>The Showdown has its own: both of them are in the ring.</summary>
