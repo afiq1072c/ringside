@@ -197,7 +197,7 @@ namespace Ringside.UI
             var choice = new VisualElement { name = "Choice", pickingMode = PickingMode.Ignore };
             choice.style.position = Position.Absolute; choice.style.left = 0; choice.style.right = 0; choice.style.bottom = 22;
             choice.style.flexDirection = FlexDirection.Row; choice.style.justifyContent = Justify.Center; choice.style.alignItems = Align.Stretch;
-            if (ask != null && ask.Below) { choice.style.bottom = 40; root.Add(choice); } else strip.Add(choice);
+            if (ask != null && ask.Below) { choice.style.bottom = 26; root.Add(choice); } else strip.Add(choice);
             Button skip = null;
             Action<int> pick = i =>
             {
@@ -208,6 +208,7 @@ namespace Ringside.UI
                 skip.style.display = DisplayStyle.Flex;
                 root.AddToClassList(PadNav.OwnPadClass);
                 app.Router.SetDismiss(root, leave);
+                who.style.display = DisplayStyle.Flex; words.style.paddingTop = 8; line.style.fontSize = 36;
                 choice.Clear();
                 answered.Pick(i);
                 if (effects.Length == 0) return;
@@ -275,6 +276,7 @@ namespace Ringside.UI
                             asking = true; askedAt = now;
                             skip.style.display = DisplayStyle.None; // there is nothing to skip, and the pad must not land on it
                             app.Router.SetDismiss(root, null); // Esc has nothing to do here, and the hint must not offer it
+                            if (ask.Below) { who.style.display = DisplayStyle.None; words.style.paddingTop = 0; line.style.fontSize = 30; UiKit.Tight(line); } // room for the answers
                             root.RemoveFromClassList(PadNav.OwnPadClass); // the pad moves between the answers
                             Ask(choice, ask, pick, i => aim = i);
                         }
