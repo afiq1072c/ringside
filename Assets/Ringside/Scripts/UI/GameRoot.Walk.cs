@@ -52,10 +52,11 @@ namespace Ringside.UI
             _walkX = w.IsShowNight ? HomeX : w.X;
         }
 
-        /// <summary>A new wrestler's first day: the room is built afresh for them, and nobody stands where the last one stood.</summary>
+        /// <summary>A new wrestler's first day: in the gym, face to face with the one who has just retired.</summary>
         void StartOver()
         {
-            ForgetWalk();
+            _walkPlace = WalkPlace.Gym;
+            _walkX = WalkTalks.VeteranX;
             Router.SetVisible(true);
             Router.Show(new WalkScreen(_walkPlace, _walkX));
         }
