@@ -37,6 +37,8 @@ namespace Ringside
         /// <summary>...and from this body wear on, the corner thinks of the body first.</summary>
         public const int CornerSoreWear = 50;
 
+        /// <summary>Real odds above and below which the poster and the corner speak of a favourite and an underdog. Between them it is anybody's match, whatever the stats say.</summary>
+        public const double OddsFavourite = 0.6, OddsUnderdog = 0.4;
         /// <summary>A longer hint than this gets the smaller size on the fight poster, so it stays on one line.</summary>
         public const int CornerLongHint = 100, CornerHintSize = 23, CornerLongHintSize = 20;
 

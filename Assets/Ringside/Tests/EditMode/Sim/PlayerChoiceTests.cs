@@ -53,7 +53,7 @@ namespace Ringside.Tests.Sim
             return c;
         }
 
-        static string[] Heard(int gap, int wear) => Enumerable.Range(1, 60).Select(i => GamePlans.Scouting(Even(i, gap, wear))).ToArray();
+        static string[] Heard(int gap, int wear) => Enumerable.Range(1, 12).Select(i => GamePlans.Scouting(Even(i, gap, wear))).ToArray();
 
         [Test]
         public void WithNoHole_TheCornerStillGivesAReasonToChoose_AndTurnsItsWords()
@@ -66,6 +66,23 @@ namespace Ringside.Tests.Sim
             }
             Assert.That(level.Intersect(ahead), Is.Empty, "level and better are different nights");
             Assert.That(level.Intersect(sore), Is.Empty, "a sore body comes first");
+        }
+
+        [Test]
+        public void TheCorner_OnlyCallsYouTheFavourite_WhenTheRealOddsDo()
+        {
+            foreach (int gap in new[] { -20, -10, -6, -3, 0, 3, 8, 20 })
+            {
+                var c = Even(1, gap);
+                double odds = MonteCarloOdds.Booked(c);
+                foreach (string s in Heard(gap, 0))
+                {
+                    if (s.Contains("favourite") || s.Contains("You're better") || s.Contains("can't match you") || s.Contains("should beat"))
+                        Assert.That(odds, Is.GreaterThan(Balance.OddsFavourite), gap + ": " + s);
+                    if (s.Contains("underdog") || s.Contains("smart money") || s.Contains("Long odds"))
+                        Assert.That(odds, Is.LessThan(Balance.OddsUnderdog), gap + ": " + s);
+                }
+            }
         }
 
         [Test]

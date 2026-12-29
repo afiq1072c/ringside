@@ -99,14 +99,12 @@ namespace Ringside.Presentation
             var setOdds = OddsBar(stage);
 
             // The odds are for the two wrestlers as they are. No number per plan: picking one is a judgement.
-            var plain = cfg.WithSeed(cfg.Seed);
-            plain.PlanA = GamePlan.None;
             double odds = 0.5;
-            try { odds = MonteCarloOdds.WinRateA(plain, Balance.OddsSimulations); }
+            try { odds = MonteCarloOdds.Booked(cfg); }
             catch (Exception e) { Debug.LogException(e); }
             setOdds((float)odds, true);
-            story.text = story.text.Replace("{expect}", odds < 0.4 ? "Nobody expects you to win."
-                : odds <= 0.6 ? "It could go either way." : "You are the favorite tonight.");
+            story.text = story.text.Replace("{expect}", odds < Balance.OddsUnderdog ? "Nobody expects you to win."
+                : odds <= Balance.OddsFavourite ? "It could go either way." : "You are the favorite tonight.");
 
             // One quick, skippable pick. The tutorial is scripted, so it has none.
             bool plans = Balance.GamePlanEnabled && !cfg.Tutorial;
