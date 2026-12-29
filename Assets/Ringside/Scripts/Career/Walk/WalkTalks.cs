@@ -37,6 +37,8 @@ namespace Ringside.Walk
                 var coach = Staff(Coach, "The coach", place, WalkSpotKind.Coach, SpotX(room, WalkSpotKind.Coach), PixelOutfit.Tracksuit, Archetype.Technician);
                 coach.OnTheLeft = coach.FacesRight = c.SchoolLevel > 0; // out of the way of the students
                 list.Add(coach);
+                var star = Veteran(c);
+                if (star != null) list.Add(VeteranPerson(c, star));
             }
             else if (place == WalkPlace.LockerRoom)
             {
@@ -135,6 +137,8 @@ namespace Ringside.Walk
                 case WalkSpotKind.Tv: return TvTalk(c);
                 case WalkSpotKind.Calendar: return CalendarTalk(c);
                 case WalkSpotKind.Person:
+                    var star = Veteran(c);
+                    if (star != null && star.NpcId == spot.PersonId) return VeteranTalk(c, star);
                     var n = Cast(c).Find(x => x.Id == spot.PersonId);
                     if (n == null) return null;
                     var chat = new WalkTalk { Speaker = n.Name, Text = Greeting(c, n) };

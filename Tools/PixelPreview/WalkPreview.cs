@@ -33,6 +33,7 @@ namespace PixelPreview
                 {
                     Who("sparring", "Sam", place, 390, Archetype.Technician, WalkSpotKind.Sparring),
                     Who("coach", "Old Ray", place, 760, Archetype.Powerhouse, WalkSpotKind.Coach, outfit: PixelOutfit.Tracksuit),
+                    Who("star", "Jon Raze", place, WalkTalks.VeteranX, Archetype.Showman, alert: true, outfit: PixelOutfit.Tracksuit),
                 };
             if (place == WalkPlace.LockerRoom)
             {

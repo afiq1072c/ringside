@@ -275,8 +275,28 @@ namespace Ringside.Tests.Career
             Assert.AreEqual(old.Losses, sum.Losses); Assert.IsNotNull(sum.Last); Assert.AreEqual(old.Name, sum.First.PlayerName);
             Assert.AreEqual(cm.Save.MatchHistory[matches - 1], sum.Last); Assert.GreaterOrEqual(sum.Best.DisplayStars, sum.First.DisplayStars);
             StringAssert.Contains(old.Name, sum.LastWord);
+            List<string> Said()
+            {
+                var them = Ringside.Walk.WalkTalks.People(cm, Ringside.Walk.WalkPlace.Gym).Find(p => p.Name == old.Name);
+                Assert.IsNotNull(them, "the retired star is in the gym"); Assert.AreEqual(cm.Player.Matches == 0, them.Alert);
+                var lines = new List<string>();
+                for (var t = Ringside.Walk.WalkTalks.For(cm, new Ringside.Walk.WalkSpot { Kind = them.Kind, PersonId = them.Id, X = them.X }); t != null; t = t.Choices[0].Next)
+                {
+                    Assert.AreEqual(old.Name, t.Speaker); Assert.LessOrEqual(t.Text.Length, Ringside.Walk.WalkTalks.MaxText);
+                    Assert.IsFalse(t.Text.Contains("{") || t.Text.EndsWith("...") || t.Text.Contains("\u2014"), t.Text); lines.Add(t.Text);
+                }
+                return lines;
+            }
+            var welcome = Said();
+            Assert.AreEqual(5, welcome.Count, "a welcome on day one"); StringAssert.Contains(cm.Player.Name, welcome[0]); StringAssert.Contains(sum.First.OpponentName, welcome[2]);
             for (int w = 0; w < 5 && cm.Player.Matches == 0; w++) cm.QuickWeek();
             Assert.Greater(cm.Player.Matches, 0, "the debut follows");
+            string before = "";
+            for (int w = 0; w < 30 && !cm.IsYoungLion && !cm.IsOnExcursion; w++)
+            {
+                var line = Said(); Assert.AreEqual(1, line.Count); Assert.AreNotEqual(before, line[0], "not the same twice running");
+                before = line[0]; cm.QuickWeek();
+            }
         }
 
         [Test]

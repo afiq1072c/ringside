@@ -122,6 +122,8 @@ namespace Ringside.UI
                 var look = WrestlerLook.FromName(w.Name, w.Archetype);
                 // Nobody on the staff works in a wrestling mask.
                 if (look.Head == HeadVariant.Mask && C.Save.World.Npc(w.Id) == null) look.Head = HeadVariant.ShortHair;
+                var was = C.Save.HallOfFame.Find(h => h.HasLook && h.NpcId == w.Id); // somebody the player knows by sight
+                if (was != null) look = WrestlerLook.FromChoice(was.Look, was.LookVariant);
                 w.Look = PixelSprites.LookFrom(look, w.Archetype, w.Name);
             }
             return people;
