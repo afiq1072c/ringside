@@ -45,6 +45,9 @@ namespace Ringside.Career
         public string StoryName(StoryChapter c) =>
             _s.Generation > 0 && _s.HallOfFame.Count > 0 ? _s.HallOfFame[0].Generation == 0 ? _s.HallOfFame[0].Name : _s.HallOfFame.Find(h => h.Generation == 0)?.Name ?? _s.Player.Name : _s.Player.Name;
 
+        /// <summary>The one the story was about, once retired (null before), so its pictures keep showing that wrestler.</summary>
+        public HallOfFameEntry StoryVeteran => _s.Generation > 0 ? _s.HallOfFame.Find(h => h.Generation == 0) : null;
+
         /// <summary>Chapters to play before this match, in order (usually none).</summary>
         public List<StoryChapter> StoryBeforeMatch(PendingMatch pm)
         {

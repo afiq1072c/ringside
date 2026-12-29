@@ -447,12 +447,47 @@ namespace Ringside.Career
                 new[] { Opt("Hang up the boots", "Retire into the Hall of Fame; your protégé or a rookie carries your legacy."), Opt("Not done yet", "Keep wrestling. The farewell run can be started again later.") }, 1, "");
         }
 
+        /// <summary>The question after the final match while it is still open, or null. The game asks it in the ring; if that was
+        /// missed (the game was closed, a career played without pictures) the promoter still asks it in the office.</summary>
+        public CareerEvent FinalMatchQuestion => _s.Events.Find(e => e.Kind == CareerEventKind.FinalMatchDecision);
+
+        /// <summary>The answer given in the ring, on the night itself: it costs no week. 0 = the boots stay in the ring.</summary>
+        public void AnswerFinalMatch(int option)
+        {
+            var e = FinalMatchQuestion;
+            if (e != null) ApplyEventOption(e, Math.Max(0, Math.Min(e.Options.Count - 1, option)), false);
+        }
+
         // ------------------------------------------------------------------ mentor / legacy mode
+
+        /// <summary>A new person, not the old one again: another face and other colours (the player can change them).</summary>
+        static void DealNewLook(WrestlerState rookie, WrestlerState old, Random rng)
+        {
+            var was = old.Look != null && old.Look.Custom ? old.Look : null;
+            int oldPrimary = was != null ? was.Primary : ((old.LookVariant % 6) + 6) % 6;
+            var look = new LookChoice { Custom = true, Skin = rng.Next(6), Hair = rng.Next(9), Head = rng.Next(5) };
+            look.Primary = (oldPrimary + 1 + rng.Next(14)) % 15;
+            look.Secondary = (look.Primary + 1 + rng.Next(14)) % 15;
+            if (was != null && look.Head == was.Head) look.Head = (look.Head + 1) % 5;
+            if (rookie.Archetype == Archetype.HighFlyer && look.Head == 0) look.Head = 4;
+            if (rookie.Archetype == Archetype.Powerhouse && look.Head == 4) look.Head = 0;
+            rookie.Look = look;
+            rookie.LookVariant = rng.Next(6);
+        }
+
+        /// <summary>A new generation picks their look before their first match.</summary>
+        public bool CanChangeLook => _s.Generation > 0 && _s.Player.Matches == 0;
+
+        public void SetLook(LookChoice look)
+        {
+            if (look != null) _s.Player.Look = look.Copy();
+        }
 
         /// <summary>Retire the wrestler (Hall of Fame + legend NPC) and start a new rookie with a LEGACY BONUS.</summary>
         void RetireToMentor(string why)
         {
             var old = _s.Player;
+            if (_ctx != null) _ctx.Retired = true; // the new one starts next week, not on the night of the goodbye
             var rng = CareerRng.For(_s.Seed, _s.Week, CareerRng.StreamFall, 3);
             VacatePlayerTitles("retired");
             var home = PresetWrestlers.Promotion(_s.HomePromotionId);
@@ -470,6 +505,7 @@ namespace Ringside.Career
                 Name = old.Name, NpcId = legend.Id, Archetype = old.Archetype, Generation = _s.Generation, RetiredWeek = _s.Week, Age = old.Age, PeakTier = old.HighestTier,
                 Legacy = old.Legacy, Matches = old.Matches, Wins = old.Wins, Titles = old.TitlesWon, BestStars = old.BestStars,
                 NotableHistory = new List<string>(_s.NotableHistory), Traits = new List<Trait>(old.Traits),
+                HasLook = true, Look = (old.Look ?? new LookChoice()).Copy(), LookVariant = old.LookVariant,
             };
             _s.HallOfFame.Add(hof);
             Log("RETIRE", old.Name + " " + why + ". Hall of Fame: " + old.Wins + "-" + old.Losses + ", " + old.TitlesWon + " titles, legacy " + old.Legacy + ".");
@@ -489,8 +525,7 @@ namespace Ringside.Career
                 rookie.Charisma = Math.Max(rookie.Charisma, (int)pr.Charisma); rookie.Stamina = Math.Max(rookie.Stamina, (int)pr.Stamina);
             }
             rookie.TierPopularity[0] = Math.Min(Balance.LegacyPopularityHeadStartMax, (int)Math.Round(old.Legacy * Balance.LegacyPopularityPerLegacy));
-            rookie.LookVariant = old.LookVariant;
-            rookie.Look = old.Look;
+            DealNewLook(rookie, old, rng);
             rookie.Id = "player" + (_s.Generation + 1);
             rookie.WeekEnteredTier = _s.Week;
             _s.Generation++;

@@ -8,13 +8,13 @@ namespace Ringside.UI
     /// <summary>The player's numbers before a week ran (to animate what changed).</summary>
     public sealed class WeekSnapshot
     {
-        public int Week, Money, Pop, Tier, Legacy;
+        public int Week, Money, Pop, Tier, Legacy, Generation;
         public int[] Stats = new int[5];
 
         public static WeekSnapshot Take(CareerManager c)
         {
             var p = c.Player;
-            var s = new WeekSnapshot { Week = c.Week, Money = p.Money, Pop = p.CurrentPopularity(), Tier = p.Tier, Legacy = p.Legacy };
+            var s = new WeekSnapshot { Week = c.Week, Money = p.Money, Pop = p.CurrentPopularity(), Tier = p.Tier, Legacy = p.Legacy, Generation = c.Save.Generation };
             var stats = (StatType[])Enum.GetValues(typeof(StatType));
             s.Stats = new int[stats.Length];
             for (int i = 0; i < stats.Length; i++) s.Stats[i] = p.Stat(stats[i]);

@@ -53,6 +53,7 @@ namespace Ringside.Career
             public MatchRecord Match;
             public WorldTickOutput World;
             public bool FallResolvedThisWeek;
+            public bool Retired;
         }
 
         // ------------------------------------------------------------------ construction
@@ -431,7 +432,7 @@ namespace Ringside.Career
 
         bool CanWrestleThisWeek(CareerAction a)
         {
-            if (IsInjured) return false;
+            if (IsInjured || _ctx.Retired) return false;
             switch (a.Type)
             {
                 case CareerActionType.Rest:

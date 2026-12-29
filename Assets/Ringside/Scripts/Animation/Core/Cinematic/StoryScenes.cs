@@ -360,12 +360,33 @@ namespace Ringside.Animation.Pixel
                 FrontRow(s, "ringside", "friday", WithBoots, i => i % 2 == 1 ? FanMood.Cheer : FanMood.Sit, c =>
                 { StoryArt.SeatedBack(c, 240, StoryCrowd.RowY, MyCoat, MyHair); StoryArt.Boots(c, 304, StoryCrowd.RowY); });
             },
+            // ---------------------------------------------------------------- the last bell of any career
+            ["story_final_bell"] = (s, k) =>
+            {
+                s.SetName = "BigArena"; s.Fx = CineFx.Flashes | CineFx.Confetti;
+                s.Add(k.Player).At(0f, 240f, F, "idle.down").At(3.6f, 240f, F, PixelCutsceneArt.ActWave).At(5.6f, 240f, F, PixelCutsceneArt.ActKneel);
+            },
+            ["story_boots_left"] = (s, k) =>
+            {
+                s.SetName = "dark:BigArena"; s.Fx = CineFx.Spotlight;
+                var boots = k.Player.Boots;
+                s.Front = (c, t) =>
+                {
+                    c.FillEllipse(240, 250, 58, 12, new Rgba(255, 246, 220, 60), true);
+                    StoryArt.Boots(c, 240, 252, 1, boots);
+                };
+            },
             // ---------------------------------------------------------------- 10 the boots, again
             ["story_last_boots"] = (s, k) =>
             {
-                s.SetName = "BigArena"; s.Fx = CineFx.Flashes;
-                s.Add(k.Player).At(0f, 180f, F, PixelCutsceneArt.ActKneel).At(3.4f, 180f, F, "idle").At(5f, 180f, F, PixelCutsceneArt.ActBow);
-                s.Front = (c, t) => StoryArt.Boots(c, 262, 250);
+                // The building is empty: the pair that was just left there, and Theo's beside it.
+                s.SetName = "dark:BigArena"; s.Fx = CineFx.Spotlight;
+                var worn = k.Player.Boots;
+                s.Front = (c, t) =>
+                {
+                    c.FillEllipse(240, 250, 84, 13, new Rgba(255, 246, 220, 60), true);
+                    StoryArt.Boots(c, 210, 252, 1, worn); StoryArt.Boots(c, 268, 252);
+                };
             },
             ["story_child"] = (s, k) =>
             {

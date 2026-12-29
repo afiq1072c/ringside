@@ -475,6 +475,10 @@ namespace Ringside.Career
         public double BestStars;
         public List<string> NotableHistory = new List<string>();
         public List<Trait> Traits = new List<Trait>();
+        /// <summary>What they looked like on the last night (false in older saves).</summary>
+        public bool HasLook;
+        public LookChoice Look = new LookChoice();
+        public int LookVariant;
     }
 
     [Serializable]

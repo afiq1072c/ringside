@@ -50,6 +50,9 @@ namespace Ringside.UI
         /// <summary>The tag partner or protege of the moment (null: a stock friend).</summary>
         public static string FriendName;
 
+        /// <summary>A retired wrestler these scenes are about, in place of the career's wrestler of today.</summary>
+        public static HallOfFameEntry Veteran;
+
         public static CineCast Cast()
         {
             var cast = new CineCast();
@@ -58,7 +61,8 @@ namespace Ringside.UI
                 var career = CareerSource?.Invoke();
                 if (career == null) return cast;
                 var p = career.Player;
-                cast.Player = PixelSprites.LookFrom(WrestlerLook.Of(p), p.Archetype, p.Name);
+                cast.Player = Veteran != null && Veteran.HasLook ? PixelSprites.LookFrom(WrestlerLook.FromChoice(Veteran.Look, Veteran.LookVariant), Veteran.Archetype, Veteran.Name)
+                    : PixelSprites.LookFrom(WrestlerLook.Of(p), p.Archetype, p.Name);
                 string foe = !string.IsNullOrEmpty(FoeName) ? FoeName : career.Rival?.Name;
                 // The same archetype as in their matches, or the name would be dressed differently here.
                 var arch = !string.IsNullOrEmpty(FoeName) ? FoeArchetype : career.World.Roster.Find(n => n.Name == foe)?.Archetype ?? Archetype.Technician;

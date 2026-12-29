@@ -58,7 +58,7 @@ namespace Ringside.Presentation
 
             var left = UiKit.Column(Align.FlexStart);
             left.style.flexShrink = 0;
-            _nameA = UiKit.Label("A", 26, Color.white, true);
+            _nameA = UiKit.Title("A", 28, Color.white);
             OutlineText(_nameA);
             left.Add(_nameA);
             left.Add(UiKit.Bar(520, 22, UiKit.TeamA, out _momA));
@@ -69,8 +69,8 @@ namespace Ringside.Presentation
             clockBox.style.alignItems = Align.Center;
             UiKit.Border(clockBox, 3, UiKit.Ink);
             _title = UiKit.Label("", 18, UiKit.Gold, true);
-            _clock = UiKit.Label("00:00", 32, Color.white, true);
-            _falls = UiKit.Label("", 24, UiKit.Gold, true);
+            _clock = UiKit.Title("00:00", 32, Color.white);
+            _falls = UiKit.Title("", 24, UiKit.Gold);
             _falls.style.display = DisplayStyle.None;
             clockBox.Add(_title); clockBox.Add(_clock); clockBox.Add(_falls);
             var crowdRow = UiKit.Row(Justify.Center);
@@ -104,14 +104,14 @@ namespace Ringside.Presentation
             _speedBar.Add(_skip);
             mid.Add(_speedBar);
 
-            _mode = UiKit.Label("", 22, UiKit.Gold, true);
+            _mode = UiKit.Title("", 22, UiKit.Gold);
             _mode.style.marginTop = 6;
             mid.Add(_mode);
             top.Add(mid);
 
             var right = UiKit.Column(Align.FlexEnd);
             right.style.flexShrink = 0;
-            _nameB = UiKit.Label("B", 26, Color.white, true);
+            _nameB = UiKit.Title("B", 28, Color.white);
             OutlineText(_nameB);
             right.Add(_nameB);
             var barB = UiKit.Bar(520, 22, UiKit.TeamB, out _momB);
@@ -122,15 +122,13 @@ namespace Ringside.Presentation
             // ---- banner
             _banner = UiKit.Column(Align.Center);
             _banner.style.position = Position.Absolute;
-            _banner.style.left = 0; _banner.style.right = 0; _banner.style.top = 232; // below the clock, falls score and speed bar
-            _bannerText = UiKit.Label("", 84, Color.white, true);
+            _banner.style.left = 0; _banner.style.right = 0; _banner.style.top = 244; // below the clock, falls score, speed bar and mode line
+            _bannerText = UiKit.Title("", 88, Color.white);
             _bannerText.style.unityTextAlign = TextAnchor.MiddleCenter;
-            _bannerText.style.unityTextOutlineColor = UiKit.Ink;
-            _bannerText.style.unityTextOutlineWidth = 4;
-            _bannerSub = UiKit.Label("", 34, UiKit.Gold, true);
+            UiKit.Outline(_bannerText, 2.5f);
+            _bannerSub = UiKit.Title("", 34, UiKit.Gold);
             _bannerSub.style.unityTextAlign = TextAnchor.MiddleCenter;
-            _bannerSub.style.unityTextOutlineColor = UiKit.Ink;
-            _bannerSub.style.unityTextOutlineWidth = 2;
+            UiKit.Outline(_bannerSub);
             _banner.Add(_bannerText); _banner.Add(_bannerSub);
             _banner.style.opacity = 0;
             _root.Add(_banner);
@@ -142,10 +140,8 @@ namespace Ringside.Presentation
             _caption.style.backgroundColor = new Color(0.05f, 0.04f, 0.08f, 0.82f);
             UiKit.Border(_caption, 3, UiKit.Ink);
             _caption.style.paddingLeft = 12; _caption.style.paddingRight = 12; _caption.style.paddingTop = 2; _caption.style.paddingBottom = 4;
-            _captionText = UiKit.Label("", Balance.MoveCaptionFontSize, Color.white, true);
+            _captionText = UiKit.Title("", Balance.MoveCaptionFontSize, Color.white);
             _captionText.style.unityTextAlign = TextAnchor.MiddleCenter;
-            _captionText.style.unityTextOutlineColor = UiKit.Ink;
-            _captionText.style.unityTextOutlineWidth = 2;
             _captionSub = UiKit.Label("", 18, UiKit.Muted, true);
             _captionSub.style.unityTextAlign = TextAnchor.MiddleCenter;
             _caption.Add(_captionText); _caption.Add(_captionSub);
@@ -187,7 +183,7 @@ namespace Ringside.Presentation
             _card.Add(_cardAccent);
             var cardText = UiKit.Column(Align.FlexStart);
             cardText.style.paddingLeft = 14; cardText.style.paddingRight = 22; cardText.style.paddingTop = 8; cardText.style.paddingBottom = 10;
-            _cardName = UiKit.Label("", 40, Color.white, true);
+            _cardName = UiKit.Title("", 40, Color.white);
             _cardLine2 = UiKit.Label("", 22, UiKit.Gold, true);
             _cardLine3 = UiKit.Label("", 20, UiKit.Muted, false);
             cardText.Add(_cardName); cardText.Add(_cardLine2); cardText.Add(_cardLine3);
@@ -204,8 +200,7 @@ namespace Ringside.Presentation
             l.style.whiteSpace = WhiteSpace.NoWrap;
             l.style.overflow = Overflow.Hidden;
             l.style.textOverflow = TextOverflow.Ellipsis;
-            l.style.unityTextOutlineColor = UiKit.Ink;
-            l.style.unityTextOutlineWidth = 2;
+            UiKit.Outline(l);
         }
 
         /// <summary>Entrance name card (lower-third): name, archetype/hometown, record/popularity.</summary>
@@ -328,7 +323,7 @@ namespace Ringside.Presentation
             if (string.IsNullOrEmpty(text)) return;
             Tween.Kill(_caption);
             _captionText.text = text;
-            _captionText.style.fontSize = heavy ? Balance.MoveCaptionFontSizeHeavy : Balance.MoveCaptionFontSize;
+            _captionText.style.fontSize = Ringside.UI.UiKit.DisplaySize(heavy ? Balance.MoveCaptionFontSizeHeavy : Balance.MoveCaptionFontSize);
             _captionText.style.color = Color.white;
             _caption.style.borderBottomColor = accent;
             _caption.style.borderTopColor = accent;

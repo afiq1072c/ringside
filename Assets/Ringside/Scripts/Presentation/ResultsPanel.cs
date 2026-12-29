@@ -38,8 +38,8 @@ namespace Ringside.Presentation
             if (r.FinishType == FinishType.CountOut) how = $"{winnerName} won by count-out. {loser} was still on the floor at ten";
             if (r.FinishType == FinishType.Disqualification) how = $"{winnerName} won by disqualification. {loser} used a chair";
 
-            panel.Add(UiKit.Label("WINNER", 26, UiKit.Muted, true));
-            var w = UiKit.Label(winnerName.ToUpperInvariant(), 64, r.WinningTeam == 0 ? UiKit.TeamA : UiKit.TeamB, true);
+            panel.Add(UiKit.Title("WINNER", 26, UiKit.Muted));
+            var w = UiKit.Title(winnerName.ToUpperInvariant(), 64, r.WinningTeam == 0 ? UiKit.TeamA : UiKit.TeamB);
             w.style.unityTextAlign = TextAnchor.MiddleCenter;
             panel.Add(w);
             var hl = UiKit.Label(how + "  (" + MatchPacing.FormatClock(MatchPacing.ClockSeconds(r.Ticks)) + ")", 26, Color.white);
@@ -61,7 +61,7 @@ namespace Ringside.Presentation
             var stars = UiKit.Stars(q.DisplayStars, 54);
             stars.style.marginTop = 22; stars.style.marginBottom = 8;
             panel.Add(stars);
-            panel.Add(UiKit.Label($"{q.DisplayStars:0.0} STARS", 34, UiKit.Gold, true));
+            panel.Add(UiKit.Title($"{q.DisplayStars:0.0} STARS", 34, UiKit.Gold));
 
             var why = UiKit.Label(QualitySentence.For(q), 24, Color.white);
             why.style.marginTop = 14; why.style.maxWidth = 820;
@@ -104,11 +104,11 @@ namespace Ringside.Presentation
             var box = UiKit.Box(UiKit.PanelBg, 20, 30);
             box.style.alignItems = Align.Center;
             UiKit.Border(box, 5, UiKit.Ink);
-            box.Add(UiKit.Label(title, 30, UiKit.Muted, true));
+            box.Add(UiKit.Title(title, 30, UiKit.Muted));
             var s = UiKit.Stars(stars, 64);
             s.style.marginTop = 18; s.style.marginBottom = 12;
             box.Add(s);
-            box.Add(UiKit.Label($"{stars:0.0} STARS", 44, UiKit.Gold, true));
+            box.Add(UiKit.Title($"{stars:0.0} STARS", 44, UiKit.Gold));
             overlay.Add(box);
             UiKit.Pop(box, 0.35f);
             return overlay;
