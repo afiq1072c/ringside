@@ -217,7 +217,8 @@ namespace Ringside.Presentation
                 move.text = shot == null ? "SIGNATURE MOVES" : shot.MoveName.ToUpperInvariant();
                 // The move's name comes first; the wrestler's gets what is left of the bar.
                 name.text = shot == null ? "" : shot.Wrestler;
-                float room = Mathf.Max(0f, L.ScreenW - 40 - move.text.Length * 36 * 0.42f);
+                float said = move.panel == null ? 0f : Wide(move);
+                float room = Mathf.Max(0f, L.ScreenW - 40 - (said > 0f ? said : move.text.Length * 36 * 0.42f));
                 name.style.width = room;
                 name.style.left = L.ScreenX + L.ScreenW - 12 - room;
             }
@@ -423,7 +424,21 @@ namespace Ringside.Presentation
             return l;
         }
 
-        /// <summary>Body text in a box, on one line, cut with "..." if it is too long.</summary>
+        /// <summary>How wide a label's text is on one line, at the size it has now.</summary>
+        static float Wide(Label l) => l.MeasureTextSize(l.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x;
+
+        /// <summary>Makes the letters smaller, down to <see cref="SmallestLine"/>, until the line fits its box.</summary>
+        static void Fit(Label l, int size)
+        {
+            float room = l.resolvedStyle.width, now = l.resolvedStyle.fontSize;
+            if (l.panel == null || float.IsNaN(room) || room < 1f || now < 1f || string.IsNullOrEmpty(l.text)) return;
+            float need = Wide(l) * size / now + 2f;
+            l.style.fontSize = need <= room ? size : Mathf.Max(Mathf.Min(size, SmallestLine), Mathf.FloorToInt(size * room / need));
+        }
+
+        const int SmallestLine = 14;
+
+        /// <summary>Body text in a box, on one line: smaller letters if it is long, cut with "..." only if even that is too long.</summary>
         static Label Line(string text, float x, float y, float w, float h, int size, Color color, TextAnchor anchor, float outline = 0f)
         {
             var l = Kit.Text(text, size, color);
@@ -436,6 +451,11 @@ namespace Ringside.Presentation
             l.style.overflow = outline > 0f ? Overflow.Visible : Overflow.Hidden;
             l.style.textOverflow = outline > 0f ? TextOverflow.Clip : TextOverflow.Ellipsis;
             l.pickingMode = PickingMode.Ignore;
+            if (outline <= 0f)
+            {
+                l.RegisterCallback<GeometryChangedEvent>(_ => Fit(l, size));
+                l.RegisterCallback<ChangeEvent<string>>(_ => Fit(l, size));
+            }
             if (outline > 0f) { l.style.unityTextOutlineColor = Kit.Ink; l.style.unityTextOutlineWidth = outline; }
             return l;
         }
