@@ -680,6 +680,7 @@ namespace Ringside.Career
         public int LastSpotShowWeek = -1000;
         public int LastPromoWeek = -1000;
         public int LastOldRivalWeek = -1000;
+        public int LastTurnoverWeek = -1000, Turnovers;
         public FeudState Feud = new FeudState();
         /// <summary>The last week spent training (-1: never), for the reward for a picked booking.</summary>
         public int LastTrainedWeek = -1;
