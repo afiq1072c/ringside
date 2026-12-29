@@ -49,6 +49,15 @@ namespace Ringside.Tests
         }
 
         [Test]
+        public void SidewaysKeepsToTheRow()
+        {
+            // The pause menu: the speeds above, then "-" and "+" on either side of a long volume bar.
+            var pause = new[] { new NavBox(100, 0, 60, 30), new NavBox(240, 0, 60, 30), new NavBox(180, 50, 40, 30), new NavBox(480, 50, 40, 30) };
+            Assert.AreEqual(3, SpatialNav.Pick(pause, 2, 1, 0));
+            Assert.AreEqual(2, SpatialNav.Pick(pause, 3, -1, 0));
+        }
+
+        [Test]
         public void StaysPutWithNowhereToGo()
         {
             Assert.AreEqual(0, SpatialNav.Pick(new[] { new NavBox(0, 0, 10, 10) }, 0, 1, 0));
