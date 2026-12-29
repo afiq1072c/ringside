@@ -282,7 +282,8 @@ namespace Ringside.Presentation
             title.style.letterSpacing = 3f;
             stage.Add(title);
             stage.Add(Line(L.Place(cfg), 460, 82, 1000, 30, 23, Kit.Paper, TextAnchor.MiddleCenter, 2f));
-            string moment = cfg.CareerMomentFlag && !string.IsNullOrEmpty(cfg.CareerMomentLabel) ? cfg.CareerMomentLabel.TrimEnd('.') + "." : "";
+            string moment = cfg.CareerMomentFlag && !string.IsNullOrEmpty(cfg.CareerMomentLabel) && !head.Contains(cfg.CareerMomentLabel.ToUpperInvariant()) ? // not the headline again
+                cfg.CareerMomentLabel.TrimEnd('.') + "." : "";
             string note = (moment + " " + L.Rules(cfg.Stipulation)).Trim();
             if (note.Length > 0) stage.Add(Line(note, 460, 110, 1000, 28, 21, Kit.Yellow, TextAnchor.MiddleCenter, 2f));
         }

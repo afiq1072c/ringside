@@ -499,6 +499,8 @@ namespace Ringside.Walk
         /// <summary>"a title match against Grant Sterling".</summary>
         static string Bout(WeekCard card)
         {
+            if (card.IsFinal)
+                return "the last match of your career" + (card.IsTitle ? ", for the title" : "") + (string.IsNullOrEmpty(card.OpponentName) ? "" : ", against " + Clean(card.OpponentName));
             string what = card.IsDefence ? "a title defence" : card.IsTitle ? "a title match" : card.IsTournament ? "a tournament match" : card.IsGrudge ? "a grudge match"
                 : card.IsTag ? "a tag match" : card.IsBigShow ? "a match on the big show" : "a match";
             if (string.IsNullOrEmpty(card.OpponentName)) return what + " nobody will tell you more about";
@@ -509,7 +511,7 @@ namespace Ringside.Walk
         static string AndPartner(bool tag, string names) => tag && !names.Contains(" & ") ? " and partner" : "";
 
         /// <summary>"title match against Grant Sterling", to follow "your".</summary>
-        static string OwnBout(WeekCard card) => string.IsNullOrEmpty(card.OpponentName) ? "match" : Bout(card).Substring(2);
+        static string OwnBout(WeekCard card) => card.IsFinal ? "last match ever" : string.IsNullOrEmpty(card.OpponentName) ? "match" : Bout(card).Substring(2);
 
         /// <summary>A week of work is not a week without a match, and nobody could know that from "uses the week".</summary>
         static string ThenTheMatch(CareerManager c)
@@ -908,10 +910,10 @@ namespace Ringside.Walk
             bool staff = personId == Promoter || personId == Stagehand;
             string[] pool;
             if (staff)
-                pool = pm.IsShowdown || pm.IsFinalMatch ? CrowdHugeLines : pm.IsTitleMatch ? CrowdTitleLines
+                pool = pm.IsFinalMatch ? CrowdLastLines : pm.IsShowdown ? CrowdHugeLines : pm.IsTitleMatch ? CrowdTitleLines
                     : pm.IsBigShow || pm.IsTournament || pm.IsDreamMatch ? CrowdBigLines : CrowdLines;
             else
-                pool = pm.IsShowdown ? TonightShowdownLines : pm.IsTitleMatch ? (pm.PlayerIsChampion ? TonightDefenceLines : TonightTitleLines)
+                pool = pm.IsFinalMatch ? TonightLastLines : pm.IsShowdown ? TonightShowdownLines : pm.IsTitleMatch ? (pm.PlayerIsChampion ? TonightDefenceLines : TonightTitleLines)
                     : pm.IsGrudge ? TonightGrudgeLines : pm.IsTag ? TonightTagLines
                     : t != null && t.Meetings > 0 ? (t.PlayerWins >= t.PlayerLosses ? TonightAheadLines : TonightBehindLines) : TonightLines;
             string text = Line(c, pm.Week, personId, 8, pool)

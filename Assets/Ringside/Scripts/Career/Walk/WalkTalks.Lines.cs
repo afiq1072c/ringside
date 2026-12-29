@@ -355,6 +355,22 @@ namespace Ringside.Walk
             "Loudest I've heard it this year. My teeth are buzzing.",
         };
 
+        static readonly string[] TonightLastLines =
+        {
+            "The last one, {me}. I'll be right here when you come back.",
+            "{opp}, one more time, and then you're done. Take the long way to the ring.",
+            "The whole locker room is watching this one, {me}. Nobody went home.",
+            "I had a speech ready. Forget it. Go and enjoy {opp}.",
+        };
+
+        static readonly string[] CrowdLastLines =
+        {
+            "Your last time through this curtain. I'll hold it open as long as you like.",
+            "They know it's the last one. Listen to them.",
+            "Nobody in {arena} is sitting down. They came to say goodbye.",
+            "After tonight there's no next week, {me}. Take your time.",
+        };
+
         static readonly string[] CrowdHugeLines =
         {
             "Listen. Hear that? They've been saying two names all night.",

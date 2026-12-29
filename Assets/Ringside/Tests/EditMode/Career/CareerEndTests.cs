@@ -2,6 +2,7 @@ using System.Linq;
 using NUnit.Framework;
 using Ringside.Career;
 using Ringside.Sim;
+using Ringside.Walk;
 
 namespace Ringside.Tests.Career
 {
@@ -10,7 +11,7 @@ namespace Ringside.Tests.Career
         [Test]
         public void TheFinalMatchIsBig_AndTheNextRookieLooksNew()
         {
-            int finals = 0, rivals = 0, rookies = 0;
+            int finals = 0, told = 0, rivals = 0, rookies = 0;
             for (int seed = 1; seed <= 10; seed++)
             {
                 var o = CareerTestUtil.Options(seed);
@@ -24,11 +25,22 @@ namespace Ringside.Tests.Career
                     if (w > 150 && start != null && cm.PendingFall == null) { cm.Perform(start); if (cm.PendingMatch != null) cm.SimulatePendingMatch(); continue; }
                     var look = cm.Player.Look;
                     int generation = cm.Save.Generation;
+                    bool last = cm.Save.FinalRun.Active && cm.PendingFall == null && cm.Offers.Count == 0 && cm.Events.Count == 0 && cm.CardThisWeek() is { IsFinal: true };
+                    if (last)
+                    {
+                        string said = WalkTalks.People(cm, WalkPlace.Office).Where(p => p.Id == "promoter")
+                            .Select(p => WalkTalks.For(cm, new WalkSpot { Kind = p.Kind, PersonId = p.Id, X = p.X }).Text).First();
+                        Assert.That(said, Does.Contain("the last match of your career"));
+                        Assert.That(said, Does.Not.Contain("grudge"));
+                        told++;
+                    }
                     cm.QuickWeek();
                     var pm = cm.PendingMatch;
                     if (pm != null && pm.IsFinalMatch)
                     {
                         finals++;
+                        foreach (var p in WalkTalks.ShowNightPeople(cm, pm))
+                            Assert.That(WalkTalks.ShowNight(cm, pm, p.Id).Text, Does.Not.Contain("{").And.Not.Contain("grudge"));
                         Assert.That(pm.Config.Showdown, Is.True);
                         Assert.That(pm.Config.Stakes, Is.EqualTo(Stakes.Grudge).Or.EqualTo(Stakes.Title));
                         if (pm.OpponentId == cm.Save.Rival.NpcId || cm.Save.Rivalries.Any(r => r.OpponentId == pm.OpponentId)) rivals++;
@@ -47,6 +59,7 @@ namespace Ringside.Tests.Career
                 }
             }
             Assert.That(finals, Is.GreaterThan(5));
+            Assert.That(told, Is.GreaterThan(0), "told " + told);
             Assert.That(rivals, Is.GreaterThanOrEqualTo(finals - 1));
             Assert.That(rookies, Is.GreaterThan(5));
         }

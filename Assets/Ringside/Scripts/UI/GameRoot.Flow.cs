@@ -148,7 +148,7 @@ namespace Ringside.UI
             string rivalryLine = RivalryLine(pm);
             try
             {
-                TaleOfTheTapeScreen.Show(pm.Config, pm.AvgPopularity, rivalryLine, () => { Curtain.Dip(transform); BeforeBell(pm, looks, kind); }, looks, pm.IsDreamMatch ? "DREAM MATCH" : null);
+                TaleOfTheTapeScreen.Show(pm.Config, pm.AvgPopularity, rivalryLine, () => { Curtain.Dip(transform); BeforeBell(pm, looks, kind); }, looks, pm.IsFinalMatch ? "THE FINAL MATCH" : pm.IsDreamMatch ? "DREAM MATCH" : null);
             }
             catch (Exception e)
             {
@@ -193,7 +193,8 @@ namespace Ringside.UI
             if (r == null || r.Meetings == 0) return pm.IsTutorialMatch ? "First match. Nobody knows your name yet." :
                 Balance.ContenderWinEarnsShot && pm.Label == Balance.LabelContender ? "First meeting · WIN AND THE TITLE SHOT IS YOURS" : "First meeting.";
             string s = "Rivalry " + r.Meter + "/100 · head-to-head " + UiFormat.Record(r.PlayerWins, r.PlayerLosses);
-            if (pm.IsGrudge) s += " · GRUDGE MATCH";
+            if (pm.IsFinalMatch) s += " · THE LAST ONE";
+            else if (pm.IsGrudge) s += " · GRUDGE MATCH";
             if (Balance.ContenderWinEarnsShot && pm.Label == Balance.LabelContender) s += " · WIN AND THE TITLE SHOT IS YOURS";
             return s;
         }
