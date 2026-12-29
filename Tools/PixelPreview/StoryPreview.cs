@@ -45,7 +45,7 @@ namespace PixelPreview
                 int mx = -Ringside.Balance.PixelArenaMarginX, my = -Ringside.Balance.PixelArenaMarginY;
                 PixelArenaPainter.PaintRopes(L, null);
                 c.Draw(L.Background, mx, my); c.Draw(L.Crowd[0], mx, my);
-                var corner = new StoryCorner { Kites = new[] { 0, 3, 7, 10 }[tier], Boots = tier != 2, Retired = tier == 3 }; var kites = StoryRingside.Kites(corner, tier, L.Width, L.Height); if (kites != null) c.Draw(kites, mx, my);
+                var corner = new StoryCorner { Kites = new[] { 0, 3, 7, 10 }[tier], Boots = tier != 2, Retired = tier == 3, Empty = tier == 0 || tier == 2 }; var kites = StoryRingside.Kites(corner, tier, L.Width, L.Height); if (kites != null) c.Draw(kites, mx, my);
                 c.Draw(StoryRingside.Seat(corner, tier, L.Width, L.Height), mx, my); c.Draw(L.RingBack, mx, my); c.Draw(L.RopesBack, PixelRopes.OriginX, PixelRopes.OriginY); c.Draw(L.RopesFront, PixelRopes.OriginX, PixelRopes.OriginY); c.Draw(L.RingFront, mx, my);
                 c.Draw(L.Lights, mx, my); if (L.Barricade != null) c.Draw(L.Barricade, mx, my);
                 sheet.Draw(c, tier % 2 * 484, tier / 2 * 274);
@@ -80,7 +80,16 @@ namespace PixelPreview
             }
         }
 
-        static CineScene[] ScenesOf(StorySequence q) => q.Shots.Select(s => StoryScenes.Build(s.Scene, new CineCast())).ToArray();
+        /// <summary>Three who have retired, for the scenes that show them.</summary>
+        static CineCast SampleCast()
+        {
+            var k = new CineCast();
+            k.Retired.Insert(0, new PixelLook { Trunks = Rgba.Hex(0xD8503C), Boots = Rgba.Hex(0xF0F0F0), Head = PixelHead.LongHair, Hair = Rgba.Hex(0xE8C060) });
+            k.Retired.Insert(0, new PixelLook { Trunks = Rgba.Hex(0x4A58C8), Boots = Rgba.Hex(0x4A58C8), Head = PixelHead.Bald, Skin = Rgba.Hex(0x8A5A3C) });
+            return k;
+        }
+
+        static CineScene[] ScenesOf(StorySequence q) => q.Shots.Select(s => StoryScenes.Build(s.Scene, SampleCast())).ToArray();
 
         /// <summary>Every shot of a chapter ("all" = every chapter) at its start, middle and end.</summary>
         public static void Shots(string outDir, string which)
@@ -122,11 +131,12 @@ namespace PixelPreview
                 }
         }
 
-        /// <summary>Every short scene, two moments of each: dotnet run -- outDir storybeats [id].</summary>
+        /// <summary>Every short scene, two moments of each: dotnet run -- outDir storybeats [id|heirs|all].</summary>
         public static void Beats(string outDir, string which)
         {
             MovesPreview.UseMotionAssets();
-            var ids = StoryScript.Beats.Select(b => b.Id).Distinct().Where(b => which == "all" || b == which).ToList();
+            // "heirs": the later careers' own scenes
+            var ids = (which == "heirs" ? StoryScript.Heirs : which == "all" ? StoryScript.Beats : StoryScript.Beats.Concat(StoryScript.Heirs)).Select(b => b.Id).Distinct().Where(b => which == "all" || which == "heirs" || b == which).ToList();
             const int W = 480, H = 270, Per = 8; var rgb = new byte[W * H * 3];
             for (int part = 0; part * Per < ids.Count; part++)
             {
@@ -134,7 +144,7 @@ namespace PixelPreview
                 var sheet = new PixelCanvas(W * 4 + 12, 210 * ((some.Count + 1) / 2)); sheet.Clear(Rgba.White);
                 for (int i = 0; i < some.Count; i++)
                 {
-                    var q = StoryScript.BuildBeat(StoryScript.Beat(some[i]), "Jon Raze", "Benny Marsh"); var sc = ScenesOf(q);
+                    var q = StoryScript.BuildBeat(Sample(some[i]), "Jon Raze", "Benny Marsh"); var sc = ScenesOf(q);
                     for (int k = 0; k < 2; k++)
                     {
                         Frame(q, sc, k == 0 ? 2.2f : q.Seconds - 1f, W, H, rgb);
@@ -142,9 +152,12 @@ namespace PixelPreview
                     }
                     Console.WriteLine(some[i] + " " + q.Seconds.ToString("0.0", CultureInfo.InvariantCulture) + " s");
                 }
-                Png.Save(sheet, Path.Combine(outDir, "beats_" + (which == "all" ? part.ToString() : which) + ".png"));
+                Png.Save(sheet, Path.Combine(outDir, "beats_" + (which == "all" ? part.ToString() : which == "heirs" ? which + part : which) + ".png"));
             }
         }
+
+        /// <summary>A scene by its id (null: there is none); a later career's with somebody's name in it.</summary>
+        static StoryBeat Sample(string id) { var b = StoryScript.Beat(id); return b != null && b.Heir ? StoryScript.HeirFor(id, "Alma Stone", 3, true) : b; }
 
         static string Ts(float s) => TimeSpan.FromSeconds(Math.Max(0, s)).ToString(@"h\:mm\:ss\.ff", CultureInfo.InvariantCulture);
 
@@ -153,7 +166,7 @@ namespace PixelPreview
         {
             MovesPreview.UseMotionAssets();
             // A short scene by its id (with its first answer, or the second when "lost"), else a chapter.
-            var beat = StoryScript.Beat(which);
+            var beat = Sample(which);
             var q = beat != null ? StoryScript.BuildBeat(beat, "Jon Raze", "Benny Marsh") : which == "Epilogue" ? StoryScript.Epilogue("Jon Raze") : which == "FinalBell" ? StoryScript.FinalBell("Jon Raze", won) : StoryScript.Build(Enum.Parse<StoryChapter>(which), "Jon Raze", won);
             if (beat != null && beat.Answers.Length > 0) StoryScript.Reply(q, beat.Answers[won ? 0 : 1], "Jon Raze", "Benny Marsh");
             if (which == "FinalBell") StoryScript.FinalReply(q, won ? 0 : 1, "Jon Raze");

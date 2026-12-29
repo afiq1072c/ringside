@@ -26,7 +26,8 @@ namespace Ringside.Animation.Pixel
             int x = ChairX, y = ChairY; bool yard = tier <= 0;
             if (yard) { y = 121; Person(c, x + 26, y - 3, Rgba.Hex(0x6A8C4A), Rgba.Hex(0x5A3E28), true, 0.9f); }
             else { Person(c, x - 13, y, Rgba.Hex(0x4A5C7C), Rgba.Hex(0x2C2420), false, 0.72f); Person(c, x + 14, y, Rgba.Hex(0x6A5A44), Rgba.Hex(0x5A3E28), false, 0.72f); }
-            Person(c, x, y, s.Retired ? Red : Rgba.Hex(0x5A606E), s.Retired ? Rgba.Hex(0x4A3626) : Rgba.Hex(0xB4B0AC), yard, 1f);
+            if (s.Empty) Seat(c, x, y, yard);
+            else Person(c, x, y, s.Retired ? Red : Rgba.Hex(0x5A606E), s.Retired ? Rgba.Hex(0x4A3626) : Rgba.Hex(0xB4B0AC), yard, 1f);
             if (!s.Boots) return c;
             int bx = x + (yard ? 10 : -4), by = yard ? y : y + 8;
             if (!yard) { R(c, bx + 1, y - 1, 6, 1, Rgba.White); R(c, bx + 1, y - 1, 1, 3, Rgba.White); R(c, bx + 6, y - 1, 1, 3, Rgba.White); }
@@ -37,6 +38,15 @@ namespace Ringside.Animation.Pixel
                 R(c, q, by - 7, 3, 6, col); R(c, q, by - 2, 4, 2, col); R(c, q + 1, by - 6, 1, 1, Rgba.White); R(c, q + 1, by - 4, 1, 1, Rgba.White);
             }
             return c;
+        }
+
+        /// <summary>The chair with nobody in it, and a light on it: behind the rail only its back shows.</summary>
+        static void Seat(PixelCanvas c, int x, int y, bool garden)
+        {
+            var plastic = Rgba.Hex(garden ? 0xE8E6EC : 0x4A5C8A);
+            if (garden) { c.FillEllipse(x + Mx + 0.5f, y + My, 9, 2.5f, new Rgba(0, 0, 0, 70), true); R(c, x - 6, y - 6, 2, 6, plastic.Shade(0.8f)); R(c, x + 5, y - 6, 2, 6, plastic.Shade(0.8f)); }
+            else y += 4;
+            R(c, x - 7, y - 16, 15, garden ? 11 : 12, Ink); R(c, x - 6, y - 15, 13, garden ? 9 : 11, plastic); R(c, x - 6, y - 15, 13, 2, plastic.Lighten(0.3f)); R(c, x - 5, y - 8, 11, 1, plastic.Shade(0.6f));
         }
 
         /// <summary>Somebody seated and facing us, the face in shadow. Behind a rail only the top half shows.</summary>

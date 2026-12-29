@@ -9,6 +9,9 @@ namespace Ringside.Animation.Pixel
         public PixelLook Player = new PixelLook();
         public PixelLook Rival = new PixelLook { Trunks = Rgba.Hex(0x6A3CC8), Boots = Rgba.Hex(0x1C1420), Head = PixelHead.LongHair };
         public PixelLook Other = new PixelLook { Trunks = Rgba.Hex(0x2D7FD0), Boots = Rgba.Hex(0xF4F1EA), Head = PixelHead.Bald };
+        /// <summary>Everybody who has retired in this save, in order; the last one is in the ringside chair now.</summary>
+        public List<PixelLook> Retired = new List<PixelLook> { new PixelLook { Trunks = Rgba.Hex(0x2E8C6A), Boots = Rgba.Hex(0xE0A030), Hair = Rgba.Hex(0x6A3A1E) } };
+        public PixelLook Star => Retired[Retired.Count - 1];
     }
 
     /// <summary>

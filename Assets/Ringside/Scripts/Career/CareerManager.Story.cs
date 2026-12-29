@@ -6,7 +6,7 @@ namespace Ringside.Career
     /// When each chapter of the story (Story/StoryScript) comes. The story follows the career: it needs the career to
     /// move, never to be won. One chapter in a week at most, in order, with room to breathe between them; the nights
     /// that cannot wait (the first fall, the Showdown) first catch up on whatever has not been told. It belongs to the
-    /// first wrestler of a save: later generations have their own rivals, and the story behind them.
+    /// first wrestler of a save: later generations have their own (CareerManager.Heirs.cs), and this one behind them.
     /// </summary>
     public sealed partial class CareerManager
     {
@@ -30,6 +30,7 @@ namespace Ringside.Career
         static void BringUpToStory(CareerSave s)
         {
             if (s.Story == null) s.Story = new StoryState();
+            if (s.Generation > 0 && s.Story.StageWeek < 0) { s.Story.StageWeek = s.Week; s.Story.Bond = Balance.StoryBondStart; } // a later career from before those had a story
             if (s.Generation > 0 && s.Rival.ManagerName == PresetWrestlers.RivalManagerName) s.Rival.ManagerName = PresetWrestlers.LaterManagerName;
             if (s.Story.Version >= 1) return;
             s.Story.Version = 1;
@@ -106,19 +107,25 @@ namespace Ringside.Career
         public StoryNote? StoryNoteNow(out bool isNew)
         {
             isNew = false;
+            if (HeirRunning) return HeirNoteNow(out isNew);
             var last = StoryLast();
             if (!StoryRunning || last == null || IsOnExcursion || IsYoungLion) return null;
             if (_s.FinalRun.Active && last == StoryChapter.Ringside) { isNew = true; return StoryNotes.Farewell(_s.FinalRun.WeeksRemaining, _s.Player.Name); }
-            int since = _s.Week - _s.Story.LastWeek - Balance.StoryNoteFirstWeek;
-            if (since < 0) return null;
-            var notes = StoryNotes.After(last.Value, _s.Player.Name);
-            if (notes.Count == 0) return null;
-            int every = last.Value == StoryChapter.PhoneCall ? Balance.StoryNoteEveryCountdown : Balance.StoryNoteEveryWeeks, i = since / every;
+            return NoteAt(_s.Week - _s.Story.LastWeek - Balance.StoryNoteFirstWeek, last.Value == StoryChapter.PhoneCall ? Balance.StoryNoteEveryCountdown : Balance.StoryNoteEveryWeeks,
+                StoryNotes.After(last.Value, _s.Player.Name), () => StoryNotes.Waiting(last.Value, _s.Player.Name), out isNew);
+        }
+
+        /// <summary>The note a stretch has reached this many weeks after its first: its own in order, then the ones for a long wait.</summary>
+        static StoryNote? NoteAt(int since, int every, List<StoryNote> notes, System.Func<List<StoryNote>> waiting, out bool isNew)
+        {
+            isNew = false;
+            if (since < 0 || notes.Count == 0) return null;
+            int i = since / every;
             if (i < notes.Count) { isNew = since % every == 0; return notes[i]; }
             // A chapter can wait a long time for the next company: small things, further apart, until it moves on.
             int late = since - notes.Count * every;
             isNew = late % Balance.StoryNoteEveryLate == 0;
-            var wait = StoryNotes.Waiting(last.Value, _s.Player.Name);
+            var wait = waiting();
             return wait[late / Balance.StoryNoteEveryLate % wait.Count];
         }
 
@@ -132,7 +139,7 @@ namespace Ringside.Career
             return new StoryCorner
             {
                 Boots = last.Value != StoryChapter.EmptyChair,
-                Retired = _s.Generation > 0,
+                Retired = _s.Generation > 0, Empty = HeirStarAway,
                 Kites = told <= 0 ? 0 : last.Value == StoryChapter.EmptyChair ? 1 : System.Math.Min(10, told * told / 4 + 1),
             };
         }
@@ -142,6 +149,7 @@ namespace Ringside.Career
         {
             if (StoryCornerFor(pm) == null || pm.IsTutorialMatch) return new List<string>();
             if (pm.IsShowdown && StoryRunning) return StoryNotes.BoothLastNight(_s.Player.Name);
+            if (HeirRunning) return HeirNotes.Booth(HeirLine, HeirStarAway ? HeirStage.Away : HeirStageNow == HeirStage.Away ? HeirStage.Back : HeirStageNow, _s.Player.Name, HeirStar.Name);
             var lines = StoryNotes.BoothAfter(StoryLast().Value, _s.Player.Name);
             if (pm.OpponentId == _s.Rival.NpcId) lines.RemoveAll(l => l.Contains(_s.Rival.Name)); // he can't watch from the tunnel and be in the ring
             return lines;
@@ -151,7 +159,7 @@ namespace Ringside.Career
         public string StoryGoalNow()
         {
             var next = StoryNext();
-            if (next == null) return null;
+            if (next == null) return HeirRunning ? HeirGoalNow() : null;
             int tier = _s.Player.Tier;
             var c = next.Value;
             if (c == StoryChapter.GoodSuit && IsYoungLion) return "Get out of the dojo first. Somebody is watching.";

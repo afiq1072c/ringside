@@ -61,8 +61,9 @@ namespace Ringside.UI
                 var career = CareerSource?.Invoke();
                 if (career == null) return cast;
                 var p = career.Player;
-                cast.Player = Veteran != null && Veteran.HasLook ? PixelSprites.LookFrom(WrestlerLook.FromChoice(Veteran.Look, Veteran.LookVariant), Veteran.Archetype, Veteran.Name)
+                cast.Player = Veteran != null && Veteran.HasLook ? LookOf(Veteran)
                     : PixelSprites.LookFrom(WrestlerLook.Of(p), p.Archetype, p.Name);
+                if (career.Save.HallOfFame.Count > 0) cast.Retired = career.Save.HallOfFame.ConvertAll(LookOf);
                 string foe = !string.IsNullOrEmpty(FoeName) ? FoeName : career.Rival?.Name;
                 // The same archetype as in their matches, or the name would be dressed differently here.
                 var arch = !string.IsNullOrEmpty(FoeName) ? FoeArchetype : career.World.Roster.Find(n => n.Name == foe)?.Archetype ?? Archetype.Technician;
@@ -73,6 +74,9 @@ namespace Ringside.UI
             catch (Exception e) { Debug.LogException(e); }
             return cast;
         }
+
+        static PixelLook LookOf(HallOfFameEntry h) =>
+            PixelSprites.LookFrom(h.HasLook ? WrestlerLook.FromChoice(h.Look, h.LookVariant) : WrestlerLook.FromName(h.Name, h.Archetype), h.Archetype, h.Name);
 
         // ------------------------------------------------------------------ which still for which moment
 

@@ -18,7 +18,7 @@ namespace Ringside.Tests.Career
             yield return StoryScript.Epilogue("Alexandria Montgomery", true);
             yield return StoryScript.Farewell("Alexandria Montgomery");
             for (int i = 0; i < 2; i++) { var q = StoryScript.FinalBell("Alexandria Montgomery", i == 0); StoryScript.FinalReply(q, i, "Alexandria Montgomery"); yield return q; }
-            foreach (var b in StoryScript.Beats)
+            foreach (var b in StoryScript.Beats.Concat(StoryScript.Heirs.Select(h => StoryScript.HeirFor(h.Id, "Maximilian Featherstone", 3, h.Id.Length % 2 == 0))))
                 for (int i = Math.Min(0, b.Answers.Length - 1); i < b.Answers.Length; i++)
                 {
                     var q = StoryScript.BuildBeat(b, "Alexandria Montgomery", "Bartholomew Higgins");
@@ -297,6 +297,115 @@ namespace Ringside.Tests.Career
                 var line = Said(); Assert.AreEqual(1, line.Count); Assert.AreNotEqual(before, line[0], "not the same twice running");
                 before = line[0]; cm.QuickWeek();
             }
+        }
+
+        /// <summary>The career that follows a retirement, with whoever is in the chair by then.</summary>
+        static CareerManager Later(int seed, int generation, Func<int, bool> wins = null)
+        {
+            var o = CareerTestUtil.Options(seed); int n = 0;
+            if (wins != null) { o.InteractiveMatches = true; o.SimOverride = cfg => CareerTestUtil.Result(cfg, wins(++n)); }
+            var cm = CareerManager.NewCareer(o);
+            foreach (var c in StoryScript.Order) cm.MarkStory(c);
+            for (int g = 0; g < generation; g++) Retire(cm);
+            return cm;
+        }
+
+        static void Retire(CareerManager cm)
+        {
+            int g = cm.Save.Generation; cm.Save.Player.Legacy = 40;
+            cm.Save.FinalRun.Active = true; cm.Save.FinalRun.WeeksRemaining = 1;
+            for (int w = 0; w < 80 && cm.FinalMatchQuestion == null; w++)
+            {
+                if (cm.PendingFall != null) { cm.ResolveEvent(cm.PendingFall.Id, cm.PendingFall.SafeOptionIndex); continue; }
+                cm.QuickWeek();
+            }
+            cm.AnswerFinalMatch(0);
+            Assert.AreEqual(g + 1, cm.Save.Generation);
+        }
+
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        public void LaterCareers_HaveTheirOwnStory(int generation)
+        {
+            var arc = generation == 1 ? new[] { StoryScript.HeirCompared, StoryScript.HeirBreak, StoryScript.HeirBack, StoryScript.HeirTop } : new[] { StoryScript.LineWall, StoryScript.LineWatched, StoryScript.LineTop };
+            int finished = 0, reached = 0, belts = 0, losses = 0;
+            foreach (int seed in Enumerable.Range(1, 12))
+            {
+                var cm = Later(seed, generation);
+                string star = cm.HeirStar.Name; int start = cm.Week, quiet = 0, away = 0, top = -1, wait = 0;
+                Assert.AreEqual(Balance.StoryBondStart, cm.StoryBond); Assert.IsNull(cm.StoryNext());
+                var told = new List<string>(); var log = new List<string>(); var goals = new HashSet<string>();
+                for (int w = 0; w < 160; w++)
+                {
+                    cm.QuickWeek();
+                    if (cm.Save.Generation != generation) break;
+                    if (cm.PendingMatch != null) continue;
+                    quiet++;
+                    Assert.AreEqual(0, cm.StoryAfterWeek().Count);
+                    var beat = cm.StoryBeatNow();
+                    if (beat != null)
+                    {
+                        Assert.IsTrue(beat.Heir); Assert.AreEqual(star, cm.StoryFriend(beat));
+                        cm.MarkBeat(beat, beat.Answers.Length == 0 ? -1 : w % 2); quiet = 0;
+                        told.Add(beat.Id); log.Add(beat.Id + "@" + (cm.Week - start));
+                        if (beat.Id == StoryScript.HeirBreak) away = cm.Week;
+                        if (beat.Id == StoryScript.HeirBack) { Assert.That(cm.Week - away, Is.GreaterThanOrEqualTo(Balance.HeirAwayWeeks)); if (!cm.IsOnExcursion) Assert.AreEqual(3, Talk(cm, star).Count, "a word in the gym"); }
+                    }
+                    var note = cm.StoryNoteNow(out bool fresh);
+                    if (note != null)
+                    {
+                        string all = note.Value.From + note.Value.Text;
+                        Assert.IsFalse(all.Contains("{") || all.Contains("\u2014"), all); Assert.LessOrEqual(note.Value.Text.Length, 110, all);
+                        Assert.IsNotEmpty(note.Value.From, "nobody says I without a name");
+                        if (cm.HeirStarAway) Assert.AreNotEqual(star.ToUpperInvariant(), note.Value.From, "gone");
+                    }
+                    if (fresh || cm.IsOnExcursion || cm.PendingFall != null || cm.IsYoungLion) quiet = 0;
+                    Assert.LessOrEqual(quiet, 5, "seed " + seed + " week " + (cm.Week - start));
+                    bool inGym = Ringside.Walk.WalkTalks.People(cm, Ringside.Walk.WalkPlace.Gym).Exists(p => p.Name == star);
+                    if (!cm.IsOnExcursion && !cm.IsYoungLion) Assert.AreEqual(!cm.HeirStarAway, inGym);
+                    string goal = cm.StoryGoalNow(); Assert.IsNotNull(goal); Assert.LessOrEqual(goal.Length, 90, goal); goals.Add(goal);
+                    if (top < 0 && cm.Player.Tier >= Balance.MaxTier) top = cm.Week;
+                    if (top >= 0 && !told.Contains(arc.Last()) && !cm.IsOnExcursion) wait = cm.Week - top;
+                }
+                TestContext.WriteLine(seed + " (" + star + " > " + cm.Player.Name + "), top at " + (top < 0 ? "never" : (top - start).ToString()) + ", then " + wait + ": " + string.Join(", ", log));
+                Assert.AreEqual(told.Count, told.Distinct().Count(), "nothing twice");
+                CollectionAssert.AreEqual(arc.Where(told.Contains), told.Where(arc.Contains), "in order");
+                Assert.GreaterOrEqual(goals.Count, 3);
+                if (top >= 0) reached++;
+                if (told.Contains(arc.Last())) finished++;
+                if (told.Exists(t => t.EndsWith("_belt"))) belts++;
+                if (told.Exists(t => t.EndsWith("_loss"))) losses++;
+            }
+            Assert.GreaterOrEqual(finished, reached - 2, "who reaches the top hears the end"); Assert.GreaterOrEqual(finished, 8);
+            Assert.GreaterOrEqual(losses, 11); Assert.GreaterOrEqual(belts, 9);
+        }
+
+        static List<string> Talk(CareerManager cm, string name)
+        {
+            var them = Ringside.Walk.WalkTalks.People(cm, Ringside.Walk.WalkPlace.Gym).Find(p => p.Name == name);
+            Assert.IsNotNull(them, name + " is in the gym"); Assert.IsTrue(them.Alert);
+            var lines = new List<string>();
+            for (var t = Ringside.Walk.WalkTalks.For(cm, new Ringside.Walk.WalkSpot { Kind = them.Kind, PersonId = them.Id, X = them.X }); t != null; t = t.Choices[0].Next) lines.Add(t.Text);
+            return lines;
+        }
+
+        [Test]
+        public void TheEmptyChair_IsEmpty_AndTheThirdCareerKnowsWhy()
+        {
+            var cm = Later(5, 1); var s = cm.Save; string first = cm.HeirStar.Name;
+            foreach (var id in new[] { StoryScript.HeirCompared, StoryScript.HeirBreak }) cm.MarkBeat(StoryScript.HeirFor(id, "", 1, false), 0);
+            Assert.IsTrue(cm.HeirStarAway); Assert.AreEqual(0, cm.StoryComfort);
+            var pm = new PendingMatch { Config = new MatchConfig(), OpponentId = "" };
+            Assert.IsTrue(cm.StoryCornerFor(pm).Empty); Assert.IsFalse(cm.StoryBoothLines(pm).Exists(l => l.Contains(first)));
+            Assert.IsNotNull(StoryRingside.Seat(cm.StoryCornerFor(pm), 2, 640, 400));
+            s.FinalRun.Active = true; Assert.IsFalse(cm.HeirStarAway, "nobody misses a farewell"); s.FinalRun.Active = false;
+            string second = cm.Player.Name; Retire(cm);
+            Assert.AreEqual(second, cm.HeirStar.Name); Assert.IsFalse(cm.HeirStarAway); Assert.AreEqual(HeirStage.Start, cm.HeirStageNow);
+            s.Player.Matches = 3; s.Player.Tier = 2;
+            cm.MarkBeat(StoryScript.HeirFor(StoryScript.LineWall, "", 2, false)); s.Week += 30; s.Player.WinStreak = 1;
+            var beat = cm.StoryBeatNow(); Assert.AreEqual(StoryScript.LineWatched, beat.Id);
+            StringAssert.Contains(first + " told me, once", StoryScript.BuildBeat(beat, "Jo", second).Shots[0].Lines[2].Text);
         }
 
         [Test]

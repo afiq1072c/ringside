@@ -16,6 +16,8 @@ namespace Ringside.Career
         public bool Boots = true;
         /// <summary>The first wrestler has retired and has taken the chair.</summary>
         public bool Retired;
+        /// <summary>Nobody is in the chair tonight.</summary>
+        public bool Empty;
         /// <summary>How many red kites the crowd holds up.</summary>
         public int Kites;
     }

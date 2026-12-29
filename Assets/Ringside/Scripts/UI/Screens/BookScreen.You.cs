@@ -61,7 +61,7 @@ namespace Ringside.UI
         {
             var c = UiKit.Card(UiKit.Ink, 12);
             c.Add(UiKit.Section("The story", UiKit.Red));
-            var next = C.StoryNext();
+            string goal = C.StoryGoalNow();
             var note = C.StoryNoteNow(out _);
             App.StoryNewsRead();
             if (note.HasValue)
@@ -72,11 +72,11 @@ namespace Ringside.UI
                 said.style.marginBottom = 4;
                 c.Add(said);
             }
-            c.Add(UiKit.Text(next.HasValue ? C.StoryGoalNow() : "\u201C" + StoryScript.KiteLine + "\u201D", note.HasValue ? 16 : 19, note.HasValue ? UiKit.Yellow : UiKit.Paper, true));
-            if (C.StoryRunning && C.StorySeen(StoryChapter.LearnToFall))
+            c.Add(UiKit.Text(goal ?? "\u201C" + StoryScript.KiteLine + "\u201D", note.HasValue ? 16 : 19, note.HasValue ? UiKit.Yellow : UiKit.Paper, true));
+            if (C.HeirRunning ? C.Player.Matches > 0 : C.StoryRunning && C.StorySeen(StoryChapter.LearnToFall))
             {
-                var bond = UiKit.Text("You and " + C.Player.Name + ": " + C.StoryBondName.ToLowerInvariant(), 16, UiKit.Paper, true);
-                bond.tooltip = "How the two of you get on. Your answers in the story move it. When you are close, a lost match costs less confidence.";
+                var bond = UiKit.Text((C.HeirRunning ? C.HeirStar.Name : "You") + " and " + C.Player.Name + ": " + C.StoryBondName.ToLowerInvariant(), 16, UiKit.Paper, true);
+                bond.tooltip = "How the two " + (C.HeirRunning ? "of them" : "of you") + " get on. Your answers in the story move it. When it goes well, a lost match costs less confidence.";
                 bond.style.marginTop = 6; c.Add(bond);
             }
             var row = UiKit.Row(); row.style.marginTop = 6;

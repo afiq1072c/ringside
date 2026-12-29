@@ -321,7 +321,7 @@ namespace Ringside.UI
             bool wonIt = report?.Match != null && report.Match.Won;
             // A story chapter (or the Showdown's ending) takes the place of this week's career scene.
             bool storyWeek = _storyThisWeek || lastBell || _showdownEnding != null ||
-                (Career.StoryRunning && (Career.StoryAfterWeek(report?.Match != null && !wonIt).Count > 0 || Career.StoryBeatNow(report?.Match != null && !wonIt) != null));
+                Career.StoryAfterWeek(report?.Match != null && !wonIt).Count > 0 || Career.StoryBeatNow(report?.Match != null && !wonIt) != null;
             _storyThisWeek = false;
             bool afterTheEnding = _showdownEnding != null || lastBell;
             bool asked = false;

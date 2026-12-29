@@ -25,6 +25,11 @@ namespace Ringside
         public const int StoryBondMax = 10, StoryBondStart = 4;
         /// <summary>Between chapters: the first note this many weeks after one, then one every so many weeks.</summary>
         public const int StoryNoteFirstWeek = 1, StoryNoteEveryWeeks = 3, StoryNoteEveryLate = 4;
+        /// <summary>A later career's own story (Career/CareerManager.Heirs.cs): weeks between two of its scenes, before the two fall out
+        /// (and before the line's third scene), and after a scene until a belt just won gets its own.</summary>
+        public const int HeirGapWeeks = 5, HeirBreakWeeks = 8, HeirNightWeeks = 2;
+        /// <summary>How long the chair stays empty, and how often there is a line in that time.</summary>
+        public const int HeirAwayWeeks = 6, HeirAwayNoteWeeks = 2;
         /// <summary>After the ending and this long at the top, the story brings up the farewell run.</summary>
         public const int StoryFarewellWeeks = 60;
         /// <summary>The story's goal line says "halfway" from this share of the way to the next company.</summary>

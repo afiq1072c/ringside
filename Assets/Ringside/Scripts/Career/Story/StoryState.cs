@@ -18,7 +18,9 @@ namespace Ringside.Career
         public List<string> Beats = new List<string>();
         public List<int> Answers = new List<int>();
         public int LastBeatWeek = -1000;
-        /// <summary>How the manager and the wrestler get on, 0 to 10.</summary>
+        /// <summary>A later career's own story (CareerManager.Heirs.cs): the week it last turned. Its scenes are in Beats as "g1:id".</summary>
+        public int StageWeek = -1000;
+        /// <summary>How the manager and the wrestler get on, 0 to 10; in a later career, the wrestler and the one in the chair.</summary>
         public int Bond = Ringside.Balance.StoryBondStart;
     }
 }
