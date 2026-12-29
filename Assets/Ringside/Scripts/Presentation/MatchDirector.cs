@@ -998,7 +998,7 @@ namespace Ringside.Presentation
         {
             ResultsPanel.Hide();
             var opts = new MatchPresentationOptions { ShowResultsPanel = false, Speed = Balance.HighlightPlaybackSpeed, Entrances = false };
-            if (_opts != null && _cfg == cfg) { opts.CommentarySlots = _opts.CommentarySlots; opts.Looks = _opts.Looks; opts.ArenaName = _opts.ArenaName; opts.PixelArt = _opts.PixelArt; opts.StoryCorner = _opts.StoryCorner; }
+            if (_opts != null && _cfg == cfg) { opts.CommentarySlots = _opts.CommentarySlots; opts.Looks = _opts.Looks; opts.ArenaName = _opts.ArenaName; opts.PixelArt = _opts.PixelArt; opts.StoryCorner = _opts.StoryCorner; opts.MatchTitle = _opts.MatchTitle; opts.IsTitle = _opts.IsTitle; }
             if (looks != null) opts.Looks = looks;
             BuildStage(cfg, opts);
             if (interventions != null) foreach (var iv in interventions) _sim.ScheduleIntervention(iv.Tick, iv.Team, iv.Kind, iv.Arg);
