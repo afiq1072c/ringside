@@ -164,7 +164,7 @@ namespace Ringside.Presentation
 
             if (tap)
             {
-                _hud.Banner("HE TAPS!", t + " submits", new Color(1f, 0.45f, 0.3f), Real(1.2f));
+                _hud.Banner("TAPPED OUT!", t + " submits", new Color(1f, 0.45f, 0.3f), Real(1.2f));
                 SayRest();
                 _audio.Impact(true);
                 _audio.Pop(1f);

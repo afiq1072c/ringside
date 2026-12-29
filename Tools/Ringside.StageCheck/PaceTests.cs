@@ -136,7 +136,7 @@ namespace Ringside.StageCheck
                     // answered by a named move, and that label is right.
                     string tick = log.Skip(i + 1).FirstOrDefault(x => x.Kind == "next").Text;
                     int end = log.FindIndex(i + 1, x => x.Kind == "banner" || (x.Kind == "next" && x.Text != tick));
-                    if (end < 0 || !(log[end].Text == "1" || log[end].Text.StartsWith("HE TAPS"))) continue;
+                    if (end < 0 || !(log[end].Text == "1" || log[end].Text.StartsWith("TAPPED OUT"))) continue;
                     landed++;
                     // (what a named finisher or signature looks like is its own label: a powerbomb, and a crossface for a "Lock")
                     for (int k = i + 1; k < end; k++) if (log[k].Kind == "move" && log[k].Text != "POWERBOMB" && !(log[k].Text == "CROSSFACE" && log[i].Text.Contains(" LOCK!"))) wrong.Add($"seed {seed} {log[k].At:0.0} {log[k].Text} during {log[i].Text}");

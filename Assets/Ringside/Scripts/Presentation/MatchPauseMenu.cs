@@ -60,7 +60,7 @@ namespace Ringside.Presentation
             card.pickingMode = PickingMode.Position;
             _root.Add(card);
 
-            card.Add(UiKit.Label("PAUSED", 48, UiKit.Gold, true));
+            card.Add(UiKit.Title("PAUSED", 48, UiKit.Gold));
             card.Add(UiKit.Label("The match is frozen. Esc or P resumes.", 16, UiKit.Muted));
 
             var sp = UiKit.Row(); sp.style.marginTop = 12; sp.style.flexWrap = Wrap.Wrap;

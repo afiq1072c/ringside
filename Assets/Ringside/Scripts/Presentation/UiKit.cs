@@ -21,23 +21,10 @@ namespace Ringside.Presentation
         public static readonly Color ButtonHot = new Color(0.85f, 0.25f, 0.20f);
 
         static UIDocument _doc;
-        static Font _font;
 
         public static VisualElement Root
         {
             get { Ensure(); return _doc.rootVisualElement; }
-        }
-
-        public static Font Font
-        {
-            get
-            {
-                if (_font == null)
-                {
-                    try { _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); } catch (Exception) { }
-                }
-                return _font;
-            }
         }
 
         static void Ensure()
@@ -63,7 +50,7 @@ namespace Ringside.Presentation
             Ringside.UI.PadNav.Guard(root);
             Fill(root);
             root.pickingMode = PickingMode.Ignore;
-            if (Font != null) root.style.unityFontDefinition = new StyleFontDefinition(FontDefinition.FromFont(Font));
+            Ringside.UI.UiKit.UseFont(root, Ringside.UI.UiKit.FontRole.Body); // the same faces as every other screen
             root.style.color = Color.white;
         }
 
@@ -126,20 +113,36 @@ namespace Ringside.Presentation
             var l = new Label(text);
             l.style.fontSize = size;
             l.style.color = color ?? Color.white;
-            if (bold) l.style.unityFontStyleAndWeight = FontStyle.Bold;
+            Ringside.UI.UiKit.UseFont(l, bold ? Ringside.UI.UiKit.FontRole.Bold : Ringside.UI.UiKit.FontRole.Body);
             l.style.marginBottom = 0; l.style.marginTop = 0; l.style.paddingLeft = 0; l.style.paddingRight = 0;
             l.style.whiteSpace = WhiteSpace.Normal;
             l.pickingMode = PickingMode.Ignore;
             return l;
         }
 
+        /// <summary>A label in the game's display face, for names, scores and calls. Sizes are nominal: set them with <see cref="Ringside.UI.UiKit.DisplaySize"/> afterwards.</summary>
+        public static Label Title(string text, int size, Color? color = null)
+        {
+            var l = Label(text, Ringside.UI.UiKit.DisplaySize(size), color);
+            Ringside.UI.UiKit.UseFont(l, Ringside.UI.UiKit.FontRole.Display);
+            l.style.letterSpacing = 1f;
+            return l;
+        }
+
+        /// <summary>An ink edge round letters drawn over the picture.</summary>
+        public static void Outline(Label l, float width = 1.5f)
+        {
+            l.style.unityTextOutlineColor = Ink;
+            l.style.unityTextOutlineWidth = width;
+        }
+
         public static Button Button(string text, Action onClick, Color? bg = null, int size = 22, float minWidth = 0)
         {
             var b = new Button(onClick) { text = text };
             var c = bg ?? ButtonBg;
-            b.style.fontSize = size;
             b.style.color = Color.white;
-            b.style.unityFontStyleAndWeight = FontStyle.Bold;
+            if (size >= 22) { Ringside.UI.UiKit.UseFont(b, Ringside.UI.UiKit.FontRole.Display); b.style.fontSize = Ringside.UI.UiKit.DisplaySize(size); b.style.letterSpacing = 1f; }
+            else { Ringside.UI.UiKit.UseFont(b, Ringside.UI.UiKit.FontRole.Bold); b.style.fontSize = size; }
             b.style.backgroundColor = c;
             Border(b, 3, Ink); Radius(b, 10);
             b.style.paddingLeft = 16; b.style.paddingRight = 16; b.style.paddingTop = 8; b.style.paddingBottom = 8;

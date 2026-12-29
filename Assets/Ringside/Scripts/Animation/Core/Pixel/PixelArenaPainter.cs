@@ -60,7 +60,7 @@ namespace Ringside.Animation.Pixel
                 case 0:
                     return new Style
                     {
-                        WallTop = Rgba.Hex(0x6FB6F0), WallBottom = Rgba.Hex(0xB4E0FA), Floor = Rgba.Hex(0x58A83C), FloorAlt = Rgba.Hex(0x47902F),
+                        WallTop = Rgba.Hex(0x262A54), WallBottom = Rgba.Hex(0xD87E54), Floor = Rgba.Hex(0x58A83C), FloorAlt = Rgba.Hex(0x47902F),
                         Mat = Rgba.Hex(0x5AA8E8), MatEdge = Rgba.Hex(0x3C7FC0), Skirt = Rgba.Hex(0x2D5FA8), SkirtTrim = Rgba.Hex(0xE8E8E8),
                         Rope = Rgba.Hex(0x4CB848), RopeShade = Rgba.Hex(0x2A7A2C), Post = Rgba.Hex(0x8A5A32), Pad = Rgba.Hex(0xE04848),
                         Ramp = Rgba.Hex(0x9C7A50), RampEdge = Rgba.Hex(0x7A5A38), Curtain = Rgba.Hex(0xA8643A), CurtainShade = Rgba.Hex(0x7E4628),
@@ -124,6 +124,7 @@ namespace Ringside.Animation.Pixel
             PaintRopes(L, null);
             if (venue == ArenaVenue.ByTier) Dress(L, st, tier, seed);
             else DressVenue(L, venue, seed);
+            if (venue == ArenaVenue.ByTier && tier == 0) Dusk(L, st, seed);
             // Venues get the plain rail (no hazard tape or sponsor boards), so whips into it still read.
             if (tier > 0) { L.Barricade = new PixelCanvas(w, h); FrontBarricade(L.Barricade, st, venue == ArenaVenue.ByTier ? tier : 0, seed); }
             return L;
@@ -345,17 +346,11 @@ namespace Ringside.Animation.Pixel
         {
             var rng = new Random(seed ^ 0x5EED);
             int top = -My, wallEnd = 98, right = Balance.PixelRefWidth + Mx;
-            Gradient(c, top, wallEnd, st.WallTop, st.WallBottom);
+            if (tier > 0) Gradient(c, top, wallEnd, st.WallTop, st.WallBottom); // the yard's sky goes in last (Dusk)
             switch (tier)
             {
                 case 0:
-                    // Sun, clouds, house, fence.
-                    c.FillEllipse(420 + Mx, 22 + My, 11, 11, Rgba.Hex(0xFFE36A));
-                    for (int i = 0; i < 5; i++)
-                    {
-                        int cx = 140 + i * 70 + rng.Next(-10, 10), cy = 12 + rng.Next(0, 18);
-                        c.FillEllipse(cx + Mx, cy + My, 14, 4, Rgba.Hex(0xF6FBFF)); c.FillEllipse(cx + 6 + Mx, cy - 3 + My, 8, 4, Rgba.White);
-                    }
+                    // House, fence.
                     Rect(c, 300, 18, 110, 52, Rgba.Hex(0xE8D8B4)); Poly(c, Rgba.Hex(0x9A3C30), 292, 20, 418, 20, 404, 4, 306, 4);
                     Rect(c, 318, 32, 16, 14, Rgba.Hex(0x7FB8E6)); Rect(c, 372, 32, 16, 14, Rgba.Hex(0x7FB8E6)); Rect(c, 346, 40, 14, 30, Rgba.Hex(0x8A5A32));
                     for (int x = -Mx; x < right; x += 8)

@@ -24,10 +24,8 @@ namespace Ringside.Presentation
             _box.style.position = Position.Absolute;
             _box.style.left = 0; _box.style.right = 0; _box.style.bottom = Bottom;
             _box.style.display = DisplayStyle.None;
-            _title = UiKit.Label("SUBMISSION", 34, new Color(1f, 0.45f, 0.3f), true);
+            _title = UiKit.Title("SUBMISSION", 34, new Color(1f, 0.45f, 0.3f));
             _title.style.unityTextAlign = TextAnchor.MiddleCenter;
-            _title.style.unityTextOutlineColor = UiKit.Ink;
-            _title.style.unityTextOutlineWidth = 2;
             var bar = UiKit.Bar(360, 16, new Color(0.95f, 0.35f, 0.22f), out _fill);
             bar.style.marginTop = 2;
             // no outline: on letters this thin it eats the white and leaves dark grey, and the plate is contrast enough
@@ -53,7 +51,7 @@ namespace Ringside.Presentation
         {
             if (!_on) { _on = true; _box.style.display = DisplayStyle.Flex; UiKit.Pop(_box, 0.2f); }
             UiKit.SetBar(_fill, tension01);
-            _title.style.fontSize = Mathf.Lerp(33f, 38f, Mathf.Clamp01(pulse01));
+            _title.style.fontSize = Mathf.Lerp(33f, 38f, Mathf.Clamp01(pulse01)) * Balance.UiDisplayFontScale;
             _title.style.color = Color.Lerp(new Color(1f, 0.55f, 0.35f), new Color(1f, 0.25f, 0.18f), Mathf.Clamp01(tension01));
             if (_line.text != line) _line.text = line ?? "";
         }
