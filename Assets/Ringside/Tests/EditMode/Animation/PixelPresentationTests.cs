@@ -382,6 +382,24 @@ namespace Ringside.Tests.Animation
         }
 
         [Test]
+        public void TheBackYard_IsAtDusk_LikeBackstage()
+        {
+            var l = PixelArenaPainter.Paint(0, 5);
+            var bg = l.Background;
+            Assert.That(l.Sky.Luma, Is.LessThan(70), "the evening sky overhead");
+            double sky = 0, grass = 0; int n = 0;
+            for (int x = 0; x < bg.Width; x++)
+            {
+                Assert.That(bg.Get(x, 0).A, Is.EqualTo(255), "no hole in the sky at " + x);
+                sky += bg.Get(x, 2).Luma; grass += bg.Get(x, bg.Height - 4).Luma; n++;
+            }
+            Assert.That(sky / n, Is.LessThan(100), "no daylight in the sky");
+            Assert.That(grass / n, Is.InRange(35, 95), "the grass is dim but can be seen");
+            var ring = l.RingBack.Get(Balance.PixelArenaMarginX + Balance.PixelRingCenterX - 60, Balance.PixelArenaMarginY + 180);
+            Assert.That(ring.Luma, Is.GreaterThan(grass / n + 30), "the lamps are on the ring");
+        }
+
+        [Test]
         public void ArenaBarricade_IsItsOwnLayer_AboveTheBackyard()
         {
             Assert.That(PixelArenaPainter.Paint(0, 1).Barricade, Is.Null, "no guard rail in the backyard");
