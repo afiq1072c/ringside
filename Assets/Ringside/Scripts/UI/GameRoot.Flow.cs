@@ -429,9 +429,6 @@ namespace Ringside.UI
             steps.Add(ShowNewRookie);
         }
 
-        /// <summary>The next wrestler, before their first week.</summary>
-        void ShowNewRookie(Action next) => next();
-
         void ShowMatchResultCard(MatchRecord rec, Action next)
         {
             Router.PushModal(Interstitials.MatchResult(this, rec, next));
