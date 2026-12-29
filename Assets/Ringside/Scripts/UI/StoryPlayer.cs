@@ -69,6 +69,7 @@ namespace Ringside.UI
             // "Not done yet" stands first, where the outline starts: retiring can't be taken back.
             for (int i = StoryScript.FinalAnswers.Length - 1; i >= 0; i--) ask.Answers.Add((StoryScript.FinalAnswers[i].label, "", StoryScript.FinalAnswers[i].means, true));
             int answer = 1;
+            ask.Below = true; // the boots are at the bottom of the picture
             ask.Pick = i => { answer = StoryScript.FinalAnswers.Length - 1 - i; StoryScript.FinalReply(film, answer, name); };
             Run(app, new List<StorySequence> { film }, 0f, 0f, () => answered(answer), null, ask);
         }
@@ -113,6 +114,8 @@ namespace Ringside.UI
         {
             public readonly List<(string label, string effects, string price, bool can)> Answers = new List<(string, string, string, bool)>();
             public Action<int> Pick;
+            /// <summary>The answers stand in the black under the picture (room for one line of talk above them), where they hide nothing.</summary>
+            public bool Below;
         }
 
         /// <summary>A chapter again, from the locker's story card.</summary>
@@ -194,7 +197,7 @@ namespace Ringside.UI
             var choice = new VisualElement { name = "Choice", pickingMode = PickingMode.Ignore };
             choice.style.position = Position.Absolute; choice.style.left = 0; choice.style.right = 0; choice.style.bottom = 22;
             choice.style.flexDirection = FlexDirection.Row; choice.style.justifyContent = Justify.Center; choice.style.alignItems = Align.Stretch;
-            strip.Add(choice);
+            if (ask != null && ask.Below) { choice.style.bottom = 40; root.Add(choice); } else strip.Add(choice);
             Button skip = null;
             Action<int> pick = i =>
             {
@@ -204,6 +207,7 @@ namespace Ringside.UI
                 asking = false; ask = null;
                 skip.style.display = DisplayStyle.Flex;
                 root.AddToClassList(PadNav.OwnPadClass);
+                app.Router.SetDismiss(root, leave);
                 choice.Clear();
                 answered.Pick(i);
                 if (effects.Length == 0) return;
@@ -270,6 +274,7 @@ namespace Ringside.UI
                         {
                             asking = true; askedAt = now;
                             skip.style.display = DisplayStyle.None; // there is nothing to skip, and the pad must not land on it
+                            app.Router.SetDismiss(root, null); // Esc has nothing to do here, and the hint must not offer it
                             root.RemoveFromClassList(PadNav.OwnPadClass); // the pad moves between the answers
                             Ask(choice, ask, pick, i => aim = i);
                         }
