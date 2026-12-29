@@ -200,6 +200,8 @@ namespace Ringside
         public static readonly int[] ContenderPopularity = { 18, 40, 45, 50 };
         public const double TagTitleShotOfferRate = 0.25;
         public const double OldRivalOfferRate = 0.18;
+        /// <summary>An old rival resurfaces at most once in this many weeks (about twice a year), and not one met in the last of these.</summary>
+        public const int OldRivalGapWeeks = 26, OldRivalAbsenceWeeks = 26;
         public const double ProveItOfferRate = 0.14;
         public const double LegendReturnsOfferRate = 0.06;
         public const int SafetyNetMaxTier = 1;
