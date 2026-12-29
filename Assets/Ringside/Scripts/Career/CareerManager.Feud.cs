@@ -45,7 +45,7 @@ namespace Ringside.Career
         bool FeudHeldByStory => StoryRunning && StorySeen(StoryChapter.PhoneCall) && !_s.ShowdownPlayed;
 
         /// <summary>A week with a story scene gets no feud scene on top of it.</summary>
-        bool StorySceneThisWeek => StoryRunning && (StoryAfterWeek().Count > 0 || StoryBeatNow() != null);
+        bool StorySceneThisWeek => StoryAfterWeek().Count > 0 || StoryBeatNow() != null;
 
         /// <summary>At the start of a week: start a feud when things are quiet, show what comes next, and drop one that has
         /// nowhere left to go.</summary>

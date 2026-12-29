@@ -17,7 +17,7 @@ namespace Ringside.Career
         public string StoryBondName => StoryBond <= 1 ? "Barely speaking" : StoryBond <= 3 ? "Careful with each other" : StoryBond <= 5 ? "Finding out" : StoryBond <= 8 ? "Close" : "Family";
 
         /// <summary>Confidence a lost match does not take, because of who is in the chair.</summary>
-        public int StoryComfort => !StoryRunning || StoryBond < 6 ? 0 : StoryBond < 9 ? 1 : 2;
+        public int StoryComfort => !StoryRunning && (!HeirRunning || HeirStarAway) || StoryBond < 6 ? 0 : StoryBond < 9 ? 1 : 2;
 
         void MoveBond(int by) => _s.Story.Bond = Math.Max(0, Math.Min(Balance.StoryBondMax, _s.Story.Bond + by));
 
@@ -36,8 +36,9 @@ namespace Ringside.Career
         /// <summary>The short scene for this week, or null. Never in a week that has a chapter (ask <see cref="StoryAfterWeek"/> first).</summary>
         public StoryBeat StoryBeatNow(bool lostMatch = false)
         {
-            if (!StoryRunning || _pending != null || PendingFall != null || IsOnExcursion || _s.FinalRun.Active) return null;
+            if (!StoryRunning && !HeirRunning || _pending != null || PendingFall != null || IsOnExcursion || _s.FinalRun.Active) return null;
             if (!StorySeen(StoryChapter.LearnToFall) || StoryAfterWeek(lostMatch).Count > 0) return null;
+            if (HeirRunning) return HeirBeatNow();
             if (IsYoungLion)
             {
                 // One at a time, never the week after a chapter; the later ones wait for their match.
@@ -62,8 +63,8 @@ namespace Ringside.Career
             return null;
         }
 
-        /// <summary>Who a beat is about besides the two of them: the tag partner, or Benny.</summary>
-        public string StoryFriend(StoryBeat b) => b.Id.StartsWith("partner", StringComparison.Ordinal) ? _s.Partner.Name : "Benny";
+        /// <summary>Who a beat is about besides the two of them: the tag partner, or Benny; in a later career, the one in the chair.</summary>
+        public string StoryFriend(StoryBeat b) => b.Heir ? HeirStar?.Name ?? "" : b.Id.StartsWith("partner", StringComparison.Ordinal) ? _s.Partner.Name : "Benny";
 
         int StoryMoney(float fees) => (int)Math.Round(fees * Math.Max(60, Balance.TierPay[_s.Player.Tier]));
 
@@ -78,7 +79,7 @@ namespace Ringside.Career
             string N(int v) => (v > 0 ? "+" : "\u2212") + Math.Abs(v);
             int money = LossOf(a);
             if (money != 0) l.Add((money > 0 ? "+$" : "\u2212$") + Math.Abs(money));
-            if (a.Bond != 0) l.Add(a.Bond > 0 ? "you grow closer" : "you drift apart");
+            if (a.Bond != 0) l.Add((StoryRunning ? "you " : "they ") + (a.Bond > 0 ? "grow closer" : "drift apart"));
             if (a.Confidence != 0) l.Add(N(a.Confidence) + " confidence");
             if (a.Popularity != 0) l.Add(N(a.Popularity) + " popularity");
             if (a.StatPoints != 0) l.Add(N(a.StatPoints) + " " + a.Stat.ToString().ToLowerInvariant());
@@ -101,9 +102,11 @@ namespace Ringside.Career
         /// <summary>The beat was shown, and answered if it asked. Applies what the answer does.</summary>
         public void MarkBeat(StoryBeat b, int answer = -1)
         {
-            if (b == null || _s.Story.Beats.Contains(b.Id)) return;
-            _s.Story.Beats.Add(b.Id); _s.Story.Answers.Add(answer);
+            if (b == null || _s.Story.Beats.Contains(BeatKey(b))) return;
+            _s.Story.Beats.Add(BeatKey(b)); _s.Story.Answers.Add(answer);
             _s.Story.LastBeatWeek = _s.Week;
+            if (b.Turns) _s.Story.StageWeek = _s.Week;
+            MoveBond(b.Bond);
             if (answer < 0 || answer >= b.Answers.Length) return;
             var a = b.Answers[answer]; var p = _s.Player;
             Log("STORY", StoryScript.AnswerLabel(a, p.Name, StoryFriend(b)).Replace("\"", "") + ": " + AnswerEffects(a));

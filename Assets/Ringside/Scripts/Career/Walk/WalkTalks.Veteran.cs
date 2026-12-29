@@ -14,22 +14,28 @@ namespace Ringside.Walk
         /// <summary>Between the weights and the sparring mat, where the player talks to them (they stand to the right of it).</summary>
         public const int VeteranX = 215;
 
-        /// <summary>The last one to retire, or null: nobody has, or the gym is somebody else's (the dojo, abroad).</summary>
+        /// <summary>The last one to retire, or null: nobody has, or the gym is somebody else's (the dojo, abroad), or the two of them have fallen out.</summary>
         static HallOfFameEntry Veteran(CareerManager c)
         {
-            var hall = c.Save.HallOfFame;
-            return c.Save.Generation == 0 || hall.Count == 0 || c.IsYoungLion || c.IsOnExcursion ? null : hall[hall.Count - 1];
+            return c.IsYoungLion || c.IsOnExcursion || c.HeirStarAway ? null : c.HeirStar;
         }
 
         static WalkPerson VeteranPerson(CareerManager c, HallOfFameEntry who) => new WalkPerson
         {
             Id = who.NpcId, Name = who.Name, Place = WalkPlace.Gym, X = VeteranX, Archetype = who.Archetype, Outfit = PixelOutfit.Tracksuit,
-            Alert = c.Player.Matches == 0,
+            Alert = c.Player.Matches == 0 || c.HeirStarIsBack,
         };
 
         static WalkTalk VeteranTalk(CareerManager c, HallOfFameEntry who)
         {
             string me = c.Player.Name;
+            if (c.HeirStarIsBack)
+                return Speech(who, "It's a deal", new List<string>
+                {
+                    "Somebody kept my mug on the hook. I saw it. I'm not going to say anything about it.",
+                    "For years they told me who I looked like in there. Then I went and did it to you.",
+                    "So this is how it goes now, " + me + ". You ask, I answer. You don't ask, I eat a biscuit.",
+                });
             if (c.Player.Matches > 0)
             {
                 bool won = c.Player.WinStreak > 0;
@@ -50,14 +56,19 @@ namespace Ringside.Walk
                     : "I lost my first match, to " + first.OpponentName + ". I was sure it was over. It was a Tuesday.",
                 "Somebody sat in a chair at ringside for me, every night. When the bell goes, look for yours. I'll be in it.",
             };
-            var last = new WalkTalk { Speaker = who.Name, Text = "Learn to fall. Everybody wants to learn to fly first. Now go and lift something." };
-            last.Add(Leave("Thank you"));
-            var next = new WalkChoice { Label = "What do I do first?", Do = WalkDo.More, Next = last };
+            said.Add("Learn to fall. Everybody wants to learn to fly first. Now go and lift something.");
+            return Speech(who, "Thank you", said, "What do I do first?");
+        }
+
+        /// <summary>Several boxes, one after the other, and the way out at the end.</summary>
+        static WalkTalk Speech(HallOfFameEntry who, string goodbye, List<string> said, string before = "Go on")
+        {
+            var next = Leave(goodbye);
             for (int i = said.Count - 1; i >= 0; i--)
             {
                 var t = new WalkTalk { Speaker = who.Name, Text = Clip(said[i], MaxText) };
                 t.Add(next);
-                next = new WalkChoice { Label = "Go on", Do = WalkDo.More, Next = t };
+                next = new WalkChoice { Label = i == said.Count - 1 ? before : "Go on", Do = WalkDo.More, Next = t };
             }
             return next.Next;
         }

@@ -12,6 +12,7 @@ namespace Ringside.Animation.Pixel
         static StoryScenes()
         {
             foreach (var kv in BeatShots) Shots.Add(kv.Key, kv.Value);
+            foreach (var kv in HeirShots) Shots.Add(kv.Key, kv.Value);
         }
 
         static Dictionary<string, Action<CineScene, CineCast>> BeatShots => new Dictionary<string, Action<CineScene, CineCast>>

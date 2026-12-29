@@ -17,6 +17,7 @@ namespace Ringside.Career
         public StatType Stat;
         /// <summary>The tag partner goes to Crane, or is hurt for some weeks, or is kept and knows it.</summary>
         public bool PartnerLeaves; public int PartnerHurtWeeks, PartnerTrust;
+        public StoryAnswer Copy() => (StoryAnswer)MemberwiseClone();
     }
 
     /// <summary>
@@ -34,6 +35,10 @@ namespace Ringside.Career
         public StoryAnswer[] Answers = new StoryAnswer[0];
         /// <summary>Silas Crane does something in it.</summary>
         public bool Crane;
+        /// <summary>One of a later career's own scenes (StoryHeirs): it can come once in every generation, turns that story to its next
+        /// part or not, moves the bond by itself, and may speak of those who came before.</summary>
+        public bool Heir, Turns, OlderLeft; public int Bond, Pairs; public string Older = "";
+        public StoryBeat Copy() { var b = (StoryBeat)MemberwiseClone(); b.Answers = (StoryAnswer[])Answers.Clone(); return b; }
     }
 
     /// <summary>
@@ -171,7 +176,7 @@ namespace Ringside.Career
             new StoryAnswer { Label = "Go and find Crane", RivalHeat = 20, Popularity = 2, Bond = -1, Confidence = -2, PartnerHurtWeeks = weeks, Speaker = CraneName, Reply = "Shout if you like. I have never once made anybody do anything." },
         };
 
-        public static StoryBeat Beat(string id) => Array.Find(Beats, b => b.Id == id);
+        public static StoryBeat Beat(string id) => Array.Find(Beats, b => b.Id == id) ?? Array.Find(Heirs, b => b.Id == id);
 
         /// <summary>A beat as it plays now. <paramref name="friend"/>: who it happens to, when it is about a partner.</summary>
         public static StorySequence BuildBeat(StoryBeat beat, string player, string friend = "")
@@ -311,6 +316,7 @@ namespace Ringside.Career
                     b.Shot("beat_van_kid", StoryCut.Black, 1.2f, 2f, KiteTheme, "van").Cam(1f, 0.5f, 0.5f, 1.2f, 0.56f, 0.58f)
                         .Say(Kid, "My knee clicks now.").Say(Me, "Mine has clicked for thirty years. You get used to the tune.").Tell("That night I watched {player} climb the steps. One at a time.", 2.2f);
                     break;
+                case string _ when beat.Heir: HeirScene(b, beat); break;
                 default: // when_its_over
                     b.Shot("story_stayed", StoryCut.Black, 1.4f, 2.2f, KiteTheme).Cam(1f, 0.5f, 0.62f, 1.25f, 0.5f, 0.76f)
                         .Say(Kid, "What will you do when it's over?", 1f).Say(Me, "Same as every night. Sit down.", 2.6f);

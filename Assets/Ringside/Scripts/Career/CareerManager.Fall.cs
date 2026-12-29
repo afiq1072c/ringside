@@ -568,6 +568,7 @@ namespace Ringside.Career
             _s.VeteranTraitOffered = 0;
             _s.Fall = new FallState { LastFallWeek = _s.Week };
             _s.CurrentTitleId = ""; _s.CurrentTagTitleId = ""; _s.FarewellTitleId = ""; _s.FarewellTagTitleId = ""; _s.LastChance = false;
+            StartHeir();
             _s.OwnsEntrance = false; // the robe retires with the one who wore it
 
             // A new generation gets a new rival and somebody new behind them; Silas Crane is gone.
