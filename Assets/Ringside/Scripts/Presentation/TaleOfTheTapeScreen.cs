@@ -356,8 +356,8 @@ namespace Ringside.Presentation
 
         static void PlanPicker(VisualElement stage, MatchConfig cfg)
         {
-            string scouting = GamePlans.Scouting(cfg.TeamA, cfg.TeamB);
-            stage.Add(Line("Your corner says: " + scouting, L.Margin, L.PlanTop - 38, 1430, 32, 23, Kit.Yellow, TextAnchor.MiddleLeft));
+            string scouting = GamePlans.Scouting(cfg);
+            stage.Add(Line("Your corner says: " + scouting, L.Margin, L.PlanTop - 38, 1430, 32, scouting.Length > Balance.CornerLongHint ? Balance.CornerLongHintSize : Balance.CornerHintSize, Kit.Yellow, TextAnchor.MiddleLeft));
 
             var cards = new List<(GamePlan plan, Button card, Label text)>();
             void Paint()

@@ -62,7 +62,7 @@ namespace PixelPreview
                     reel, shots = signature.Shots.Select(x => new { move = x.MoveName, by = x.Wrestler, right = x.Right }),
                     rows = FightPosterLayout.Rows(cfg).ConvertAll(r => new object[] { r.label, r.a, r.b }),
                     nameA = la, sizeA = FightPosterLayout.NameSize(la), nameB = lb, sizeB = FightPosterLayout.NameSize(lb),
-                    a = Side(cfg.TeamA), b = Side(cfg.TeamB), scouting = GamePlans.Scouting(cfg.TeamA, cfg.TeamB), plans,
+                    a = Side(cfg.TeamA), b = Side(cfg.TeamB), scouting = GamePlans.Scouting(cfg), plans,
                     odds = MonteCarloOdds.WinRateA(cfg, Ringside.Balance.OddsSimulations), hype = Ringside.Quality.MatchQualityScorer.ComputeHype(cfg, 50).Total,
                 }));
                 string P(string part) => Path.Combine(outDir, name + "_" + part + ".png");

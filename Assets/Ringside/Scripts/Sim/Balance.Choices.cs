@@ -30,6 +30,16 @@ namespace Ringside
         /// <summary>...and not before this share of the match.</summary>
         public const double PlanCallAfterFraction = 0.35;
 
+        /// <summary>With no clear hole: a plan that fits at least this well does no worse than no plan (measured over 1,200 career matches)...</summary>
+        public const double CornerLeanFit = 0.1;
+        /// <summary>...one at or below minus this costs wins, so the corner never hints at it...</summary>
+        public const double CornerCostlyFit = 0.3;
+        /// <summary>...and from this body wear on, the corner thinks of the body first.</summary>
+        public const int CornerSoreWear = 50;
+
+        /// <summary>A longer hint than this gets the smaller size on the fight poster, so it stays on one line.</summary>
+        public const int CornerLongHint = 100, CornerHintSize = 23, CornerLongHintSize = 20;
+
         /// <summary>How much more often the plan's moves come up.</summary>
         public const double PlanMoveBoost = 2.0;
         public const double PlanLegDamageMultiplier = 1.5;

@@ -592,8 +592,7 @@ namespace Ringside.Presentation
                 Config = _cfg, Result = result, Quality = quality, HighlightIndices = highlights,
                 Interventions = new List<RecordedIntervention>(_recorded), Options = _opts,
             };
-            _hud.ShowControls(false);
-            _hud.SetSkipLabel("Match over");
+            _hud.EndPlay();
             try { MatchPresented?.Invoke(LastSummary); } catch (Exception e) { Debug.LogException(e); }
 
             if (_opts.ShowResultsPanel) ShowResults();
@@ -1069,6 +1068,7 @@ namespace Ringside.Presentation
 
             _skipRequested = false;
             _hud.HideBanner();
+            _hud.EndPlay();
             var stars = report != null ? report.DisplayStars : 0;
             var overlay = ResultsPanel.StarsCard(stars, "MATCH QUALITY");
             yield return new WaitForSeconds(Balance.HighlightOutroSeconds);

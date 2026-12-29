@@ -346,6 +346,7 @@ namespace Ringside.Career
             var me = PlayerSnapshot();
             var cfg = MatchConfig.Tag(me, partnerNpc.ToSnapshot(), OpponentSnapshot(o1, false), OpponentSnapshot(o2, false), _s.Player.Tier, MatchSeed());
             cfg.CareerMatches = _s.MatchHistory.Count;
+            cfg.OwnWear = _s.Player.Wear;
             cfg.ArenaName = ArenaName(pd);
             // A tag match carries the heat of the hotter rivalry across the ring (it used to be flat: no rivalry, no history).
             foreach (var foe in new[] { o1, o2 })
@@ -374,6 +375,7 @@ namespace Ringside.Career
             var oppSnap = OpponentSnapshot(opp, marked);
             var cfg = MatchConfig.Singles(PlayerSnapshot(), oppSnap, _s.Player.Tier, MatchSeed(), stakes);
             cfg.CareerMatches = _s.MatchHistory.Count;
+            cfg.OwnWear = _s.Player.Wear;
             cfg.ArenaName = ArenaName(pd);
             var pm = NewPending(cfg, pd, opp, kind, string.IsNullOrEmpty(label) ? (_ctx.BigShow ? _ctx.BigShowName : ShowReason(opp)) : label);
             pm.IsMarkedManMatch = marked;

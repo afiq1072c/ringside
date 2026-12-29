@@ -900,7 +900,7 @@ namespace Ringside.Walk
         {
             var cfg = pm.Config;
             if (!Balance.GamePlanEnabled || cfg == null || cfg.Tutorial) return null;
-            var t = new WalkTalk { Speaker = "Your corner", Text = GamePlans.Scouting(cfg.TeamA, cfg.TeamB) + " How do you want to fight tonight?" };
+            var t = new WalkTalk { Speaker = "Your corner", Text = GamePlans.Scouting(cfg) + " How do you want to fight tonight?" };
             foreach (var p in GamePlans.All) t.Add(new WalkChoice { Label = GamePlans.Name(p), Detail = GamePlans.Describe(p) });
             t.Default = Math.Max(0, Array.IndexOf(GamePlans.All, cfg.PlanA));
             return t;

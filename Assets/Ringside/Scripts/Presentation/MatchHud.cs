@@ -99,7 +99,7 @@ namespace Ringside.Presentation
             }
             _skip = UiKit.Button("Skip  [S]", () => OnSkip?.Invoke(), new Color(0.45f, 0.18f, 0.5f), 20, 120);
             _skip.tooltip = "Skip to the result";
-            // The label also says "Match over" / "Skip highlights" at times: only swap the plain one.
+            // The label also says "Skip highlights" at times: only swap the plain one.
             _skip.schedule.Execute(() => { if (_skip.text.StartsWith("Skip  [")) _skip.text = Ringside.UI.InputHints.For("Skip  [S]", "Skip  [Y]"); }).Every(200);
             _speedBar.Add(_skip);
             mid.Add(_speedBar);
@@ -249,6 +249,15 @@ namespace Ringside.Presentation
         }
 
         public void SetSkipLabel(string text) => _skip.text = text;
+
+        /// <summary>The match or the reel is over: the speed bar, Skip and the mode line go, so nothing stays lit behind the result card.</summary>
+        public void EndPlay()
+        {
+            ShowControls(false);
+            _skip.style.display = DisplayStyle.None; // S and Y ask the button itself
+            _speedBar.style.display = DisplayStyle.None;
+            SetMode("");
+        }
 
         float _currentSpeed = -1f;
 
