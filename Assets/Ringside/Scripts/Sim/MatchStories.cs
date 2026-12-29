@@ -139,7 +139,12 @@ namespace Ringside.Sim
         static MatchStory Choose(MatchConfig c, int winner, bool main, Random dice)
         {
             var w = (double[])(main ? Balance.StoryWeightsMainEvent : Balance.StoryWeights).Clone();
-            if (c.Showdown) return (MatchStory)Draw(Balance.StoryWeightsShowdown, dice);
+            if (c.Showdown)
+            {
+                var epic = (double[])Balance.StoryWeightsShowdown.Clone();
+                if (c.LastStoryBetween > MatchStory.Auto) epic[(int)c.LastStoryBetween] = 0; // a last night is not last time again
+                return (MatchStory)Draw(epic, dice);
+            }
             var a = c.TeamA[0]; var b = c.TeamB[0];
             void Fit(Archetype t, MatchStory s, double add) { if (a.Archetype == t) w[(int)s] += add; if (b.Archetype == t) w[(int)s] += add; }
             Fit(Archetype.Technician, MatchStory.Clinic, Balance.StoryTechnicianClinic);

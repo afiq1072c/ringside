@@ -17,7 +17,7 @@ namespace Ringside.Career
 
             var m = o.Marquee;
             bool away = _s.YoungLion.Active || _s.Excursion.Active; // no offers reach the dojo or the tour
-            if (!away && m.CrossesIntoCareer && m.Kind == MarqueeKind.ChampionInjured)
+            if (!away && ProvenForBelt && m.CrossesIntoCareer && m.Kind == MarqueeKind.ChampionInjured)
             {
                 var t = _s.World.Title(m.TitleId);
                 if (t != null && _s.Offers.Count < Balance.MaxConcurrentOffers && !HasOfferFrom(t.PromotionId, BookingKind.TitleShot))
@@ -533,6 +533,8 @@ namespace Ringside.Career
         /// <summary>Opponent snapshot with Marked Man (+1 tier difficulty) and the career streak-breaker (softer opponents after a losing run).</summary>
         WrestlerSnapshot OpponentSnapshot(NpcWrestler n, bool marked)
         {
+            // Nobody on the other side of the ring borrows the player's finisher.
+            if (n.Finisher == _s.Player.FinisherName) n.Finisher = PresetWrestlers.OtherFinisher(n.Finisher, n.FinisherType, n.Id);
             var s = n.ToSnapshot();
             // (not while still learning: the dojo and the first night have their own shape)
             int shift = _s.YoungLion.Active || !_s.TutorialDone ? 0 : Balance.OpponentEdge[_s.Player.Tier];

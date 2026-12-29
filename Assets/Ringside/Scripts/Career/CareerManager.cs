@@ -461,8 +461,11 @@ namespace Ringside.Career
         bool IsContender()
         {
             var p = _s.Player;
-            return p.TierPopularity[p.Tier] >= Balance.ContenderPopularity[p.Tier] && string.IsNullOrEmpty(_s.CurrentTitleId);
+            return p.TierPopularity[p.Tier] >= Balance.ContenderPopularity[p.Tier] && ProvenForBelt && string.IsNullOrEmpty(_s.CurrentTitleId);
         }
+
+        /// <summary>A newcomer earns a winning record before anyone talks about the belt.</summary>
+        bool ProvenForBelt => _s.Player.Tier > 0 || (_s.Player.Matches >= Balance.ProvenMatches && _s.Player.Wins + 1 >= _s.Player.Losses);
 
         WeekReport FinishWeek()
         {

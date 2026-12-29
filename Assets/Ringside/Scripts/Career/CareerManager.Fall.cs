@@ -537,6 +537,12 @@ namespace Ringside.Career
             }
             rookie.TierPopularity[0] = Math.Min(Balance.LegacyPopularityHeadStartMax, (int)Math.Round(old.Legacy * Balance.LegacyPopularityPerLegacy));
             DealNewLook(rookie, old, rng);
+            // The legend keeps theirs: the next one finds a finish of their own.
+            if (rookie.FinisherName == old.FinisherName)
+            {
+                rookie.FinisherName = PresetWrestlers.OtherFinisher(old.FinisherName, rookie.FinisherType, rookie.Name);
+                rookie.SignatureName = SignatureMoves.DefaultName(rookie.Name, arch, rookie.FinisherName);
+            }
             rookie.Id = "player" + (_s.Generation + 1);
             rookie.WeekEnteredTier = _s.Week;
             _s.Generation++;
