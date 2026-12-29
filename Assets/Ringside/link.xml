@@ -1,0 +1,6 @@
+<linker>
+  <!-- NoStatistics switches it off by name. -->
+  <assembly fullname="UnityEngine.UnityAnalyticsModule" ignoreIfMissing="1">
+    <type fullname="UnityEngine.Analytics.Analytics" preserve="all" ignoreIfMissing="1" />
+  </assembly>
+</linker>

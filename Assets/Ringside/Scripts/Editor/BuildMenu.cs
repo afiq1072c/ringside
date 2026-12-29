@@ -33,11 +33,12 @@ namespace Ringside.EditorTools
         public static void Build() => BuildTo("Windows");
 
         /// <summary>Builds into Builds/&lt;folder&gt;/, so a new copy can be made while the last one is being played.</summary>
-        public static void BuildTo(string folder)
+        public static void BuildTo(string folder, bool unlinked = false)
         {
             string Exe = "Builds/" + folder + "/Red Boots.exe";
             var moved = new List<(string from, string to)>();
             var lines = new List<string>();
+            var ids = new Dictionary<string, string>();
             try
             {
                 if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Stop play mode first.");
@@ -48,6 +49,7 @@ namespace Ringside.EditorTools
                 PlayerSettings.productName = Ringside.Career.GameTitle.Name;
                 PlayerSettings.resizableWindow = true;
                 KeepQuiet(lines);
+                if (unlinked) TakeIds(ids, lines);
 
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
@@ -65,6 +67,7 @@ namespace Ringside.EditorTools
             finally
             {
                 PutBack(moved);
+                PutIdsBack(ids);
                 Directory.CreateDirectory("Temp");
                 File.WriteAllLines(Report, lines);
                 Debug.Log("[Ringside] build: " + string.Join("\n", lines));
@@ -120,6 +123,32 @@ namespace Ringside.EditorTools
             }
             // The old analytics module sends hardware statistics whatever the settings say; the game uses none of it.
             if (File.ReadAllText("Packages/manifest.json").Contains("com.unity.modules.unityanalytics")) lines.Add("Statistics: the analytics module is still in Packages/manifest.json");
+        }
+
+        const string Project = "ProjectSettings/ProjectSettings.asset";
+
+        /// <summary>For the length of a build the project doesn't know its Unity Cloud project, so the game has nobody to report to.</summary>
+        static void TakeIds(Dictionary<string, string> ids, List<string> lines)
+        {
+            var settings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath(Project)[0]);
+            foreach (var name in new[] { "cloudProjectId", "organizationId" })
+            {
+                var p = settings.FindProperty(name);
+                if (p == null || p.stringValue.Length == 0) continue;
+                ids[name] = p.stringValue;
+                p.stringValue = "";
+            }
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            lines.Add("Statistics: built without " + (ids.Count == 0 ? "ids: there were none" : string.Join(" and ", ids.Keys)));
+        }
+
+        static void PutIdsBack(Dictionary<string, string> ids)
+        {
+            if (ids.Count == 0) return;
+            var settings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath(Project)[0]);
+            foreach (var id in ids) settings.FindProperty(id.Key).stringValue = id.Value;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
         }
 
         static void SwitchOff(string asset, List<string> lines, params string[] names)
