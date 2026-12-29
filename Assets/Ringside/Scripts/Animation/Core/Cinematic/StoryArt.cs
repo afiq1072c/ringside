@@ -164,8 +164,9 @@ namespace Ringside.Animation.Pixel
         }
 
         /// <summary>A pair of red wrestling boots standing on the floor (x = middle, y = soles).</summary>
-        public static void Boots(PixelCanvas c, int x, int y, int k = 1)
+        public static void Boots(PixelCanvas c, int x, int y, int k = 1, Rgba? colour = null)
         {
+            var main = colour ?? KiteRed;
             void Boot(int bx, Rgba red)
             {
                 // shaft, foot, sole, laces
@@ -176,7 +177,7 @@ namespace Ringside.Animation.Pixel
                 c.FillRect(bx - 8 * k, y - 3 * k, 27 * k, 3 * k, Rgba.Hex(0x2A2028));
                 for (int i = 0; i < 5; i++) c.FillRect(bx + 1 * k, y - (30 - i * 5) * k, 6 * k, 1 * k, Rgba.Hex(0xF0E8E0));
             }
-            Boot(x - 11 * k, KiteRed.Shade(0.8f)); Boot(x + 9 * k, KiteRed);
+            Boot(x - 11 * k, main.Shade(0.8f)); Boot(x + 9 * k, main);
         }
 
         /// <summary>The kite: a red diamond with a tail, leaning by <paramref name="lean"/>. (x, y) is its middle; the string is

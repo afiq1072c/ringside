@@ -15,6 +15,9 @@ namespace Ringside.Tests.Career
         {
             foreach (var c in StoryScript.Order) { yield return StoryScript.Build(c, "Alexandria Montgomery", true); yield return StoryScript.Build(c, "Jo", false); }
             yield return StoryScript.Epilogue("Alexandria Montgomery");
+            yield return StoryScript.Epilogue("Alexandria Montgomery", true);
+            yield return StoryScript.Farewell("Alexandria Montgomery");
+            for (int i = 0; i < 2; i++) { var q = StoryScript.FinalBell("Alexandria Montgomery", i == 0); StoryScript.FinalReply(q, i, "Alexandria Montgomery"); yield return q; }
             foreach (var b in StoryScript.Beats)
                 for (int i = Math.Min(0, b.Answers.Length - 1); i < b.Answers.Length; i++)
                 {
@@ -238,6 +241,81 @@ namespace Ringside.Tests.Career
             cm.MarkStory(StoryChapter.BootsAgain);
             Assert.AreEqual(0, cm.StoryAfterWeek().Count);
             Assert.IsNull(cm.StoryNext());
+        }
+
+        /// <summary>A career up to the bell of its final match, with the question still open.</summary>
+        static CareerManager AtTheLastBell(int seed)
+        {
+            var cm = CareerManager.NewCareer(CareerTestUtil.Options(seed));
+            for (int w = 0; w < 30; w++) cm.QuickWeek();
+            cm.Save.FinalRun.Active = true; cm.Save.FinalRun.WeeksRemaining = 1;
+            for (int w = 0; w < 60 && cm.FinalMatchQuestion == null; w++)
+            {
+                if (cm.PendingFall != null) { cm.ResolveEvent(cm.PendingFall.Id, cm.PendingFall.SafeOptionIndex); continue; }
+                var r = cm.Perform(CareerAction.Presence());
+                if (cm.FinalMatchQuestion != null) Assert.IsTrue(r.Log.Exists(e => e.Type == "FINAL_MATCH"), "the game asks in the ring in the week that says so");
+            }
+            Assert.IsNotNull(cm.FinalMatchQuestion, "the final match was wrestled");
+            return cm;
+        }
+
+        [Test]
+        public void TheAnswerInTheRing_RetiresOnTheNightItself()
+        {
+            var cm = AtTheLastBell(21);
+            var old = cm.Player; int week = cm.Week, matches = cm.Save.MatchHistory.Count;
+            cm.AnswerFinalMatch(0);
+            Assert.AreEqual(week, cm.Week, "it costs no week"); Assert.AreEqual(1, cm.Save.Generation); Assert.IsNull(cm.PendingMatch);
+            Assert.AreEqual(matches, cm.Save.MatchHistory.Count); Assert.AreEqual(0, cm.Player.Matches);
+            Assert.IsNull(cm.FinalMatchQuestion);
+            CollectionAssert.AreEqual(new[] { StoryChapter.BootsAgain }, cm.StoryAfterWeek(), "the last chapter, before the new one has wrestled");
+            Assert.AreEqual(old.Name, cm.StoryVeteran.Name); Assert.IsTrue(cm.StoryVeteran.HasLook); Assert.AreEqual(old.LookVariant, cm.StoryVeteran.LookVariant);
+
+            var sum = CareerSummary.Of(cm.Save, cm.StoryVeteran);
+            Assert.AreEqual(old.Losses, sum.Losses); Assert.IsNotNull(sum.Last); Assert.AreEqual(old.Name, sum.First.PlayerName);
+            Assert.AreEqual(cm.Save.MatchHistory[matches - 1], sum.Last); Assert.GreaterOrEqual(sum.Best.DisplayStars, sum.First.DisplayStars);
+            StringAssert.Contains(old.Name, sum.LastWord);
+            for (int w = 0; w < 5 && cm.Player.Matches == 0; w++) cm.QuickWeek();
+            Assert.Greater(cm.Player.Matches, 0, "the debut follows");
+        }
+
+        [Test]
+        public void NotDoneYet_InTheRing_KeepsTheWrestler()
+        {
+            var cm = AtTheLastBell(22); string name = cm.Player.Name; int week = cm.Week;
+            cm.AnswerFinalMatch(1);
+            Assert.AreEqual(name, cm.Player.Name); Assert.AreEqual(0, cm.Save.Generation); Assert.AreEqual(week, cm.Week);
+            Assert.IsNull(cm.FinalMatchQuestion); Assert.IsFalse(cm.Save.FinalRun.Active);
+        }
+
+        [Test]
+        public void TheAnswerInTheOffice_LeavesTheDebutForNextWeek()
+        {
+            var cm = AtTheLastBell(23); int matches = cm.Save.MatchHistory.Count;
+            var r = cm.ResolveEvent(cm.FinalMatchQuestion.Id, 0);
+            Assert.AreEqual(1, cm.Save.Generation); Assert.IsNull(r.Match); Assert.IsFalse(r.AwaitingMatch);
+            Assert.AreEqual(matches, cm.Save.MatchHistory.Count);
+        }
+
+        [Test]
+        public void ACareerOnOnePage_CountsOnlyItsOwn()
+        {
+            var s = new CareerSave { Generation = 2 };
+            s.HallOfFame.Add(new HallOfFameEntry { Name = "Old Hand", Generation = 0, RetiredWeek = 100, Matches = 2, Wins = 1 });
+            var second = new HallOfFameEntry { Name = "New Hand", Generation = 1, RetiredWeek = 164, Matches = 5, Wins = 3 };
+            s.HallOfFame.Add(second);
+            void Match(string who, string foe, int week, bool won, double stars) => s.MatchHistory.Add(new MatchRecord { PlayerName = who, OpponentName = foe, Week = week, Won = won, DisplayStars = stars });
+            Match("Old Hand", "Benny", 99, true, 5); Match("New Hand", "Benny", 101, false, 1); Match("New Hand", "Carl", 110, true, 4.5);
+            Match("New Hand", "Benny", 120, true, 2); Match("New Hand", "Benny", 130, true, 2); Match("New Hand", "Carl", 163, false, 3); Match("Third", "Carl", 165, true, 5);
+            s.TitleReigns.Add(new TitleReign { TitleName = "Dome", StartWeek = 60, EndWeek = 100 });
+            s.TitleReigns.Add(new TitleReign { TitleName = "Dome", StartWeek = 110, EndWeek = 120, Defenses = 2 });
+            s.TitleReigns.Add(new TitleReign { TitleName = "Dome", StartWeek = 140, EndWeek = 164, Defenses = 1 });
+            var sum = CareerSummary.Of(s, second);
+            Assert.AreEqual("1 year and 12 weeks", sum.Time); Assert.AreEqual(2, sum.Losses);
+            Assert.AreEqual(101, sum.First.Week); Assert.AreEqual(110, sum.Best.Week); Assert.AreEqual(163, sum.Last.Week);
+            Assert.AreEqual("Benny", sum.OldFoe); Assert.AreEqual(2, sum.FoeWins); Assert.AreEqual(1, sum.FoeLosses);
+            Assert.AreEqual(1, sum.Belts.Count); Assert.AreEqual(2, sum.Belts[0].Reigns); Assert.AreEqual(34, sum.Belts[0].Weeks); Assert.AreEqual(3, sum.Belts[0].Defenses);
+            Assert.IsTrue(sum.LeftAsChampion);
         }
 
         [Test]

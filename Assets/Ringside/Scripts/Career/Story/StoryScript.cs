@@ -187,14 +187,14 @@ namespace Ringside.Career
         }
 
         /// <summary>After the ending, won or lost: what became of everybody, and the names of who made it. The career goes on after it.</summary>
-        public static StorySequence Epilogue(string player)
+        public static StorySequence Epilogue(string player, bool retired = false)
         {
             var b = new B();
             b.Shot("story_lake", StoryCut.Black, 1.8f, 2.4f, KiteTheme, "wind", caption: "GREENWICH").Cam(1.2f, 0.52f, 0.56f, 1.02f, 0.5f, 0.54f)
                 .Tell("Grant Sterling went home. He writes to us once a month, mostly about fish.").Tell("They are always very small fish.", 1.2f);
             b.Shot("story_watch", StoryCut.Black, 1.4f, 1.8f, bed: "").Cam(1f, 0.5f, 0.6f, 1.45f, 0.5f, 0.74f)
                 .Tell("Nobody has seen Silas Crane at ringside since.").Tell("They found his watch under the front row. It had stopped.", 1.2f);
-            b.Shot("story_friday", StoryCut.Black, 1.4f, 1.8f, bed: "crowd").Cam(1.25f, 0.5f, 0.74f, 1f, 0.5f, 0.6f)
+            if (!retired) b.Shot("story_friday", StoryCut.Black, 1.4f, 1.8f, bed: "crowd").Cam(1.25f, 0.5f, 0.74f, 1f, 0.5f, 0.6f)
                 .Tell("{player} had a match that Friday.").Tell("I was in the chair.", 1.8f);
             b.Shot("story_kite_color", StoryCut.Black, 2f, 2.6f, bed: "wind", caption: GameTitle.Logo).Cam(1.3f, 0.52f, 0.44f, 1.04f, 0.5f, 0.52f)
                 .Say("A GAME BY", "vainerd", 0.6f)
@@ -202,8 +202,8 @@ namespace Ringside.Career
                 .Say("PICTURES AND SOUND", "Drawn and made in code for Red Boots.", 0.6f)
                 .Say("MOVES", "Some of the motion comes from the CMU Graphics Lab Motion Capture Database.", 0.6f)
                 .Say("ENGINE", "Made with Unity.", 0.6f)
-                .Say("AND YOU", "Thank you for staying in the chair.", 1.4f)
-                .Tell("{player}'s career goes on.", 2.4f);
+                .Say("AND YOU", "Thank you for staying in the chair.", retired ? 2.4f : 1.4f);
+            if (!retired) b.Tell("{player}'s career goes on.", 2.4f);
             var q = b.Seq;
             q.Chapter = StoryChapter.Ringside; q.Title = "Afterwards";
             RoomTone(q); Named(q, player);
@@ -370,7 +370,7 @@ namespace Ringside.Career
         static void BootsAgain(B b)
         {
             b.Shot("story_last_boots", StoryCut.Black, 1.4f, 2f, KiteTheme).Cam(1.45f, 0.54f, 0.9f, 1.05f, 0.5f, 0.62f)
-                .Tell("{player} asked me to mind them until it was over.").Tell("It was over. They would have fitted for years by now.", 1f);
+                .Tell("{player} had asked me to mind Theo's boots until it was over.").Tell("It was over. They would have fitted for years by now.", 1f);
             b.Shot("story_child", lead: 2f).Cam(1f, 0.5f, 0.5f, 1.25f, 0.48f, 0.66f)
                 .Say("A SMALL VOICE", "How do you do it? How do you fly like that?", 0.8f).Say(Kid, "I'll tell you a secret. " + KiteLine, 1f);
             b.Shot("story_new_chair", StoryCut.Black, 1.4f, 2f).Cam(1.2f, 0.52f, 0.74f, 1f, 0.5f, 0.62f)

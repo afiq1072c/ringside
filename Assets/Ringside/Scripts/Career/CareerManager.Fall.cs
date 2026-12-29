@@ -447,12 +447,24 @@ namespace Ringside.Career
                 new[] { Opt("Hang up the boots", "Retire into the Hall of Fame; your protégé or a rookie carries your legacy."), Opt("Not done yet", "Keep wrestling. The farewell run can be started again later.") }, 1, "");
         }
 
+        /// <summary>The question after the final match while it is still open, or null. The game asks it in the ring; if that was
+        /// missed (the game was closed, a career played without pictures) the promoter still asks it in the office.</summary>
+        public CareerEvent FinalMatchQuestion => _s.Events.Find(e => e.Kind == CareerEventKind.FinalMatchDecision);
+
+        /// <summary>The answer given in the ring, on the night itself: it costs no week. 0 = the boots stay in the ring.</summary>
+        public void AnswerFinalMatch(int option)
+        {
+            var e = FinalMatchQuestion;
+            if (e != null) ApplyEventOption(e, Math.Max(0, Math.Min(e.Options.Count - 1, option)), false);
+        }
+
         // ------------------------------------------------------------------ mentor / legacy mode
 
         /// <summary>Retire the wrestler (Hall of Fame + legend NPC) and start a new rookie with a LEGACY BONUS.</summary>
         void RetireToMentor(string why)
         {
             var old = _s.Player;
+            if (_ctx != null) _ctx.Retired = true; // the new one starts next week, not on the night of the goodbye
             var rng = CareerRng.For(_s.Seed, _s.Week, CareerRng.StreamFall, 3);
             VacatePlayerTitles("retired");
             var home = PresetWrestlers.Promotion(_s.HomePromotionId);
@@ -470,6 +482,7 @@ namespace Ringside.Career
                 Name = old.Name, NpcId = legend.Id, Archetype = old.Archetype, Generation = _s.Generation, RetiredWeek = _s.Week, Age = old.Age, PeakTier = old.HighestTier,
                 Legacy = old.Legacy, Matches = old.Matches, Wins = old.Wins, Titles = old.TitlesWon, BestStars = old.BestStars,
                 NotableHistory = new List<string>(_s.NotableHistory), Traits = new List<Trait>(old.Traits),
+                HasLook = true, Look = (old.Look ?? new LookChoice()).Copy(), LookVariant = old.LookVariant,
             };
             _s.HallOfFame.Add(hof);
             Log("RETIRE", old.Name + " " + why + ". Hall of Fame: " + old.Wins + "-" + old.Losses + ", " + old.TitlesWon + " titles, legacy " + old.Legacy + ".");

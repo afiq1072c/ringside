@@ -87,6 +87,19 @@ namespace PixelPreview
         {
             MovesPreview.UseMotionAssets();
             // "Epilogue" is the film after the ending, not a chapter.
+            if (which == "FinalBell")
+            {
+                var last = StoryScript.FinalBell("Jon Raze", true); StoryScript.FinalReply(last, 0, "Jon Raze"); var seen = ScenesOf(last);
+                var pic = new PixelCanvas(480 * 3 + 8, 210 * last.Shots.Count); var px = new byte[480 * 270 * 3];
+                for (int i = 0; i < last.Shots.Count; i++)
+                    for (int k = 0; k < 3; k++)
+                    {
+                        Frame(last, seen, StoryTimeline.StartOf(last, i) + Math.Max(last.Shots[i].FadeIn, last.Shots[i].Seconds * (0.1f + 0.4f * k)), 480, 270, px);
+                        for (int y = 14; y < 220; y++) for (int x = 0; x < 480; x++) { int o = (y * 480 + x) * 3; pic.Set(k * 484 + x, i * 210 + y - 14, new Rgba(px[o], px[o + 1], px[o + 2])); }
+                    }
+                Png.Save(pic, Path.Combine(outDir, "shots_FinalBell.png"));
+                return;
+            }
             foreach (var ch in which == "Epilogue" ? new[] { StoryChapter.Ringside } : StoryScript.Order)
                 foreach (bool won in new[] { true, false })
                 {
@@ -141,8 +154,9 @@ namespace PixelPreview
             MovesPreview.UseMotionAssets();
             // A short scene by its id (with its first answer, or the second when "lost"), else a chapter.
             var beat = StoryScript.Beat(which);
-            var q = beat != null ? StoryScript.BuildBeat(beat, "Jon Raze", "Benny Marsh") : which == "Epilogue" ? StoryScript.Epilogue("Jon Raze") : StoryScript.Build(Enum.Parse<StoryChapter>(which), "Jon Raze", won);
+            var q = beat != null ? StoryScript.BuildBeat(beat, "Jon Raze", "Benny Marsh") : which == "Epilogue" ? StoryScript.Epilogue("Jon Raze") : which == "FinalBell" ? StoryScript.FinalBell("Jon Raze", won) : StoryScript.Build(Enum.Parse<StoryChapter>(which), "Jon Raze", won);
             if (beat != null && beat.Answers.Length > 0) StoryScript.Reply(q, beat.Answers[won ? 0 : 1], "Jon Raze", "Benny Marsh");
+            if (which == "FinalBell") StoryScript.FinalReply(q, won ? 0 : 1, "Jon Raze");
             var sc = ScenesOf(q);
             const int W = 1280, H = 720, Fps = 24; float total = q.Seconds + 1.2f;
             var ass = new StringBuilder("[Script Info]\nPlayResX: 1280\nPlayResY: 720\nWrapStyle: 0\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Italic, Spacing, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV\n"
