@@ -208,22 +208,19 @@ namespace Ringside.UI
             b.style.minHeight = 40; b.style.paddingTop = b.style.paddingBottom = 4; b.style.marginBottom = 5;
             var name = UiKit.Text(label, 18, ink, true);
             name.pickingMode = PickingMode.Ignore;
-            Tight(name);
+            UiKit.Tight(name);
             b.Add(name);
             if (detail.Length > 0)
             {
                 var more = UiKit.Text(detail, 14, ink);
                 more.pickingMode = PickingMode.Ignore;
-                Tight(more);
+                UiKit.Tight(more);
                 b.Add(more);
             }
             row.Add(b);
             answers.Add(row);
             into.Add((b, act));
         }
-
-        /// <summary>The theme's own space above and below a label makes three answers too tall.</summary>
-        static void Tight(VisualElement words) => words.style.marginTop = words.style.marginBottom = words.style.paddingTop = words.style.paddingBottom = 0;
 
         /// <summary>The panel's own keyboard moves and presses are not wanted here: <see cref="Update"/> does both.</summary>
         static void Deafen(VisualElement layer)

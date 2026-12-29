@@ -23,6 +23,8 @@ namespace Ringside.UI
         public static int ConsumedFrame { get; private set; } = -1;
 
         static bool _sending;
+        /// <summary>The arrows are read here (a card over a match), so the panel must not move as well.</summary>
+        static bool _ownKeys;
 
         GameRoot _app;
         Label _hints;
@@ -72,6 +74,12 @@ namespace Ringside.UI
         static void Block(EventBase e, VisualElement root)
         {
             var pad = Gamepad.current;
+            if (_ownKeys && e is NavigationMoveEvent m && m.direction >= NavigationMoveEvent.Direction.Left && m.direction <= NavigationMoveEvent.Direction.Down)
+            {
+                e.StopImmediatePropagation();
+                root.focusController?.IgnoreEvent(e);
+                return;
+            }
             if (_sending || pad == null || !InputHints.PadUsed(pad)) return;
             var kb = Keyboard.current;
             if (kb != null && kb.anyKey.isPressed) return;
@@ -98,6 +106,8 @@ namespace Ringside.UI
             // Picking up the pad after the mouse: drop the old focus so the ring is drawn afresh.
             if (InputHints.PadActive && !_wasPad) (scope?.panel?.focusController.focusedElement as VisualElement)?.Blur();
             _wasPad = InputHints.PadActive;
+            _ownKeys = !InputHints.PadActive && (place == Place.Overlay || place == Place.Pause);
+            if (_ownKeys) KeyboardFocus(scope, place);
             if (pad == null || !InputHints.PadActive || place == Place.Own || Motion.InputLocked) return;
 
             if (scope != null)
@@ -148,6 +158,30 @@ namespace Ringside.UI
                     if (pad.buttonEast.wasPressedThisFrame) _app.Router.HandleBack();
                     break;
             }
+        }
+
+        /// <summary>
+        /// The results card and the pause menu over a match, by keyboard. Nobody there gives a button the focus, and the
+        /// panel's own navigation gets stuck in a row of buttons, so the arrows are the pad's; Enter is the panel's.
+        /// </summary>
+        void KeyboardFocus(VisualElement scope, Place place)
+        {
+            var kb = Keyboard.current;
+            if (kb == null || Motion.InputLocked) return;
+            int dx = kb.rightArrowKey.wasPressedThisFrame ? 1 : kb.leftArrowKey.wasPressedThisFrame ? -1 : 0;
+            int dy = dx != 0 ? 0 : kb.downArrowKey.wasPressedThisFrame ? 1 : kb.upArrowKey.wasPressedThisFrame ? -1 : 0;
+            if (dx != 0 || dy != 0 || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)
+                UiKit.KeyboardNav = true;
+            if (!UiKit.KeyboardNav) return;
+            var items = Buttons(scope);
+            if (items.Count == 0) return;
+            int at = items.IndexOf(scope.panel?.focusController.focusedElement as Button);
+            if (at < 0) { Focus(Preferred(items, place)); return; }
+            _lastPlace = place; _lastIndex = at; _lastText = items[at].text;
+            if (kb.spaceKey.wasPressedThisFrame) { Press(items[at]); return; }
+            if (dx == 0 && dy == 0) return;
+            int to = Step(items, at, dx, dy);
+            if (to != at) { Focus(items[to]); UiSound.Play(UiSfx.Hover, 0.5f); }
         }
 
         /// <summary>The element whose buttons the pad is on: the topmost thing that takes input.</summary>
@@ -232,6 +266,7 @@ namespace Ringside.UI
             if (pad || UiKit.KeyboardNav)
                 switch (place)
                 {
+                    case Place.Modal when !_app.Router.CanDismiss: text = pad ? "A  select    RIGHT STICK  scroll" : "ENTER  select"; break;
                     case Place.Page:
                     case Place.Modal: text = pad ? "A  select    B  back    RIGHT STICK  scroll" : "ENTER  select    ESC  back"; break;
                     // A Fall must be answered: there is only something to go back from once an answer is picked.

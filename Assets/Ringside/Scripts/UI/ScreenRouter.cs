@@ -279,6 +279,9 @@ namespace Ringside.UI
             catch (Exception e) { Debug.LogException(e); return false; }
         }
 
+        /// <summary>Esc closes the top card. A question that must be answered has nothing to go back to.</summary>
+        public bool CanDismiss => TopModal != null && _dismiss.TryGetValue(TopModal, out var esc) && esc != null;
+
         /// <summary>The top modal, or null.</summary>
         public VisualElement TopModal => _modals.Count > 0 ? _modals[_modals.Count - 1] : null;
 

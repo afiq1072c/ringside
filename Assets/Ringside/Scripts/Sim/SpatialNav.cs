@@ -61,6 +61,7 @@ namespace Ringside.Sim
                 if (along > 1f)
                 {
                     float score = along + gap * 4f + off * 0.3f;
+                    if (dx != 0 && gap > 0f) score += 100000f; // left and right keep to the row, however far its next button is
                     if (score < bestScore) { bestScore = score; best = i; }
                 }
                 else if (gap <= 0f && along < -1f)

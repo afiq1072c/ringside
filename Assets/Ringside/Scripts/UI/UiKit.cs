@@ -202,6 +202,13 @@ namespace Ringside.UI
             return l;
         }
 
+        /// <summary>Takes away the space Unity's own theme puts around every label: several lines close together grow too tall by it.</summary>
+        public static T Tight<T>(T words) where T : VisualElement
+        {
+            words.style.marginTop = words.style.marginBottom = words.style.paddingTop = words.style.paddingBottom = 0;
+            return words;
+        }
+
         /// <summary>Title in the display face.</summary>
         public static Label Title(string text, int size = 44, Color? color = null)
         {

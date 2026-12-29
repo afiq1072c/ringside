@@ -23,7 +23,7 @@ namespace Ringside.UI
             if (ring != null) { modal.style.backgroundColor = Color.black; modal.Insert(0, ring); }
 
             var page = UiKit.Row(24);
-            page.style.flexWrap = Wrap.NoWrap; page.style.alignItems = Align.FlexEnd; page.style.flexShrink = 1;
+            page.style.flexWrap = Wrap.NoWrap; page.style.alignItems = Align.FlexEnd; page.style.flexShrink = 0;
             var body = WrestlerPortrait.Body(look, who.Archetype, who.Name, 230, 400);
             page.Add(body);
             var text = UiKit.Column();
@@ -31,10 +31,10 @@ namespace Ringside.UI
             page.Add(text);
             card.Add(page);
 
-            text.Add(UiKit.Text("HALL OF FAME", 18, UiKit.Red, true));
+            text.Add(UiKit.Tight(UiKit.Text("HALL OF FAME", 18, UiKit.Red, true)));
             var name = UiKit.Headline(who.Name.ToUpperInvariant(), who.Name.Length > 16 ? 44 : 56);
-            text.Add(name);
-            text.Add(UiKit.Text(UiFormat.ArchetypeName(who.Archetype) + " · " + sum.Time + " · retired at " + who.Age + " · reached " + UiFormat.TierName(who.PeakTier), 17, UiKit.Muted, true));
+            text.Add(UiKit.Tight(name));
+            text.Add(UiKit.Tight(UiKit.Text(UiFormat.ArchetypeName(who.Archetype) + " · " + sum.Time + " · retired at " + who.Age + " · reached " + UiFormat.TierName(who.PeakTier), 17, UiKit.Muted, true)));
 
             var numbers = UiKit.Row(12);
             numbers.style.marginTop = 10; numbers.style.marginBottom = 6;
@@ -85,16 +85,16 @@ namespace Ringside.UI
         {
             var box = UiKit.Card(UiKit.Yellow, 8);
             box.style.alignItems = Align.Center; box.style.flexGrow = 1; box.style.flexBasis = 0; box.style.marginBottom = 0;
-            box.Add(UiKit.Text(big, 30, null, true));
-            box.Add(UiKit.Text(small, 12, UiKit.Ink, true));
+            box.Add(UiKit.Tight(UiKit.Text(big, 30, null, true)));
+            box.Add(UiKit.Tight(UiKit.Text(small, 12, UiKit.Ink, true)));
             return box;
         }
 
         static void Line(VisualElement to, string what, string rest)
         {
             var row = UiKit.Row(); row.style.flexWrap = Wrap.NoWrap; row.style.marginBottom = 0;
-            var a = UiKit.Text(what, 16, null, true); a.style.flexShrink = 0; a.style.marginRight = 10; a.style.marginTop = a.style.marginBottom = 1;
-            var b = UiKit.Text(rest, 16, UiKit.Muted); b.style.flexShrink = 1; b.style.minWidth = 0; b.style.marginTop = b.style.marginBottom = 1;
+            var a = UiKit.Text(what, 16, null, true); a.style.flexShrink = 0; a.style.marginRight = 10; UiKit.Tight(a);
+            var b = UiKit.Text(rest, 16, UiKit.Muted); b.style.flexShrink = 1; b.style.minWidth = 0; UiKit.Tight(b);
             row.Add(a); row.Add(b);
             to.Add(row);
         }
